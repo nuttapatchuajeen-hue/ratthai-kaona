@@ -1050,17 +1050,19 @@ body {
   gap: 2.4rem;
 }
 
+/* No overflow clip on the rows: .infinite-logo-slider already clips the tracks sideways.
+   A clipped row is only as tall as one logo, so it sliced each logo's drop-shadow glow
+   into a flat line above and below (most visible on the round ministry seals). */
 .slider-row {
   width: 100%;
-  overflow: hidden;
   display: flex;
   align-items: center;
   position: relative;
 }
 
-/* Edge fade gradients */
-.slider-row::before,
-.slider-row::after {
+/* Edge fade gradients — on the whole band, so they also cover glow between the rows */
+.infinite-logo-slider::before,
+.infinite-logo-slider::after {
   content: '';
   position: absolute;
   top: 0;
@@ -1069,11 +1071,11 @@ body {
   z-index: 2;
   pointer-events: none;
 }
-.slider-row::before {
+.infinite-logo-slider::before {
   left: 0;
   background: linear-gradient(to right, rgba(2,5,8,1) 20%, transparent);
 }
-.slider-row::after {
+.infinite-logo-slider::after {
   right: 0;
   background: linear-gradient(to left, rgba(2,5,8,1) 20%, transparent);
 }
@@ -1228,8 +1230,8 @@ body {
     padding: 2.8rem 0;
     gap: 1.6rem;
   }
-  .slider-row::before,
-  .slider-row::after {
+  .infinite-logo-slider::before,
+  .infinite-logo-slider::after {
     width: 50px;
   }
   .slider-track {
