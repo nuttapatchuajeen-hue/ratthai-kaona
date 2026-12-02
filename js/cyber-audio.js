@@ -243,22 +243,6 @@
       thumb: 'https://i.ytimg.com/vi/4xDzrJKXOOY/hqdefault.jpg'
     },
     {
-      id: 'F_B_kKvhYQk',
-      title: 'ถ่ายทอดสด การประชุมสภาผู้แทนราษฎร (รัฐสภาไทย)',
-      channel: 'TPchannel วิทยุและโทรทัศน์รัฐสภา',
-      category: 'live',
-      categoryLabel: 'ไลฟ์สดสภา',
-      thumb: 'https://i.ytimg.com/vi/F_B_kKvhYQk/hqdefault.jpg'
-    },
-    {
-      id: 'hX0VjH-1a6E',
-      title: 'ข่าวการเมืองไทย จับตานโยบายดิจิทัลและการปฏิรูปภาครัฐ — Thai PBS News',
-      channel: 'Thai PBS News',
-      category: 'gov',
-      categoryLabel: 'ข่าวการเมือง',
-      thumb: 'https://i.ytimg.com/vi/hX0VjH-1a6E/hqdefault.jpg'
-    },
-    {
       id: '-5Lu0jS9U4U',
       title: 'การดำเนินโครงการ OTOD Digital Durian 2568',
       channel: 'depa Thailand',
@@ -267,108 +251,12 @@
       thumb: 'https://i.ytimg.com/vi/-5Lu0jS9U4U/hqdefault.jpg'
     },
     {
-      id: 'zQ9ZgU4H7m0',
-      title: 'เปิดตัวแพลตฟอร์มบริการดิจิทัลภาครัฐ DGA Thailand',
-      channel: 'DGA Thailand',
-      category: 'tech',
-      categoryLabel: 'รัฐบาลดิจิทัล',
-      thumb: 'https://i.ytimg.com/vi/zQ9ZgU4H7m0/hqdefault.jpg'
-    },
-    {
-      id: 'gC44L044gEs',
-      title: 'Thailand Smart City & Big Data Platform 2026',
-      channel: 'depa Thailand',
-      category: 'tech',
-      categoryLabel: 'สมาร์ตซิตี้',
-      thumb: 'https://i.ytimg.com/vi/gC44L044gEs/hqdefault.jpg'
-    },
-    {
-      id: 'hX0VjH-1a6E',
-      title: 'จับตานโยบายดิจิทัลและการปฏิรูปภาครัฐ — ข่าวค่ำ Thai PBS',
-      channel: 'Thai PBS News',
-      category: 'gov',
-      categoryLabel: 'ข่าวการเมือง',
-      thumb: 'https://i.ytimg.com/vi/hX0VjH-1a6E/hqdefault.jpg'
-    },
-    {
-      id: 'NybHckSEQBI',
-      title: 'เพื่อไทย รัฐบาล และก้าวต่อไปของการเมืองไทย — สรุปสถานการณ์พรรคเพื่อไทย',
-      channel: 'workpointTODAY · การเมืองไทย',
-      category: 'gov',
-      categoryLabel: 'พรรคเพื่อไทย',
-      thumb: 'https://i.ytimg.com/vi/NybHckSEQBI/hqdefault.jpg'
-    },
-    {
-      id: 'a3ICN2DC_hA',
-      title: 'รวมเพลงเพื่อชีวิต อมตะ คาราบาว ปู พงษ์สิทธิ์ (เพลงเพื่อชีวิตฟังสบาย)',
-      channel: 'เพลงเพื่อชีวิต อมตะ',
-      category: 'music',
-      categoryLabel: 'เพลงเพื่อชีวิต',
-      thumb: 'https://i.ytimg.com/vi/a3ICN2DC_hA/hqdefault.jpg'
-    },
-    {
-      id: '4xDzrJKXOOY',
-      title: 'พรรคประชาชน & ก้าวไกล อภิปรายงบประมาณและการขับเคลื่อนการเมืองใหม่',
-      channel: 'TPchannel วิทยุและโทรทัศน์รัฐสภา',
-      category: 'gov',
-      categoryLabel: 'พรรคประชาชน',
-      thumb: 'https://i.ytimg.com/vi/F_B_kKvhYQk/hqdefault.jpg'
-    },
-    {
-      id: 'L_LUpnjgPso',
-      title: 'Claude 3.5 Sonnet & Computer Use — Anthropic AI Overview',
-      channel: 'Anthropic',
-      category: 'tech',
-      categoryLabel: 'ปัญญาประดิษฐ์ AI',
-      thumb: 'https://i.ytimg.com/vi/L_LUpnjgPso/hqdefault.jpg'
-    },
-    {
       id: 'aircAruvnKk',
       title: 'But what is a neural network? | Deep learning Chapter 1',
       channel: '3Blue1Brown',
       category: 'tech',
       categoryLabel: 'AI & Data Science',
       thumb: 'https://i.ytimg.com/vi/aircAruvnKk/hqdefault.jpg'
-    },
-    {
-      id: 'V1Pl8CzNzCw',
-      title: 'OpenAI GPT-4o Realtime Voice & Vision Demonstration',
-      channel: 'OpenAI Official',
-      category: 'tech',
-      categoryLabel: 'AI Innovation',
-      thumb: 'https://i.ytimg.com/vi/V1Pl8CzNzCw/hqdefault.jpg'
-    },
-    {
-      id: 'jfKfPfyJRdk',
-      title: 'lofi hip hop radio 📚 - beats to relax/study to',
-      channel: 'Lofi Girl',
-      category: 'music',
-      categoryLabel: 'Lo-Fi Chill',
-      thumb: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg'
-    },
-    {
-      id: '1nue_3tUe48',
-      title: 'Cyberpunk 2077 Night City Ambient Mix — Futuristic Synth',
-      channel: 'Cyber Sounds',
-      category: 'mix',
-      categoryLabel: 'Cyberpunk BGM',
-      thumb: 'https://i.ytimg.com/vi/1nue_3tUe48/hqdefault.jpg'
-    },
-    {
-      id: 'uD4izuDMUQA',
-      title: 'เจาะลึกทิศทางเศรษฐกิจและเทคโนโลยีดิจิทัลไทย 2026',
-      channel: 'THE STANDARD WEALTH',
-      category: 'podcast',
-      categoryLabel: 'พอดแคสต์/สาระ',
-      thumb: 'https://i.ytimg.com/vi/uD4izuDMUQA/hqdefault.jpg'
-    },
-    {
-      id: '1fueZCTYkpA',
-      title: 'Mission To The Moon — การปรับตัวของภาครัฐในยุค AI First',
-      channel: 'Mission To The Moon',
-      category: 'podcast',
-      categoryLabel: 'สารคดีนวัตกรรม',
-      thumb: 'https://i.ytimg.com/vi/1fueZCTYkpA/hqdefault.jpg'
     }
   ];
 
@@ -450,13 +338,23 @@
   try {
     savedYtVid = JSON.parse(localStorage.getItem('cyber-yt-video') || 'null');
   } catch (e) {}
-  if (savedYtVid && savedYtVid.id === 'HuDH8-4Srpk') {
+  // คลิปที่ถอดออกจากรายการแล้ว — ถ้าเคยเล่นค้างไว้ใน localStorage ให้กลับไปคลิปแรกแทน
+  // (HuDH8-4Srpk ถอดใน v14 · ที่เหลือถอด 2026-12-03: id ไม่มีอยู่จริง / เปิดไม่ได้ / ชื่อไม่ตรงคลิป)
+  var REMOVED_YT_IDS = ['HuDH8-4Srpk', 'F_B_kKvhYQk', 'hX0VjH-1a6E', 'zQ9ZgU4H7m0', 'gC44L044gEs',
+    'NybHckSEQBI', 'a3ICN2DC_hA', 'L_LUpnjgPso', 'V1Pl8CzNzCw', 'jfKfPfyJRdk', '1nue_3tUe48',
+    'uD4izuDMUQA', '1fueZCTYkpA'];
+  if (savedYtVid && REMOVED_YT_IDS.indexOf(savedYtVid.id) !== -1) {
     savedYtVid = YT_VIDEOS[0];
     try {
       localStorage.setItem('cyber-yt-video', JSON.stringify(savedYtVid));
       localStorage.setItem('cyber-yt-time', '0');
       sessionStorage.setItem('cyber-yt-time', '0');
     } catch (e) {}
+  } else if (savedYtVid && savedYtVid.id) {
+    // คลิปที่ยังอยู่ในรายการ: ใช้ชื่อจากรายการปัจจุบัน (ล้างป้ายผิดที่ค้างอยู่ เช่น 4xDzrJKXOOY ที่เคยติดป้ายเป็นคลิปอภิปรายสภา)
+    for (var ytListIdx = 0; ytListIdx < YT_VIDEOS.length; ytListIdx++) {
+      if (YT_VIDEOS[ytListIdx].id === savedYtVid.id) { savedYtVid = YT_VIDEOS[ytListIdx]; break; }
+    }
   }
   var isYtPlaying = localStorage.getItem('cyber-yt-playing') === 'true';
   var savedYtTime = parseFloat(sessionStorage.getItem('cyber-yt-time') || localStorage.getItem('cyber-yt-time') || '0');
