@@ -837,6 +837,61 @@ const CRAFT = [
 }
 ];
 
+/* ── สัญญาณวิทยุจากยานถึงโลก ───────────────────────────────────────────
+   เครือข่ายห้วงอวกาศลึก (Deep Space Network) ของ NASA มีจานรับสามแห่ง ห่างกันราวหนึ่งในสามรอบโลก
+   จึงมีแห่งหนึ่งหันเห็นยานไกล ๆ ได้แทบตลอดเวลา · พิกัดคือจานใหญ่ 70 ม. ของแต่ละแห่ง (ลองจิจูดตะวันออกเป็นบวก) */
+const DSN = [
+  { id:'gds', lat:35.4259,  lon:-116.8895, nm:{th:'โกลด์สโตน', en:'Goldstone'}, at:{th:'แคลิฟอร์เนีย สหรัฐฯ', en:'California, USA'} },
+  { id:'mad', lat:40.4313,  lon:-4.2480,   nm:{th:'มาดริด', en:'Madrid'},       at:{th:'สเปน', en:'Spain'} },
+  { id:'cbr', lat:-35.4021, lon:148.9813,  nm:{th:'แคนเบอร์รา', en:'Canberra'}, at:{th:'ออสเตรเลีย', en:'Australia'} }
+];
+/* ยานที่เงียบไปแล้ว — ยังกดดูได้ แต่บอกไว้ว่าเป็น "ถ้ายังส่งได้" */
+const SIG_SILENT = ['pioneer10', 'pioneer11'];
+
+/* เรื่องเล่า — แนวคิดเดียวกับเรื่องเล่า Voyager One Light-Day ของ NASA Eyes แต่ข้อความเขียนเองทั้งหมด
+   t = วินาทีที่ยานห่างโลกครบหนึ่งวันแสงตามที่ NASA ประกาศ (UTC) — แผนที่นี้คำนวณได้ห่างจากหนึ่งวันแสง 8,700 กม. */
+const STORIES = {
+  v1day: {
+    craft: 'voyager1',
+    t: Date.UTC(2026, 10, 18, 10, 16, 7),
+    title: { th:'วอยเอเจอร์ 1 ห่างโลก 1 วันแสง', en:'Voyager 1: One Light-Day from Earth' },
+    chip: { th:'เรื่องเล่า: 1 วันแสง', en:'Story: one light-day' },
+    body: {
+      th: [
+        'เวลา 17:16:07 น. ของวันที่ 18 พฤศจิกายน 2569 (ค.ศ. 2026) ตามเวลาประเทศไทย วอยเอเจอร์ 1 อยู่ห่างโลก 25,902 ล้านกิโลเมตร ไกลจนคลื่นวิทยุที่วิ่ง 299,792 กิโลเมตรต่อวินาทีต้องใช้เวลาครบหนึ่งวันเต็มจึงข้ามระยะนี้ได้ ไม่เคยมีของที่มนุษย์สร้างชิ้นไหนออกไปไกลถึงหนึ่งวันแสงมาก่อน',
+        'ยานออกจากโลกเมื่อ 5 กันยายน 2520 ผ่านดาวพฤหัสบดีและดาวเสาร์ แล้วข้ามเฮลิโอพอส ขอบนอกของฟองลมสุริยะ ออกสู่อวกาศระหว่างดาวเมื่อเดือนสิงหาคม 2555 ทุกวันนี้ยังถอยห่างดวงอาทิตย์ออกไปปีละราว 3.6 AU',
+        'ระยะขนาดนี้ทำให้การสั่งงานยานช้ามาก คำสั่งจากโลกใช้เวลาหนึ่งวันกว่าจะถึงยาน และคำตอบต้องใช้อีกหนึ่งวันกว่าจะกลับมา ทีมควบคุมจึงต้องคิดล่วงหน้าเสมอ ส่งคำสั่งวันนี้ รู้ผลวันมะรืน',
+        'แถบสว่างบนจอแทนข้อมูลที่ยานส่งต่อเนื่องนาน 4 ชั่วโมง ปลายทางคือจานรับของเครือข่ายห้วงอวกาศลึก (DSN) แห่งที่หันเห็นยานในตอนนั้น ซึ่งก็คือมาดริด ประเทศสเปน แม้เร่งภาพเร็วขึ้น 1,000 เท่า หัวสัญญาณยังใช้เวลาราวหนึ่งนาทีครึ่งกว่าจะมาถึงโลก',
+        'เครื่องส่งของยานแรงราว 20 วัตต์ เมื่อเดินทางมาถึงโลก สัญญาณเหลือไม่ถึง 10⁻¹⁸ วัตต์ ต้องใช้จานกว้างหลายสิบเมตรจึงแยกออกจากสัญญาณรบกวนได้',
+        'ตัวเลขในภาพนี้คำนวณเองจากวงโคจรของยานในแผนที่ ณ วินาทีเดียวกับที่ NASA ประกาศ ระยะจากใจกลางโลกที่ได้ต่างจากหนึ่งวันแสงพอดีเพียงราว 8,700 กิโลเมตร (0.03 วินาทีแสง)'
+      ],
+      en: [
+        'At 10:16:07 UTC on 18 November 2026, Voyager 1 is 25,902 million km from Earth — so far that a radio wave, covering 299,792 km every second, needs one full day to cross the gap. No human-made object had ever been a light-day away before.',
+        'Launched on 5 September 1977, it flew past Jupiter and Saturn, then crossed the heliopause — the outer edge of the Sun’s bubble of solar wind — into interstellar space in August 2012. It still drifts about 3.6 AU farther from the Sun every year.',
+        'That distance makes every exchange slow: a command from Earth needs a day to arrive, and the reply needs another day to come back. The team plans everything ahead — send today, learn the result the day after tomorrow.',
+        'The bright bar on screen stands for four hours of continuous data. It is headed for the Deep Space Network dish that can see the spacecraft at that moment — Madrid, Spain. Even at 1,000× speed the leading edge takes about a minute and a half to reach Earth.',
+        'The transmitter puts out roughly 20 watts. By the time the signal reaches Earth, less than 10⁻¹⁸ watt is left, and only dishes tens of metres across can pull it out of the noise.',
+        'Every number here is computed from the spacecraft’s orbit in this atlas. At NASA’s moment, our distance from Earth’s centre differs from exactly one light-day by only about 8,700 km (0.03 light-seconds).'
+      ]
+    }
+  }
+};
+
+/* ── เฮลิโอสเฟียร์ (แบบจำลองโดยประมาณ) ─────────────────────────────────
+   nose = ทิศทวนลมระหว่างดาว (ลองจิจูด/ละติจูดสุริยวิถี J2000) ตามที่ยาน IBEX วัด (McComas และคณะ 2015)
+   cross = จุดที่วอยเอเจอร์ข้ามจริง [ยาน, เปลือก, วันที่ UTC, ระยะจากดวงอาทิตย์ที่ทีมยานรายงาน (AU)]
+   ts = แนวกระแทกปลาย (termination shock) · hp = เฮลิโอพอส (heliopause)
+   รูปทรงคิดใน app.js (buildHelio) ให้ผ่านสี่จุดนี้ตามตำแหน่งที่แผนที่นี้คำนวณเอง */
+const HELIO = {
+  nose: [255.7, 5.1],
+  cross: [
+    ['voyager1', 'ts', '2004-12-16', 94.0],
+    ['voyager2', 'ts', '2007-08-30', 83.7],
+    ['voyager1', 'hp', '2012-08-25', 121.6],
+    ['voyager2', 'hp', '2018-11-05', 119.0]
+  ]
+};
+
 /* ประเภทวงโคจรตามที่ JPL จัดหมวด — แปลไทยไว้ใช้ในแผงข้อมูล */
 const SBCLASS = {
   'Main-belt Asteroid':      { th:'แถบดาวเคราะห์น้อยหลัก',            en:'Main-belt asteroid' },
@@ -1006,7 +1061,27 @@ const UI = {
     tcScrubTip:'ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา',
     au:'AU', km:'กม.', kms:'กม./วิ', hr:'ชม.', day:'วัน', yr:'ปี', deg:'°', min:'นาที', sec:'วินาที',
     hint:'ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชื่อวัตถุเพื่อเจาะจง',
-    gPlanets:'ดาวเคราะห์', gOther:'ดาวฤกษ์และดาวเคราะห์แคระ', gMoons:'ดวงจันทร์', noHit:'ไม่พบวัตถุที่ค้นหา'
+    gPlanets:'ดาวเคราะห์', gOther:'ดาวฤกษ์และดาวเคราะห์แคระ', gMoons:'ดวงจันทร์', noHit:'ไม่พบวัตถุที่ค้นหา',
+    // สัญญาณวิทยุถึงโลก + เรื่องเล่า
+    sigSec:'สัญญาณวิทยุถึงโลก', sigChip:'ส่งสัญญาณถึงโลก',
+    sigChipNote:'หยุดเวลาไว้ ณ ตอนนี้ แล้วดูคลื่นวิทยุจากยานเดินทางด้วยความเร็วแสงไปถึงจานรับบนโลก',
+    sigStories:'เรื่องเล่า', sigStoriesNote:'ดูคลื่นวิทยุจากของที่มนุษย์สร้างที่อยู่ไกลที่สุดเดินทางกลับมาถึงโลก · ยานลำอื่นกดดูได้ที่ปุ่ม “ส่งสัญญาณถึงโลก” ในแผงข้อมูลของยาน',
+    sigKicker:'สัญญาณวิทยุ', sigKickerStory:'เรื่องเล่า', sigTitle:'สัญญาณจาก{c}ถึงโลก', sigClose:'ปิด แล้วกลับไปเวลาเดิม',
+    sigCapGo:'หัวสัญญาณจะถึงโลกในอีก', sigCapRx:'โลกกำลังรับสัญญาณ · เหลืออีก', sigCapDone:'รับสัญญาณครบแล้ว',
+    sigSubT:'ออกจากยานมาแล้ว {a} · ที่ความเร็วนี้ใช้เวลาจริงอีก {b}', sigSubDone:'หัวสัญญาณใช้เวลาเดินทาง {a}',
+    sigPlay:'เล่นต่อ', sigPause:'หยุด', sigReplay:'เริ่มใหม่',
+    sigVTop:'ภาพรวม', sigVCraft:'จากยาน', sigVEarth:'จากโลก', sigTags:'ป้ายบนเส้นทางสัญญาณ',
+    sigPath:'เส้นทางสัญญาณ', sigDist:'ระยะยาน–จานรับ', sigDistAU:'เท่ากับ', sigLT:'คลื่นวิทยุใช้เวลา', sigRT:'สั่งงานไป–กลับ',
+    sigLen:'แถบสัญญาณยาว', sigStation:'จานรับ (DSN)', sigAlt:'ยานสูงจากขอบฟ้า', sigBelow:'ใต้ขอบฟ้า',
+    sigHead:'หัวสัญญาณ', sigTail:'ท้ายสัญญาณ', sigToEarth:'ถึงโลกในอีก', sigArrived:'ถึงโลกแล้ว', sigRx:'กำลังรับสัญญาณ',
+    sigOneLD:'1 วันแสง', sigLightH:'ชั่วโมงแสง', sigLightM:'นาทีแสง', sigLightS:'วินาทีแสง', sigMkm:'ล้าน กม.',
+    sigStoryHead:'เรื่องราว', sigHow:'ภาพนี้แสดงอะไร',
+    sigAbout:'คลื่นวิทยุเดินทางเร็วเท่าแสง คือ 299,792 กิโลเมตรต่อวินาที ภาพนี้หยุดเวลาของแผนที่ไว้ แล้วปล่อยสัญญาณหนึ่งชุดจากยานไปยังจานรับของเครือข่ายห้วงอวกาศลึก (DSN) แห่งที่เห็นยานสูงที่สุดในตอนนั้น จานรับทั้งสามแห่งอยู่ที่แคลิฟอร์เนีย สเปน และออสเตรเลีย ห่างกันราวหนึ่งในสามรอบโลก จึงมีแห่งหนึ่งหันเห็นยานได้แทบตลอดเวลา',
+    sigClockT:'นาฬิกา', sigFrozen:'เวลาของแผนที่หยุดไว้ที่วันเวลาด้านบน ส่วนแถบสัญญาณเดินตามนาฬิกาของมันเอง ถ้าอยากให้ดาวเคราะห์เคลื่อนต่อ กดเล่นที่แถบเวลาด้านล่างได้',
+    sigSilent:'ภาพนี้แสดงว่าถ้ายานยังส่งได้ สัญญาณจะใช้เวลาเดินทางเท่าไร',
+    sigBelowNote:'ตอนนี้ยานอยู่ใต้ขอบฟ้าของจานรับทั้งสามแห่ง ในความจริงสัญญาณต้องรอจนโลกหมุนพาจานมาเห็นยานก่อน',
+    vHelio:'เฮลิโอสเฟียร์', hpName:'เฮลิโอพอส', tsName:'แนวกระแทกปลาย', hxFmt:'{c} · {s} {y}',
+    helioNote:'เฮลิโอสเฟียร์คือฟองที่ลมสุริยะเป่าไว้รอบระบบสุริยะ เปลือกสีส้มด้านในคือแนวกระแทกปลาย ที่ลมสุริยะชะลอตัวกะทันหันจนต่ำกว่าความเร็วเสียง เปลือกสีฟ้าด้านนอกคือเฮลิโอพอส ที่ลมสุริยะปะทะก๊าซระหว่างดาวจนหยุด รูปทรงในแผนที่นี้เป็นแบบจำลองโดยประมาณ หัวชี้ทวนลมระหว่างดาวตามที่ยาน IBEX วัด หางยืดยาว และปรับให้ผ่านสี่จุดที่วอยเอเจอร์ 1 และ 2 ข้ามจริง (วงกลมเล็ก) รูปร่างจริงนักวิทยาศาสตร์ยังถกกันอยู่'
   },
   en:{
     tabs:['Info','Toolbox','View','Sky'],
@@ -1141,7 +1216,27 @@ const UI = {
     tcScrubTip:'Drag left = reverse time · right = speed up',
     au:'AU', km:'km', kms:'km/s', hr:'h', day:'d', yr:'yr', deg:'°', min:'min', sec:'s',
     hint:'Drag to orbit · scroll to zoom · click a label to target',
-    gPlanets:'Planets', gOther:'Star & dwarf planet', gMoons:'Moons', noHit:'Nothing matched'
+    gPlanets:'Planets', gOther:'Star & dwarf planet', gMoons:'Moons', noHit:'Nothing matched',
+    // radio signal to Earth + stories
+    sigSec:'Radio signal to Earth', sigChip:'Signal to Earth',
+    sigChipNote:'Freeze time right now and watch a radio signal from this spacecraft cross to a dish on Earth at the speed of light.',
+    sigStories:'Stories', sigStoriesNote:'Watch a radio signal from the most distant human-made object travel home. For any other spacecraft, use “Signal to Earth” in its Info panel.',
+    sigKicker:'Radio signal', sigKickerStory:'Story', sigTitle:'A signal from {c} to Earth', sigClose:'Close and return to the previous time',
+    sigCapGo:'Leading edge reaches Earth in', sigCapRx:'Earth is receiving · ends in', sigCapDone:'Signal fully received',
+    sigSubT:'{a} since it left · {b} of real time to go at this speed', sigSubDone:'The leading edge travelled for {a}',
+    sigPlay:'Play', sigPause:'Pause', sigReplay:'Replay',
+    sigVTop:'Overview', sigVCraft:'From craft', sigVEarth:'From Earth', sigTags:'Labels along the signal',
+    sigPath:'Signal path', sigDist:'Craft to dish', sigDistAU:'Which is', sigLT:'Radio travel time', sigRT:'Command round trip',
+    sigLen:'Signal length', sigStation:'Receiving dish (DSN)', sigAlt:'Craft above horizon', sigBelow:'below horizon',
+    sigHead:'Leading edge', sigTail:'Trailing edge', sigToEarth:'reaches Earth in', sigArrived:'reached Earth', sigRx:'receiving',
+    sigOneLD:'1 light-day', sigLightH:'light-hours', sigLightM:'light-minutes', sigLightS:'light-seconds', sigMkm:'million km',
+    sigStoryHead:'The story', sigHow:'What you are seeing',
+    sigAbout:'Radio waves travel at the speed of light, 299,792 km every second. This view holds the atlas clock still and sends one burst from the spacecraft to whichever Deep Space Network dish sees it highest at that moment. The three DSN sites — California, Spain and Australia — sit about a third of the way around the world from each other, so one of them can almost always see a distant spacecraft.',
+    sigClockT:'Clocks', sigFrozen:'The atlas clock is held at the date above while the signal runs on its own clock. Press play on the time bar below if you want the planets to keep moving.',
+    sigSilent:'This shows how long its signal would take if the spacecraft could still transmit.',
+    sigBelowNote:'Right now the spacecraft is below the horizon for all three dishes. In reality the signal would have to wait for Earth’s rotation to bring a dish into view.',
+    vHelio:'Heliosphere', hpName:'Heliopause', tsName:'Termination shock', hxFmt:'{c} · {s} {y}',
+    helioNote:'The heliosphere is the bubble the solar wind blows around the solar system. The inner orange shell is the termination shock, where the wind abruptly slows below the speed of sound; the outer blue shell is the heliopause, where it meets interstellar gas and stops. The shape here is an approximate model — nose into the interstellar wind as measured by IBEX, a long tail — fitted through the four points where Voyager 1 and 2 actually crossed (small circles). Its true shape is still debated.'
   }
 };
 
@@ -1219,6 +1314,15 @@ const ABOUT = {
   กับดาวเคราะห์ วิถีจึงตรงเฉพาะช่วงใกล้วันที่วัดมา แผงข้อมูลของสามลำนี้บอกไว้ชัด</p>
   <p>ทุกลำยกเว้นลูซีกับไซคีใช้โมเดลสามมิติที่ NASA เผยแพร่ สองลำนั้นปั้นด้วยรูปทรงพื้นฐานในโค้ด
   ทุกลำสร้างด้วยสเกล 3 มิติตามจริงเมื่อซูมเข้าไปประชิด และเมื่อมองจากไกลจะมีป้ายชื่อพร้อมสัญลักษณ์มาร์กเกอร์บอกตำแหน่งอย่างชัดเจน</p>
+
+  <h4>สัญญาณจากยานถึงโลก และเรื่องเล่า “1 วันแสง”</h4>
+  <p>แผงข้อมูลของยานทุกลำมีปุ่ม “ส่งสัญญาณถึงโลก” กดแล้วนาฬิกาของแผนที่จะหยุด แถบคลื่นวิทยุยาวสี่ชั่วโมงแสง
+  (ยานที่อยู่ใกล้ใช้แถบสั้นลงตามส่วน) วิ่งออกจากตัวยานไปยังจานรับของเครือข่ายห้วงอวกาศลึก (DSN) แห่งที่เห็นยานสูงที่สุดในตอนนั้น
+  ระหว่างโกลด์สโตน มาดริด และแคนเบอร์รา ระยะทางคิดจากตำแหน่งจริง ณ เวลาที่แสดงอยู่ และเร่งความเร็วได้ตั้งแต่ 1 ถึง 10,000 เท่า</p>
+  <p>เรื่องเล่า “วอยเอเจอร์ 1 ห่างโลก 1 วันแสง” ในแท็บเครื่องมือ ได้แนวคิดจากเรื่องเล่าชุดหนึ่งของ NASA Eyes แต่เขียนขึ้นใหม่ทั้งหมด
+  ณ เวลาของเรื่อง (18 พ.ย. 2569 เวลา 17:16:07 น. ตามเวลาไทย) ระยะจากยานถึงใจกลางโลกในแผนที่นี้ต่างจากหนึ่งวันแสงพอดีราว 8,700 กม.
+  หรือ 0.03 วินาทีแสง ส่วนเปลือกเฮลิโอสเฟียร์ (เปิด–ปิดได้ในแท็บมุมมอง) เป็นแบบจำลองโดยประมาณ ปรับรูปทรงให้ผ่านทั้งสี่จุด
+  ที่วอยเอเจอร์ทั้งสองลำข้ามแนวกระแทกปลายและเฮลิโอพอสจริง</p>
 
   <h4>เงาบนดาวและอุปราคาจากอวกาศ</h4>
   <p>คำนวณในเชเดอร์ทุกเฟรม ได้แก่ เงาวงแหวนที่พาดบนตัวดาวเสาร์ เงาดาวเสาร์ที่ทาบลงบนวงแหวน และเงาดวงจันทร์
@@ -1345,6 +1449,17 @@ const ABOUT = {
   panels say so.</p>
   <p>Every craft except Lucy and Psyche uses NASA’s published 3-D model; those two are built from basic
   shapes in code. Every craft is built to true 3-D scale as you close in, with clear label markers indicating their positions from afar.</p>
+
+  <h4>Signals to Earth, and the “one light-day” story</h4>
+  <p>Every spacecraft’s Info panel has a “Signal to Earth” button. It pauses the atlas clock and sends a
+  four-light-hour band of radio (proportionally shorter for nearby craft) from the craft to whichever Deep Space
+  Network dish sees it highest at that moment: Goldstone, Madrid or Canberra. The distance is the true one at the
+  displayed time, and the signal runs at anything from 1× to 10,000×.</p>
+  <p>The story “Voyager 1: One Light-Day from Earth” in the Toolbox tab was inspired by a NASA Eyes story but is
+  written from scratch. At its moment (18 Nov 2026, 10:16:07 UTC) the atlas puts Voyager 1 within about 8,700 km,
+  or 0.03 light-seconds, of exactly one light-day from Earth’s centre. The heliosphere shells (toggle in the View tab)
+  are an approximate model, shaped to pass through all four points where the two Voyagers actually crossed the
+  termination shock and the heliopause.</p>
 
   <h4>Shadows and eclipses from space</h4>
   <p>Computed in the shader every frame: the rings’ shadow across Saturn, Saturn’s shadow on its rings, and

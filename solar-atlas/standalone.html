@@ -546,6 +546,53 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .viewdist b{font-family:var(--mono); font-size:11.5px; font-weight:500; color:var(--ink-2);
   font-variant-numeric:tabular-nums}
 
+/* ── สัญญาณวิทยุยาน → โลก: การ์ดในแผงซ้าย (#pane-sig แทนที่แผงข้อมูลชั่วคราว) ───── */
+.sig-top{position:relative; padding-right:34px}
+.sig-kicker{font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--live)}
+.sig-x{position:absolute; top:-4px; right:-4px; width:28px; height:28px; border:1px solid var(--line); border-radius:50%;
+  color:var(--ink-2); font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center; transition:.15s}
+.sig-x:hover{color:var(--amber); border-color:var(--amber-2); background:rgba(255,180,84,.08)}
+.sig-title{margin:6px 0 0; font-size:20px; font-weight:500; line-height:1.25}
+.sig-when{margin:6px 0 0; font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--amber);
+  font-variant-numeric:tabular-nums}
+.sig-cap{display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
+.sig-clock{display:block; margin:4px 0 10px; font-family:var(--mono); font-size:32px; font-weight:500; line-height:1.1;
+  letter-spacing:.02em; color:var(--live); font-variant-numeric:tabular-nums; text-shadow:0 0 18px rgba(84,224,182,.35)}
+.sig-clock.done{color:var(--ink); text-shadow:none}
+.sig-track{position:relative; height:6px; border-radius:6px; background:rgba(122,152,192,.14); overflow:hidden}
+.sig-track i{position:absolute; top:0; bottom:0; left:0; width:0; border-radius:6px;
+  background:linear-gradient(90deg, rgba(84,224,182,.25), var(--live)); box-shadow:0 0 10px rgba(84,224,182,.6)}
+.sig-ends{display:flex; justify-content:space-between; gap:8px; margin-top:5px; font-family:var(--mono); font-size:9.5px;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.sig-sub{display:block; min-height:1.5em; margin:8px 0 10px; font-size:12px; font-weight:300; color:var(--ink-2)}
+.sig-ctl{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.sig-ctl .ghost{flex:1; height:30px}
+.sig-ctl .ghost.on{color:var(--amber); border-color:var(--amber-2)}
+.sig-story p{margin:0 0 10px; font-size:13px; font-weight:300; line-height:1.65; color:var(--ink-2)}
+.sig-story p:last-of-type{margin-bottom:0}
+
+/* ป้ายบนฉาก — ตำแหน่งคือจุดกึ่งกลางป้าย (updateSignal / updateHelioLabels จองที่ด้วย claimLabel) */
+.sig-tag{position:absolute; transform:translate(-50%,-50%); pointer-events:none; white-space:nowrap; text-align:center;
+  display:flex; flex-direction:column; align-items:center; line-height:1.2; text-shadow:0 1px 6px #000, 0 0 2px #000}
+.sig-tag b{font-family:var(--mono); font-size:10.5px; font-weight:500; letter-spacing:.06em; color:#bfffe6}
+.sig-tag small{font-family:var(--mono); font-size:9.5px; letter-spacing:.04em; color:var(--live); font-variant-numeric:tabular-nums}
+.sig-tag.tail b{color:#8fd9bf}
+.sig-tag.tail small{color:#5fae94}
+.sig-tag.src b{color:var(--ink)}
+.sig-tag.mid b{color:var(--ink)}
+.sig-tag.mid small{color:var(--ink-2)}
+.sig-tag.st b{color:var(--amber)}
+.sig-tag.st small{color:#e8c48e}
+/* เฮลิโอสเฟียร์: ชื่อเปลือก (.hs) + วงกลมจุดที่วอยเอเจอร์ข้ามขอบ (.hx — วงกลมอยู่ตรงจุด ข้อความต่อทางขวา) */
+.sig-tag.hs b{font-size:9.5px; font-weight:400; letter-spacing:.14em; text-transform:uppercase}
+.sig-tag.hs.ts b{color:#ffc27a}
+.sig-tag.hs.hp b{color:#9db4ff}
+.sig-tag.hx{flex-direction:row; gap:6px; transform:translate(-5px,-50%); color:#9db4ff}
+.sig-tag.hx.ts{color:#ffc27a}
+.sig-tag.hx i{width:10px; height:10px; border-radius:50%; border:1.5px solid currentColor; box-sizing:border-box; flex:none;
+  box-shadow:0 0 6px currentColor}
+.sig-tag.hx span{font-family:var(--mono); font-size:9px; letter-spacing:.04em; color:var(--ink-2)}
+
 </style>
 </head>
 <body>
@@ -593,6 +640,7 @@ button{background:none; border:0; cursor:pointer; padding:0}
     <section class="pane" id="pane-tools" hidden></section>
     <section class="pane" id="pane-view" hidden></section>
     <section class="pane" id="pane-sky" hidden></section>
+    <section class="pane" id="pane-sig" hidden></section>
   </div>
 </aside>
 
@@ -1521,6 +1569,61 @@ const CRAFT = [
 }
 ];
 
+/* ── สัญญาณวิทยุจากยานถึงโลก ───────────────────────────────────────────
+   เครือข่ายห้วงอวกาศลึก (Deep Space Network) ของ NASA มีจานรับสามแห่ง ห่างกันราวหนึ่งในสามรอบโลก
+   จึงมีแห่งหนึ่งหันเห็นยานไกล ๆ ได้แทบตลอดเวลา · พิกัดคือจานใหญ่ 70 ม. ของแต่ละแห่ง (ลองจิจูดตะวันออกเป็นบวก) */
+const DSN = [
+  { id:'gds', lat:35.4259,  lon:-116.8895, nm:{th:'โกลด์สโตน', en:'Goldstone'}, at:{th:'แคลิฟอร์เนีย สหรัฐฯ', en:'California, USA'} },
+  { id:'mad', lat:40.4313,  lon:-4.2480,   nm:{th:'มาดริด', en:'Madrid'},       at:{th:'สเปน', en:'Spain'} },
+  { id:'cbr', lat:-35.4021, lon:148.9813,  nm:{th:'แคนเบอร์รา', en:'Canberra'}, at:{th:'ออสเตรเลีย', en:'Australia'} }
+];
+/* ยานที่เงียบไปแล้ว — ยังกดดูได้ แต่บอกไว้ว่าเป็น "ถ้ายังส่งได้" */
+const SIG_SILENT = ['pioneer10', 'pioneer11'];
+
+/* เรื่องเล่า — แนวคิดเดียวกับเรื่องเล่า Voyager One Light-Day ของ NASA Eyes แต่ข้อความเขียนเองทั้งหมด
+   t = วินาทีที่ยานห่างโลกครบหนึ่งวันแสงตามที่ NASA ประกาศ (UTC) — แผนที่นี้คำนวณได้ห่างจากหนึ่งวันแสง 8,700 กม. */
+const STORIES = {
+  v1day: {
+    craft: 'voyager1',
+    t: Date.UTC(2026, 10, 18, 10, 16, 7),
+    title: { th:'วอยเอเจอร์ 1 ห่างโลก 1 วันแสง', en:'Voyager 1: One Light-Day from Earth' },
+    chip: { th:'เรื่องเล่า: 1 วันแสง', en:'Story: one light-day' },
+    body: {
+      th: [
+        'เวลา 17:16:07 น. ของวันที่ 18 พฤศจิกายน 2569 (ค.ศ. 2026) ตามเวลาประเทศไทย วอยเอเจอร์ 1 อยู่ห่างโลก 25,902 ล้านกิโลเมตร ไกลจนคลื่นวิทยุที่วิ่ง 299,792 กิโลเมตรต่อวินาทีต้องใช้เวลาครบหนึ่งวันเต็มจึงข้ามระยะนี้ได้ ไม่เคยมีของที่มนุษย์สร้างชิ้นไหนออกไปไกลถึงหนึ่งวันแสงมาก่อน',
+        'ยานออกจากโลกเมื่อ 5 กันยายน 2520 ผ่านดาวพฤหัสบดีและดาวเสาร์ แล้วข้ามเฮลิโอพอส ขอบนอกของฟองลมสุริยะ ออกสู่อวกาศระหว่างดาวเมื่อเดือนสิงหาคม 2555 ทุกวันนี้ยังถอยห่างดวงอาทิตย์ออกไปปีละราว 3.6 AU',
+        'ระยะขนาดนี้ทำให้การสั่งงานยานช้ามาก คำสั่งจากโลกใช้เวลาหนึ่งวันกว่าจะถึงยาน และคำตอบต้องใช้อีกหนึ่งวันกว่าจะกลับมา ทีมควบคุมจึงต้องคิดล่วงหน้าเสมอ ส่งคำสั่งวันนี้ รู้ผลวันมะรืน',
+        'แถบสว่างบนจอแทนข้อมูลที่ยานส่งต่อเนื่องนาน 4 ชั่วโมง ปลายทางคือจานรับของเครือข่ายห้วงอวกาศลึก (DSN) แห่งที่หันเห็นยานในตอนนั้น ซึ่งก็คือมาดริด ประเทศสเปน แม้เร่งภาพเร็วขึ้น 1,000 เท่า หัวสัญญาณยังใช้เวลาราวหนึ่งนาทีครึ่งกว่าจะมาถึงโลก',
+        'เครื่องส่งของยานแรงราว 20 วัตต์ เมื่อเดินทางมาถึงโลก สัญญาณเหลือไม่ถึง 10⁻¹⁸ วัตต์ ต้องใช้จานกว้างหลายสิบเมตรจึงแยกออกจากสัญญาณรบกวนได้',
+        'ตัวเลขในภาพนี้คำนวณเองจากวงโคจรของยานในแผนที่ ณ วินาทีเดียวกับที่ NASA ประกาศ ระยะจากใจกลางโลกที่ได้ต่างจากหนึ่งวันแสงพอดีเพียงราว 8,700 กิโลเมตร (0.03 วินาทีแสง)'
+      ],
+      en: [
+        'At 10:16:07 UTC on 18 November 2026, Voyager 1 is 25,902 million km from Earth — so far that a radio wave, covering 299,792 km every second, needs one full day to cross the gap. No human-made object had ever been a light-day away before.',
+        'Launched on 5 September 1977, it flew past Jupiter and Saturn, then crossed the heliopause — the outer edge of the Sun’s bubble of solar wind — into interstellar space in August 2012. It still drifts about 3.6 AU farther from the Sun every year.',
+        'That distance makes every exchange slow: a command from Earth needs a day to arrive, and the reply needs another day to come back. The team plans everything ahead — send today, learn the result the day after tomorrow.',
+        'The bright bar on screen stands for four hours of continuous data. It is headed for the Deep Space Network dish that can see the spacecraft at that moment — Madrid, Spain. Even at 1,000× speed the leading edge takes about a minute and a half to reach Earth.',
+        'The transmitter puts out roughly 20 watts. By the time the signal reaches Earth, less than 10⁻¹⁸ watt is left, and only dishes tens of metres across can pull it out of the noise.',
+        'Every number here is computed from the spacecraft’s orbit in this atlas. At NASA’s moment, our distance from Earth’s centre differs from exactly one light-day by only about 8,700 km (0.03 light-seconds).'
+      ]
+    }
+  }
+};
+
+/* ── เฮลิโอสเฟียร์ (แบบจำลองโดยประมาณ) ─────────────────────────────────
+   nose = ทิศทวนลมระหว่างดาว (ลองจิจูด/ละติจูดสุริยวิถี J2000) ตามที่ยาน IBEX วัด (McComas และคณะ 2015)
+   cross = จุดที่วอยเอเจอร์ข้ามจริง [ยาน, เปลือก, วันที่ UTC, ระยะจากดวงอาทิตย์ที่ทีมยานรายงาน (AU)]
+   ts = แนวกระแทกปลาย (termination shock) · hp = เฮลิโอพอส (heliopause)
+   รูปทรงคิดใน app.js (buildHelio) ให้ผ่านสี่จุดนี้ตามตำแหน่งที่แผนที่นี้คำนวณเอง */
+const HELIO = {
+  nose: [255.7, 5.1],
+  cross: [
+    ['voyager1', 'ts', '2004-12-16', 94.0],
+    ['voyager2', 'ts', '2007-08-30', 83.7],
+    ['voyager1', 'hp', '2012-08-25', 121.6],
+    ['voyager2', 'hp', '2018-11-05', 119.0]
+  ]
+};
+
 /* ประเภทวงโคจรตามที่ JPL จัดหมวด — แปลไทยไว้ใช้ในแผงข้อมูล */
 const SBCLASS = {
   'Main-belt Asteroid':      { th:'แถบดาวเคราะห์น้อยหลัก',            en:'Main-belt asteroid' },
@@ -1690,7 +1793,27 @@ const UI = {
     tcScrubTip:'ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา',
     au:'AU', km:'กม.', kms:'กม./วิ', hr:'ชม.', day:'วัน', yr:'ปี', deg:'°', min:'นาที', sec:'วินาที',
     hint:'ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชื่อวัตถุเพื่อเจาะจง',
-    gPlanets:'ดาวเคราะห์', gOther:'ดาวฤกษ์และดาวเคราะห์แคระ', gMoons:'ดวงจันทร์', noHit:'ไม่พบวัตถุที่ค้นหา'
+    gPlanets:'ดาวเคราะห์', gOther:'ดาวฤกษ์และดาวเคราะห์แคระ', gMoons:'ดวงจันทร์', noHit:'ไม่พบวัตถุที่ค้นหา',
+    // สัญญาณวิทยุถึงโลก + เรื่องเล่า
+    sigSec:'สัญญาณวิทยุถึงโลก', sigChip:'ส่งสัญญาณถึงโลก',
+    sigChipNote:'หยุดเวลาไว้ ณ ตอนนี้ แล้วดูคลื่นวิทยุจากยานเดินทางด้วยความเร็วแสงไปถึงจานรับบนโลก',
+    sigStories:'เรื่องเล่า', sigStoriesNote:'ดูคลื่นวิทยุจากของที่มนุษย์สร้างที่อยู่ไกลที่สุดเดินทางกลับมาถึงโลก · ยานลำอื่นกดดูได้ที่ปุ่ม “ส่งสัญญาณถึงโลก” ในแผงข้อมูลของยาน',
+    sigKicker:'สัญญาณวิทยุ', sigKickerStory:'เรื่องเล่า', sigTitle:'สัญญาณจาก{c}ถึงโลก', sigClose:'ปิด แล้วกลับไปเวลาเดิม',
+    sigCapGo:'หัวสัญญาณจะถึงโลกในอีก', sigCapRx:'โลกกำลังรับสัญญาณ · เหลืออีก', sigCapDone:'รับสัญญาณครบแล้ว',
+    sigSubT:'ออกจากยานมาแล้ว {a} · ที่ความเร็วนี้ใช้เวลาจริงอีก {b}', sigSubDone:'หัวสัญญาณใช้เวลาเดินทาง {a}',
+    sigPlay:'เล่นต่อ', sigPause:'หยุด', sigReplay:'เริ่มใหม่',
+    sigVTop:'ภาพรวม', sigVCraft:'จากยาน', sigVEarth:'จากโลก', sigTags:'ป้ายบนเส้นทางสัญญาณ',
+    sigPath:'เส้นทางสัญญาณ', sigDist:'ระยะยาน–จานรับ', sigDistAU:'เท่ากับ', sigLT:'คลื่นวิทยุใช้เวลา', sigRT:'สั่งงานไป–กลับ',
+    sigLen:'แถบสัญญาณยาว', sigStation:'จานรับ (DSN)', sigAlt:'ยานสูงจากขอบฟ้า', sigBelow:'ใต้ขอบฟ้า',
+    sigHead:'หัวสัญญาณ', sigTail:'ท้ายสัญญาณ', sigToEarth:'ถึงโลกในอีก', sigArrived:'ถึงโลกแล้ว', sigRx:'กำลังรับสัญญาณ',
+    sigOneLD:'1 วันแสง', sigLightH:'ชั่วโมงแสง', sigLightM:'นาทีแสง', sigLightS:'วินาทีแสง', sigMkm:'ล้าน กม.',
+    sigStoryHead:'เรื่องราว', sigHow:'ภาพนี้แสดงอะไร',
+    sigAbout:'คลื่นวิทยุเดินทางเร็วเท่าแสง คือ 299,792 กิโลเมตรต่อวินาที ภาพนี้หยุดเวลาของแผนที่ไว้ แล้วปล่อยสัญญาณหนึ่งชุดจากยานไปยังจานรับของเครือข่ายห้วงอวกาศลึก (DSN) แห่งที่เห็นยานสูงที่สุดในตอนนั้น จานรับทั้งสามแห่งอยู่ที่แคลิฟอร์เนีย สเปน และออสเตรเลีย ห่างกันราวหนึ่งในสามรอบโลก จึงมีแห่งหนึ่งหันเห็นยานได้แทบตลอดเวลา',
+    sigClockT:'นาฬิกา', sigFrozen:'เวลาของแผนที่หยุดไว้ที่วันเวลาด้านบน ส่วนแถบสัญญาณเดินตามนาฬิกาของมันเอง ถ้าอยากให้ดาวเคราะห์เคลื่อนต่อ กดเล่นที่แถบเวลาด้านล่างได้',
+    sigSilent:'ภาพนี้แสดงว่าถ้ายานยังส่งได้ สัญญาณจะใช้เวลาเดินทางเท่าไร',
+    sigBelowNote:'ตอนนี้ยานอยู่ใต้ขอบฟ้าของจานรับทั้งสามแห่ง ในความจริงสัญญาณต้องรอจนโลกหมุนพาจานมาเห็นยานก่อน',
+    vHelio:'เฮลิโอสเฟียร์', hpName:'เฮลิโอพอส', tsName:'แนวกระแทกปลาย', hxFmt:'{c} · {s} {y}',
+    helioNote:'เฮลิโอสเฟียร์คือฟองที่ลมสุริยะเป่าไว้รอบระบบสุริยะ เปลือกสีส้มด้านในคือแนวกระแทกปลาย ที่ลมสุริยะชะลอตัวกะทันหันจนต่ำกว่าความเร็วเสียง เปลือกสีฟ้าด้านนอกคือเฮลิโอพอส ที่ลมสุริยะปะทะก๊าซระหว่างดาวจนหยุด รูปทรงในแผนที่นี้เป็นแบบจำลองโดยประมาณ หัวชี้ทวนลมระหว่างดาวตามที่ยาน IBEX วัด หางยืดยาว และปรับให้ผ่านสี่จุดที่วอยเอเจอร์ 1 และ 2 ข้ามจริง (วงกลมเล็ก) รูปร่างจริงนักวิทยาศาสตร์ยังถกกันอยู่'
   },
   en:{
     tabs:['Info','Toolbox','View','Sky'],
@@ -1825,7 +1948,27 @@ const UI = {
     tcScrubTip:'Drag left = reverse time · right = speed up',
     au:'AU', km:'km', kms:'km/s', hr:'h', day:'d', yr:'yr', deg:'°', min:'min', sec:'s',
     hint:'Drag to orbit · scroll to zoom · click a label to target',
-    gPlanets:'Planets', gOther:'Star & dwarf planet', gMoons:'Moons', noHit:'Nothing matched'
+    gPlanets:'Planets', gOther:'Star & dwarf planet', gMoons:'Moons', noHit:'Nothing matched',
+    // radio signal to Earth + stories
+    sigSec:'Radio signal to Earth', sigChip:'Signal to Earth',
+    sigChipNote:'Freeze time right now and watch a radio signal from this spacecraft cross to a dish on Earth at the speed of light.',
+    sigStories:'Stories', sigStoriesNote:'Watch a radio signal from the most distant human-made object travel home. For any other spacecraft, use “Signal to Earth” in its Info panel.',
+    sigKicker:'Radio signal', sigKickerStory:'Story', sigTitle:'A signal from {c} to Earth', sigClose:'Close and return to the previous time',
+    sigCapGo:'Leading edge reaches Earth in', sigCapRx:'Earth is receiving · ends in', sigCapDone:'Signal fully received',
+    sigSubT:'{a} since it left · {b} of real time to go at this speed', sigSubDone:'The leading edge travelled for {a}',
+    sigPlay:'Play', sigPause:'Pause', sigReplay:'Replay',
+    sigVTop:'Overview', sigVCraft:'From craft', sigVEarth:'From Earth', sigTags:'Labels along the signal',
+    sigPath:'Signal path', sigDist:'Craft to dish', sigDistAU:'Which is', sigLT:'Radio travel time', sigRT:'Command round trip',
+    sigLen:'Signal length', sigStation:'Receiving dish (DSN)', sigAlt:'Craft above horizon', sigBelow:'below horizon',
+    sigHead:'Leading edge', sigTail:'Trailing edge', sigToEarth:'reaches Earth in', sigArrived:'reached Earth', sigRx:'receiving',
+    sigOneLD:'1 light-day', sigLightH:'light-hours', sigLightM:'light-minutes', sigLightS:'light-seconds', sigMkm:'million km',
+    sigStoryHead:'The story', sigHow:'What you are seeing',
+    sigAbout:'Radio waves travel at the speed of light, 299,792 km every second. This view holds the atlas clock still and sends one burst from the spacecraft to whichever Deep Space Network dish sees it highest at that moment. The three DSN sites — California, Spain and Australia — sit about a third of the way around the world from each other, so one of them can almost always see a distant spacecraft.',
+    sigClockT:'Clocks', sigFrozen:'The atlas clock is held at the date above while the signal runs on its own clock. Press play on the time bar below if you want the planets to keep moving.',
+    sigSilent:'This shows how long its signal would take if the spacecraft could still transmit.',
+    sigBelowNote:'Right now the spacecraft is below the horizon for all three dishes. In reality the signal would have to wait for Earth’s rotation to bring a dish into view.',
+    vHelio:'Heliosphere', hpName:'Heliopause', tsName:'Termination shock', hxFmt:'{c} · {s} {y}',
+    helioNote:'The heliosphere is the bubble the solar wind blows around the solar system. The inner orange shell is the termination shock, where the wind abruptly slows below the speed of sound; the outer blue shell is the heliopause, where it meets interstellar gas and stops. The shape here is an approximate model — nose into the interstellar wind as measured by IBEX, a long tail — fitted through the four points where Voyager 1 and 2 actually crossed (small circles). Its true shape is still debated.'
   }
 };
 
@@ -1903,6 +2046,15 @@ const ABOUT = {
   กับดาวเคราะห์ วิถีจึงตรงเฉพาะช่วงใกล้วันที่วัดมา แผงข้อมูลของสามลำนี้บอกไว้ชัด</p>
   <p>ทุกลำยกเว้นลูซีกับไซคีใช้โมเดลสามมิติที่ NASA เผยแพร่ สองลำนั้นปั้นด้วยรูปทรงพื้นฐานในโค้ด
   ทุกลำสร้างด้วยสเกล 3 มิติตามจริงเมื่อซูมเข้าไปประชิด และเมื่อมองจากไกลจะมีป้ายชื่อพร้อมสัญลักษณ์มาร์กเกอร์บอกตำแหน่งอย่างชัดเจน</p>
+
+  <h4>สัญญาณจากยานถึงโลก และเรื่องเล่า “1 วันแสง”</h4>
+  <p>แผงข้อมูลของยานทุกลำมีปุ่ม “ส่งสัญญาณถึงโลก” กดแล้วนาฬิกาของแผนที่จะหยุด แถบคลื่นวิทยุยาวสี่ชั่วโมงแสง
+  (ยานที่อยู่ใกล้ใช้แถบสั้นลงตามส่วน) วิ่งออกจากตัวยานไปยังจานรับของเครือข่ายห้วงอวกาศลึก (DSN) แห่งที่เห็นยานสูงที่สุดในตอนนั้น
+  ระหว่างโกลด์สโตน มาดริด และแคนเบอร์รา ระยะทางคิดจากตำแหน่งจริง ณ เวลาที่แสดงอยู่ และเร่งความเร็วได้ตั้งแต่ 1 ถึง 10,000 เท่า</p>
+  <p>เรื่องเล่า “วอยเอเจอร์ 1 ห่างโลก 1 วันแสง” ในแท็บเครื่องมือ ได้แนวคิดจากเรื่องเล่าชุดหนึ่งของ NASA Eyes แต่เขียนขึ้นใหม่ทั้งหมด
+  ณ เวลาของเรื่อง (18 พ.ย. 2569 เวลา 17:16:07 น. ตามเวลาไทย) ระยะจากยานถึงใจกลางโลกในแผนที่นี้ต่างจากหนึ่งวันแสงพอดีราว 8,700 กม.
+  หรือ 0.03 วินาทีแสง ส่วนเปลือกเฮลิโอสเฟียร์ (เปิด–ปิดได้ในแท็บมุมมอง) เป็นแบบจำลองโดยประมาณ ปรับรูปทรงให้ผ่านทั้งสี่จุด
+  ที่วอยเอเจอร์ทั้งสองลำข้ามแนวกระแทกปลายและเฮลิโอพอสจริง</p>
 
   <h4>เงาบนดาวและอุปราคาจากอวกาศ</h4>
   <p>คำนวณในเชเดอร์ทุกเฟรม ได้แก่ เงาวงแหวนที่พาดบนตัวดาวเสาร์ เงาดาวเสาร์ที่ทาบลงบนวงแหวน และเงาดวงจันทร์
@@ -2029,6 +2181,17 @@ const ABOUT = {
   panels say so.</p>
   <p>Every craft except Lucy and Psyche uses NASA’s published 3-D model; those two are built from basic
   shapes in code. Every craft is built to true 3-D scale as you close in, with clear label markers indicating their positions from afar.</p>
+
+  <h4>Signals to Earth, and the “one light-day” story</h4>
+  <p>Every spacecraft’s Info panel has a “Signal to Earth” button. It pauses the atlas clock and sends a
+  four-light-hour band of radio (proportionally shorter for nearby craft) from the craft to whichever Deep Space
+  Network dish sees it highest at that moment: Goldstone, Madrid or Canberra. The distance is the true one at the
+  displayed time, and the signal runs at anything from 1× to 10,000×.</p>
+  <p>The story “Voyager 1: One Light-Day from Earth” in the Toolbox tab was inspired by a NASA Eyes story but is
+  written from scratch. At its moment (18 Nov 2026, 10:16:07 UTC) the atlas puts Voyager 1 within about 8,700 km,
+  or 0.03 light-seconds, of exactly one light-day from Earth’s centre. The heliosphere shells (toggle in the View tab)
+  are an approximate model, shaped to pass through all four points where the two Voyagers actually crossed the
+  termination shock and the heliopause.</p>
 
   <h4>Shadows and eclipses from space</h4>
   <p>Computed in the shader every frame: the rings’ shadow across Saturn, Saturn’s shadow on its rings, and
@@ -5139,7 +5302,7 @@ const S = {
   orbits: true, labels: true, moons: true, belt: true, kuiper: true, oort: true,
   stars: true, galaxy: true, grid: false, trails: false,
   asteroids: true, comets: true, dwarfs: true, craft: true, figures: true, deep: true, exo: true,
-  shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: true,
+  shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: true, helio: true,
   enlarge: false,
   measureA: 'earth', measureB: 'mars'
 };
@@ -5499,6 +5662,8 @@ function initScene() {
   buildExo();
   buildGrid();
   buildBelt();
+  buildHelio();                     // ฟองเฮลิโอสเฟียร์ + เครื่องหมายจุดที่วอยเอเจอร์ข้ามขอบ
+  buildSignal();                    // แถบสัญญาณวิทยุยาน → โลก (ซ่อนไว้จนกว่าจะเปิด)
   resize();
   addEventListener('resize', resize);
 }
@@ -6308,6 +6473,7 @@ function updateOrigin(dt) {
     const lg = Math.log(trans.d0) + (Math.log(trans.d1) - Math.log(trans.d0)) * e;
     camState.dist = Math.exp(w > 0 ? lg + (Math.log(trans.peak) - lg) * w : lg);
     if (trans.elGoal != null) camState.el = trans.el0 + (trans.elGoal - trans.el0) * e;
+    if (trans.azGoal != null) camState.az = trans.az0 + angTo(trans.az0, trans.azGoal) * e;   // มุมกล้องที่การ์ดสัญญาณสั่ง
     if (trans.t >= 1) { trans.on = false; S.focus = trans.to; syncCrumb(); if (isGoto(S.focus)) renderInfo(); }
   } else {
     const w = worldOf(S.focus);
@@ -6385,6 +6551,7 @@ function updateScene() {
   belt.pts.visible = S.belt && atHome && camState.dist < 4000 * AU;
   kuiper.pts.visible = S.kuiper && atHome && camState.dist < 4000 * AU;
   oort.visible = S.oort && atHome && camState.dist > 20 * AU && camState.dist < 24 * LY;
+  updateHelio(atHome);
   updateBelts();
 
   // ไล่สลับ: ท้องฟ้าที่มองจากย่านดวงอาทิตย์ ⇄ ทางช้างเผือกทั้งใบ
@@ -6551,6 +6718,7 @@ function setFocus(id, instant) {
     syncCamBasis();
     trans.el0 = camState.el;
     trans.elGoal = kerrBh(id) ? BH_SIDE_EL : null;
+    trans.azGoal = null;
   }
   syncCrumb();
   renderInfo();
@@ -11130,6 +11298,11 @@ function syncCrumb() {
 }
 
 function renderInfo() {
+  // การ์ดสัญญาณเปิดอยู่ แล้วผู้ใช้ไปเลือกอย่างอื่นที่ไม่ใช่ยานลำนั้นหรือโลก → ปิดการ์ด (นาฬิกาคงไว้ที่เดิม ไม่กระโดด)
+  if (SIG.on) {
+    const fid = trans.on ? trans.to : S.focus;
+    if (deepSel >= 0 || exoSel >= 0 || starSel >= 0 || (fid !== SIG.craft && fid !== 'earth')) closeSignal(false, true);
+  }
   if (deepSel >= 0) return renderDeepInfo();
   if (exoSel >= 0) return renderExoInfo();
   if (starSel >= 0) return renderStarInfo();
@@ -11237,6 +11410,32 @@ function renderInfo() {
   }
   pane.appendChild(phys);
 
+  // สัญญาณวิทยุจากยานถึงโลก (ระยะจริง ณ เวลาที่แสดงอยู่) + เรื่องเล่าที่ผูกกับยานลำนี้
+  if (def.craft) {
+    const sg = el('div', 'sec');
+    sg.innerHTML = `<h3>${t.sigSec}</h3>`;
+    const chips = el('div', 'chips');
+    const c = el('button', 'chip', '<em style="background:var(--live)"></em>');
+    c.type = 'button';
+    c.append(t.sigChip);
+    c.addEventListener('click', () => openSignal(id));
+    chips.appendChild(c);
+    for (const k in STORIES) {
+      if (STORIES[k].craft !== id) continue;
+      const s = el('button', 'chip', '<em style="background:var(--amber)"></em>');
+      s.type = 'button';
+      s.append(STORIES[k].chip[S.lang]);
+      s.addEventListener('click', () => openSignal(null, k));
+      chips.appendChild(s);
+    }
+    sg.appendChild(chips);
+    const d = el('p', 'desc');
+    d.style.cssText = 'font-size:12px;margin-top:8px';
+    d.textContent = t.sigChipNote;
+    sg.appendChild(d);
+    pane.appendChild(sg);
+  }
+
   const kids = MOONS.filter(m => m.parent === id);
   if (kids.length) {
     const sec = el('div', 'sec');
@@ -11298,6 +11497,24 @@ function updateLive() {
 function renderTools() {
   const t = L(), pane = $('#pane-tools');
   pane.innerHTML = '';
+
+  // เรื่องเล่า: เปิดแล้วนาฬิกากระโดดไปวันเวลาของเรื่อง แสดงการ์ดในแท็บข้อมูล
+  const sto = el('div', 'sec');
+  sto.innerHTML = `<h3>${t.sigStories}</h3>`;
+  const stc = el('div', 'chips');
+  for (const k in STORIES) {
+    const b = el('button', 'chip', '<em style="background:var(--amber)"></em>');
+    b.type = 'button';
+    b.append(STORIES[k].title[S.lang]);
+    b.addEventListener('click', () => openSignal(null, k));
+    stc.appendChild(b);
+  }
+  sto.appendChild(stc);
+  const stn = el('p', 'desc');
+  stn.style.cssText = 'font-size:12px;margin-top:8px';
+  stn.textContent = t.sigStoriesNote;
+  sto.appendChild(stn);
+  pane.appendChild(sto);
 
   const cmp = el('div', 'sec');
   cmp.innerHTML = `<h3>${t.tCompare}</h3><div class="cmp" id="cmpBox"></div><dl class="readout" id="cmpOut"></dl>`;
@@ -11389,7 +11606,7 @@ function renderView() {
 
   const toggles = [
     ['orbits', t.vOrbits], ['labels', t.vLabels], ['moons', t.vMoons],
-    ['belt', t.vBelt], ['kuiper', t.vKuiper], ['oort', t.vOort],
+    ['belt', t.vBelt], ['kuiper', t.vKuiper], ['oort', t.vOort], ['helio', t.vHelio],
     ['shadows', t.vShadows], ['craft', t.vCraft], ['asteroids', t.vAsteroids], ['comets', t.vComets], ['dwarfs', t.vDwarfs],
     ['stars', t.vStars], ['figures', t.vFigures], ['exo', t.vExo], ['galaxy', t.vGalaxy], ['ism', t.vIsm], ['darkmatter', t.vDark], ['deep', t.vDeep], ['cosmic', t.vCosmic], ['cmb', t.vCmb], ['grid', t.vGrid], ['trails', t.vTrails]
   ];
@@ -11427,6 +11644,10 @@ function renderView() {
   gn.style.fontSize = '11.5px';
   gn.textContent = t.galNote;
   show.appendChild(gn);
+  const hn = el('p', 'desc');
+  hn.style.fontSize = '11.5px';
+  hn.textContent = t.helioNote;
+  show.appendChild(hn);
   pane.appendChild(show);
 
   const size = el('div', 'sec');
@@ -12300,6 +12521,7 @@ function applyLang() {
   for (const rec of labelRecs) rec.labelName.textContent = rec.def.nm[S.lang];
   syncCrumb(); syncConsole(); renderInfo(); renderTools(); renderView(); renderFind($('#q').value);
   if (!$('#pane-sky').hidden) renderSky(); else $('#pane-sky').innerHTML = '';
+  if (SIG.on) renderSignalCard();
   updateRailToggle();
   updateConsoleToggle();
 }
@@ -12322,11 +12544,12 @@ function toast(msg) {
    รูปแบบ  #/earth?t=2026-09-10T15:45Z&d=39500&a=0.900,0.420
    ค่าที่ยังเป็นค่าเริ่มต้นจะไม่ถูกเขียนลงลิงก์ ลิงก์จึงสั้นเท่าที่สั้นได้     */
 const LAYER_KEYS = ['orbits', 'labels', 'moons', 'belt', 'kuiper', 'oort', 'stars', 'galaxy', 'grid', 'trails',
-                    'asteroids', 'comets', 'dwarfs', 'craft', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter'];
+                    'asteroids', 'comets', 'dwarfs', 'craft', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter', 'helio'];
 const LAYER_DEF = { orbits: 1, labels: 1, moons: 1, belt: 1, kuiper: 1, oort: 1, stars: 1, galaxy: 1, grid: 0, trails: 0,
-                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, figures: 1, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 1 };
+                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, figures: 1, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 1, helio: 1 };
 let hashDist = 0;
 let pendingGo = null;                 // เป้าที่ลิงก์สั่งให้ไปยืน
+let pendingSig = null;                // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่: id เรื่องเล่า หรือ id ยาน
 
 function buildHash() {
   const q = [];
@@ -12343,6 +12566,7 @@ function buildHash() {
   const on = LAYER_KEYS.filter(k => !LAYER_DEF[k] && S[k]);
   if (off.length) q.push('off=' + off.join(','));
   if (on.length) q.push('on=' + on.join(','));
+  if (SIG.on) q.push('sig=' + (SIG.story || SIG.craft));     // เปิดลิงก์แล้วการ์ดสัญญาณ/เรื่องเล่าขึ้นเลย
   // ยืนอยู่ที่เป้าเสมือน: เก็บว่าเป็นดาว/ระบบ/กาแล็กซีดวงไหน แล้วให้ id เป็นที่ที่ออกมา
   const f = trans.on ? trans.to : S.focus;
   if (isGoto(f) && gotoRef) q.push('go=' + gotoRef.kind + gotoRef.i);
@@ -12383,6 +12607,8 @@ function readHash() {
   }
   const go = /^([sxg])(\d+)$/.exec(p.get('go') || '');
   if (go) pendingGo = { kind: go[1], i: +go[2] };
+  const sg = p.get('sig');
+  if (sg && (STORIES[sg] || CRAFT.some(c => c.id === sg))) pendingSig = sg;
   const d = parseFloat(p.get('d'));
   if (isFinite(d) && d > 0) hashDist = d;
   if (id && ORDER.indexOf(id) >= 0) S.focus = id;
@@ -12423,6 +12649,7 @@ function snapshot() {
   g.drawImage(gl, 0, 0);
   const k = gl.width / Math.max(1, innerWidth);
   drawLabelsOnto(g, k);
+  drawSigTagsOnto(g, k);              // ป้ายสัญญาณ + เฮลิโอสเฟียร์ (มีสวิตช์ของตัวเอง ไม่ขึ้นกับป้ายชื่อวัตถุ)
   drawStampOnto(g, k, out.width, out.height);
   const nm = REG[trans.on ? trans.to : S.focus].def.nm.en.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const stamp = new Date(S.time).toISOString().slice(0, 16).replace('T', '_').replace(':', '');
@@ -12557,6 +12784,7 @@ function initUI() {
 
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     for (const k of ['info', 'tools', 'view', 'sky']) $('#pane-' + k).hidden = (k !== b.dataset.tab);
+    syncSigPane();                  // การ์ดสัญญาณเปิดอยู่: แท็บข้อมูลแสดงการ์ดแทนแผงข้อมูล
     if (b.dataset.tab === 'sky' && !$('#skyList')) renderSky();
     r.classList.remove('closed');
     updateRailToggle();
@@ -12693,6 +12921,728 @@ function initUI() {
     }
     else if (e.key === 'Escape') closeSheets();
   });
+}
+
+/* ══ สัญญาณวิทยุจากยานถึงโลก · เรื่องเล่า "1 วันแสง" ═════════════════════════
+   ได้แนวคิดจากเรื่องเล่า Voyager One Light-Day ของ NASA Eyes — เขียนเองทั้งหมด ทั้งโค้ด ข้อความ และภาพ
+   · หยุดนาฬิกาของแผนที่ไว้ แล้วปล่อยแถบสัญญาณจากยานไปยังจานรับของ DSN แห่งที่เห็นยานสูงที่สุดตอนนั้น
+     แถบยาว 4 ชั่วโมงแสง (ทางที่สั้นกว่า ~22 ชั่วโมงแสงใช้ 18% ของทาง) เดินตามนาฬิกาของมันเอง เร่งได้ 1–10,000 เท่า
+   · ปลายทั้งสองคิดใหม่ทุกเฟรม — ผู้ใช้กดเดินเวลาต่อ เส้นก็ขยับตามดาวจริง
+   · เส้นเป็นแถบกว้างคงที่บนจอ: ใช้ทิศกล้องของเฟรมนี้ (camera.quaternion ใหม่แล้ว แต่ matrixWorld ยังเป็นของเฟรมก่อน)
+     ตัดส่วนที่อยู่หลังกล้อง/เลยระนาบไกลทิ้ง แล้วขยายด้านข้างตาม "ความลึก" ของแต่ละปลาย
+     ความลึกเปลี่ยนเป็นเส้นตรงตามแนวเส้น ความกว้างบนจอจึงเท่ากันทุกจุดพอดี ไม่ใช่แค่ที่ปลาย
+   · วัสดุทุกชิ้นอยู่ในฉากตั้งแต่บูต (ซ่อนไว้) ให้ renderer.compile() คอมไพล์ไว้ก่อน ไม่กระตุกตอนเปิดครั้งแรก */
+const C_KMS = 299792.458;
+const SIG_SPEEDS = [1, 10, 100, 1000, 10000];
+const SIG_PULSE = 4 * 3600;
+const SIG = {
+  on: false, craft: null, story: null, prevClock: null,
+  simT: 0, speedIdx: 3, playing: true, done: false, view: 'top', tags: true,
+  st: null, stAlt: 0, D: 0, tau: 0, pulse: 0, t: 0,
+  A: { x: 0, y: 0, z: 0 }, B: { x: 0, y: 0, z: 0 }, n: new THREE.Vector3(), obj: null, ui: null
+};
+// สีกลางแถบ (ค่าเชิงเส้น — จอแปลงเป็น sRGB ให้ตอนวาด) · บวกแสง: ดำ = โปร่งใส
+const SIG_PATH_C = [0.05, 0.085, 0.12], SIG_HEAD_C = [0.3, 1.0, 0.7], SIG_TAIL_C = [0.025, 0.24, 0.16];
+const _sgQ = new THREE.Quaternion();
+const _cR = new THREE.Vector3(), _cU = new THREE.Vector3(), _cF = new THREE.Vector3(), _sgV = new THREE.Vector3();
+const _sA = new THREE.Vector3(), _sB = new THREE.Vector3(), _sH = new THREE.Vector3(), _sT = new THREE.Vector3(), _sM = new THREE.Vector3();
+const _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sSide = new THREE.Vector3();
+const _sW = { x: 0, y: 0, z: 0 }, _sc = { x: 0, y: 0, z: 0 };
+let camFovK = 1;
+
+/* มุมกล้องของเฟรมนี้ — เรียกหลัง applyCamera ทุกเฟรม */
+function camBasisNow() {
+  const q = camera.quaternion;
+  _cR.set(1, 0, 0).applyQuaternion(q);
+  _cU.set(0, 1, 0).applyQuaternion(q);
+  _cF.set(0, 0, -1).applyQuaternion(q);
+  camFovK = innerHeight / (2 * Math.tan(camera.fov * DEG / 2));
+}
+/* จุดในพิกัดฉาก → ตำแหน่งบนจอ (พิกเซล) · คืน false ถ้าอยู่หลังกล้อง */
+function scrOf(p, out) {
+  _sgV.subVectors(p, camera.position);
+  const z = _sgV.dot(_cF);
+  if (!(z > 0)) return false;
+  out.x = innerWidth / 2 + _sgV.dot(_cR) / z * camFovK;
+  out.y = innerHeight / 2 - _sgV.dot(_cU) / z * camFovK;
+  out.z = z;
+  return true;
+}
+
+function buildSignal() {
+  const strip = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(18), 3));
+    g.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 30;
+    scene.add(m);
+    return m;
+  };
+  const glow = stops => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowTexture(stops, 64)),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, sizeAttenuation: false }));
+    s.frustumCulled = false; s.visible = false; s.renderOrder = 31;
+    scene.add(s);
+    return s;
+  };
+  const tag = cls => {
+    const n = el('div', 'sig-tag ' + cls, '<b></b><small></small>');
+    n.hidden = true;
+    labelLayer.appendChild(n);
+    return { n, b: n.querySelector('b'), s: n.querySelector('small'), tb: null, ts: null };
+  };
+  SIG.obj = {
+    path: strip(), pulse: strip(),
+    head: glow([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(190,255,228,.85)'], [0.5, 'rgba(84,224,182,.28)'], [1, 'rgba(84,224,182,0)']]),
+    st: glow([[0, 'rgba(230,255,244,1)'], [0.3, 'rgba(84,224,182,.75)'], [1, 'rgba(84,224,182,0)']]),
+    tags: { src: tag('src'), head: tag('head'), st: tag('st'), tail: tag('tail'), mid: tag('mid') },
+    shown: false
+  };
+}
+
+/* วางแถบจาก P ถึง Q (พิกัดฉาก) กว้างข้างละ hw พิกเซล · cP/cQ = สีกลางแถบที่ปลาย P/Q · edge = สัดส่วนสีที่ขอบ */
+function setStrip(mesh, P, Q, hw, cP, cQ, edge) {
+  const cam = camera.position;
+  _s0.subVectors(P, cam); _s1.subVectors(Q, cam);
+  const zp = _s0.dot(_cF), zq = _s1.dot(_cF);
+  const zmin = camera.near * 4, zmax = camera.far * 0.9;
+  let t0 = 0, t1 = 1;
+  if (Math.abs(zq - zp) < 1e-30) {
+    if (zp < zmin || zp > zmax) { mesh.visible = false; return; }
+  } else {
+    const ta = (zmin - zp) / (zq - zp), tb = (zmax - zp) / (zq - zp);
+    t0 = Math.max(0, Math.min(ta, tb)); t1 = Math.min(1, Math.max(ta, tb));
+    if (!(t1 > t0)) { mesh.visible = false; return; }
+  }
+  _sa.copy(_s0).lerp(_s1, t0); _sb.copy(_s0).lerp(_s1, t1);
+  const za = zp + (zq - zp) * t0, zb = zp + (zq - zp) * t1;
+  let dx = _sb.dot(_cR) / zb - _sa.dot(_cR) / za, dy = _sb.dot(_cU) / zb - _sa.dot(_cU) / za;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-12) { dx = 1; dy = 0; } else { dx /= len; dy /= len; }
+  _sSide.copy(_cR).multiplyScalar(-dy).addScaledVector(_cU, dx);          // ตั้งฉากกับเส้นบนจอ (ขนานกับจอ)
+  const wa = hw * za / camFovK, wb = hw * zb / camFovK;
+  const pa = mesh.geometry.attributes.position.array, ca = mesh.geometry.attributes.color.array;
+  const put = (i, v, w) => {
+    pa[i * 3] = cam.x + v.x + _sSide.x * w;
+    pa[i * 3 + 1] = cam.y + v.y + _sSide.y * w;
+    pa[i * 3 + 2] = cam.z + v.z + _sSide.z * w;
+  };
+  put(0, _sa, -wa); put(1, _sa, 0); put(2, _sa, wa);
+  put(3, _sb, -wb); put(4, _sb, 0); put(5, _sb, wb);
+  for (let k = 0; k < 3; k++) {
+    const a = cP[k] + (cQ[k] - cP[k]) * t0, b = cP[k] + (cQ[k] - cP[k]) * t1;
+    ca[k] = ca[6 + k] = a * edge; ca[3 + k] = a;
+    ca[9 + k] = ca[15 + k] = b * edge; ca[12 + k] = b;
+  }
+  mesh.geometry.attributes.position.needsUpdate = true;
+  mesh.geometry.attributes.color.needsUpdate = true;
+  mesh.visible = true;
+}
+
+/* แสงเรืองขนาดคงที่ px พิกเซล · ถ้าเลยระนาบไกล ดึงเข้ามาตามแนวสายตา (ตำแหน่งบนจอเท่าเดิม) */
+function glowAt(sp, p, px) {
+  _sgV.subVectors(p, camera.position);
+  const z = _sgV.dot(_cF), zmax = camera.far * 0.9;
+  if (!(z > camera.near * 4)) { sp.visible = false; return; }
+  if (z > zmax) sp.position.copy(camera.position).addScaledVector(_sgV, zmax / z);
+  else sp.position.copy(p);
+  const s = px / camFovK;
+  sp.scale.set(s, s, 1);
+  sp.visible = true;
+}
+
+/* ป้าย DOM: ลองวางเหนือจุด → ใต้จุด → ขวา → ซ้าย ตามลำดับ จองที่ด้วย claimLabel
+   force = ที่ว่างไม่มีเลยก็วางเหนือจุดอยู่ดี (ป้ายจานรับบนผิวโลก: กล่อง "จานดาว" ของโลกกันไว้ทั้งแผ่น) */
+function tagText(tg, b, s) {
+  if (b !== tg.tb) { tg.b.textContent = b; tg.tb = b; }
+  if (s !== tg.ts) { tg.s.textContent = s; tg.s.hidden = !s; tg.ts = s; }
+}
+function placeTag(tg, p, show, force) {
+  const n = tg.n;
+  if (!show || !scrOf(p, _sc) || _sc.x < -60 || _sc.y < -60 || _sc.x > innerWidth + 60 || _sc.y > innerHeight + 60) {
+    n.hidden = true; return false;
+  }
+  const w = Math.max(labelWidth(tg.tb || '', 6.6), tg.ts ? labelWidth(tg.ts, 6) : 0), h = tg.ts ? 28 : 16;
+  const alts = [0, -(h / 2 + 10), 0, h / 2 + 12, w / 2 + 14, 0, -(w / 2 + 14), 0];
+  for (let i = 0; i < alts.length; i += 2) {
+    const x = _sc.x + alts[i], y = _sc.y + alts[i + 1];
+    if (claimLabel(x, y, w, h)) {
+      n.hidden = false;
+      n.style.left = x.toFixed(1) + 'px'; n.style.top = y.toFixed(1) + 'px';
+      return true;
+    }
+  }
+  if (force) {
+    const x = _sc.x + alts[0], y = _sc.y + alts[1];
+    labelBoxes.push(x, y, w / 2, h / 2);
+    n.hidden = false;
+    n.style.left = x.toFixed(1) + 'px'; n.style.top = y.toFixed(1) + 'px';
+    return true;
+  }
+  n.hidden = true;
+  return false;
+}
+
+/* เวลาแบบนาฬิกา 23:59:59 · ต่ำกว่านาทีบอกเป็นวินาทีมีทศนิยม (ยานใกล้โลกอย่างกล้องเจมส์ เว็บบ์ ใช้ ~5 วินาที) */
+function fmtSigClock(s) {
+  s = Math.max(0, s);
+  const p = n => String(n).padStart(2, '0');
+  if (s < 59.95) return nf(s, 1) + (S.lang === 'th' ? ' วิ' : ' s');
+  s = Math.round(s);
+  if (s < 3600) return `${Math.floor(s / 60)}:${p(s % 60)}`;
+  return `${Math.floor(s / 3600)}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+}
+/* ช่วงเวลาเป็นคำ: 1 นาที 26 วินาที · 24 ชม. 0 นาที */
+function fmtWall(s) {
+  const t = L();
+  s = Math.max(0, s);
+  if (s < 9.95) return `${nf(s, 1)} ${t.sec}`;
+  s = Math.round(s);
+  if (s < 60) return `${s} ${t.sec}`;
+  if (s < 3600) return `${Math.floor(s / 60)} ${t.min} ${s % 60} ${t.sec}`;
+  if (s < 172800) return `${Math.floor(s / 3600)} ${t.hr} ${Math.floor(s % 3600 / 60)} ${t.min}`;
+  return `${nf(s / 86400, 1)} ${t.day}`;
+}
+/* ความยาวเป็นเวลาแสง: 4 ชั่วโมงแสง */
+function lightLen(s) {
+  const t = L();
+  if (s >= 3600) return `${nf(s / 3600, Math.abs(s / 3600 - Math.round(s / 3600)) < 0.05 ? 0 : 1)} ${t.sigLightH}`;
+  if (s >= 60) return `${nf(s / 60, 1)} ${t.sigLightM}`;
+  return `${nf(s, 1)} ${t.sigLightS}`;
+}
+function sigKmText(km) {
+  if (km < 1e6) return `${nf(km, 0)} ${L().km}`;
+  return `${nf(km / 1e6, km < 1e8 ? 2 : 0)} ${L().sigMkm}`;
+}
+function sigWhen() {
+  const d = new Date(S.time), p = n => String(n).padStart(2, '0'), utc = S.tzMode === 'utc';
+  const hms = utc ? `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`
+                  : `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${fmtDate(S.time)} · ${hms} ${utc ? 'UTC' : getTzDisplay(d, S.lang)}`;
+}
+
+/* จานรับ: แห่งที่เห็นยานสูงที่สุด ณ เวลาที่แสดงอยู่ */
+function sigPickStation() {
+  const c = worldOf(SIG.craft), o = {};
+  let best = DSN[0], hi = -999;
+  for (const st of DSN) {
+    horizonOf(c, S.time, st.lat, st.lon, o);
+    if (o.alt > hi) { hi = o.alt; best = st; }
+  }
+  SIG.st = best; SIG.stAlt = hi;
+}
+/* ปลายทั้งสองของเส้นทาง: ตัวยาน → จานรับบนผิวโลก (กม. พิกัดสุริยวิถี) */
+function sigEnds() {
+  const c = worldOf(SIG.craft), e = worldOf('earth'), st = SIG.st;
+  SIG.A.x = c.x; SIG.A.y = c.y; SIG.A.z = c.z;
+  earthOrient(S.time, _sgQ);
+  const la = st.lat * DEG, lo = st.lon * DEG;
+  SIG.n.set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)).applyQuaternion(_sgQ);
+  const R = EARTH_R * (S.enlarge ? 25 : 1);
+  SIG.B.x = e.x + SIG.n.x * R; SIG.B.y = e.y + SIG.n.y * R; SIG.B.z = e.z + SIG.n.z * R;
+  SIG.D = dist(SIG.A, SIG.B);
+  SIG.tau = SIG.D / C_KMS;
+  SIG.pulse = Math.min(SIG_PULSE, SIG.tau * 0.18);
+}
+/* ความเร็วเริ่มต้น: ช้าที่สุดที่หัวสัญญาณถึงโลกภายใน ~100 วินาทีจริง */
+function sigAutoSpeed(tau) {
+  for (let i = 0; i < SIG_SPEEDS.length; i++) if (tau / SIG_SPEEDS[i] <= 100) return i;
+  return SIG_SPEEDS.length - 1;
+}
+
+function openSignal(craftId, storyId, opt) {
+  const story = storyId ? STORIES[storyId] : null;
+  if (story) craftId = story.craft;
+  if (!REG[craftId] || !REG[craftId].craft) return;
+  // นาฬิกาเดิมไว้คืนตอนกด ✕ · เปิดจากลิงก์ (ลิงก์มี stop=1 เสมอเพราะการ์ดหยุดนาฬิกา จึงไม่รู้ว่าเดิมเดินอยู่ไหม):
+  // เรื่องเล่า → กลับมาเวลาจริง · ยาน → เวลาตามลิงก์ (t=live = เวลาจริง) แล้วให้นาฬิกาเดินต่อ
+  if (!SIG.on) {
+    const link = !!(opt && opt.link), liveNow = S.live && S.rateIdx === 0 && S.sign > 0;
+    SIG.prevClock = { live: link ? (!!story || liveNow) : (liveNow && S.playing), lv: S.live,
+      time: S.time, playing: link ? true : S.playing, rateIdx: S.rateIdx, sign: S.sign };
+  }
+  if (story) { S.time = story.t; S.live = false; }
+  S.playing = false;                              // นาฬิกาของแผนที่หยุด — สัญญาณเดินตามนาฬิกาของมันเอง
+  syncConsole();
+  updatePositions(S.time);
+  Object.assign(SIG, { on: true, craft: craftId, story: story ? storyId : null, simT: 0, done: false, playing: true, view: 'top' });
+  sigPickStation();
+  sigEnds();
+  SIG.speedIdx = story ? 3 : sigAutoSpeed(SIG.tau);
+  showSigTab();
+  renderSignalCard();
+  sigView('top');
+}
+/* restore = คืนนาฬิกาเดิม (ปุ่ม ✕) · fromInfo = ถูกเรียกจาก renderInfo (ผู้ใช้เลือกของอื่น) */
+function closeSignal(restore, fromInfo) {
+  if (!SIG.on) return;
+  SIG.on = false;
+  camMove.on = false; camMove.pend = null;
+  sigHide();
+  const c = SIG.prevClock;
+  SIG.prevClock = null;
+  if (restore && c) {
+    if (c.live) goNow();
+    else { S.time = c.time; S.live = c.lv; S.playing = c.playing; S.rateIdx = c.rateIdx; S.sign = c.sign; syncConsole(); }
+  }
+  SIG.ui = null;
+  $('#pane-sig').innerHTML = '';
+  syncSigPane();
+  if (!fromInfo) renderInfo();
+}
+function sigReplay() {
+  SIG.simT = 0; SIG.done = false; SIG.playing = true;
+  sigPickStation();
+}
+function sigHide() {
+  const o = SIG.obj;
+  if (!o) return;
+  o.path.visible = o.pulse.visible = o.head.visible = o.st.visible = false;
+  for (const k in o.tags) o.tags[k].n.hidden = true;
+  o.shown = false;
+}
+
+/* แผงซ้าย: การ์ดสัญญาณแทนที่แผงข้อมูลชั่วคราว (แท็บ "ข้อมูล" แสดง #pane-sig แทน #pane-info) */
+function syncSigPane() {
+  const b = document.querySelector('.tabs button.on');
+  const info = !b || b.dataset.tab === 'info';
+  $('#pane-sig').hidden = !(SIG.on && info);
+  $('#pane-info').hidden = !info || SIG.on;
+}
+function showSigTab() {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'info'));
+  for (const k of ['tools', 'view', 'sky']) $('#pane-' + k).hidden = true;
+  $('#rail').classList.remove('closed');
+  updateRailToggle();
+  syncSigPane();
+  const ps = $('.panes');
+  if (ps) ps.scrollTop = 0;
+}
+
+/* ── มุมกล้องสามแบบ ─────────────────────────────────────────────────────
+   ภาพรวม: มองลงจากเหนือระนาบสุริยวิถี โลกกลางจอ ยานอยู่ด้านบน (ระยะพอให้ยานอยู่ราว 68% ของครึ่งจอ)
+   จากยาน: ยืนหลังยาน 16° นอกแนวเส้น มองผ่านยานไปทางโลก · จากโลก: มองโลกจากด้านข้างของลำสัญญาณ เห็นสัญญาณพุ่งเข้าจานรับ */
+function sigView(kind) {
+  if (!SIG.on) return;
+  SIG.view = kind;
+  const c = worldOf(SIG.craft), e = worldOf('earth');
+  const D = dist(c, e);
+  const u = new THREE.Vector3(c.x - e.x, c.y - e.y, c.z - e.z).divideScalar(D);    // โลก → ยาน
+  const perp = ref => { const w = ref.clone().addScaledVector(u, -ref.dot(u)); return w.lengthSq() < 1e-8 ? null : w.normalize(); };
+  const goDir = (id, d, v) => sigCamGo(id, d, Math.atan2(v.y, v.x), Math.asin(Math.max(-1, Math.min(1, v.z))));
+  if (kind === 'craft') {
+    const w = perp(new THREE.Vector3(0, 0, 1)) || perp(new THREE.Vector3(1, 0, 0)), a = 16 * DEG;
+    goDir(SIG.craft, REG[SIG.craft].def.span * 2.2e-3, u.clone().multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)));
+  } else if (kind === 'earth') {
+    sigEnds();
+    const w = perp(SIG.n) || perp(new THREE.Vector3(0, 0, 1)), b = 18 * DEG;
+    goDir('earth', EARTH_R * (S.enlarge ? 25 : 1) * 4, w.clone().multiplyScalar(Math.cos(b)).addScaledVector(u, -Math.sin(b)).normalize());
+  } else {
+    const horiz = D * Math.hypot(u.x, u.y), hz = D * u.z;
+    const Dc = Math.max(1.6 * D, hz + horiz / (0.68 * Math.tan(camera.fov * DEG / 2)));
+    sigCamGo('earth', Dc, Math.atan2(-u.y, -u.x), 1.45);
+  }
+}
+
+/* พากล้องไปยัง (เป้า, ระยะ, az, el)
+   · เป้าใหม่ = เริ่มบินแบบปกติ (t = 0) แล้วบังคับระยะ/มุมปลายทางของการบินนั้น
+   · กำลังบินไปเป้านี้อยู่แล้ว (ผู้ใช้กดมุมมองซ้ำระหว่างบิน) = รอให้ถึงก่อนแล้วค่อยเลื่อนกล้อง
+     (แก้มุมปลายทางกลางทางไม่ได้ — มุมตั้งต้นของการบินไม่ได้เก็บไว้ ภาพจะกระโดด)
+   · ยืนอยู่ที่เป้านี้แล้ว = เลื่อนกล้องอย่างเดียว */
+const camMove = { on: false, t: 0, dur: 1, d0: 1, d1: 1, a0: 0, a1: 0, e0: 0, e1: 0, ld: 0, la: 0, le: 0, pend: null };
+const angTo = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
+function sigCamGo(id, d, az, el) {
+  el = clampEl(el);
+  camGlide.on = false; zoomEase.on = false; zoomAnim.on = false; viewWish = null; camMove.on = false; camMove.pend = null;
+  if (lessMotion()) {
+    if (id !== S.focus || trans.on) setFocus(id, true);
+    camState.dist = d; camState.az = az; camState.el = el;
+    return;
+  }
+  if (id !== (trans.on ? trans.to : S.focus)) {
+    setFocus(id);
+    trans.d1 = d; trans.elGoal = el; trans.azGoal = az; trans.az0 = camState.az;    // el0 ตั้งไว้แล้วใน setFocus
+    return;
+  }
+  if (trans.on) { camMove.pend = { d, az, el }; return; }
+  camMoveTo(d, az, el);
+}
+function camMoveTo(d, az, el) {
+  Object.assign(camMove, { on: true, t: 0, d0: camState.dist, d1: d, a0: camState.az, a1: camState.az + angTo(camState.az, az),
+    e0: camState.el, e1: el, ld: camState.dist, la: camState.az, le: camState.el });
+  camMove.dur = Math.min(2.4, 0.9 + 0.12 * Math.abs(log10(d / camState.dist)));
+}
+/* หยุดเองเมื่อมีใครเขียนทับ camState (ผู้ใช้ลาก/ซูม · บินไปที่อื่น) — เทียบกับค่าที่เขียนไว้เฟรมก่อน */
+function updateCamMove(dt) {
+  if (camMove.pend && !trans.on) { const p = camMove.pend; camMove.pend = null; camMoveTo(p.d, p.az, p.el); }
+  if (!camMove.on) return;
+  if (trans.on || camState.dist !== camMove.ld || camState.az !== camMove.la || camState.el !== camMove.le) { camMove.on = false; return; }
+  camMove.t = Math.min(1, camMove.t + dt / camMove.dur);
+  const t = camMove.t, e = t < 0.5 ? 4 * t ** 3 : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  camState.dist = Math.exp(Math.log(camMove.d0) + (Math.log(camMove.d1) - Math.log(camMove.d0)) * e);
+  camState.az = camMove.a0 + (camMove.a1 - camMove.a0) * e;
+  camState.el = camMove.e0 + (camMove.e1 - camMove.e0) * e;
+  camMove.ld = camState.dist; camMove.la = camState.az; camMove.le = camState.el;
+  if (t >= 1) camMove.on = false;
+}
+
+/* ทุกเฟรม หลัง applyCamera และหลังป้ายวัตถุ (ป้ายวัตถุจองที่ก่อน ป้ายสัญญาณหลบเอา) */
+function updateSignal(dt) {
+  camBasisNow();
+  const o = SIG.obj;
+  if (!o) return;
+  if (!SIG.on) { if (o.shown) sigHide(); return; }
+  o.shown = true;
+  if (SIG.playing) SIG.simT += dt * SIG_SPEEDS[SIG.speedIdx];
+  SIG.t += dt;
+  sigEnds();
+  const D = SIG.D, end = SIG.tau + SIG.pulse;
+  if (SIG.simT >= end && !SIG.done) { SIG.simT = end; SIG.playing = false; SIG.done = true; }
+  const T = SIG.simT;
+  const h = Math.min(D, C_KMS * T), tl = Math.max(0, Math.min(D, C_KMS * (T - SIG.pulse)));
+  toScene(SIG.A, _sA); toScene(SIG.B, _sB);
+  _sH.copy(_sA).lerp(_sB, h / D); _sT.copy(_sA).lerp(_sB, tl / D); _sM.copy(_sA).lerp(_sB, 0.5);
+  setStrip(o.path, _sA, _sB, 1.4, SIG_PATH_C, SIG_PATH_C, 0.3);
+  if (h > tl) setStrip(o.pulse, _sT, _sH, 4.5, SIG_TAIL_C, SIG_HEAD_C, 0); else o.pulse.visible = false;
+  if (h < D) glowAt(o.head, _sH, 22); else o.head.visible = false;
+  // จานรับ: ซ่อนเมื่อหมุนไปอยู่หลังโลก (ยกเว้นโลกเล็กจนเป็นจุด ให้จุดนี้บอกตำแหน่งโลกแทน)
+  const rx = h >= D && tl < D;
+  _sgV.subVectors(camera.position, _sB);
+  toScene(worldOf('earth'), _s0);
+  const ePx = EARTH_R * (S.enlarge ? 25 : 1) / KMU / Math.max(1e-12, _s0.distanceTo(camera.position)) * camFovK;
+  const stVis = _sgV.dot(SIG.n) > 0 || ePx < 3;
+  if (stVis) glowAt(o.st, _sB, rx ? 12 + 8 * (0.5 + 0.5 * Math.sin(SIG.t * 5)) : 9); else o.st.visible = false;
+
+  const t = L(), tg = o.tags, show = SIG.tags, st = SIG.st, story = SIG.story ? STORIES[SIG.story] : null;
+  // ชื่อยานที่ต้นทาง: ป้ายปกติของยานโผล่เฉพาะตอนกล้องอยู่ใกล้ (craftShown) ภาพรวมจึงเห็นเส้นเริ่มจากที่ว่าง
+  const src = REG[SIG.craft];
+  tagText(tg.src, src.def.nm[S.lang], '');
+  placeTag(tg.src, _sA, show && !!src.label && src.label.hidden);
+  tagText(tg.head, t.sigHead, `${t.sigToEarth} ${fmtSigClock(SIG.tau - T)}`);
+  placeTag(tg.head, _sH, show && h < D);
+  tagText(tg.st, `DSN · ${st.nm[S.lang]}`, rx ? t.sigRx : st.at[S.lang]);
+  placeTag(tg.st, _sB, show && stVis, ePx > 20);
+  tagText(tg.tail, t.sigTail, lightLen(SIG.pulse));
+  placeTag(tg.tail, _sT, show && T > 0 && h > tl && tl < D);
+  if (story) tagText(tg.mid, t.sigOneLD, sigKmText(D));
+  else tagText(tg.mid, sigKmText(D), `${t.sigLT} ${fmtWall(SIG.tau)}`);
+  placeTag(tg.mid, _sM, show);
+  if (SIG.ui && !$('#pane-sig').hidden) sigTick(false);
+}
+
+/* ── การ์ดในแผงซ้าย ─────────────────────────────────────────────────── */
+function renderSignalCard() {
+  const pane = $('#pane-sig');
+  if (!pane || !SIG.on) return;
+  const t = L(), story = SIG.story ? STORIES[SIG.story] : null;
+  const def = REG[SIG.craft].def, nm = def.nm[S.lang];
+  pane.innerHTML = '';
+
+  const top = el('div', 'sec sig-top',
+    '<div class="sig-kicker"></div><button class="sig-x" type="button">✕</button><h2 class="sig-title"></h2><p class="sig-when"></p>');
+  top.querySelector('.sig-kicker').textContent = story ? t.sigKickerStory : t.sigKicker;
+  const x = top.querySelector('.sig-x');
+  x.title = t.sigClose; x.setAttribute('aria-label', t.sigClose);
+  x.addEventListener('click', () => closeSignal(true));
+  top.querySelector('.sig-title').textContent = story ? story.title[S.lang] : t.sigTitle.replace('{c}', nm);
+  pane.appendChild(top);
+
+  const run = el('div', 'sec',
+    '<span class="sig-cap"></span><b class="sig-clock"></b>' +
+    '<div class="sig-track"><i></i></div><div class="sig-ends"><span></span><span></span></div>' +
+    '<small class="sig-sub"></small><div class="seg sig-speed"></div>' +
+    '<div class="sig-ctl"><button class="ghost" type="button" data-k="play"></button>' +
+    '<button class="ghost" type="button" data-k="again"></button><button class="ghost" type="button" data-k="share"></button></div>');
+  const ends = run.querySelectorAll('.sig-ends span');
+  ends[0].textContent = nm; ends[1].textContent = REG.earth.def.nm[S.lang];
+  const spd = run.querySelector('.sig-speed');
+  SIG_SPEEDS.forEach((v, i) => {
+    const b = el('button', i === SIG.speedIdx ? 'on' : null, nf(v) + '×');
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      SIG.speedIdx = i;
+      spd.querySelectorAll('button').forEach((q, k) => q.classList.toggle('on', k === i));
+      sigTick(true);
+    });
+    spd.appendChild(b);
+  });
+  const btn = k => run.querySelector(`[data-k="${k}"]`);
+  btn('play').addEventListener('click', () => { if (SIG.done) sigReplay(); else SIG.playing = !SIG.playing; sigTick(true); });
+  btn('again').textContent = t.sigReplay;
+  btn('again').addEventListener('click', () => { sigReplay(); sigTick(true); });
+  btn('share').textContent = t.share;
+  btn('share').addEventListener('click', shareLink);
+  pane.appendChild(run);
+
+  const cam = el('div', 'sec',
+    '<h3></h3><div class="seg sig-view"><button type="button" data-v="top"></button><button type="button" data-v="craft"></button>' +
+    '<button type="button" data-v="earth"></button></div>' +
+    '<div class="rows" style="margin-top:8px"><div class="row"><label></label><button class="sw" type="button"></button></div></div>');
+  cam.querySelector('h3').textContent = t.vCam;
+  const vn = { top: t.sigVTop, craft: t.sigVCraft, earth: t.sigVEarth };
+  const vb = cam.querySelectorAll('.sig-view button');
+  vb.forEach(b => {
+    b.textContent = vn[b.dataset.v];
+    b.classList.toggle('on', b.dataset.v === SIG.view);
+    b.addEventListener('click', () => { sigView(b.dataset.v); vb.forEach(q => q.classList.toggle('on', q === b)); });
+  });
+  const lb = cam.querySelector('.row label'), sw = cam.querySelector('.row .sw');
+  lb.textContent = t.sigTags;
+  const paint = () => { sw.classList.toggle('on', SIG.tags); sw.setAttribute('aria-pressed', String(SIG.tags)); };
+  const flip = () => { SIG.tags = !SIG.tags; paint(); };
+  paint();
+  lb.addEventListener('click', flip); sw.addEventListener('click', flip);
+  pane.appendChild(cam);
+
+  const facts = el('div', 'sec', '<h3></h3><dl class="readout live"></dl><div class="note" hidden><span></span><p></p></div>');
+  facts.querySelector('h3').textContent = t.sigPath;
+  const below = facts.querySelector('.note');
+  below.querySelector('span').textContent = t.sigStation;
+  below.querySelector('p').textContent = t.sigBelowNote;
+  pane.appendChild(facts);
+
+  const sto = el('div', 'sec sig-story', '<h3></h3>');
+  sto.querySelector('h3').textContent = story ? t.sigStoryHead : t.sigHow;
+  for (const s of (story ? story.body[S.lang] : [t.sigAbout])) { const p = el('p'); p.textContent = s; sto.appendChild(p); }
+  const notes = [];
+  if (SIG_SILENT.indexOf(SIG.craft) >= 0) notes.push([def.status[S.lang], t.sigSilent]);
+  notes.push([t.sigClockT, t.sigFrozen]);
+  for (const [a, b] of notes) {
+    const n = el('div', 'note', '<span></span><p></p>');
+    n.querySelector('span').textContent = a; n.querySelector('p').textContent = b;
+    sto.appendChild(n);
+  }
+  pane.appendChild(sto);
+
+  SIG.ui = {
+    cap: run.querySelector('.sig-cap'), clock: run.querySelector('.sig-clock'), seg: run.querySelector('.sig-track i'),
+    sub: run.querySelector('.sig-sub'), play: btn('play'), out: facts.querySelector('dl'), below,
+    whenN: top.querySelector('.sig-when'), k: '', facts: '', when: ''
+  };
+  sigFacts();
+  sigTick(true);
+}
+
+/* ตัวนับถอยหลัง + แถบความคืบหน้า (ทุกเฟรมตอนการ์ดเปิดอยู่ เขียน DOM เฉพาะตอนเปลี่ยน) */
+function sigTick(force) {
+  const u = SIG.ui;
+  if (!u) return;
+  const t = L(), T = SIG.simT, tau = SIG.tau, end = tau + SIG.pulse, D = SIG.D || 1;
+  let cap, clk, sub;
+  const spd = SIG_SPEEDS[SIG.speedIdx];
+  if (T >= end) { cap = t.sigCapDone; clk = '✓'; sub = t.sigSubDone.replace('{a}', fmtWall(tau)); }
+  else {
+    const goal = T < tau ? tau : end;
+    cap = T < tau ? t.sigCapGo : t.sigCapRx;
+    clk = fmtSigClock(goal - T);
+    sub = (SIG.playing ? '' : t.paused + ' · ') + t.sigSubT.replace('{a}', fmtSigClock(T)).replace('{b}', fmtWall((goal - T) / spd));
+  }
+  const pl = SIG.done ? t.sigReplay : SIG.playing ? t.sigPause : t.sigPlay;
+  const h = Math.min(D, C_KMS * T), tl = Math.max(0, Math.min(D, C_KMS * (T - SIG.pulse)));
+  const L0 = (tl / D * 100).toFixed(2), W0 = (Math.max(0, h - tl) / D * 100).toFixed(2);
+  const key = cap + '|' + clk + '|' + sub + '|' + pl + '|' + L0 + '|' + W0;
+  if (!force && key === u.k) return;
+  u.k = key;
+  u.cap.textContent = cap;
+  u.clock.textContent = clk;
+  u.clock.classList.toggle('done', T >= end);
+  u.sub.textContent = sub;
+  u.play.textContent = pl;
+  u.play.classList.toggle('on', !SIG.playing && !SIG.done);
+  u.seg.style.left = L0 + '%';
+  u.seg.style.width = W0 + '%';
+}
+/* ตัวเลขของเส้นทาง (ทุก 0.25 วินาที — เวลาแผนที่เดินต่อได้ ระยะและมุมเงยจึงเปลี่ยน) */
+function sigFacts() {
+  const u = SIG.ui;
+  if (!u || !SIG.st) return;
+  const t = L(), st = SIG.st, o = {};
+  horizonOf(worldOf(SIG.craft), S.time, st.lat, st.lon, o);
+  SIG.stAlt = o.alt;
+  const km = SIG.D, mk = t.sigMkm;
+  const rows = [
+    [t.sigDist, km < 1e6 ? `${nf(km, 0)}<u>${t.km}</u>` : `${nf(km / 1e6, km < 1e8 ? 2 : 0)}<u>${mk}</u>`],
+    [t.sigDistAU, `${nf(km / AU, km < 1.5e8 ? 4 : 2)}<u>${t.au}</u>`],
+    [t.sigLT, fmtWall(SIG.tau)],
+    [t.sigRT, fmtWall(SIG.tau * 2)],
+    [t.sigLen, lightLen(SIG.pulse)],
+    [t.sigStation, `${st.nm[S.lang]}<u>${st.at[S.lang]}</u>`],
+    [t.sigAlt, o.alt > 0 ? `${nf(o.alt, 1)}<u>°</u>` : t.sigBelow]
+  ];
+  const html = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  if (html !== u.facts) { u.out.innerHTML = html; u.facts = html; }
+  const w = sigWhen();
+  if (w !== u.when) { u.whenN.textContent = w; u.when = w; }
+  u.below.hidden = o.alt > 0;
+}
+
+/* ป้ายสัญญาณ + ป้ายเฮลิโอสเฟียร์ (DOM) วาดลงภาพที่บันทึก */
+function drawSigTagsOnto(g, k) {
+  g.save();
+  g.textBaseline = 'middle';
+  g.shadowColor = '#000'; g.shadowBlur = 6 * k;
+  const mono = px => `${(px * k).toFixed(2)}px "IBM Plex Mono", ui-monospace, monospace`;
+  for (const n of labelLayer.querySelectorAll('.sig-tag')) {
+    if (n.hidden) continue;
+    const cx = parseFloat(n.style.left) * k, cy = parseFloat(n.style.top) * k;
+    if (!isFinite(cx) || !isFinite(cy)) continue;
+    if (n.classList.contains('hx')) {
+      const sp = n.querySelector('span');
+      g.strokeStyle = getComputedStyle(n).color; g.lineWidth = 1.5 * k;
+      g.beginPath(); g.arc(cx, cy, 4.25 * k, 0, 6.2832); g.stroke();
+      g.textAlign = 'left'; g.font = '400 ' + mono(9);
+      g.fillStyle = getComputedStyle(sp).color;
+      g.fillText(sp.textContent, cx + 11 * k, cy);
+      continue;
+    }
+    const b = n.querySelector('b'), s = n.querySelector('small');
+    const two = !!(s && !s.hidden && s.textContent);
+    g.textAlign = 'center';
+    g.font = '500 ' + mono(n.classList.contains('hs') ? 9.5 : 10.5);
+    g.fillStyle = getComputedStyle(b).color;
+    g.fillText(b.textContent, cx, two ? cy - 6.5 * k : cy);
+    if (two) {
+      g.font = '400 ' + mono(9.5);
+      g.fillStyle = getComputedStyle(s).color;
+      g.fillText(s.textContent, cx, cy + 7 * k);
+    }
+  }
+  g.restore();
+}
+
+/* ══ เฮลิโอสเฟียร์ — ฟองลมสุริยะ (แบบจำลองโดยประมาณ) ═══════════════════════
+   หัวชี้ทวนลมระหว่างดาว (HELIO.nose ใน data.js) · θ = มุมจากหัว · s = องค์ประกอบเหนือ–ใต้สุริยวิถีของทิศ
+   เฮลิโอพอส   r = a / cos(θ/2) × (1 + ε·s) — ทรง Rankine half-body (ผิวที่กระแสสม่ำเสมอไหลอ้อมแหล่งกำเนิด) หางเปิด รัศมีหางเข้าหา 2a
+   แนวกระแทกปลาย r = b / (1 − ½·sin²(θ/2)) × (1 + ε·s) — ปิดทั้งใบ ด้านหางไกลเป็นสองเท่าของด้านหัว
+   (1 + ε·s) ทำให้ซีกใต้ถูกบีบเข้ามา ตามที่วอยเอเจอร์ 2 (ซีกใต้) เจอขอบเร็วกว่าวอยเอเจอร์ 1 (ซีกเหนือ)
+   a, ε ของแต่ละเปลือก "แก้สมการ" ตอนบูตจากตำแหน่งในแบบจำลองนี้เองของจุดที่ยานทั้งสองข้ามจริง → เปลือกผ่านเครื่องหมายทั้งสี่พอดี
+   ตรวจแล้ว: ตำแหน่งยานในแผนที่ ณ วันข้ามห่างจากดวงอาทิตย์ 93.99 / 83.65 / 121.58 / 119.01 AU (ทีมยานรายงาน 94 / 83.7 / 121.6 / 119)
+   ได้หัวเฮลิโอพอส ~113 AU ข้างลำตัว ~159 AU · หัวแนวกระแทก ~85 AU ข้างลำตัว ~111 AU หาง ~167 AU */
+let helio = null;
+function helioR(f, kind, th, s) {
+  const g = kind === 'hp' ? 1 / Math.cos(th / 2) : 1 / (1 - 0.5 * Math.sin(th / 2) ** 2);
+  return f.a * g * (1 + f.eps * s);
+}
+function helioMat(hex) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(hex) }, uA: { value: 0 } },
+    vertexShader: `attribute float fade; varying float vF; varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; vF = fade;
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; varying float vF; varying vec3 vN; varying vec3 vV;
+      void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+        gl_FragColor = vec4(uCol * (0.018 + 0.30 * f * f * f) * vF * uA, 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide
+  });
+}
+function buildHelio() {
+  const lam = HELIO.nose[0] * DEG, bet = HELIO.nose[1] * DEG;
+  const N = new THREE.Vector3(Math.cos(bet) * Math.cos(lam), Math.cos(bet) * Math.sin(lam), Math.sin(bet));
+  const marks = HELIO.cross.map(([id, kind, ymd, au]) => {
+    const def = CRAFT.find(c => c.id === id), w = { x: 0, y: 0, z: 0 }, ms = Date.parse(ymd + 'T00:00Z');
+    smallPos(def, ms, w);
+    const r = Math.hypot(w.x, w.y, w.z);
+    const th = Math.acos(Math.max(-1, Math.min(1, (w.x * N.x + w.y * N.y + w.z * N.z) / r)));
+    return { id, kind, ms, au, w, r: r / AU, th, s: w.z / r, n: null, span: null, txt: null };
+  });
+  const fit = kind => {
+    const [m1, m2] = marks.filter(m => m.kind === kind);
+    const unit = { a: 1, eps: 0 };
+    const q1 = m1.r / helioR(unit, kind, m1.th, 0), q2 = m2.r / helioR(unit, kind, m2.th, 0);
+    const eps = (q2 - q1) / (q1 * m2.s - q2 * m1.s);
+    return { a: q1 / (1 + eps * m1.s), eps };
+  };
+  const E1 = new THREE.Vector3(0, 0, 1).cross(N).normalize(), E2 = new THREE.Vector3().crossVectors(N, E1);
+  const group = new THREE.Group();
+  group.visible = false;
+  const shell = (kind, f, thMax, hex) => {
+    const nT = 56, nP = 72, nv = (nT + 1) * (nP + 1);
+    const pos = new Float32Array(nv * 3), fade = new Float32Array(nv), idx = [];
+    for (let i = 0, k = 0; i <= nT; i++) {
+      const th = thMax * i / nT, ct = Math.cos(th), st = Math.sin(th);
+      for (let j = 0; j <= nP; j++, k++) {
+        const ph = 2 * Math.PI * j / nP, cp = Math.cos(ph) * st, sp = Math.sin(ph) * st;
+        const dx = N.x * ct + E1.x * cp + E2.x * sp, dy = N.y * ct + E1.y * cp + E2.y * sp, dz = N.z * ct + E1.z * cp + E2.z * sp;
+        const r = helioR(f, kind, th, dz) * AU / KMU;
+        pos[k * 3] = dx * r; pos[k * 3 + 1] = dy * r; pos[k * 3 + 2] = dz * r;
+        // เฮลิโอพอสหางเปิด → จางหายก่อนถึงปลายตาข่าย · แนวกระแทกปิดทั้งใบ แค่หรี่ด้านหางลงนิดหน่อย
+        fade[k] = kind === 'hp' ? 1 - step01(thMax * 0.5, thMax, th) : 1 - 0.4 * step01(0.55 * Math.PI, Math.PI, th);
+      }
+    }
+    for (let i = 0; i < nT; i++) for (let j = 0; j < nP; j++) {
+      const a = i * (nP + 1) + j, b = a + nP + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('fade', new THREE.BufferAttribute(fade, 1));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, helioMat(hex));
+    m.frustumCulled = false; m.renderOrder = 20;
+    group.add(m);
+    return m;
+  };
+  const fTS = fit('ts'), fHP = fit('hp');
+  const mk = (cls, html) => { const n = el('div', 'sig-tag ' + cls, html); n.hidden = true; labelLayer.appendChild(n); return n; };
+  for (const m of marks) { m.n = mk('hx ' + m.kind, '<i></i><span></span>'); m.span = m.n.querySelector('span'); }
+  helio = {
+    group, N, marks, k: 0, fit: { ts: fTS, hp: fHP },
+    ts: shell('ts', fTS, Math.PI, 0xffb066), hp: shell('hp', fHP, 150 * DEG, 0x7f9dff),
+    names: { ts: { n: mk('hs ts', '<b></b>'), txt: null }, hp: { n: mk('hs hp', '<b></b>'), txt: null } }
+  };
+  scene.add(group);
+}
+/* ใน updateScene: จางเข้าเมื่อระยะมอง 10→40 AU · จางออก 4,000→20,000 AU (ของในระบบสุริยะเท่านั้น) */
+function updateHelio(atHome) {
+  if (!helio) return;
+  const lg = log10(Math.max(1e-9, camState.dist / AU));
+  const k = (S.helio && atHome) ? step01(1, log10(40), lg) * (1 - step01(log10(4000), log10(20000), lg)) : 0;
+  helio.k = k;
+  helio.group.visible = k > 0.003;
+  helio.group.position.set(-origin.x / KMU, -origin.y / KMU, -origin.z / KMU);
+  helio.ts.material.uniforms.uA.value = k;
+  helio.hp.material.uniforms.uA.value = k;
+}
+/* ป้ายชื่อเปลือก: วางที่ผิวเปลือกในทิศขวา/ซ้ายของจอจากดวงอาทิตย์ — มองจากไกลจะตกที่ขอบเปลือกพอดี
+   TS ขวา · HP ซ้าย (ทิศเดียวกันสองป้ายห่างกันแค่ช่องว่างระหว่างเปลือก ชนกันทุกครั้ง) · ข้างแรกไม่ได้ค่อยลองอีกข้าง
+   ป้ายจุดข้าม: วงกลมตรงตำแหน่งยาน ณ วันข้าม + ชื่อยาน · เปลือก · ปี */
+const _hv = new THREE.Vector3();
+function updateHelioLabels() {
+  if (!helio) return;
+  const on = helio.k > 0.3 && S.labels, t = L();
+  for (const kind of ['ts', 'hp']) {
+    const tg = helio.names[kind], n = tg.n;
+    if (!on) { n.hidden = true; continue; }
+    const nm = kind === 'ts' ? t.tsName : t.hpName;
+    if (tg.txt !== nm) { n.firstChild.textContent = nm; tg.txt = nm; }
+    const w = labelWidth(nm, 7.4);
+    let ok = false;
+    for (const sg of kind === 'ts' ? [1, -1] : [-1, 1]) {
+      const th = Math.acos(Math.max(-1, Math.min(1, sg * _cR.dot(helio.N))));
+      if (kind === 'hp' && th > 135 * DEG) continue;          // ด้านหางเปิดโล่ง ไม่มีผิวให้วาง
+      const r = sg * helioR(helio.fit[kind], kind, th, sg * _cR.z) * AU;
+      _sW.x = _cR.x * r; _sW.y = _cR.y * r; _sW.z = _cR.z * r;
+      if (scrOf(toScene(_sW, _hv), _sc) && _sc.x > 0 && _sc.x < innerWidth && _sc.y > 0 && _sc.y < innerHeight &&
+          claimLabel(_sc.x, _sc.y, w, 16)) { ok = true; break; }
+    }
+    if (ok) { n.hidden = false; n.style.left = _sc.x.toFixed(1) + 'px'; n.style.top = _sc.y.toFixed(1) + 'px'; }
+    else n.hidden = true;
+  }
+  for (const m of helio.marks) {
+    if (!on) { m.n.hidden = true; continue; }
+    const s = t.hxFmt.replace('{c}', REG[m.id].def.nm[S.lang]).replace('{s}', m.kind === 'ts' ? t.tsName : t.hpName)
+      .replace('{y}', String(new Date(m.ms).getUTCFullYear() + (S.lang === 'th' ? 543 : 0)));
+    if (s !== m.txt) { m.span.textContent = s; m.txt = s; }
+    const w = labelWidth(s, 5.7) + 4;
+    if (scrOf(toScene(m.w, _hv), _sc) && _sc.x > -10 && _sc.x < innerWidth && _sc.y > 0 && _sc.y < innerHeight &&
+        claimLabel(_sc.x - 5 + w / 2, _sc.y, w, 14)) {
+      m.n.hidden = false; m.n.style.left = _sc.x.toFixed(1) + 'px'; m.n.style.top = _sc.y.toFixed(1) + 'px';
+    } else m.n.hidden = true;
+  }
 }
 
 /* ══ ลำดับการโหลด ════════════════════════════════════════════════════ */
@@ -12918,12 +13868,15 @@ function loop(now) {
   updateViewWish();
   updateZoomAnim(dt);
   updateCamGlide(dt);
+  updateCamMove(dt);
   if (hostSky) hostSky.visible = false;        // เปิดใหม่เฉพาะเฟรมที่หลุมดำนอกกาแล็กซีโผล่อยู่
   updateScene();
   updateTrails();
   applyCamera();
   resetLabelBoxes();
   updateLabels();
+  updateSignal(dt);                 // ต้องหลัง applyCamera (ใช้ทิศกล้องของเฟรมนี้) และหลังป้ายวัตถุ (ให้ป้ายวัตถุจองที่ก่อน)
+  updateHelioLabels();
   reserveFarImages();
   updateGalaxyMarks();
   updateFarLabels();
@@ -12940,6 +13893,7 @@ function loop(now) {
     updateLive();
     if (!$('#pane-tools').hidden) updateTools();
     if (!$('#pane-sky').hidden) updateSky();
+    if (SIG.on) sigFacts();
   }
   hashT += dt;
   if (hashT > 1.2) { hashT = 0; writeHash(); }
@@ -13027,6 +13981,11 @@ async function boot() {
     [camState.dist, camState.az, camState.el] = keep;
     updateOrigin(0); updateScene(); applyCamera(); updateDeep();
     await yieldToPaint();
+  }
+  if (pendingSig) {                 // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่ — เปิดการ์ดเดิมให้เลย
+    if (STORIES[pendingSig]) openSignal(null, pendingSig, { link: true });
+    else openSignal(pendingSig, null, { link: true });
+    pendingSig = null;
   }
   requestAnimationFrame(loop);
   setTimeout(() => { $('#loading').classList.add('gone'); }, 220);
