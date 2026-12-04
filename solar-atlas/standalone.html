@@ -174,7 +174,6 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #railToggle:hover{color:var(--amber); border-color:var(--amber-2)}
 #railToggle svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .25s ease; transform:rotate(90deg)}
 #rail.closed #railToggle svg{transform:rotate(-90deg)}
-#consoleToggle{display:none}
 
 .obj-head{display:flex; gap:12px; align-items:center}
 .obj-swatch{width:48px; height:48px; border-radius:50%; flex:none; overflow:hidden;
@@ -226,45 +225,136 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .cmp figcaption{font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
 .cmp figcaption b{display:block; color:var(--ink); font-size:11px; letter-spacing:.04em; font-weight:500}
 
-/* ── คอนโซลเวลา ────────────────────────────────────────────────────── */
-#console{position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:28;
-  background:var(--panel); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:var(--r);
-  box-shadow:var(--shadow); padding:9px 14px 7px; display:flex; flex-direction:column; gap:6px;
-  width:min(580px,calc(100vw - 24px))}
-.crow{display:flex; align-items:center; gap:14px}
-.transport{display:flex; align-items:center; gap:2px; flex:none}
-.transport button{width:30px; height:28px; display:flex; align-items:center; justify-content:center;
-  border-radius:var(--r); color:var(--ink-2); transition:.15s}
-.transport button:hover{color:var(--amber); background:rgba(255,255,255,.06)}
-.transport button svg{width:14px; height:14px; fill:currentColor}
-.transport .play{color:var(--ink)}
-.clock{display:flex; flex-direction:column; line-height:1.28; min-width:130px; flex:none; cursor:pointer; user-select:none; transition:opacity .15s}
-.clock:hover{opacity:.9}
-.clock .d{font-family:var(--mono); font-size:13px; letter-spacing:.03em; font-variant-numeric:tabular-nums}
-.clock .t{font-family:var(--mono); font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:5px}
-.clock:hover .t{color:var(--amber)}
-.clock .tz-tag{font-size:9.5px; opacity:.9; padding:1px 5px; border-radius:3px; background:rgba(255,255,255,.08); color:var(--ink-2); white-space:nowrap; border:1px solid rgba(255,255,255,.12); transition:all .15s}
-.clock:hover .tz-tag{background:rgba(255,180,84,.22); color:var(--amber); border-color:var(--amber-2)}
-.live-dot{display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:9.5px; letter-spacing:.16em;
-  text-transform:uppercase; color:var(--muted); white-space:nowrap; flex:none}
-.live-dot i{width:7px; height:7px; border-radius:50%; background:var(--muted); font-style:normal; flex:none}
+/* ── คอนโซลเวลา · HUD ลอยแบบไม่มีกล่อง ─────────────────────────────────
+   ลูกแก้ว (.tc-knob) เป็นแค่ภาพ — ตัวรับการลากจริงคือ #scrub (range −9…+9) ที่ซ่อนใสทับเส้นโค้งไว้
+   ตำแหน่งลูกแก้ว/เส้นโค้ง/ขีดคำนวณใน app.js (layoutTimeArc · placeTimeKnob)
+   สีทั้งแถบมาจาก --tc-rgb ตามคลาสสถานะ: st-live มิ้นต์ · st-fwd ส้มอำพัน · st-rev ม่วง · st-pause เทา
+   ตัวกล่องไม่รับเมาส์ (ลากหมุนฉากผ่านช่องว่างได้) — รับเฉพาะปุ่ม/ช่องกรอก */
+#console{position:fixed; left:50%; bottom:8px; transform:translateX(-50%); z-index:28;
+  width:min(560px,calc(100vw - 24px)); display:flex; flex-direction:column; pointer-events:none;
+  --tc-rgb:84,224,182; --tc:rgb(var(--tc-rgb))}
+#console.st-fwd{--tc-rgb:255,180,84}
+#console.st-rev{--tc-rgb:180,146,255}
+#console.st-pause{--tc-rgb:150,164,184}
+#console::before{content:""; position:absolute; z-index:-1; left:-12%; right:-12%; top:-22px; bottom:-8px; pointer-events:none;
+  background:radial-gradient(50% 55% at 50% 58%, rgba(3,5,10,.58), rgba(3,5,10,.24) 60%, rgba(3,5,10,0))}
+#console button, #console input{pointer-events:auto}
+.clock{cursor:pointer; user-select:none}
+/* จอคอมแคบ (901–1240px): เว้นมุมขวาล่างให้แถบมาตราส่วน (#scaleBar กว้าง 168 + ขอบ 14 = 182)
+   แผงซ้ายเปิดอยู่: กลางจอจะทับแผง → ย้ายไปกลางช่องว่างระหว่างแผง (326 + ขอบ 12 = 338) กับแถบมาตราส่วน เว้นข้างละ 14 */
+@media (min-width:901px) and (max-width:1240px){
+  #console{width:min(560px,calc(100vw - 380px)); transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1)}
+  #rail:not(.closed) ~ #console{left:calc(50% + 78px); width:min(560px,calc(100vw - 548px))}
+}
+
+/* แถวบน: วันที่ · อัตราเวลา (ตัวใหญ่ เรืองแสง) · เวลา
+   ข้างซ้าย/ขวากว้างไม่ต่ำกว่าเนื้อหา ห้ามบีบจนทับกัน · ถ้าแถบแคบ (มือถือ · คอมแคบที่เปิดแผงซ้าย)
+   ตัวเล็กของอัตราเวลา (เช่น "− 1 WEEK PER SECOND") จะขึ้นบรรทัดใหม่ใต้ตัวใหญ่แทน */
+.tc-head{display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr); align-items:baseline; gap:12px; padding:0 2px}
+.tc-date, .tc-time{font-family:var(--mono); font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink);
+  font-variant-numeric:tabular-nums; white-space:nowrap; text-shadow:0 1px 8px #000, 0 0 18px rgba(0,0,0,.9); transition:color .15s}
+.tc-date{justify-self:start}
+.tc-time{justify-self:end}
+.tc-date:hover, .tc-time:hover{color:var(--tc)}
+.tc-rate{display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; column-gap:8px; row-gap:0;
+  white-space:nowrap; color:var(--tc); transition:color .3s}
+.tc-rate b{font-family:var(--ui); font-size:26px; font-weight:300; line-height:1.1; letter-spacing:.02em; text-transform:uppercase;
+  text-shadow:0 0 2px rgba(var(--tc-rgb),.6), 0 0 16px rgba(var(--tc-rgb),.45), 0 2px 12px rgba(0,0,0,.9); transition:text-shadow .2s}
+.tc-rate span{font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+  color:rgba(var(--tc-rgb),.78); text-shadow:0 1px 8px #000}
+.tc-rate:hover b{text-shadow:0 0 3px rgba(var(--tc-rgb),.85), 0 0 24px rgba(var(--tc-rgb),.65), 0 2px 12px rgba(0,0,0,.9)}
+
+/* เส้นโค้ง + ลูกแก้ว */
+.tc-arc{position:relative; height:50px; margin-top:2px}
+#tcSvg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none}
+.tc-track{fill:none; stroke-width:1.6; stroke-linecap:round}
+.tc-fill{fill:none; stroke:var(--tc); stroke-width:2.2; stroke-linecap:round; filter:drop-shadow(0 0 3px rgba(var(--tc-rgb),.85))}
+.tc-ticks circle{fill:rgba(200,220,255,.3); transition:fill .3s}
+.tc-ticks circle.mid{fill:rgba(225,238,255,.7)}
+.tc-ticks circle.on{fill:var(--tc)}
+#scrub{position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:ew-resize;
+  -webkit-appearance:none; appearance:none; background:none}
+#scrub::-webkit-slider-runnable-track{height:100%; background:none; border:0}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none; width:28px; height:28px; border:0}
+#scrub::-moz-range-track{height:100%; background:none; border:0}
+#scrub::-moz-range-thumb{width:28px; height:28px; border:0}
+.tc-knob{position:absolute; left:0; top:0; width:28px; height:28px; margin:-14px 0 0 -14px; border-radius:50%; pointer-events:none;
+  transform:translate(var(--kx,280px),var(--ky,30px)) scale(var(--ks,1));
+  background:radial-gradient(circle, var(--tc) 0 32%, rgba(var(--tc-rgb),.42) 40%, rgba(255,255,255,.12) 50%,
+    rgba(var(--tc-rgb),.3) 58%, rgba(130,146,168,.24) 76%, rgba(90,104,124,.1) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), 0 0 16px 2px rgba(var(--tc-rgb),.5), 0 3px 12px rgba(0,0,0,.65);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .3s}
+.tc-knob::before{content:""; position:absolute; inset:0; border-radius:50%;
+  background:linear-gradient(145deg, rgba(255,255,255,.5) 5%, rgba(255,255,255,.08) 40%, rgba(255,255,255,0) 58%)}
+.tc-knob::after{content:""; position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px 0 0 -2.5px;
+  border-radius:50%; background:#fff; box-shadow:0 0 6px #fff, 0 0 10px var(--tc)}
+#scrub:hover ~ .tc-knob{--ks:1.1}
+#scrub:active ~ .tc-knob{--ks:1.18; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), 0 0 26px 6px rgba(var(--tc-rgb),.62), 0 3px 12px rgba(0,0,0,.65)}
+#scrub:focus-visible ~ .tc-knob{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), 0 0 0 2px rgba(255,255,255,.85), 0 0 18px 3px rgba(var(--tc-rgb),.6)}
+#console.is-live .tc-knob{animation:tcBreath 2.6s ease-in-out infinite}
+@keyframes tcBreath{50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), 0 0 26px 6px rgba(var(--tc-rgb),.62), 0 3px 12px rgba(0,0,0,.65)}}
+
+/* ⏪ ⏯ ⏩ ลอยเหนือแถบ — โผล่เมื่อชี้เมาส์ / ใช้คีย์บอร์ด / แตะบนจอสัมผัส (.peek) / เปิดลิ้นชัก */
+.tc-transport{position:absolute; left:50%; bottom:calc(100% + 4px); display:flex; align-items:center; gap:8px;
+  transform:translate(-50%,6px); opacity:0; visibility:hidden;
+  transition:opacity .25s ease .45s, transform .25s ease .45s, visibility 0s linear .7s}
+#console:hover .tc-transport, #console.peek .tc-transport, #console.open .tc-transport{
+  opacity:1; visibility:visible; transform:translate(-50%,0); transition-delay:0s}
+#console:has(:focus-visible) .tc-transport{opacity:1; visibility:visible; transform:translate(-50%,0); transition-delay:0s}
+.tc-transport button{width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:50%;
+  color:var(--ink-2); background:rgba(9,14,23,.55); border:1px solid rgba(160,190,230,.18); backdrop-filter:blur(8px); transition:.15s}
+.tc-transport .play{width:36px; height:36px; color:var(--tc); border-color:rgba(var(--tc-rgb),.45); box-shadow:0 0 12px rgba(var(--tc-rgb),.22)}
+.tc-transport button:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.65); box-shadow:0 0 14px rgba(var(--tc-rgb),.38)}
+.tc-transport svg{width:13px; height:13px; fill:currentColor}
+
+/* ลิ้นชัก "ตัวควบคุมเวลา": เลือกวันที่ · ตอนนี้ · จัดกล้อง (ระยะมองย้ายไปอยู่ใต้แถบมาตราส่วน) */
+.tc-drawer{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; padding:0 6px;
+  max-height:0; overflow:hidden; opacity:0; visibility:hidden;
+  transition:max-height .3s ease, opacity .2s ease, padding .3s ease, visibility 0s linear .3s}
+#console.open .tc-drawer{max-height:96px; padding:10px 6px 6px; opacity:1; visibility:visible; transition-delay:0s}
+#console .ghost{background:rgba(9,14,23,.55); border-color:rgba(160,190,230,.2); backdrop-filter:blur(8px)}
+#console .ghost:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.6)}
+#console #jump{background:rgba(9,14,23,.55); border-color:rgba(160,190,230,.2); backdrop-filter:blur(8px)}
+
+/* แถวล่าง: จุดสด (กด = กลับเวลาปัจจุบัน) · ปุ่มลิ้นชัก · เขตเวลา (กด = สลับ UTC) */
+.tc-foot{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; margin-top:2px}
+.live-dot{justify-self:start; display:inline-flex; align-items:center; gap:6px; height:22px; font-family:var(--mono); font-size:9.5px;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--muted); white-space:nowrap; text-shadow:0 1px 6px #000; transition:color .15s}
+.live-dot i{width:7px; height:7px; border-radius:50%; border:1.5px solid currentColor; font-style:normal; flex:none}
+.live-dot:hover{color:var(--ink)}
 .live-dot.on{color:var(--live)}
-.live-dot.on i{background:var(--live); box-shadow:0 0 9px var(--live); animation:pulse 2.4s infinite}
+.live-dot.on i{background:var(--live); border-color:var(--live); box-shadow:0 0 9px var(--live); animation:pulse 2.4s infinite}
 @keyframes pulse{0%,100%{opacity:1} 50%{opacity:.35}}
-.rate{margin-left:auto; text-align:right; white-space:nowrap; flex:none}
-.rate b{font-family:var(--mono); font-size:12.5px; font-weight:500; color:var(--amber); font-variant-numeric:tabular-nums}
-.rate span{display:block; font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
-#scrub{-webkit-appearance:none; appearance:none; width:100%; height:14px; background:none; cursor:ew-resize; margin:0}
-#scrub::-webkit-slider-runnable-track{height:2px; background:linear-gradient(90deg,var(--line-2),var(--amber-2),var(--line-2))}
-#scrub::-webkit-slider-thumb{-webkit-appearance:none; width:13px; height:13px; margin-top:-5.5px; border-radius:50%;
-  background:var(--amber); box-shadow:0 0 10px var(--amber), 0 0 0 3px rgba(255,180,84,.18)}
-#scrub::-moz-range-track{height:2px; background:var(--line-2)}
-#scrub::-moz-range-thumb{width:13px; height:13px; border:0; border-radius:50%; background:var(--amber)}
+#consoleToggle{display:flex; align-items:center; gap:7px; height:22px; padding:0 8px; font-family:var(--mono); font-size:9.5px;
+  letter-spacing:.22em; text-transform:uppercase; color:var(--ink-2); white-space:nowrap; text-shadow:0 1px 6px #000; transition:color .15s}
+#consoleToggle:hover{color:var(--tc)}
+#consoleToggle svg{width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  transition:transform .25s ease}
+#console.open #consoleToggle svg{transform:rotate(180deg)}
+.tz-tag{justify-self:end; height:20px; padding:0 8px; border-radius:20px; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em;
+  color:var(--ink-2); background:rgba(9,14,23,.45); border:1px solid rgba(160,190,230,.18); white-space:nowrap; transition:.15s}
+.tz-tag:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.55)}
 .ghost{height:25px; padding:0 10px; border:1px solid var(--line); border-radius:var(--r); color:var(--ink-2);
   font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; transition:.15s; flex:none}
 .ghost:hover{color:var(--amber); border-color:var(--amber-2)}
 #jump{background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:var(--r);
   padding:3px 6px; font-family:var(--mono); font-size:10.5px; color:var(--ink-2); color-scheme:dark}
+
+/* ── แถบมาตราส่วน |←— 10 ปีแสง —→| มุมขวาล่าง ─────────────────────────
+   ความยาวเส้น (path ใน #sbSvg) กับตัวเลขคำนวณทุกเฟรมใน app.js (updateScaleBar) — ตรงนี้แค่จัดวาง
+   คอม: กล่องกว้างคงที่ เนื้อหาอยู่กลางกล่อง แถบยืดหดออกสองข้างเท่ากัน · ไม่รับเมาส์ (ลากหมุนฉากผ่านได้) */
+#scaleBar{position:fixed; right:14px; bottom:10px; z-index:27; width:168px; display:flex; flex-direction:column;
+  align-items:center; gap:2px; pointer-events:none}
+#scaleBar::before{content:""; position:absolute; z-index:-1; left:-16px; right:-16px; top:-14px; bottom:-8px; pointer-events:none;
+  background:radial-gradient(50% 50% at 50% 55%, rgba(3,5,10,.5), rgba(3,5,10,.2) 60%, rgba(3,5,10,0))}
+#sbSvg{display:block; overflow:visible}
+#sbPath{fill:none; stroke:#e6f0ff; stroke-opacity:.92; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round;
+  filter:drop-shadow(0 0 1.5px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(150,190,255,.35))}
+.sb-val{display:flex; align-items:baseline; gap:5px; white-space:nowrap; text-shadow:0 1px 8px #000, 0 0 18px rgba(0,0,0,.9)}
+.sb-val b{font-family:var(--mono); font-size:13px; font-weight:500; letter-spacing:.06em; color:var(--ink);
+  font-variant-numeric:tabular-nums}
+.sb-val span{font-family:var(--ui); font-size:11.5px; color:var(--ink-2)}
+#scaleBar .viewdist{text-shadow:0 1px 6px #000}
 
 /* ── แถบเครื่องมือขวา ──────────────────────────────────────────────── */
 #rrail{position:fixed; right:12px; top:50%; transform:translateY(-50%); z-index:25; display:flex;
@@ -336,7 +426,7 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #loading .bar i{display:block; height:100%; width:0; background:var(--amber); box-shadow:0 0 10px var(--amber); transition:width .25s}
 #loadTxt{font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted)}
 
-#hint{position:fixed; left:50%; bottom:126px; transform:translateX(-50%); z-index:20; font-family:var(--mono);
+#hint{position:fixed; left:50%; bottom:166px; transform:translateX(-50%); z-index:20; font-family:var(--mono);
   font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); text-shadow:0 1px 8px #000;
   transition:opacity .6s; pointer-events:none; text-align:center}
 
@@ -358,29 +448,34 @@ button{background:none; border:0; cursor:pointer; padding:0}
   #railToggle:hover, #railToggle:active{color:var(--amber); background:var(--panel-2)}
   #railToggle svg{transform:rotate(0deg)}
   #rail.closed #railToggle svg{transform:rotate(180deg)}
-  #console{bottom:auto; top:52px; padding:7px 10px; transition:gap .2s ease, padding .2s ease}
-  #console .crow{gap:8px}
-  .clock{min-width:auto}
-  #consoleToggle{
-    display:flex; align-items:center; justify-content:center;
-    width:28px; height:28px; margin-left:6px; border:1px solid var(--line);
-    border-radius:var(--r); background:rgba(255,255,255,.04); color:var(--muted);
-    transition:.15s; flex:none;
-  }
-  #consoleToggle:hover, #consoleToggle:active{
-    color:var(--amber); border-color:var(--amber-2); background:rgba(255,180,84,.12);
-  }
-  #consoleToggle svg{
-    width:13px; height:13px; stroke:currentColor; fill:none;
-    stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
-    transition:transform .25s ease;
-  }
-  #console.collapsed #consoleToggle svg{transform:rotate(180deg)}
-  #console.collapsed #scrub,
-  #console.collapsed .crow:last-child{display:none !important}
-  #console.collapsed{gap:0; padding:6px 10px}
+  /* แถบเวลาบนมือถืออยู่ใต้แถบหัว → ลิ้นชักกางลงล่าง (ปุ่ม ⏪⏯⏩ ย้ายเข้าไปอยู่ในลิ้นชัก) */
+  #console{bottom:auto; top:52px; width:calc(100vw - 16px)}
+  #console::before{top:-10px; bottom:-16px}
+  .tc-head{gap:8px}
+  .tc-date, .tc-time{font-size:11.5px; letter-spacing:.08em}
+  .tc-rate b{font-size:20px}
+  .tc-arc{height:44px}
+  .tc-knob{width:24px; height:24px; margin:-12px 0 0 -12px}
+  #scrub::-webkit-slider-thumb{width:24px; height:24px}
+  #scrub::-moz-range-thumb{width:24px; height:24px}
+  .tc-foot{order:3}
+  .tc-transport{order:4; position:static; display:none !important; justify-content:center; margin-top:8px;
+    opacity:1 !important; visibility:visible !important; transform:none !important}
+  #console.open .tc-transport{display:flex !important}
+  .tc-drawer{order:5}
+  #console.open .tc-drawer{padding:8px 6px 2px}
+  #consoleToggle svg{transform:rotate(180deg)}
+  #console.open #consoleToggle svg{transform:rotate(0deg)}
   #rrail{top:auto; bottom:calc(54vh + 12px); transform:none; flex-direction:row; transition:bottom .3s cubic-bezier(.4,0,.2,1)}
   #rail.closed ~ #rrail{bottom:calc(34px + 12px + env(safe-area-inset-bottom,0px))}
+  /* แถบมาตราส่วน: ทางซ้ายของแถวปุ่มซูม ฐานเสมอกัน (แถวปุ่ม 6×34 + เส้นคั่น 5 + ขอบ 2 = 211 · ขวา 12 · ช่องไฟ 10)
+     ชิดขวาทั้งก้อน ถ้าจอแคบจนล้น ส่วนเกินจะล้นไปทางซ้าย ไม่ทับปุ่ม · ระยะมองแยกเป็นสองบรรทัดให้ก้อนแคบลง */
+  #scaleBar{right:233px; bottom:calc(54vh + 12px); width:auto; max-width:calc(100vw - 241px); align-items:flex-end;
+    transition:bottom .3s cubic-bezier(.4,0,.2,1)}
+  #rail.closed ~ #scaleBar{bottom:calc(34px + 12px + env(safe-area-inset-bottom,0px))}
+  #scaleBar::before{left:-14px; right:-10px}
+  #scaleBar .viewdist{flex-direction:column; align-items:flex-end; gap:0}
+  .sb-val b{font-size:12px}
   #hint{display:none}
   .brand .sub{display:none}
   .crumb{font-size:10px}
@@ -417,12 +512,12 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .rung:nth-child(7) i{width:15px; height:15px}
 
 /* ── กล่องแจ้งเตือนชั่วคราว (คัดลอกลิงก์ / บันทึกภาพ) ───────────────── */
-#toast{position:fixed; left:50%; bottom:132px; z-index:45; max-width:min(420px,86vw);
+#toast{position:fixed; left:50%; bottom:170px; z-index:45; max-width:min(420px,86vw);
   padding:9px 15px; background:var(--panel-2); border:1px solid var(--amber-2); border-radius:var(--r);
   box-shadow:var(--shadow); color:var(--ink); font-size:12.5px; text-align:center;
   pointer-events:none; opacity:0; transform:translate(-50%,8px); transition:opacity .2s, transform .2s}
 #toast.on{opacity:1; transform:translate(-50%,0)}
-@media (max-width:900px){ #toast{bottom:auto; top:118px} }
+@media (max-width:900px){ #toast{bottom:auto; top:160px} }
 
 /* ── แท็บท้องฟ้า: วงกลมท้องฟ้าทั้งใบ + ปฏิทินเหตุการณ์ ─────────────────── */
 .dome{width:100%; max-width:206px; display:block; margin:2px auto 10px}
@@ -444,7 +539,7 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .ev:hover .what b{color:var(--ink)}
 .ev .what small{display:block; font-size:10.5px; color:var(--muted); font-family:var(--mono); line-height:1.45}
 
-/* ── แถบบอกระยะมองในคอนโซลเวลา ─────────────────────────────────────── */
+/* ── ระยะมอง (แถวล่างของแถบมาตราส่วน #scaleBar) ───────────────────── */
 .viewdist{display:flex; align-items:baseline; gap:6px; white-space:nowrap}
 .viewdist em{font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase;
   color:var(--muted); font-style:normal}
@@ -501,30 +596,55 @@ button{background:none; border:0; cursor:pointer; padding:0}
   </div>
 </aside>
 
-<div id="console">
-  <div class="crow">
-    <div class="transport">
-      <button id="slower" title="ช้าลง (←)"><svg viewBox="0 0 16 16"><path d="M14 3v10L8.5 8zM7 3v10L1.5 8z"/></svg></button>
-      <button class="play" id="play" title="เล่น / หยุด (เว้นวรรค)"></button>
-      <button id="faster" title="เร็วขึ้น (→)"><svg viewBox="0 0 16 16"><path d="M2 3v10l5.5-5zM9 3v10l5.5-5z"/></svg></button>
-    </div>
-    <div class="clock">
-      <span class="d num" id="cDate">—</span>
-      <span class="t num" id="cTime">—</span>
-    </div>
-    <div class="live-dot" id="liveDot"><i></i><span>สด</span></div>
-    <div class="rate"><b id="rateVal">—</b><span id="rateUnit">อัตรา</span></div>
-    <button id="consoleToggle" title="ย่อ/ขยายแถบเวลา" aria-label="ย่อ/ขยายแถบเวลา">
-      <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
-    </button>
+<!-- แถบเวลาแบบ HUD ลอย: ไม่มีกล่อง · ลูกแก้ววิ่งบนเส้นโค้ง = #scrub (−9…+9) ที่ซ่อนใสทับเส้นไว้รับการลาก
+     สีทั้งแถบเปลี่ยนตามสถานะ (คลาส st-* ที่ syncConsole ใส่ให้) · ปุ่มรองอยู่ในลิ้นชัก "ตัวควบคุมเวลา" -->
+<div id="console" class="st-live">
+  <div class="tc-transport">
+    <button id="slower" title="ช้าลง / ย้อน (←)"><svg viewBox="0 0 16 16"><path d="M14 3v10L8.5 8zM7 3v10L1.5 8z"/></svg></button>
+    <button class="play" id="play" title="เล่น / หยุด (เว้นวรรค)"></button>
+    <button id="faster" title="เร็วขึ้น (→)"><svg viewBox="0 0 16 16"><path d="M2 3v10l5.5-5zM9 3v10l5.5-5z"/></svg></button>
   </div>
-  <input type="range" id="scrub" min="-9" max="9" step="1" value="0" aria-label="อัตราเร็วของเวลา">
-  <div class="crow" style="gap:8px">
+  <div class="tc-head">
+    <button class="tc-date num" id="cDate" title="เลือกวันที่">—</button>
+    <button class="tc-rate" id="rateBtn" title="หยุด / เล่น (เว้นวรรค)"><b id="rateVal">—</b><span id="rateUnit"></span></button>
+    <button class="clock tc-time num" id="cTime">—</button>
+  </div>
+  <div class="tc-arc">
+    <svg id="tcSvg" aria-hidden="true">
+      <defs>
+        <linearGradient id="tcGrad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#c8dcff" stop-opacity="0"/>
+          <stop offset=".2" stop-color="#c8dcff" stop-opacity=".2"/>
+          <stop offset=".5" stop-color="#e6f0ff" stop-opacity=".55"/>
+          <stop offset=".8" stop-color="#c8dcff" stop-opacity=".2"/>
+          <stop offset="1" stop-color="#c8dcff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="tc-track" stroke="url(#tcGrad)"/>
+      <path class="tc-fill"/>
+      <g class="tc-ticks"></g>
+    </svg>
+    <input type="range" id="scrub" min="-9" max="9" step="1" value="0" aria-label="อัตราเร็วของเวลา" title="ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา">
+    <span class="tc-knob" id="tcKnob" aria-hidden="true"></span>
+  </div>
+  <div class="tc-drawer" id="tcDrawer">
     <input type="date" id="jump" aria-label="กระโดดไปยังวันที่">
     <button class="ghost" id="btnNow">ตอนนี้</button>
-    <span class="viewdist"><em id="viewLbl">ระยะมอง</em><b class="num" id="scaleTxt">—</b></span>
-    <button class="ghost" id="btnFrame" style="margin-left:auto">จัดกล้อง</button>
+    <button class="ghost" id="btnFrame">จัดกล้อง</button>
   </div>
+  <div class="tc-foot">
+    <button class="live-dot" id="liveDot" title="กลับไปเวลาปัจจุบัน (N)"><i></i><span>สด</span></button>
+    <button id="consoleToggle" aria-expanded="false" aria-controls="tcDrawer"><span id="tcLbl">ตัวควบคุมเวลา</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
+    <button class="clock tz-tag" id="cTz">—</button>
+  </div>
+</div>
+
+<!-- แถบมาตราส่วน |←— 10 ปีแสง —→| มุมขวาล่าง: ยาวเท่าระยะจริง ณ ระยะของวัตถุที่เจาะจง
+     เลขกลม 1–2–5 และหน่วยเปลี่ยนเองตามการซูม (app.js: updateScaleBar) · แถวล่าง = ระยะมอง (กล้อง → วัตถุที่เจาะจง) -->
+<div id="scaleBar">
+  <svg id="sbSvg" width="102" height="13" aria-hidden="true"><path id="sbPath"/></svg>
+  <div class="sb-val" id="sbVal">—</div>
+  <div class="viewdist"><em id="viewLbl">ระยะมอง</em><b class="num" id="scaleTxt">—</b></div>
 </div>
 
 <div id="rrail">
@@ -1566,6 +1686,8 @@ const UI = {
     vSize:'ขนาดของดาว', sizeReal:'ตามจริง', sizeBig:'ขยายให้เห็น',
     sizeNote:'ตามจริง: ดาวเคราะห์จะเล็กจนเกือบมองไม่เห็นเมื่อดูทั้งระบบ — เพราะระยะห่างจริงมันมากขนาดนั้น',
     now:'ตอนนี้', frame:'จัดกล้อง', live:'สด', paused:'หยุด', sharpening:'กำลังเก็บรายละเอียดพื้นผิว',
+    tcCtl:'ตัวควบคุมเวลา', tcLiveTip:'กลับไปเวลาปัจจุบัน (N)', tcRateTip:'หยุด / เล่น (เว้นวรรค)', tcDateTip:'เลือกวันที่',
+    tcScrubTip:'ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา',
     au:'AU', km:'กม.', kms:'กม./วิ', hr:'ชม.', day:'วัน', yr:'ปี', deg:'°', min:'นาที', sec:'วินาที',
     hint:'ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชื่อวัตถุเพื่อเจาะจง',
     gPlanets:'ดาวเคราะห์', gOther:'ดาวฤกษ์และดาวเคราะห์แคระ', gMoons:'ดวงจันทร์', noHit:'ไม่พบวัตถุที่ค้นหา'
@@ -1699,6 +1821,8 @@ const UI = {
     vSize:'Body size', sizeReal:'True scale', sizeBig:'Enlarged',
     sizeNote:'At true scale the planets are nearly invisible from a system-wide view — that is how far apart they really are.',
     now:'Now', frame:'Reframe', live:'Live', paused:'Paused', sharpening:'sharpening surfaces',
+    tcCtl:'Time controls', tcLiveTip:'Back to now (N)', tcRateTip:'Pause / play (Space)', tcDateTip:'Pick a date',
+    tcScrubTip:'Drag left = reverse time · right = speed up',
     au:'AU', km:'km', kms:'km/s', hr:'h', day:'d', yr:'yr', deg:'°', min:'min', sec:'s',
     hint:'Drag to orbit · scroll to zoom · click a label to target',
     gPlanets:'Planets', gOther:'Star & dwarf planet', gMoons:'Moons', noHit:'Nothing matched'
@@ -6512,30 +6636,53 @@ function applyCamera() {
 
 function initControls() {
   const cv = $('#gl');
-  let drag = false, px = 0, py = 0, moved = 0;
+  // นิ้ว/เมาส์ที่กดอยู่บนฉาก — หมุนเฉพาะตอนเหลือนิ้วเดียว (สองนิ้ว = บีบซูม ถ้าหมุนแทรกด้วย px/py จะสลับนิ้วไปมาจนภาพกระตุก)
+  const ptrs = new Map();
+  let drag = false, px = 0, py = 0, moved = 0, lastT = 0;
   cv.addEventListener('pointerdown', e => {
-    drag = true; moved = 0; px = e.clientX; py = e.clientY;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    camGlide.on = false;                          // แตะฉาก = หยุดไหลทันที เหมือนเอามือจับลูกโลกที่หมุนอยู่
+    glideSamples.length = 0;
+    if (ptrs.size === 1) { drag = true; moved = 0; px = e.clientX; py = e.clientY; lastT = e.timeStamp; }
+    else { drag = false; moved = 99; }            // นิ้วที่สองลง = กำลังบีบซูม ไม่ใช่คลิกเลือก
     cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
   });
   cv.addEventListener('pointermove', e => {
-    if (!drag) return;
+    const p = ptrs.get(e.pointerId);
+    if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (!drag || ptrs.size !== 1) return;
     const dx = e.clientX - px, dy = e.clientY - py;
     px = e.clientX; py = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
+    const el0 = camState.el;
     camState.az -= dx * 0.0052;
-    camState.el = Math.max(-1.5, Math.min(1.5, camState.el + dy * 0.0052));
+    camState.el = Math.max(-1.5, Math.min(1.5, el0 + dy * 0.0052));
+    glideSample(e.timeStamp, e.timeStamp - lastT, -dx * 0.0052, camState.el - el0);
+    lastT = e.timeStamp;
   });
   const end = e => {
-    if (drag && moved < 4) pickAt(e.clientX, e.clientY);
-    drag = false; cv.classList.remove('dragging');
+    if (!ptrs.has(e.pointerId)) return;
+    const solo = ptrs.size === 1;
+    ptrs.delete(e.pointerId);
+    if (e.type === 'pointerup' && drag && solo) {
+      if (moved < 4) pickAt(e.clientX, e.clientY);
+      else glideStart(e.timeStamp);               // ปล่อยระหว่างลาก = ฉากไหลต่อแล้วค่อย ๆ ช้าลง
+    }
+    if (ptrs.size === 1) {                        // ยกนิ้วหนึ่งจากสองนิ้ว: นิ้วที่เหลือหมุนต่อได้โดยภาพไม่กระโดด
+      const q = ptrs.values().next().value;
+      drag = true; moved = 99; px = q.x; py = q.y; lastT = e.timeStamp; glideSamples.length = 0;
+    } else if (!ptrs.size) { drag = false; cv.classList.remove('dragging'); }
   };
   cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', () => { drag = false; cv.classList.remove('dragging'); });
+  cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', e => {
     e.preventDefault();
-    zoomBy(Math.exp(e.deltaY * 0.0019));
+    // ล้อเมาส์ปกติส่ง deltaY ทีละ ~100 พิกเซล · Firefox บางเครื่องส่งเป็นบรรทัด (×33) หรือเป็นหน้า (×800)
+    const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1;
+    zoomEaseBy(Math.exp(e.deltaY * k * 0.0019));
   }, { passive: false });
-  // นิ้วสองนิ้วบนจอสัมผัส
+  // นิ้วสองนิ้วบนจอสัมผัส — ซูมตามนิ้วตรง ๆ ไม่หน่วง
   let pinch = 0;
   cv.addEventListener('touchmove', e => {
     if (e.touches.length !== 2) return;
@@ -6551,6 +6698,72 @@ function zoomBy(f) {
   const minD = focusRadius(trans.on ? trans.to : S.focus) * 1.22;
   zoomAnim.on = false; viewWish = null;               // ผู้ใช้ซูมเอง = ยกเลิกที่สั่งไว้
   camState.dist = Math.max(minD, Math.min(MAX_DIST, camState.dist * f));
+}
+
+/* ── กล้องลื่นแบบ NASA Eyes ─────────────────────────────────────────────
+   ลากหมุนแล้วปล่อย: ฉากไหลต่อด้วยความเร็วตอนปล่อย แล้วหน่วงลงแบบเอกซ์โพเนนเชียล (τ = 0.3 วิ)
+   ซูมด้วยล้อ/ปุ่ม +−: ตั้ง "ระยะเป้าหมาย" แล้วระยะจริงไหลตามไป (τ = 0.11 วิ) — หมุนล้อรัว ๆ ก็สะสมต่อกัน
+   อะไรก็ตามที่เขียนทับ camState ระหว่างนั้น (บินไปหาเป้า · ปุ่มมุมมอง · ซูมอัตโนมัติ · บีบนิ้ว) = ตัดการไหลทิ้งทันที
+   เครื่องที่ตั้ง "ลดการเคลื่อนไหว" ไว้ → แบบเดิม (ปล่อยแล้วหยุด · ซูมทันที) */
+const GLIDE_TAU = 0.3, GLIDE_VMAX = 5, ZOOM_TAU = 0.11;
+const camGlide = { on: false, vAz: 0, vEl: 0, az: 0, el: 0 };    // az/el = ค่าที่เขียนไว้เฟรมก่อน ไว้จับว่ามีใครแทรก
+const zoomEase = { on: false, goal: 0, last: 0 };                 // goal = ln(ระยะเป้าหมาย กม.)
+const glideSamples = [];                                          // [เวลา ms, ห่างจากครั้งก่อน ms, Δaz, Δel] ต่อกันเป็นแถวเดียว
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function glideSample(t, dt, dAz, dEl) {
+  glideSamples.push(t, dt, dAz, dEl);
+  if (glideSamples.length > 96) glideSamples.splice(0, glideSamples.length - 96);
+}
+function glideStart(tUp) {
+  // ความเร็วเฉลี่ยช่วง 100 ms สุดท้ายก่อนปล่อย · ถ้านิ่งไปเกิน 60 ms ก่อนปล่อย = วางมือเฉย ๆ ไม่ได้ปัด
+  let sAz = 0, sEl = 0, sT = 0, lastT = -Infinity;
+  for (let i = 0; i < glideSamples.length; i += 4) {
+    if (tUp - glideSamples[i] > 100) continue;
+    sT += glideSamples[i + 1]; sAz += glideSamples[i + 2]; sEl += glideSamples[i + 3];
+    lastT = glideSamples[i];
+  }
+  glideSamples.length = 0;
+  if (lessMotion() || tUp - lastT > 60 || !(sT > 0)) return;
+  const k = 1000 / Math.max(sT, 16);
+  let vAz = sAz * k, vEl = sEl * k;
+  const v = Math.hypot(vAz, vEl);
+  if (v < 0.05) return;
+  if (v > GLIDE_VMAX) { vAz *= GLIDE_VMAX / v; vEl *= GLIDE_VMAX / v; }
+  Object.assign(camGlide, { on: true, vAz, vEl, az: camState.az, el: camState.el });
+}
+function zoomEaseBy(f) {
+  if (trans.on || lessMotion()) { zoomBy(f); return; }     // ระหว่างบินไปหาเป้า ระยะถูกการบินคุมอยู่แล้ว
+  const minD = focusRadius(S.focus) * 1.22;
+  zoomAnim.on = false; viewWish = null;                    // ผู้ใช้ซูมเอง = ยกเลิกที่สั่งไว้
+  const from = zoomEase.on ? zoomEase.goal : Math.log(camState.dist);
+  zoomEase.goal = Math.max(Math.log(minD), Math.min(Math.log(MAX_DIST), from + Math.log(f)));
+  if (!zoomEase.on) { zoomEase.on = true; zoomEase.last = camState.dist; }
+}
+function updateCamGlide(dt) {
+  if (camGlide.on) {
+    if (trans.on || camState.az !== camGlide.az || camState.el !== camGlide.el) camGlide.on = false;
+    else {
+      const k = Math.exp(-dt / GLIDE_TAU), s = GLIDE_TAU * (1 - k);   // ไหลในเฟรมนี้ = ∫ v·e^(−t/τ) ช่วง dt
+      const el = camState.el + camGlide.vEl * s;
+      camState.az += camGlide.vAz * s;
+      camState.el = Math.max(-1.5, Math.min(1.5, el));
+      if (camState.el !== el) camGlide.vEl = 0;           // ชนขีดก้ม/เงยสุดแล้ว ไม่ไหลต่อในแนวตั้ง
+      camGlide.vAz *= k; camGlide.vEl *= k;
+      camGlide.az = camState.az; camGlide.el = camState.el;
+      if (Math.abs(camGlide.vAz) + Math.abs(camGlide.vEl) < 0.004) camGlide.on = false;
+    }
+  }
+  if (zoomEase.on) {
+    if (trans.on || zoomAnim.on || camState.dist !== zoomEase.last) zoomEase.on = false;
+    else {
+      const l = Math.log(camState.dist);
+      let nl = l + (zoomEase.goal - l) * (1 - Math.exp(-dt / ZOOM_TAU));
+      if (Math.abs(zoomEase.goal - nl) < 2e-4) { nl = zoomEase.goal; zoomEase.on = false; }
+      camState.dist = Math.exp(nl);
+      zoomEase.last = camState.dist;
+    }
+  }
 }
 
 /* ── พาไปดูสิ่งที่ไม่ใช่เป้าโฟกัส ────────────────────────────────────────
@@ -10839,6 +11052,7 @@ function fmtKm(km) {
 /* ระยะแบบสั้น ใช้กับบันไดมาตราส่วนและแถบบอกระยะมอง */
 function fmtSpan(km) {
   const t = L();
+  if (km < 1) return nf(km * 1000, km < 0.01 ? 1 : 0) + (S.lang === 'th' ? ' ม.' : ' m');   // ซูมเข้ายานได้ใกล้ถึง ~3 เมตร
   if (km < 1e6) return nf(km, 0) + ' ' + t.km;
   const au = km / AU;
   if (au < 0.02) return nf(km / 1e6, 2) + (S.lang === 'th' ? ' ล้าน กม.' : ' M km');
@@ -11481,6 +11695,55 @@ function renderEvents() {
 const PLAY_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';
 
+/* แถบเวลาแบบ HUD: ลูกแก้ววิ่งบนเส้นโค้งรูปยิ้ม (ค่า −9…+9 ของ #scrub)
+   #scrub ซ่อนใสทับเส้นโค้งไว้ → ค่าตามแนวนอนคิดแบบเดียวกับ range ปกติ (ศูนย์กลางปุ่มเลื่อนจาก k/2 ถึง w−k/2)
+   ลูกแก้ววางที่ (x, tcArcY(x)) จึงอยู่บนเส้นพอดีทุกค่า · ขีดเล็ก 19 ขีด = ทุกระดับความเร็ว */
+const TC = { w: 0, h: 0, k: 28, v: null, st: '' };
+function tcArcY(x) {                      // ปลายสองข้างอยู่สูง ตรงกลาง (เวลาจริง) ต่ำสุด
+  const u = Math.min(1, Math.abs(2 * x / TC.w - 1));
+  return 4 + (TC.h - 5 - TC.k / 2) * (1 - Math.pow(u, 2));
+}
+function tcKnobX(v) { return TC.k / 2 + (v + 9) / 18 * (TC.w - TC.k); }
+function tcPath(x0, x1) {
+  const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 7));
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (x1 - x0) * i / n;
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + tcArcY(x).toFixed(1);
+  }
+  return d;
+}
+function layoutTimeArc() {
+  const box = $('.tc-arc'), knob = $('#tcKnob');
+  if (!box || !knob) return;
+  const w = box.clientWidth, h = box.clientHeight, k = knob.offsetWidth || 28;
+  if (!w || (w === TC.w && h === TC.h && k === TC.k)) return;
+  TC.w = w; TC.h = h; TC.k = k;
+  $('#tcSvg .tc-track').setAttribute('d', tcPath(0, w));
+  let s = '';
+  for (let v = -9; v <= 9; v++) {
+    const x = tcKnobX(v);
+    s += `<circle data-v="${v}" cx="${x.toFixed(1)}" cy="${tcArcY(x).toFixed(1)}" r="${v ? 1.3 : 2.3}"${v ? '' : ' class="mid"'}/>`;
+  }
+  $('#tcSvg .tc-ticks').innerHTML = s;
+  TC.v = null;                            // ขนาดเปลี่ยน → วางลูกแก้วใหม่
+  placeTimeKnob();
+}
+function placeTimeKnob() {
+  const v = S.sign * S.rateIdx;
+  if (v === TC.v || !TC.w) return;
+  TC.v = v;
+  const x = tcKnobX(v), y = tcArcY(x), knob = $('#tcKnob');
+  knob.style.setProperty('--kx', x.toFixed(1) + 'px');
+  knob.style.setProperty('--ky', y.toFixed(1) + 'px');
+  // เส้นสีจากกึ่งกลาง (เวลาจริง) ไปถึงลูกแก้ว = ทิศและขนาดของความเร็ว
+  $('#tcSvg .tc-fill').setAttribute('d', v ? tcPath(tcKnobX(0), x) : '');
+  for (const c of $('#tcSvg .tc-ticks').children) {
+    const cv = +c.dataset.v;
+    c.classList.toggle('on', v !== 0 && cv * v > 0 && Math.abs(cv) <= Math.abs(v));
+  }
+}
+
 function getTzDisplay(d, lang) {
   let tzId = '';
   try { tzId = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
@@ -11525,17 +11788,62 @@ function fmtTime(ms) {
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} <span class="tz-tag">${tz}</span>`;
 }
 
+/* ── แถบมาตราส่วน |←— 10 ปีแสง —→| (มุมขวาล่าง) ───────────────────────
+   กล้องมุมมองแนวตั้ง 48° → ณ ระยะของวัตถุที่เจาะจง (camState.dist กม.) จอสูง innerHeight พิกเซล = 2·tan(24°)·dist กม.
+   เลือกเลขกลม 1–2–5 × 10ⁿ ที่ยาวไม่เกิน 150 พิกเซล (มือถือ 96) แล้วเลือกหน่วยตามขนาด
+   ม. → กม. → ล้าน กม. → AU → ปีแสง → ล้านปีแสง → พันล้านปีแสง · เรียกทุกเฟรม แต่เขียน DOM เฉพาะตอนค่าเปลี่ยน */
+const SB = { w: -1, txt: '', svg: null, path: null, val: null };
+function updateScaleBar() {
+  if (!camera || !(camState.dist > 0)) return;
+  if (!SB.svg) { SB.svg = $('#sbSvg'); SB.path = $('#sbPath'); SB.val = $('#sbVal'); }
+  const t = L(), th = S.lang === 'th';
+  const kmPx = 2 * Math.tan(camera.fov * DEG / 2) * camState.dist / innerHeight;   // กม. ต่อ 1 พิกเซล
+  const span = (innerWidth <= 900 ? 96 : 150) * kmPx;                             // ระยะที่ยาวที่สุดที่แถบรับได้
+  let u, unit;
+  if (span < 1)             { u = 1e-3;     unit = th ? 'ม.' : 'm'; }
+  else if (span < 1e6)      { u = 1;        unit = t.km; }
+  else if (span < 0.1 * AU) { u = 1e6;      unit = th ? 'ล้าน กม.' : 'M km'; }
+  else if (span < 0.5 * LY) { u = AU;       unit = t.au; }
+  else if (span < 1e6 * LY) { u = LY;       unit = t.ly; }
+  else if (span < 1e9 * LY) { u = 1e6 * LY; unit = t.mly; }
+  else                      { u = 1e9 * LY; unit = t.gly; }
+  const x = span / u, e = Math.floor(Math.log10(x)), p = Math.pow(10, e), m = x / p;
+  const nice = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p;
+  const w = Math.max(1, Math.round(nice * u / kmPx));
+  if (w !== SB.w) {
+    SB.w = w;
+    const R = w + 1.5;                     // ขีดปลายซ้ายอยู่ที่ x = 1.5 · ขวาอยู่ห่างไป w พิกเซลพอดี
+    SB.svg.setAttribute('width', w + 3);
+    SB.path.setAttribute('d', `M1.5 1.5V11.5M${R} 1.5V11.5M2 6.5H${R - 0.5}` +
+      `M6 3L2.1 6.5L6 10M${R - 4.5} 3L${R - 0.6} 6.5L${R - 4.5} 10`);
+  }
+  const num = nf(nice, Math.max(0, -e));
+  if (num + unit !== SB.txt) { SB.txt = num + unit; SB.val.innerHTML = `<b>${num}</b><span>${unit}</span>`; }
+}
+
 function syncConsole() {
   const t = L(), r = RATES[S.rateIdx];
   const d = new Date(S.time);
+  const utc = S.tzMode === 'utc', p2 = n => String(n).padStart(2, '0');
+  const neg = S.sign < 0 && S.rateIdx > 0 ? '− ' : '';
   $('#cDate').textContent = fmtDate(S.time);
-  $('#cTime').innerHTML = fmtTime(S.time);
-  $('#rateVal').textContent = (S.sign < 0 && S.rateIdx > 0 ? '− ' : '') + r[S.lang][0];
-  $('#rateUnit').textContent = S.playing ? r[S.lang][1] : t.paused;
-  $('#liveDot').classList.toggle('on', S.live && S.playing && S.rateIdx === 0 && S.sign > 0);
+  $('#cTime').textContent = utc ? `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`
+                                : `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  $('#cTz').textContent = utc ? 'UTC' : getTzDisplay(d, S.lang);
+  // เล่นอยู่: ตัวใหญ่ = อัตรา · หยุด: ตัวใหญ่ = "หยุด" แล้วบอกอัตราที่จะเดินต่อไว้ตัวเล็ก
+  $('#rateVal').textContent = S.playing ? neg + r[S.lang][0] : t.paused;
+  $('#rateUnit').textContent = S.playing ? r[S.lang][1] : neg + r[S.lang][0] + (S.rateIdx ? ' ' + r[S.lang][1] : '');
+  const liveOn = S.live && S.playing && S.rateIdx === 0 && S.sign > 0;
+  $('#liveDot').classList.toggle('on', liveOn);
   $('#liveDot span').textContent = t.live;
+  // สีทั้งแถบตามสถานะ: มิ้นต์ = เวลาจริง · ส้ม = เร่งไปข้างหน้า · ม่วง = ย้อน · เทา = หยุด
+  const con = $('#console');
+  const st = !S.playing ? 'st-pause' : S.sign < 0 ? 'st-rev' : S.rateIdx > 0 ? 'st-fwd' : 'st-live';
+  if (st !== TC.st) { con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st); TC.st = st; }
+  con.classList.toggle('is-live', liveOn);
   $('#play').innerHTML = S.playing ? PAUSE_ICON : PLAY_ICON;
   $('#scrub').value = String(S.sign * S.rateIdx);
+  placeTimeKnob();
   $('#scaleTxt').textContent = fmtSpan(camState.dist);
   $('#viewLbl').textContent = t.viewDist;
   if (S.tzMode === 'utc') {
@@ -11544,15 +11852,14 @@ function syncConsole() {
     $('#jump').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  const clockBox = $('.clock');
-  if (clockBox) {
-    const tzDesc = getTzDisplay(d, S.lang);
-    let iana = '';
-    try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
-    clockBox.title = S.tzMode === 'utc'
-      ? (S.lang === 'th' ? `เวลาสากล (UTC) · คลิกเพื่อสลับเป็นเวลาเครื่อง (${tzDesc})` : `UTC · Click to switch to local time (${tzDesc})`)
-      : (S.lang === 'th' ? `เวลาเครื่องผู้ใช้: ${tzDesc}${iana ? ' · ' + iana : ''} · คลิกเพื่อสลับเป็นเวลาสากล (UTC)` : `Device Local Time: ${tzDesc}${iana ? ' · ' + iana : ''} · Click to switch to UTC`);
-  }
+  // .clock มีสองชิ้น (ตัวเลขเวลาแถวบน + ป้ายเขตเวลาแถวล่าง) — กดชิ้นไหนก็สลับ UTC ได้
+  const tzDesc = getTzDisplay(d, S.lang);
+  let iana = '';
+  try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+  const tzTitle = S.tzMode === 'utc'
+    ? (S.lang === 'th' ? `เวลาสากล (UTC) · คลิกเพื่อสลับเป็นเวลาเครื่อง (${tzDesc})` : `UTC · Click to switch to local time (${tzDesc})`)
+    : (S.lang === 'th' ? `เวลาเครื่องผู้ใช้: ${tzDesc}${iana ? ' · ' + iana : ''} · คลิกเพื่อสลับเป็นเวลาสากล (UTC)` : `Device Local Time: ${tzDesc}${iana ? ' · ' + iana : ''} · Click to switch to UTC`);
+  document.querySelectorAll('.clock').forEach(el => { el.title = tzTitle; });
 }
 function setRate(v) {
   S.sign = v < 0 ? -1 : 1;
@@ -11982,6 +12289,11 @@ function applyLang() {
   document.querySelectorAll('.tabs button').forEach((b, i) => b.textContent = t.tabs[i]);
   $('#btnNow').textContent = t.now;
   $('#btnFrame').textContent = t.frame;
+  $('#tcLbl').textContent = t.tcCtl;
+  $('#liveDot').title = t.tcLiveTip;
+  $('#rateBtn').title = t.tcRateTip;
+  $('#cDate').title = t.tcDateTip;
+  $('#scrub').title = t.tcScrubTip;
   $('#aboutTitle').textContent = t.about;
   $('#aboutBody').innerHTML = ABOUT[S.lang];
   $('#hint').textContent = t.hint;
@@ -12221,12 +12533,12 @@ function updateConsoleToggle() {
   const c = $('#console');
   const btn = $('#consoleToggle');
   if (!c || !btn) return;
-  const isCol = c.classList.contains('collapsed');
-  btn.setAttribute('aria-expanded', String(!isCol));
+  const open = c.classList.contains('open');
+  btn.setAttribute('aria-expanded', String(open));
   if (S.lang === 'en') {
-    btn.title = isCol ? 'Expand time controls' : 'Collapse time controls';
+    btn.title = open ? 'Hide time controls' : 'Show time controls';
   } else {
-    btn.title = isCol ? 'ขยายแถบเวลา' : 'ย่อแถบเวลา';
+    btn.title = open ? 'ซ่อนตัวควบคุมเวลา' : 'แสดงตัวควบคุมเวลา';
   }
 }
 
@@ -12284,15 +12596,27 @@ function initUI() {
     }, { passive: true });
   }
 
-  // ปุ่มย่อ/ขยายแถบเวลาบนมือถือ
-  const cToggle = $('#consoleToggle');
-  if (cToggle) {
-    cToggle.addEventListener('click', () => {
-      const c = $('#console');
-      c.classList.toggle('collapsed');
-      updateConsoleToggle();
-    });
-  }
+  // แถบเวลา HUD: ลิ้นชัก "ตัวควบคุมเวลา" · กดอัตรา = หยุด/เล่น · กดจุดสด = กลับเวลาปัจจุบัน · กดวันที่ = เปิดตัวเลือกวัน
+  const con = $('#console');
+  $('#consoleToggle').addEventListener('click', () => { con.classList.toggle('open'); updateConsoleToggle(); });
+  $('#rateBtn').addEventListener('click', () => { S.playing = !S.playing; syncConsole(); });
+  $('#liveDot').addEventListener('click', goNow);
+  $('#cDate').addEventListener('click', () => {
+    if (!con.classList.contains('open')) { con.classList.add('open'); updateConsoleToggle(); }
+    const j = $('#jump');
+    setTimeout(() => { try { j.focus(); if (j.showPicker) j.showPicker(); } catch (e) {} }, 80);
+  });
+  // จอสัมผัสไม่มี hover → แตะที่แถบแล้วให้ปุ่ม ⏪⏯⏩ โผล่ค้างไว้ 5 วินาที
+  let peekT = 0;
+  con.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    con.classList.add('peek');
+    clearTimeout(peekT);
+    peekT = setTimeout(() => con.classList.remove('peek'), 5000);
+  });
+  layoutTimeArc();
+  if (window.ResizeObserver) new ResizeObserver(layoutTimeArc).observe($('.tc-arc'));
+  else addEventListener('resize', layoutTimeArc);
 
   updateRailToggle();
   updateConsoleToggle();
@@ -12317,15 +12641,12 @@ function initUI() {
     S.live = false;
     syncConsole();
   });
-  const clockEl = $('.clock');
-  if (clockEl) {
-    clockEl.addEventListener('click', () => {
-      S.tzMode = S.tzMode === 'local' ? 'utc' : 'local';
-      syncConsole();
-    });
-  }
-  $('#zin').addEventListener('click', () => zoomBy(0.45));
-  $('#zout').addEventListener('click', () => zoomBy(2.2));
+  document.querySelectorAll('.clock').forEach(el => el.addEventListener('click', () => {
+    S.tzMode = S.tzMode === 'local' ? 'utc' : 'local';
+    syncConsole();
+  }));
+  $('#zin').addEventListener('click', () => zoomEaseBy(0.45));
+  $('#zout').addEventListener('click', () => zoomEaseBy(2.2));
   $('#topView').addEventListener('click', () => camPreset('top'));
   $('#tglLbl').addEventListener('click', () => { S.labels = !S.labels; $('#tglLbl').classList.toggle('on', S.labels); renderView(); });
   $('#tglOrb').addEventListener('click', () => { S.orbits = !S.orbits; $('#tglOrb').classList.toggle('on', S.orbits); renderView(); });
@@ -12596,6 +12917,7 @@ function loop(now) {
   updateOrigin(dt);
   updateViewWish();
   updateZoomAnim(dt);
+  updateCamGlide(dt);
   if (hostSky) hostSky.visible = false;        // เปิดใหม่เฉพาะเฟรมที่หลุมดำนอกกาแล็กซีโผล่อยู่
   updateScene();
   updateTrails();
@@ -12609,6 +12931,7 @@ function loop(now) {
   updateDeep();
   updateExo();
   renderFrame();
+  updateScaleBar();
 
   liveT += dt;
   if (liveT > 0.25) {

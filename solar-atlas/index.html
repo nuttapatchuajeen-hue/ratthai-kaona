@@ -63,30 +63,55 @@
   </div>
 </aside>
 
-<div id="console">
-  <div class="crow">
-    <div class="transport">
-      <button id="slower" title="ช้าลง (←)"><svg viewBox="0 0 16 16"><path d="M14 3v10L8.5 8zM7 3v10L1.5 8z"/></svg></button>
-      <button class="play" id="play" title="เล่น / หยุด (เว้นวรรค)"></button>
-      <button id="faster" title="เร็วขึ้น (→)"><svg viewBox="0 0 16 16"><path d="M2 3v10l5.5-5zM9 3v10l5.5-5z"/></svg></button>
-    </div>
-    <div class="clock">
-      <span class="d num" id="cDate">—</span>
-      <span class="t num" id="cTime">—</span>
-    </div>
-    <div class="live-dot" id="liveDot"><i></i><span>สด</span></div>
-    <div class="rate"><b id="rateVal">—</b><span id="rateUnit">อัตรา</span></div>
-    <button id="consoleToggle" title="ย่อ/ขยายแถบเวลา" aria-label="ย่อ/ขยายแถบเวลา">
-      <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
-    </button>
+<!-- แถบเวลาแบบ HUD ลอย: ไม่มีกล่อง · ลูกแก้ววิ่งบนเส้นโค้ง = #scrub (−9…+9) ที่ซ่อนใสทับเส้นไว้รับการลาก
+     สีทั้งแถบเปลี่ยนตามสถานะ (คลาส st-* ที่ syncConsole ใส่ให้) · ปุ่มรองอยู่ในลิ้นชัก "ตัวควบคุมเวลา" -->
+<div id="console" class="st-live">
+  <div class="tc-transport">
+    <button id="slower" title="ช้าลง / ย้อน (←)"><svg viewBox="0 0 16 16"><path d="M14 3v10L8.5 8zM7 3v10L1.5 8z"/></svg></button>
+    <button class="play" id="play" title="เล่น / หยุด (เว้นวรรค)"></button>
+    <button id="faster" title="เร็วขึ้น (→)"><svg viewBox="0 0 16 16"><path d="M2 3v10l5.5-5zM9 3v10l5.5-5z"/></svg></button>
   </div>
-  <input type="range" id="scrub" min="-9" max="9" step="1" value="0" aria-label="อัตราเร็วของเวลา">
-  <div class="crow" style="gap:8px">
+  <div class="tc-head">
+    <button class="tc-date num" id="cDate" title="เลือกวันที่">—</button>
+    <button class="tc-rate" id="rateBtn" title="หยุด / เล่น (เว้นวรรค)"><b id="rateVal">—</b><span id="rateUnit"></span></button>
+    <button class="clock tc-time num" id="cTime">—</button>
+  </div>
+  <div class="tc-arc">
+    <svg id="tcSvg" aria-hidden="true">
+      <defs>
+        <linearGradient id="tcGrad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#c8dcff" stop-opacity="0"/>
+          <stop offset=".2" stop-color="#c8dcff" stop-opacity=".2"/>
+          <stop offset=".5" stop-color="#e6f0ff" stop-opacity=".55"/>
+          <stop offset=".8" stop-color="#c8dcff" stop-opacity=".2"/>
+          <stop offset="1" stop-color="#c8dcff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="tc-track" stroke="url(#tcGrad)"/>
+      <path class="tc-fill"/>
+      <g class="tc-ticks"></g>
+    </svg>
+    <input type="range" id="scrub" min="-9" max="9" step="1" value="0" aria-label="อัตราเร็วของเวลา" title="ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา">
+    <span class="tc-knob" id="tcKnob" aria-hidden="true"></span>
+  </div>
+  <div class="tc-drawer" id="tcDrawer">
     <input type="date" id="jump" aria-label="กระโดดไปยังวันที่">
     <button class="ghost" id="btnNow">ตอนนี้</button>
-    <span class="viewdist"><em id="viewLbl">ระยะมอง</em><b class="num" id="scaleTxt">—</b></span>
-    <button class="ghost" id="btnFrame" style="margin-left:auto">จัดกล้อง</button>
+    <button class="ghost" id="btnFrame">จัดกล้อง</button>
   </div>
+  <div class="tc-foot">
+    <button class="live-dot" id="liveDot" title="กลับไปเวลาปัจจุบัน (N)"><i></i><span>สด</span></button>
+    <button id="consoleToggle" aria-expanded="false" aria-controls="tcDrawer"><span id="tcLbl">ตัวควบคุมเวลา</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
+    <button class="clock tz-tag" id="cTz">—</button>
+  </div>
+</div>
+
+<!-- แถบมาตราส่วน |←— 10 ปีแสง —→| มุมขวาล่าง: ยาวเท่าระยะจริง ณ ระยะของวัตถุที่เจาะจง
+     เลขกลม 1–2–5 และหน่วยเปลี่ยนเองตามการซูม (app.js: updateScaleBar) · แถวล่าง = ระยะมอง (กล้อง → วัตถุที่เจาะจง) -->
+<div id="scaleBar">
+  <svg id="sbSvg" width="102" height="13" aria-hidden="true"><path id="sbPath"/></svg>
+  <div class="sb-val" id="sbVal">—</div>
+  <div class="viewdist"><em id="viewLbl">ระยะมอง</em><b class="num" id="scaleTxt">—</b></div>
 </div>
 
 <div id="rrail">

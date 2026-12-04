@@ -1517,30 +1517,53 @@ function applyCamera() {
 
 function initControls() {
   const cv = $('#gl');
-  let drag = false, px = 0, py = 0, moved = 0;
+  // นิ้ว/เมาส์ที่กดอยู่บนฉาก — หมุนเฉพาะตอนเหลือนิ้วเดียว (สองนิ้ว = บีบซูม ถ้าหมุนแทรกด้วย px/py จะสลับนิ้วไปมาจนภาพกระตุก)
+  const ptrs = new Map();
+  let drag = false, px = 0, py = 0, moved = 0, lastT = 0;
   cv.addEventListener('pointerdown', e => {
-    drag = true; moved = 0; px = e.clientX; py = e.clientY;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    camGlide.on = false;                          // แตะฉาก = หยุดไหลทันที เหมือนเอามือจับลูกโลกที่หมุนอยู่
+    glideSamples.length = 0;
+    if (ptrs.size === 1) { drag = true; moved = 0; px = e.clientX; py = e.clientY; lastT = e.timeStamp; }
+    else { drag = false; moved = 99; }            // นิ้วที่สองลง = กำลังบีบซูม ไม่ใช่คลิกเลือก
     cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
   });
   cv.addEventListener('pointermove', e => {
-    if (!drag) return;
+    const p = ptrs.get(e.pointerId);
+    if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (!drag || ptrs.size !== 1) return;
     const dx = e.clientX - px, dy = e.clientY - py;
     px = e.clientX; py = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
+    const el0 = camState.el;
     camState.az -= dx * 0.0052;
-    camState.el = Math.max(-1.5, Math.min(1.5, camState.el + dy * 0.0052));
+    camState.el = Math.max(-1.5, Math.min(1.5, el0 + dy * 0.0052));
+    glideSample(e.timeStamp, e.timeStamp - lastT, -dx * 0.0052, camState.el - el0);
+    lastT = e.timeStamp;
   });
   const end = e => {
-    if (drag && moved < 4) pickAt(e.clientX, e.clientY);
-    drag = false; cv.classList.remove('dragging');
+    if (!ptrs.has(e.pointerId)) return;
+    const solo = ptrs.size === 1;
+    ptrs.delete(e.pointerId);
+    if (e.type === 'pointerup' && drag && solo) {
+      if (moved < 4) pickAt(e.clientX, e.clientY);
+      else glideStart(e.timeStamp);               // ปล่อยระหว่างลาก = ฉากไหลต่อแล้วค่อย ๆ ช้าลง
+    }
+    if (ptrs.size === 1) {                        // ยกนิ้วหนึ่งจากสองนิ้ว: นิ้วที่เหลือหมุนต่อได้โดยภาพไม่กระโดด
+      const q = ptrs.values().next().value;
+      drag = true; moved = 99; px = q.x; py = q.y; lastT = e.timeStamp; glideSamples.length = 0;
+    } else if (!ptrs.size) { drag = false; cv.classList.remove('dragging'); }
   };
   cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', () => { drag = false; cv.classList.remove('dragging'); });
+  cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', e => {
     e.preventDefault();
-    zoomBy(Math.exp(e.deltaY * 0.0019));
+    // ล้อเมาส์ปกติส่ง deltaY ทีละ ~100 พิกเซล · Firefox บางเครื่องส่งเป็นบรรทัด (×33) หรือเป็นหน้า (×800)
+    const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1;
+    zoomEaseBy(Math.exp(e.deltaY * k * 0.0019));
   }, { passive: false });
-  // นิ้วสองนิ้วบนจอสัมผัส
+  // นิ้วสองนิ้วบนจอสัมผัส — ซูมตามนิ้วตรง ๆ ไม่หน่วง
   let pinch = 0;
   cv.addEventListener('touchmove', e => {
     if (e.touches.length !== 2) return;
@@ -1556,6 +1579,72 @@ function zoomBy(f) {
   const minD = focusRadius(trans.on ? trans.to : S.focus) * 1.22;
   zoomAnim.on = false; viewWish = null;               // ผู้ใช้ซูมเอง = ยกเลิกที่สั่งไว้
   camState.dist = Math.max(minD, Math.min(MAX_DIST, camState.dist * f));
+}
+
+/* ── กล้องลื่นแบบ NASA Eyes ─────────────────────────────────────────────
+   ลากหมุนแล้วปล่อย: ฉากไหลต่อด้วยความเร็วตอนปล่อย แล้วหน่วงลงแบบเอกซ์โพเนนเชียล (τ = 0.3 วิ)
+   ซูมด้วยล้อ/ปุ่ม +−: ตั้ง "ระยะเป้าหมาย" แล้วระยะจริงไหลตามไป (τ = 0.11 วิ) — หมุนล้อรัว ๆ ก็สะสมต่อกัน
+   อะไรก็ตามที่เขียนทับ camState ระหว่างนั้น (บินไปหาเป้า · ปุ่มมุมมอง · ซูมอัตโนมัติ · บีบนิ้ว) = ตัดการไหลทิ้งทันที
+   เครื่องที่ตั้ง "ลดการเคลื่อนไหว" ไว้ → แบบเดิม (ปล่อยแล้วหยุด · ซูมทันที) */
+const GLIDE_TAU = 0.3, GLIDE_VMAX = 5, ZOOM_TAU = 0.11;
+const camGlide = { on: false, vAz: 0, vEl: 0, az: 0, el: 0 };    // az/el = ค่าที่เขียนไว้เฟรมก่อน ไว้จับว่ามีใครแทรก
+const zoomEase = { on: false, goal: 0, last: 0 };                 // goal = ln(ระยะเป้าหมาย กม.)
+const glideSamples = [];                                          // [เวลา ms, ห่างจากครั้งก่อน ms, Δaz, Δel] ต่อกันเป็นแถวเดียว
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function glideSample(t, dt, dAz, dEl) {
+  glideSamples.push(t, dt, dAz, dEl);
+  if (glideSamples.length > 96) glideSamples.splice(0, glideSamples.length - 96);
+}
+function glideStart(tUp) {
+  // ความเร็วเฉลี่ยช่วง 100 ms สุดท้ายก่อนปล่อย · ถ้านิ่งไปเกิน 60 ms ก่อนปล่อย = วางมือเฉย ๆ ไม่ได้ปัด
+  let sAz = 0, sEl = 0, sT = 0, lastT = -Infinity;
+  for (let i = 0; i < glideSamples.length; i += 4) {
+    if (tUp - glideSamples[i] > 100) continue;
+    sT += glideSamples[i + 1]; sAz += glideSamples[i + 2]; sEl += glideSamples[i + 3];
+    lastT = glideSamples[i];
+  }
+  glideSamples.length = 0;
+  if (lessMotion() || tUp - lastT > 60 || !(sT > 0)) return;
+  const k = 1000 / Math.max(sT, 16);
+  let vAz = sAz * k, vEl = sEl * k;
+  const v = Math.hypot(vAz, vEl);
+  if (v < 0.05) return;
+  if (v > GLIDE_VMAX) { vAz *= GLIDE_VMAX / v; vEl *= GLIDE_VMAX / v; }
+  Object.assign(camGlide, { on: true, vAz, vEl, az: camState.az, el: camState.el });
+}
+function zoomEaseBy(f) {
+  if (trans.on || lessMotion()) { zoomBy(f); return; }     // ระหว่างบินไปหาเป้า ระยะถูกการบินคุมอยู่แล้ว
+  const minD = focusRadius(S.focus) * 1.22;
+  zoomAnim.on = false; viewWish = null;                    // ผู้ใช้ซูมเอง = ยกเลิกที่สั่งไว้
+  const from = zoomEase.on ? zoomEase.goal : Math.log(camState.dist);
+  zoomEase.goal = Math.max(Math.log(minD), Math.min(Math.log(MAX_DIST), from + Math.log(f)));
+  if (!zoomEase.on) { zoomEase.on = true; zoomEase.last = camState.dist; }
+}
+function updateCamGlide(dt) {
+  if (camGlide.on) {
+    if (trans.on || camState.az !== camGlide.az || camState.el !== camGlide.el) camGlide.on = false;
+    else {
+      const k = Math.exp(-dt / GLIDE_TAU), s = GLIDE_TAU * (1 - k);   // ไหลในเฟรมนี้ = ∫ v·e^(−t/τ) ช่วง dt
+      const el = camState.el + camGlide.vEl * s;
+      camState.az += camGlide.vAz * s;
+      camState.el = Math.max(-1.5, Math.min(1.5, el));
+      if (camState.el !== el) camGlide.vEl = 0;           // ชนขีดก้ม/เงยสุดแล้ว ไม่ไหลต่อในแนวตั้ง
+      camGlide.vAz *= k; camGlide.vEl *= k;
+      camGlide.az = camState.az; camGlide.el = camState.el;
+      if (Math.abs(camGlide.vAz) + Math.abs(camGlide.vEl) < 0.004) camGlide.on = false;
+    }
+  }
+  if (zoomEase.on) {
+    if (trans.on || zoomAnim.on || camState.dist !== zoomEase.last) zoomEase.on = false;
+    else {
+      const l = Math.log(camState.dist);
+      let nl = l + (zoomEase.goal - l) * (1 - Math.exp(-dt / ZOOM_TAU));
+      if (Math.abs(zoomEase.goal - nl) < 2e-4) { nl = zoomEase.goal; zoomEase.on = false; }
+      camState.dist = Math.exp(nl);
+      zoomEase.last = camState.dist;
+    }
+  }
 }
 
 /* ── พาไปดูสิ่งที่ไม่ใช่เป้าโฟกัส ────────────────────────────────────────
@@ -5844,6 +5933,7 @@ function fmtKm(km) {
 /* ระยะแบบสั้น ใช้กับบันไดมาตราส่วนและแถบบอกระยะมอง */
 function fmtSpan(km) {
   const t = L();
+  if (km < 1) return nf(km * 1000, km < 0.01 ? 1 : 0) + (S.lang === 'th' ? ' ม.' : ' m');   // ซูมเข้ายานได้ใกล้ถึง ~3 เมตร
   if (km < 1e6) return nf(km, 0) + ' ' + t.km;
   const au = km / AU;
   if (au < 0.02) return nf(km / 1e6, 2) + (S.lang === 'th' ? ' ล้าน กม.' : ' M km');
@@ -6486,6 +6576,55 @@ function renderEvents() {
 const PLAY_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';
 
+/* แถบเวลาแบบ HUD: ลูกแก้ววิ่งบนเส้นโค้งรูปยิ้ม (ค่า −9…+9 ของ #scrub)
+   #scrub ซ่อนใสทับเส้นโค้งไว้ → ค่าตามแนวนอนคิดแบบเดียวกับ range ปกติ (ศูนย์กลางปุ่มเลื่อนจาก k/2 ถึง w−k/2)
+   ลูกแก้ววางที่ (x, tcArcY(x)) จึงอยู่บนเส้นพอดีทุกค่า · ขีดเล็ก 19 ขีด = ทุกระดับความเร็ว */
+const TC = { w: 0, h: 0, k: 28, v: null, st: '' };
+function tcArcY(x) {                      // ปลายสองข้างอยู่สูง ตรงกลาง (เวลาจริง) ต่ำสุด
+  const u = Math.min(1, Math.abs(2 * x / TC.w - 1));
+  return 4 + (TC.h - 5 - TC.k / 2) * (1 - Math.pow(u, 2));
+}
+function tcKnobX(v) { return TC.k / 2 + (v + 9) / 18 * (TC.w - TC.k); }
+function tcPath(x0, x1) {
+  const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 7));
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (x1 - x0) * i / n;
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + tcArcY(x).toFixed(1);
+  }
+  return d;
+}
+function layoutTimeArc() {
+  const box = $('.tc-arc'), knob = $('#tcKnob');
+  if (!box || !knob) return;
+  const w = box.clientWidth, h = box.clientHeight, k = knob.offsetWidth || 28;
+  if (!w || (w === TC.w && h === TC.h && k === TC.k)) return;
+  TC.w = w; TC.h = h; TC.k = k;
+  $('#tcSvg .tc-track').setAttribute('d', tcPath(0, w));
+  let s = '';
+  for (let v = -9; v <= 9; v++) {
+    const x = tcKnobX(v);
+    s += `<circle data-v="${v}" cx="${x.toFixed(1)}" cy="${tcArcY(x).toFixed(1)}" r="${v ? 1.3 : 2.3}"${v ? '' : ' class="mid"'}/>`;
+  }
+  $('#tcSvg .tc-ticks').innerHTML = s;
+  TC.v = null;                            // ขนาดเปลี่ยน → วางลูกแก้วใหม่
+  placeTimeKnob();
+}
+function placeTimeKnob() {
+  const v = S.sign * S.rateIdx;
+  if (v === TC.v || !TC.w) return;
+  TC.v = v;
+  const x = tcKnobX(v), y = tcArcY(x), knob = $('#tcKnob');
+  knob.style.setProperty('--kx', x.toFixed(1) + 'px');
+  knob.style.setProperty('--ky', y.toFixed(1) + 'px');
+  // เส้นสีจากกึ่งกลาง (เวลาจริง) ไปถึงลูกแก้ว = ทิศและขนาดของความเร็ว
+  $('#tcSvg .tc-fill').setAttribute('d', v ? tcPath(tcKnobX(0), x) : '');
+  for (const c of $('#tcSvg .tc-ticks').children) {
+    const cv = +c.dataset.v;
+    c.classList.toggle('on', v !== 0 && cv * v > 0 && Math.abs(cv) <= Math.abs(v));
+  }
+}
+
 function getTzDisplay(d, lang) {
   let tzId = '';
   try { tzId = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
@@ -6530,17 +6669,62 @@ function fmtTime(ms) {
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} <span class="tz-tag">${tz}</span>`;
 }
 
+/* ── แถบมาตราส่วน |←— 10 ปีแสง —→| (มุมขวาล่าง) ───────────────────────
+   กล้องมุมมองแนวตั้ง 48° → ณ ระยะของวัตถุที่เจาะจง (camState.dist กม.) จอสูง innerHeight พิกเซล = 2·tan(24°)·dist กม.
+   เลือกเลขกลม 1–2–5 × 10ⁿ ที่ยาวไม่เกิน 150 พิกเซล (มือถือ 96) แล้วเลือกหน่วยตามขนาด
+   ม. → กม. → ล้าน กม. → AU → ปีแสง → ล้านปีแสง → พันล้านปีแสง · เรียกทุกเฟรม แต่เขียน DOM เฉพาะตอนค่าเปลี่ยน */
+const SB = { w: -1, txt: '', svg: null, path: null, val: null };
+function updateScaleBar() {
+  if (!camera || !(camState.dist > 0)) return;
+  if (!SB.svg) { SB.svg = $('#sbSvg'); SB.path = $('#sbPath'); SB.val = $('#sbVal'); }
+  const t = L(), th = S.lang === 'th';
+  const kmPx = 2 * Math.tan(camera.fov * DEG / 2) * camState.dist / innerHeight;   // กม. ต่อ 1 พิกเซล
+  const span = (innerWidth <= 900 ? 96 : 150) * kmPx;                             // ระยะที่ยาวที่สุดที่แถบรับได้
+  let u, unit;
+  if (span < 1)             { u = 1e-3;     unit = th ? 'ม.' : 'm'; }
+  else if (span < 1e6)      { u = 1;        unit = t.km; }
+  else if (span < 0.1 * AU) { u = 1e6;      unit = th ? 'ล้าน กม.' : 'M km'; }
+  else if (span < 0.5 * LY) { u = AU;       unit = t.au; }
+  else if (span < 1e6 * LY) { u = LY;       unit = t.ly; }
+  else if (span < 1e9 * LY) { u = 1e6 * LY; unit = t.mly; }
+  else                      { u = 1e9 * LY; unit = t.gly; }
+  const x = span / u, e = Math.floor(Math.log10(x)), p = Math.pow(10, e), m = x / p;
+  const nice = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p;
+  const w = Math.max(1, Math.round(nice * u / kmPx));
+  if (w !== SB.w) {
+    SB.w = w;
+    const R = w + 1.5;                     // ขีดปลายซ้ายอยู่ที่ x = 1.5 · ขวาอยู่ห่างไป w พิกเซลพอดี
+    SB.svg.setAttribute('width', w + 3);
+    SB.path.setAttribute('d', `M1.5 1.5V11.5M${R} 1.5V11.5M2 6.5H${R - 0.5}` +
+      `M6 3L2.1 6.5L6 10M${R - 4.5} 3L${R - 0.6} 6.5L${R - 4.5} 10`);
+  }
+  const num = nf(nice, Math.max(0, -e));
+  if (num + unit !== SB.txt) { SB.txt = num + unit; SB.val.innerHTML = `<b>${num}</b><span>${unit}</span>`; }
+}
+
 function syncConsole() {
   const t = L(), r = RATES[S.rateIdx];
   const d = new Date(S.time);
+  const utc = S.tzMode === 'utc', p2 = n => String(n).padStart(2, '0');
+  const neg = S.sign < 0 && S.rateIdx > 0 ? '− ' : '';
   $('#cDate').textContent = fmtDate(S.time);
-  $('#cTime').innerHTML = fmtTime(S.time);
-  $('#rateVal').textContent = (S.sign < 0 && S.rateIdx > 0 ? '− ' : '') + r[S.lang][0];
-  $('#rateUnit').textContent = S.playing ? r[S.lang][1] : t.paused;
-  $('#liveDot').classList.toggle('on', S.live && S.playing && S.rateIdx === 0 && S.sign > 0);
+  $('#cTime').textContent = utc ? `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`
+                                : `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  $('#cTz').textContent = utc ? 'UTC' : getTzDisplay(d, S.lang);
+  // เล่นอยู่: ตัวใหญ่ = อัตรา · หยุด: ตัวใหญ่ = "หยุด" แล้วบอกอัตราที่จะเดินต่อไว้ตัวเล็ก
+  $('#rateVal').textContent = S.playing ? neg + r[S.lang][0] : t.paused;
+  $('#rateUnit').textContent = S.playing ? r[S.lang][1] : neg + r[S.lang][0] + (S.rateIdx ? ' ' + r[S.lang][1] : '');
+  const liveOn = S.live && S.playing && S.rateIdx === 0 && S.sign > 0;
+  $('#liveDot').classList.toggle('on', liveOn);
   $('#liveDot span').textContent = t.live;
+  // สีทั้งแถบตามสถานะ: มิ้นต์ = เวลาจริง · ส้ม = เร่งไปข้างหน้า · ม่วง = ย้อน · เทา = หยุด
+  const con = $('#console');
+  const st = !S.playing ? 'st-pause' : S.sign < 0 ? 'st-rev' : S.rateIdx > 0 ? 'st-fwd' : 'st-live';
+  if (st !== TC.st) { con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st); TC.st = st; }
+  con.classList.toggle('is-live', liveOn);
   $('#play').innerHTML = S.playing ? PAUSE_ICON : PLAY_ICON;
   $('#scrub').value = String(S.sign * S.rateIdx);
+  placeTimeKnob();
   $('#scaleTxt').textContent = fmtSpan(camState.dist);
   $('#viewLbl').textContent = t.viewDist;
   if (S.tzMode === 'utc') {
@@ -6549,15 +6733,14 @@ function syncConsole() {
     $('#jump').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  const clockBox = $('.clock');
-  if (clockBox) {
-    const tzDesc = getTzDisplay(d, S.lang);
-    let iana = '';
-    try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
-    clockBox.title = S.tzMode === 'utc'
-      ? (S.lang === 'th' ? `เวลาสากล (UTC) · คลิกเพื่อสลับเป็นเวลาเครื่อง (${tzDesc})` : `UTC · Click to switch to local time (${tzDesc})`)
-      : (S.lang === 'th' ? `เวลาเครื่องผู้ใช้: ${tzDesc}${iana ? ' · ' + iana : ''} · คลิกเพื่อสลับเป็นเวลาสากล (UTC)` : `Device Local Time: ${tzDesc}${iana ? ' · ' + iana : ''} · Click to switch to UTC`);
-  }
+  // .clock มีสองชิ้น (ตัวเลขเวลาแถวบน + ป้ายเขตเวลาแถวล่าง) — กดชิ้นไหนก็สลับ UTC ได้
+  const tzDesc = getTzDisplay(d, S.lang);
+  let iana = '';
+  try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+  const tzTitle = S.tzMode === 'utc'
+    ? (S.lang === 'th' ? `เวลาสากล (UTC) · คลิกเพื่อสลับเป็นเวลาเครื่อง (${tzDesc})` : `UTC · Click to switch to local time (${tzDesc})`)
+    : (S.lang === 'th' ? `เวลาเครื่องผู้ใช้: ${tzDesc}${iana ? ' · ' + iana : ''} · คลิกเพื่อสลับเป็นเวลาสากล (UTC)` : `Device Local Time: ${tzDesc}${iana ? ' · ' + iana : ''} · Click to switch to UTC`);
+  document.querySelectorAll('.clock').forEach(el => { el.title = tzTitle; });
 }
 function setRate(v) {
   S.sign = v < 0 ? -1 : 1;
@@ -6987,6 +7170,11 @@ function applyLang() {
   document.querySelectorAll('.tabs button').forEach((b, i) => b.textContent = t.tabs[i]);
   $('#btnNow').textContent = t.now;
   $('#btnFrame').textContent = t.frame;
+  $('#tcLbl').textContent = t.tcCtl;
+  $('#liveDot').title = t.tcLiveTip;
+  $('#rateBtn').title = t.tcRateTip;
+  $('#cDate').title = t.tcDateTip;
+  $('#scrub').title = t.tcScrubTip;
   $('#aboutTitle').textContent = t.about;
   $('#aboutBody').innerHTML = ABOUT[S.lang];
   $('#hint').textContent = t.hint;
@@ -7226,12 +7414,12 @@ function updateConsoleToggle() {
   const c = $('#console');
   const btn = $('#consoleToggle');
   if (!c || !btn) return;
-  const isCol = c.classList.contains('collapsed');
-  btn.setAttribute('aria-expanded', String(!isCol));
+  const open = c.classList.contains('open');
+  btn.setAttribute('aria-expanded', String(open));
   if (S.lang === 'en') {
-    btn.title = isCol ? 'Expand time controls' : 'Collapse time controls';
+    btn.title = open ? 'Hide time controls' : 'Show time controls';
   } else {
-    btn.title = isCol ? 'ขยายแถบเวลา' : 'ย่อแถบเวลา';
+    btn.title = open ? 'ซ่อนตัวควบคุมเวลา' : 'แสดงตัวควบคุมเวลา';
   }
 }
 
@@ -7289,15 +7477,27 @@ function initUI() {
     }, { passive: true });
   }
 
-  // ปุ่มย่อ/ขยายแถบเวลาบนมือถือ
-  const cToggle = $('#consoleToggle');
-  if (cToggle) {
-    cToggle.addEventListener('click', () => {
-      const c = $('#console');
-      c.classList.toggle('collapsed');
-      updateConsoleToggle();
-    });
-  }
+  // แถบเวลา HUD: ลิ้นชัก "ตัวควบคุมเวลา" · กดอัตรา = หยุด/เล่น · กดจุดสด = กลับเวลาปัจจุบัน · กดวันที่ = เปิดตัวเลือกวัน
+  const con = $('#console');
+  $('#consoleToggle').addEventListener('click', () => { con.classList.toggle('open'); updateConsoleToggle(); });
+  $('#rateBtn').addEventListener('click', () => { S.playing = !S.playing; syncConsole(); });
+  $('#liveDot').addEventListener('click', goNow);
+  $('#cDate').addEventListener('click', () => {
+    if (!con.classList.contains('open')) { con.classList.add('open'); updateConsoleToggle(); }
+    const j = $('#jump');
+    setTimeout(() => { try { j.focus(); if (j.showPicker) j.showPicker(); } catch (e) {} }, 80);
+  });
+  // จอสัมผัสไม่มี hover → แตะที่แถบแล้วให้ปุ่ม ⏪⏯⏩ โผล่ค้างไว้ 5 วินาที
+  let peekT = 0;
+  con.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    con.classList.add('peek');
+    clearTimeout(peekT);
+    peekT = setTimeout(() => con.classList.remove('peek'), 5000);
+  });
+  layoutTimeArc();
+  if (window.ResizeObserver) new ResizeObserver(layoutTimeArc).observe($('.tc-arc'));
+  else addEventListener('resize', layoutTimeArc);
 
   updateRailToggle();
   updateConsoleToggle();
@@ -7322,15 +7522,12 @@ function initUI() {
     S.live = false;
     syncConsole();
   });
-  const clockEl = $('.clock');
-  if (clockEl) {
-    clockEl.addEventListener('click', () => {
-      S.tzMode = S.tzMode === 'local' ? 'utc' : 'local';
-      syncConsole();
-    });
-  }
-  $('#zin').addEventListener('click', () => zoomBy(0.45));
-  $('#zout').addEventListener('click', () => zoomBy(2.2));
+  document.querySelectorAll('.clock').forEach(el => el.addEventListener('click', () => {
+    S.tzMode = S.tzMode === 'local' ? 'utc' : 'local';
+    syncConsole();
+  }));
+  $('#zin').addEventListener('click', () => zoomEaseBy(0.45));
+  $('#zout').addEventListener('click', () => zoomEaseBy(2.2));
   $('#topView').addEventListener('click', () => camPreset('top'));
   $('#tglLbl').addEventListener('click', () => { S.labels = !S.labels; $('#tglLbl').classList.toggle('on', S.labels); renderView(); });
   $('#tglOrb').addEventListener('click', () => { S.orbits = !S.orbits; $('#tglOrb').classList.toggle('on', S.orbits); renderView(); });
@@ -7601,6 +7798,7 @@ function loop(now) {
   updateOrigin(dt);
   updateViewWish();
   updateZoomAnim(dt);
+  updateCamGlide(dt);
   if (hostSky) hostSky.visible = false;        // เปิดใหม่เฉพาะเฟรมที่หลุมดำนอกกาแล็กซีโผล่อยู่
   updateScene();
   updateTrails();
@@ -7614,6 +7812,7 @@ function loop(now) {
   updateDeep();
   updateExo();
   renderFrame();
+  updateScaleBar();
 
   liveT += dt;
   if (liveT > 0.25) {

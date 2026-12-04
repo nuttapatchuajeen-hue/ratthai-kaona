@@ -1002,6 +1002,8 @@ const UI = {
     vSize:'ขนาดของดาว', sizeReal:'ตามจริง', sizeBig:'ขยายให้เห็น',
     sizeNote:'ตามจริง: ดาวเคราะห์จะเล็กจนเกือบมองไม่เห็นเมื่อดูทั้งระบบ — เพราะระยะห่างจริงมันมากขนาดนั้น',
     now:'ตอนนี้', frame:'จัดกล้อง', live:'สด', paused:'หยุด', sharpening:'กำลังเก็บรายละเอียดพื้นผิว',
+    tcCtl:'ตัวควบคุมเวลา', tcLiveTip:'กลับไปเวลาปัจจุบัน (N)', tcRateTip:'หยุด / เล่น (เว้นวรรค)', tcDateTip:'เลือกวันที่',
+    tcScrubTip:'ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา',
     au:'AU', km:'กม.', kms:'กม./วิ', hr:'ชม.', day:'วัน', yr:'ปี', deg:'°', min:'นาที', sec:'วินาที',
     hint:'ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชื่อวัตถุเพื่อเจาะจง',
     gPlanets:'ดาวเคราะห์', gOther:'ดาวฤกษ์และดาวเคราะห์แคระ', gMoons:'ดวงจันทร์', noHit:'ไม่พบวัตถุที่ค้นหา'
@@ -1135,6 +1137,8 @@ const UI = {
     vSize:'Body size', sizeReal:'True scale', sizeBig:'Enlarged',
     sizeNote:'At true scale the planets are nearly invisible from a system-wide view — that is how far apart they really are.',
     now:'Now', frame:'Reframe', live:'Live', paused:'Paused', sharpening:'sharpening surfaces',
+    tcCtl:'Time controls', tcLiveTip:'Back to now (N)', tcRateTip:'Pause / play (Space)', tcDateTip:'Pick a date',
+    tcScrubTip:'Drag left = reverse time · right = speed up',
     au:'AU', km:'km', kms:'km/s', hr:'h', day:'d', yr:'yr', deg:'°', min:'min', sec:'s',
     hint:'Drag to orbit · scroll to zoom · click a label to target',
     gPlanets:'Planets', gOther:'Star & dwarf planet', gMoons:'Moons', noHit:'Nothing matched'
