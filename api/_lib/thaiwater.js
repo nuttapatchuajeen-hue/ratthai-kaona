@@ -10,6 +10,11 @@
  *   rain: [[lat, lon, ชื่อสถานี, อำเภอ, จังหวัด, เวลา, ฝน 24 ชม. (มม.), หน่วยงาน], ...]   (เฉพาะสถานีที่มีฝน > 0)
  * }
  * ระดับสถานการณ์ตามเกณฑ์ thaiwater: 1 น้ำน้อยวิกฤติ (≤10%) · 2 น้ำน้อย · 3 ปกติ · 4 น้ำมาก (>70%) · 5 ล้นตลิ่ง (>100%)
+ *
+ * โหมด ?wq=1 — สถานีวัดคุณภาพน้ำอัตโนมัติทั่วประเทศ สำหรับชั้น "สารพิษในแม่น้ำ" (stats/bkk-toxic.js)
+ *   ต้นทาง analyst/waterquality_load ≈ 3.6 MB → ย่อเหลือ ~10 KB · ไม่มีโลหะหนัก (สถานีวัดค่าทั่วไปเท่านั้น)
+ *   คืนค่า { now, wq: [[lat, lon, ชื่อสถานี, ลำน้ำ, อำเภอ, จังหวัด, เวลา, DO มก./ล., pH, อุณหภูมิ °C, ความขุ่น NTU,
+ *                      ความเค็ม ก./ล., การนำไฟฟ้า µS/cm, TDS มก./ล., คลอโรฟิลล์, สถานะ, หน่วยงาน], ...] }
  */
 const https = require('https');
 
@@ -79,12 +84,44 @@ async function load() {
   }
 }
 
+const WQ_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/analyst/waterquality_load';
+let memoWq = null;
+
+function waterquality(j) {
+  const out = [];
+  for (const x of (j.data && j.data.data) || []) {
+    const s = x.waterquality_station || {};
+    const lat = num(s.waterquality_station_lat, 5), lon = num(s.waterquality_station_long, 5);
+    if (lat == null || lon == null) continue;
+    out.push([
+      lat, lon, th(s.waterquality_station_name), s.river_name || '', th(s.amphoe_name), th(s.province_name), x.waterquality_datetime || '',
+      num(x.waterquality_do, 2), num(x.waterquality_ph, 2), num(x.waterquality_temp, 1), num(x.waterquality_turbid, 1),
+      num(x.waterquality_salinity, 2), num(x.waterquality_conductivity, 0), num(x.waterquality_tds, 0), num(x.waterquality_chlorophyll, 2),
+      (x.waterquality_status || '').trim(), th(s.agency_shortname)
+    ]);
+  }
+  return out;
+}
+
+async function loadWq() {
+  if (memoWq && Date.now() - memoWq.at < 10 * 60000) return memoWq.body;
+  try {
+    const body = { now: Date.now(), wq: waterquality(await fetchJSON(WQ_URL)) };
+    memoWq = { at: Date.now(), body };
+    return body;
+  } catch (e) {
+    if (memoWq && Date.now() - memoWq.at < 6 * 3600000) return memoWq.body;
+    throw e;
+  }
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
   try {
-    const body = await load();
+    const isWq = /[?&]wq=1(&|$)/.test(req.url || '');
+    const body = await (isWq ? loadWq() : load());
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
     res.statusCode = 200;
     res.end(JSON.stringify(body));

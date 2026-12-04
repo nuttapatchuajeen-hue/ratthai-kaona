@@ -2128,7 +2128,7 @@
   }
   @media (max-width: 760px) {
     #airPanel, #emerPanel, #evPanel, #fuelPanel, #floodPanel, #damPanel, #warnPanel, #quakePanel, #slidePanel, #fsPanel,
-    #shadowPanel, #busPill { bottom: 116px !important; }
+    #shadowPanel, #toxPanel, #busPill { bottom: 116px !important; }
     #cctvPanel { bottom: 116px !important; max-height: calc(100% - 140px) !important; }
   }
 
@@ -3311,6 +3311,7 @@
 <script src="bkk-cctv.js"></script>
 <script src="bkk-quake.js"></script>
 <script src="bkk-landslide.js"></script>
+<script src="bkk-toxic.js"></script>
 <script src="bkk-air.js"></script>
 <script src="bkk-emergency.js"></script>
 <script src="bkk-floodsim-extra.js"></script>
@@ -4476,6 +4477,12 @@
     // ⛰ ดินถล่ม — ฝนตกหนักใกล้หมู่บ้านเสี่ยง + พื้นที่อ่อนไหว/เหตุในอดีต/จุดปลอดภัย (กรมทรัพยากรธรณี) + เงาภูเขา/ความชัน — โมดูลแยกใน bkk-landslide.js
     if (window.BKK_SLIDE) {
       try { window.BKK_SLIDE.mount(map); } catch (e) { console.warn("landslide layer:", e); }
+    }
+
+    // ⚗ สารพิษในแม่น้ำ — สารหนูในน้ำ/ตะกอนดิน กก สาย รวก โขง สาละวิน (กรมควบคุมมลพิษ ทุกครั้งตั้งแต่ มี.ค. 68) + สัตว์น้ำกินได้ไหม
+    //    + จุดปนเปื้อนโลหะหนักเรื้อรังทั่วประเทศ + สถานีวัดคุณภาพน้ำอัตโนมัติ (สด) — โมดูลแยกใน bkk-toxic.js (ข้อมูล bkk-toxic-data.js โหลดเมื่อเปิด)
+    if (window.BKK_TOXIC) {
+      try { window.BKK_TOXIC.mount(map); } catch (e) { console.warn("river toxins layer:", e); }
     }
 
     // 🌫 ฝุ่น PM2.5 รายสถานี (Air4Thai กรมควบคุมมลพิษ + กทม.) — เฉลี่ย 24 ชม. + ย้อนดูรายชั่วโมง — โมดูลแยกใน bkk-air.js
@@ -7361,6 +7368,12 @@ window.MD_DATA_NOTICE = {
     { t: 'รายชื่อสาขาโรงภาพยนตร์ (ใช้ตรวจความครบ)', o: 'Major Cineplex', u: 'https://www.majorcineplex.com/cinema' },
     { t: 'ศูนย์ข้อมูล (Data Center)', o: 'พิกัด: PeeringDB + OpenStreetMap/Nominatim · สถิติผลกระทบ: กฟน., กปน., เครือข่าย JustPow, สำนักนายกฯ, BOI', u: 'https://www.peeringdb.com' },
     { t: 'ผังสี กทม.', o: 'ผังเมืองรวมกรุงเทพมหานคร', u: 'https://www.bangkok.go.th' },
+    { t: 'สารหนูในน้ำและตะกอนดิน แม่น้ำกก สาย รวก โขง และลำน้ำสาขา (ชั้นสารพิษในแม่น้ำ)', o: 'กรมควบคุมมลพิษ — รายงานคุณภาพน้ำ ครั้งที่ 1–24 (มี.ค. 2568 – ต.ค. 2569) และคุณภาพตะกอนดิน ครั้งที่ 1–13 · รายงานเป็นภาพสแกน ทีมเว็บถอดค่าด้วยมือทุกครั้ง ป๊อปอัปของแต่ละจุดบอกตาราง/หน้าที่มา · เกณฑ์: น้ำผิวดิน 0.01 มก./ล. · ตะกอนดิน ปลอดภัย 10 / อันตรายรุนแรง 33 มก./กก. · ×N = กี่เท่าของเกณฑ์ คำนวณโดยทีมเว็บ', u: 'https://www.pcd.go.th/wp-content/uploads/2026/11/pcdnew-2026-11-23_09-58-51_564305.pdf' },
+    { t: 'สารหนูในน้ำและตะกอนดิน แม่น้ำสาละวินและลำน้ำสาขา จ.แม่ฮ่องสอน (ชั้นสารพิษในแม่น้ำ)', o: 'กรมควบคุมมลพิษ — รายงานคุณภาพน้ำและตะกอนดิน ครั้งที่ 1–7 (พ.ย. 2568 – ส.ค. 2569) · พิกัดจุดตรวจจากรายงานครั้งที่ 1 · ถอดค่าด้วยมือเช่นเดียวกัน', u: 'https://www.pcd.go.th/wp-content/uploads/2026/09/pcdnew-2026-09-16_10-18-04_467686.pdf' },
+    { t: 'สัตว์น้ำแม่น้ำกก–สาย "กินได้ไหม" และผลตรวจสุขภาพคนในพื้นที่ (ชั้นสารพิษในแม่น้ำ)', o: 'ผลตรวจและคำแนะนำของกรมประมง/รัฐบาล ตามที่รายงานใน The Thaiger และแนวหน้า (23 พ.ย. 2569) และ THE STANDARD (29 พ.ย. 2569) · ผลคัดกรองสารหนูในคน: กรมควบคุมโรค ผ่าน Hfocus (18 พ.ย. 2569) · ทีมเว็บสรุปเป็น 4 กล่อง', u: 'https://thestandard.co/yodchanan-chiang-rai-safe-agriculture-map/' },
+    { t: 'จุดปนเปื้อนโลหะหนักเรื้อรัง 6 แห่ง — ห้วยคลิตี้ เหมืองทองเลย แม่ตาว ร่อนพิบูลย์ กากแคดเมียมสมุทรสาคร เหมืองชาตรี (ชั้นสารพิษในแม่น้ำ)', o: 'ห้วยคลิตี้และเหมืองทองคำ จ.เลย: รายงานกรมควบคุมมลพิษ · ที่เหลือ: มติชน ไทยพีบีเอส ประชาชาติธุรกิจ กรุงเทพธุรกิจ Hfocus The Nation และคลังความรู้ ม.สงขลานครินทร์ (ลิงก์ในป๊อปอัปของแต่ละจุด) · หมุดวางระดับหมู่บ้าน/ตำบลด้วย OpenStreetMap Nominatim ไม่ใช่จุดเก็บตัวอย่าง', u: 'https://www.pcd.go.th/wp-content/uploads/2025/03/pcdnew-2025-03-03_03-57-24_935351.pdf' },
+    { t: 'สถานีวัดคุณภาพน้ำอัตโนมัติทั่วประเทศ (ชั้นสารพิษในแม่น้ำ · สด)', o: 'คลังข้อมูลน้ำแห่งชาติ (thaiwater.net) ของ สสน. — ค่าจากสถานีของกรมควบคุมมลพิษและการประปานครหลวง ผ่าน /api/thaiwater?wq=1 ของเว็บนี้ · ออกซิเจนละลายน้ำ pH ความเค็ม ความขุ่น — ไม่ได้วัดโลหะหนัก · สถานีที่ส่ง DO = 0 แสดงเป็น "ไม่มีค่า" · แคช 10 นาที', u: 'https://www.thaiwater.net' },
+    { t: 'เส้นแม่น้ำกก สาย รวก โขง สาละวิน เมย ยวม ฝาง (ชั้นสารพิษในแม่น้ำ)', o: 'OpenStreetMap ผ่าน Overpass API 3 ธ.ค. 2569 (ODbL) · ตัดเฉพาะช่วงที่มีจุดตรวจแล้วย่อรูปเส้น · สีเส้นตามจุดตรวจที่ใกล้ที่สุดในลำน้ำเดียวกัน — ไกลเกินระยะที่กำหนดเป็นเส้นประเทา', u: 'https://www.openstreetmap.org' },
     { t: 'แรงบันดาลใจ & ต้นแบบระบบ 3D GIS', o: 'Phattaraphon Chomchaiyaphum (โปรเจกต์ PHATTRA / Ashton · Claude Thailand Community)', u: '../election/credits.html#ytdev' }
   ],
   more: { href: '../election/credits.html#bkkcity', label: 'ดูแหล่งที่มาข้อมูลและสัญญาอนุญาตทั้งหมด' }

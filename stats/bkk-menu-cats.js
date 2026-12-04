@@ -59,6 +59,7 @@
     ["hazard", "btnWarnToggle"],
     ["hazard", "btnQuakeToggle"],
     ["hazard", "btnSlideToggle"],
+    ["hazard", "btnToxToggle"],
     ["hazard", "btnEmergencyToggle"]
   ];
   /* เครื่องมือที่อยู่แถวแรกเสมอ (ไม่ขึ้นกับหมวด) */
