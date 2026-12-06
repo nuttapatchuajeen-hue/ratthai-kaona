@@ -1884,8 +1884,10 @@
   }
   .project-drawer.open { transform: translateX(0); }
   /* แผงเลื่อนขวาทั้ง 3 ตัวตอนปิด: ซ่อนจริงหลังเลื่อนออกเสร็จ ไม่ให้รับโฟกัส/ปุ่ม Tab ได้
-     (.stage > #id เพื่อชนะ CSS ที่ bkk-datacenter.js / bkk-zoning.js ฉีดเข้ามาทีหลัง) */
+     (.stage > #id เพื่อชนะ CSS ที่ bkk-datacenter.js / bkk-zoning.js ฉีดเข้ามาทีหลัง)
+     z-index 46 = เหนือแผงลอยของชั้นข้อมูล (ไฟฟ้า/ประปา/ฝุ่น ฯลฯ มุมขวาล่าง z 42–45) ไม่ให้บังแผงที่เปิดอยู่ · ตอนปิดแผงอยู่นอกจอและถูกซ่อน จึงไม่บังอะไร */
   .stage > .project-drawer, .stage > #dcxPanel, .stage > #znxPanel {
+    z-index: 46;
     visibility: hidden;
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.3s;
   }
