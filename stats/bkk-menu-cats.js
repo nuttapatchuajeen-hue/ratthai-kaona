@@ -33,6 +33,8 @@
     ["city", "btnZoningToggle"],
     ["city", "btnDataCentersToggle"],
     ["city", "btnIntelSidebarToggle", "sub"],
+    ["city", "btnPowerToggle"],
+    ["city", "btnWaterToggle"],
 
     ["move", "btnTransitToggle"],
     ["move", "btnRail3DToggle"],

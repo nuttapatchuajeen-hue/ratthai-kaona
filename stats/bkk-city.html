@@ -2130,7 +2130,8 @@
   }
   @media (max-width: 760px) {
     #airPanel, #emerPanel, #evPanel, #fuelPanel, #floodPanel, #damPanel, #warnPanel, #quakePanel, #slidePanel, #fsPanel,
-    #shadowPanel, #toxPanel, #busPill { bottom: 116px !important; }
+    #shadowPanel, #toxPanel, #pwrPanel, #watPanel, #busPill { bottom: 116px !important; }
+    #pw3Card { top: auto !important; bottom: 116px !important; max-height: 46vh !important; }
     #cctvPanel { bottom: 116px !important; max-height: calc(100% - 140px) !important; }
   }
 
@@ -3316,6 +3317,9 @@
 <script src="bkk-toxic.js"></script>
 <script src="bkk-air.js"></script>
 <script src="bkk-emergency.js"></script>
+<script src="bkk-power3d.js"></script>
+<script src="bkk-power.js"></script>
+<script src="bkk-water.js"></script>
 <script src="bkk-floodsim-extra.js"></script>
 <script src="bkk-sealevel.js"></script>
 <script src="bkk-floodsim.js"></script>
@@ -4485,6 +4489,18 @@
     //    + จุดปนเปื้อนโลหะหนักเรื้อรังทั่วประเทศ + สถานีวัดคุณภาพน้ำอัตโนมัติ (สด) — โมดูลแยกใน bkk-toxic.js (ข้อมูล bkk-toxic-data.js โหลดเมื่อเปิด)
     if (window.BKK_TOXIC) {
       try { window.BKK_TOXIC.mount(map); } catch (e) { console.warn("river toxins layer:", e); }
+    }
+
+    // ⚡ ไฟฟ้า — สายส่งแรงสูง สถานีไฟฟ้า โรงไฟฟ้าทั่วประเทศ (OSM) — โมดูลแยกใน bkk-power.js (ข้อมูล bkk-power-data.js โหลดเมื่อเปิด)
+    //    + เสาส่งและสายไฟ 3 มิติ กทม.-ปริมณฑล ในฉาก 3 มิติกลาง — bkk-power3d.js (bkk-power.js เป็นตัว mount)
+    if (window.BKK_POWER) {
+      try { window.BKK_POWER.mount(map); } catch (e) { console.warn("power layer:", e); }
+    }
+
+    // 💧 ประปา — โรงผลิตน้ำ สถานีสูบ สำนักงาน หอถังสูง คลองส่งน้ำดิบ เขตบริการ กปน. (OSM) · ไม่มีแนวท่อ เพราะยังไม่มีข้อมูลเปิด
+    //    — โมดูลแยกใน bkk-water.js (ข้อมูล bkk-water-data.js โหลดเมื่อเปิด) · mount หลังไฟฟ้า ให้แผงประปาวางข้างแผงไฟฟ้าได้
+    if (window.BKK_WATER) {
+      try { window.BKK_WATER.mount(map); } catch (e) { console.warn("water layer:", e); }
     }
 
     // 🌫 ฝุ่น PM2.5 รายสถานี (Air4Thai กรมควบคุมมลพิษ + กทม.) — เฉลี่ย 24 ชม. + ย้อนดูรายชั่วโมง — โมดูลแยกใน bkk-air.js
@@ -7376,6 +7392,9 @@ window.MD_DATA_NOTICE = {
     { t: 'จุดปนเปื้อนโลหะหนักเรื้อรัง 6 แห่ง — ห้วยคลิตี้ เหมืองทองเลย แม่ตาว ร่อนพิบูลย์ กากแคดเมียมสมุทรสาคร เหมืองชาตรี (ชั้นสารพิษในแม่น้ำ)', o: 'ห้วยคลิตี้และเหมืองทองคำ จ.เลย: รายงานกรมควบคุมมลพิษ · ที่เหลือ: มติชน ไทยพีบีเอส ประชาชาติธุรกิจ กรุงเทพธุรกิจ Hfocus The Nation และคลังความรู้ ม.สงขลานครินทร์ (ลิงก์ในป๊อปอัปของแต่ละจุด) · หมุดวางระดับหมู่บ้าน/ตำบลด้วย OpenStreetMap Nominatim ไม่ใช่จุดเก็บตัวอย่าง', u: 'https://www.pcd.go.th/wp-content/uploads/2025/03/pcdnew-2025-03-03_03-57-24_935351.pdf' },
     { t: 'สถานีวัดคุณภาพน้ำอัตโนมัติทั่วประเทศ (ชั้นสารพิษในแม่น้ำ · สด)', o: 'คลังข้อมูลน้ำแห่งชาติ (thaiwater.net) ของ สสน. — ค่าจากสถานีของกรมควบคุมมลพิษและการประปานครหลวง ผ่าน /api/thaiwater?wq=1 ของเว็บนี้ · ออกซิเจนละลายน้ำ pH ความเค็ม ความขุ่น — ไม่ได้วัดโลหะหนัก · สถานีที่ส่ง DO = 0 แสดงเป็น "ไม่มีค่า" · แคช 10 นาที', u: 'https://www.thaiwater.net' },
     { t: 'เส้นแม่น้ำกก สาย รวก โขง สาละวิน เมย ยวม ฝาง (ชั้นสารพิษในแม่น้ำ)', o: 'OpenStreetMap ผ่าน Overpass API 3 ธ.ค. 2569 (ODbL) · ตัดเฉพาะช่วงที่มีจุดตรวจแล้วย่อรูปเส้น · สีเส้นตามจุดตรวจที่ใกล้ที่สุดในลำน้ำเดียวกัน — ไกลเกินระยะที่กำหนดเป็นเส้นประเทา', u: 'https://www.openstreetmap.org' },
+    { t: 'โครงข่ายไฟฟ้าแรงสูงทั่วประเทศ — สายส่ง ~23,500 กม. สถานีไฟฟ้า 751 แห่ง โรงไฟฟ้า 495 แห่ง (ชั้นไฟฟ้า)', o: 'OpenStreetMap ผ่าน Overpass API 5 ธ.ค. 2569 (ODbL) — แผนที่อาสาสมัคร ไม่ใช่แผนที่ทางการของ กฟผ./กฟภ./กฟน. · สายส่ง 115–500 kV ค่อนข้างครบ แต่แทบไม่มีสายจำหน่าย 22/33 kV · กำลังผลิต (MW) มีเฉพาะโรงไฟฟ้าที่ OSM ใส่ตัวเลขไว้ · รวมชื่อผู้ดูแลที่สะกดต่างกันให้เป็นชื่อเดียว · อำเภอ/จังหวัดจากขอบเขตตำบล', u: 'https://www.openstreetmap.org' },
+    { t: 'เสาส่งไฟฟ้า 3,778 ต้น และสายไฟ 3 มิติ กรุงเทพฯ-ปริมณฑล (ชั้นไฟฟ้า)', o: 'ตำแหน่งเสาและแนวสาย: OpenStreetMap ผ่าน Overpass API 5 ธ.ค. 2569 (ODbL) · ความสูงเสาเป็นค่าประมาณตามระดับแรงดัน เพราะ OSM ไม่มีแท็กความสูงของเสาในพื้นที่นี้ · รูปทรงเสาเป็นแบบทั่วไปตามแท็ก design/structure · สายห้อยตกท้องช้างประมาณ 3% ของช่วง · วาดด้วย three.js', u: 'https://www.openstreetmap.org' },
+    { t: 'ระบบประปา 1,829 จุดทั่วประเทศ และคลองส่งน้ำดิบของ กปน. ~139 กม. (ชั้นประปา)', o: 'OpenStreetMap ผ่าน Overpass API 5 ธ.ค. 2569 (ODbL) — โรงผลิตน้ำ สถานีสูบ สำนักงาน แหล่งน้ำดิบ ถังเก็บน้ำ หอถังสูง · ยังไม่ครบ โดยเฉพาะของ กปภ. และประปาหมู่บ้าน · คัดจุดที่ไม่มีหลักฐานว่าเป็นของประปาออก · ผู้ดูแลบางจุดอนุมานจากชื่อ/ที่ตั้ง (บอกในการ์ด) · เขตบริการ กปน.: รวมขอบเขตแขวง/ตำบลของ กทม. นนทบุรี สมุทรปราการ · ไม่มีแนวท่อประปา เพราะยังไม่มีข้อมูลเปิด', u: 'https://www.openstreetmap.org' },
     { t: 'แรงบันดาลใจ & ต้นแบบระบบ 3D GIS', o: 'Phattaraphon Chomchaiyaphum (โปรเจกต์ PHATTRA / Ashton · Claude Thailand Community)', u: '../election/credits.html#ytdev' }
   ],
   more: { href: '../election/credits.html#bkkcity', label: 'ดูแหล่งที่มาข้อมูลและสัญญาอนุญาตทั้งหมด' }
