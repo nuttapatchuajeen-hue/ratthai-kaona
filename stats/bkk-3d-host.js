@@ -156,6 +156,15 @@
     }
     return best;
   }
+  // โหมด "แตะเพื่อเลือกจุด" — ระหว่างนี้ทุกคลิกเป็นของโหมดนั้น ของ 3 มิติต้องหลบ (ไม่ดักคลิก ไม่ไฮไลต์)
+  //   · จำลองน้ำท่วมเปิดอยู่ (ทุกโหมด รวมน้ำทะเลหนุน — แตะตรงไหนก็เป็นจุดวัดน้ำ)
+  //   · ฉุกเฉินกด "คลิกจุดบนแผนที่" ค้างไว้ (.open = ชั้นเปิดอยู่, .on = กำลังรอจุด)
+  // ต้องตรงกับ pickModeActive() ใน bkk-zoning.js — มีโหมดเลือกจุดใหม่ ต้องเพิ่มทั้งสองที่
+  function pickModeActive() {
+    var fs = window.BKK_FLOODSIM;
+    try { if (fs && fs.state && fs.state().visible) return true; } catch (err) {}
+    return !!document.querySelector("#emerPanel.open [data-a='pick'].on");
+  }
   function bindEvents() {
     if (eventsBound || !map) return;
     eventsBound = true;
@@ -168,7 +177,9 @@
       var rect = map.getCanvas().getBoundingClientRect();
       // กดโดนหมุด/วงกลุ่มกล้อง CCTV (วาดทับฉาก 3 มิติ) — ปล่อยให้ชั้นกล้องจัดการ ไม่ดักคลิกไว้
       if (window.BKK_CCTV && window.BKK_CCTV.hit({ x: e.clientX - rect.left, y: e.clientY - rect.top })) return;
-      var got = pickAll(e.clientX - rect.left, e.clientY - rect.top);
+      // โหมดเลือกจุด: ทำเหมือนไม่โดนของ 3 มิติ — ไม่หยุดคลิก ไม่เปิดการ์ด คลิกจึงไปถึงแผนที่ให้โหมดนั้นได้จุดตรงนี้
+      // (เดิมกดโดนรางรถไฟฟ้า/เสาไฟ ฯลฯ แล้วโหมดเลือกจุดไม่ได้อะไร กลับเปิดการ์ด 3 มิติแทน)
+      var got = pickModeActive() ? null : pickAll(e.clientX - rect.left, e.clientY - rect.top);
       if (got) {
         e.stopPropagation();
         mods.forEach(function (m) { if (m !== got.mod && m.clear) m.clear(); });
@@ -184,7 +195,8 @@
         lastMove = Date.now();
         if (map.isMoving()) return;
         var rect = map.getCanvas().getBoundingClientRect();
-        var got = pickAll(e.clientX - rect.left, e.clientY - rect.top);
+        // โหมดเลือกจุด: ไม่ไฮไลต์ของ 3 มิติ ไม่เปลี่ยนเป็นรูปมือ — กากบาทคงอยู่ เพราะคลิกแล้วได้จุด ไม่ได้เปิดของ 3 มิติ
+        var got = pickModeActive() ? null : pickAll(e.clientX - rect.left, e.clientY - rect.top);
         setHover(got && got.mod, got && got.hit);
       };
       clearTimeout(moveTimer);
@@ -192,11 +204,22 @@
     }, { passive: true });
     map.on("movestart", function () { setHover(null, null); });
   }
+  // เคอร์เซอร์: ชี้โดนของในฉาก 3 มิติ = รูปมือ · เลิกชี้ = คืนค่าที่มีก่อนหน้า (เช่น กากบาทของโหมด "คลิกจุดบนแผนที่" ในชั้นฉุกเฉิน)
+  // ตอนไม่ได้ชี้ของ 3 มิติ ห้ามแตะเคอร์เซอร์ — เดิมตั้งเป็น "" ทุก pointermove เลยล้างกากบาทและรูปมือของชั้น 2 มิติ (สายไฟ/ผังสี ฯลฯ)
+  var cursorBefore = "";
   function setHover(mod, hit) {
-    if (hoverMod && hoverMod !== mod && hoverMod.hover) hoverMod.hover(null);
+    var was = hoverMod;
+    if (was && was !== mod && was.hover) was.hover(null);
     hoverMod = mod || null;
     if (mod && mod.hover) mod.hover(hit);
-    if (map) map.getCanvas().style.cursor = mod ? "pointer" : "";
+    if (!map) return;
+    var c = map.getCanvas();
+    if (hoverMod) {
+      if (!was) cursorBefore = c.style.cursor;
+      c.style.cursor = "pointer";
+    } else if (was && c.style.cursor === "pointer") {
+      c.style.cursor = cursorBefore;
+    }
   }
 
   /* ตำแหน่งกล้องในพิกัดฉาก — จุดที่ x, y, w ของ clip เป็นศูนย์พร้อมกัน (แถว 0, 1, 3 ของเมทริกซ์ฉาย) · ใช้เลือก LOD ตามระยะ */
