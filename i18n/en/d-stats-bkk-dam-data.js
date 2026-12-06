@@ -1279,5 +1279,6 @@ MDI18N.add("d-stats-bkk-dam-data",{"d":{
 "หนองฮ่าง":"Nong Hang",
 "กุดแสง":"Kut Saeng",
 "มหัศจรรย์บัวริมบึง ณ หนองเลิง":"Wonders of Lotus by the Lake at Nong Loeng",
-"เขื่อนล่าง":"Lower Dam"
+"เขื่อนล่าง":"Lower Dam",
+"เมืองประจวบคีรีขันธ์":"Mueang Prachuap Khiri Khan"
 },"w":1});

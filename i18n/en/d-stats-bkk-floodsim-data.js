@@ -627,7 +627,7 @@ MDI18N.add("d-stats-bkk-floodsim-data",{"d":{
 "อนุสาวรีย์ประชาธิปไตย":"Democracy Monument",
 "บางปะแก้ว":"Bang Pa Kaeo",
 "แยกประชาอุทิศ":"Pracha Uthit Intersection",
-"พระประแดง":"Khok Thai",
+"พระประแดง":"Phra Pradaeng",
 "ครุใน":"Khru Nai",
 "คลองบ้านม้า":"Khlong Ban Ma",
 "ศรีบูรพา":"Sri Burapha",
