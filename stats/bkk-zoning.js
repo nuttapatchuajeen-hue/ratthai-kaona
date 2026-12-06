@@ -105,12 +105,6 @@
           ]
         }
       });
-
-      map.on("click", "bkk-zoning-fill", function(e) {
-        if (e.features && e.features.length) openZone(e.features[0].properties.id);
-      });
-      map.on("mouseenter", "bkk-zoning-fill", function() { map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", "bkk-zoning-fill", function() { map.getCanvas().style.cursor = ""; });
     }
 
     // 2. Outline Layer
@@ -151,17 +145,109 @@
           "text-halo-width": 2.2
         }
       });
-      map.on("click", "bkk-zoning-label", function(e) {
-        if (e.features && e.features.length) openZone(e.features[0].properties.id);
-      });
     }
 
     applyVisibility();
+    bindHandlers();
   }
 
   function applyVisibility() {
     ["bkk-zoning-fill", "bkk-zoning-line", "bkk-zoning-label"].forEach(function(id) {
       if (map && map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    });
+  }
+
+  /* ------------------------------------------- ยอมให้ชั้นอื่นรับคลิกก่อน
+   * ผังสีปูทั่ว กทม. และเปิดตั้งแต่โหลดหน้า — ถ้าไม่เช็ก แตะสายไฟ/จุดประปา/จุดตรวจน้ำ ฯลฯ ของชั้นอื่น
+   * จะได้การ์ดของชั้นนั้น + แผงผังสี แล้วกล้องบินหนีการ์ด (และ openPanel ปิดแผงแลนด์มาร์ก/ศูนย์ข้อมูลทิ้ง)
+   * แต่ละแถว = [กรอบรอบจุดแตะ, ชั้น] ตามที่ตัวจัดการคลิกของโมดูลนั้นตรวจจริง
+   *   กรอบ = ตัวเลข → ±px เท่าที่โมดูลใช้ · [ซ้าย, บน, ขวา, ล่าง] → กรอบไม่สมมาตร · null → จุดเดียว (map.on("click", ชั้น, …))
+   * ⚠ เพิ่มชั้นใหม่ที่แตะแล้วเปิดการ์ด/แผง → เพิ่มที่นี่ด้วย ไม่งั้นแผงผังสีจะเปิดซ้อน
+   *   (ฉาก 3 มิติไม่ต้อง — bkk-3d-host.js ดักคลิกตั้งแต่ capture แล้ว · หมุด DOM ไม่ต้อง — onZoneClick เช็กเป้าคลิกเอง) */
+  var YIELD_TO = [
+    [5, ["pwr-plant-ico", "pwr-plant", "pwr-subst", "pwr-line", "pwr-cable", "pwr-ppoly", "pwr-spoly"]], // bkk-power.js
+    [5, ["wat-ico", "wat-pt", "wat-canal", "wat-poly", "wat-mwa-line"]],                                 // bkk-water.js
+    [6, ["tox-wq"]],                                                                                     // bkk-toxic.js
+    [5, ["qk-sao", "qk-main", "qk-pts", "qk-after", "qk-rup", "qk-dmr", "qk-gem"]],                      // bkk-quake.js
+    [4, ["flood-hub", "flood-wl", "flood-rain"]],                                                        // bkk-flood.js
+    [7, ["rv-st", "rv-tide"]],                                                                           // bkk-rivers.js
+    [5, ["fuel-st"]],                                                                                    // bkk-fuel.js
+    [6, ["air-dot"]],                                                                                    // bkk-air.js
+    [8, ["emer-ico", "emer-dot"]],                                                                       // bkk-emergency.js
+    [7, ["ev-dot", "ev-ico"]],                                                                           // bkk-ev.js
+    [9, ["cctv-pt", "cctv-cl"]],                                                                         // bkk-cctv.js
+    [5, ["dam-pts", "dam-wall", "dam-res"]],                                                             // bkk-dam.js
+    [5, ["sl-safe", "sl-mon", "sl-ews", "sl-rain", "sl-ev", "sl-vil", "sl-nasa"]],                       // bkk-landslide.js
+    [9, ["nat-t3", "nat-t2", "nat-t1", "nat-t0", "nat-pk-lbl"]],                                         // bkk-nature.js
+    [[-6, -10, 10, 4], ["warn-flag", "warn-hist", "warn-sig", "warn-cap"]],                              // bkk-warn.js
+    [5, ["fsx-places", "fsx-pumps"]],                                                                    // bkk-floodsim-extra.js
+    [null, ["nat-pk-fill",                                                                               // bkk-nature.js (อุทยาน)
+            "bkk-dc-model", "bkk-dc-glow",                                                               // bkk-datacenter.js
+            "lmk-icons",                                                                                 // bkk-landmark-icons.js
+            "landmarks-model", "landmarks-osm-3d", "shops-cluster", "shops-count", "shops-point",        // bkk-city.html
+            "districts-fill"]]                                                                           // bkk-city.html ชั้น 50 เขต: แสดงเฉพาะโหมด "แผนที่สี 50 เขต" (แตะ = บินเข้าเขต) · โหมด 3D ซ่อนไว้ จึงไม่กระทบ
+  ];
+
+  function otherLayerHit(pt) {
+    var z = map.getZoom();
+    for (var g = 0; g < YIELD_TO.length; g++) {
+      var ids = YIELD_TO[g][1].filter(function(id) {
+        return map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+      });
+      if (!ids.length) continue;
+      var b = YIELD_TO[g][0];
+      if (typeof b === "number") b = [-b, -b, b, b];
+      var fs;
+      try {
+        fs = map.queryRenderedFeatures(b ? [[pt.x + b[0], pt.y + b[1]], [pt.x + b[2], pt.y + b[3]]] : pt, { layers: ids });
+      } catch (err) { continue; }
+      for (var k = 0; k < fs.length; k++) {
+        // ไอคอนห้างจางเป็น 0 ตั้งแต่ z12 แต่ยังค้นเจอ — bkk-landmark-icons.js ไม่รับคลิกนั้น ผังสีก็ไม่ต้องหลบ
+        if (fs[k].layer.id === "lmk-icons" && z >= 12 && fs[k].properties && fs[k].properties.g === "mall") continue;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function onZoneClick(e) {
+    if (!e.features || !e.features.length) return;
+    // กดโดนหมุด DOM บนแผนที่ (เป้าคลิกไม่ใช่ canvas) — ให้หมุดนั้นจัดการ (กติกาเดียวกับ bkk-3d-host.js)
+    var t = e.originalEvent && e.originalEvent.target;
+    if (t && t !== map.getCanvas()) return;
+    if (pickModeActive()) return;
+    if (otherLayerHit(e.point)) return;
+    openZone(e.features[0].properties.id);
+  }
+
+  /* ---------------------------------------------- โหมดแตะเลือกจุดของโมดูลอื่น
+   * ระหว่างโหมดนี้ ทุกการแตะเป็นของโหมดนั้น → ผังสีไม่เปิดแผง ไม่บิน ไม่แย่งเคอร์เซอร์
+   *   จำลองน้ำท่วม (bkk-floodsim.js ทุกโหมด รวมน้ำทะเลหนุน): เปิดอยู่ = แตะตรงไหนก็วัดค่าที่จุดนั้น
+   *   ฉุกเฉิน (bkk-emergency.js): ปุ่ม "คลิกจุดบนแผนที่" ติด — คลาส on ตามตัวแปร picking, #emerPanel มี open เมื่อชั้นเปิด
+   * ⚠ ฉุกเฉินปิดโหมดเองในตัวรับคลิกของมัน → ผังสีต้องได้เช็กก่อน (ดู bindHandlers)
+   * (ดินถล่ม "เช็กจุด" ไม่อยู่ในนี้ — มันหลบผังสีอยู่แล้ว ถ้าหลบกันทั้งคู่จะไม่มีอะไรเปิดเลย) */
+  function pickModeActive() {
+    var fs = window.BKK_FLOODSIM;
+    try { if (fs && fs.state && fs.state().visible) return true; } catch (err) {}
+    return !!document.querySelector("#emerPanel.open [data-a='pick'].on");
+  }
+
+  // ลงทะเบียนครั้งเดียวต่อแผนที่: ตัวรับแบบระบุชั้นของ MapLibre หาชั้นจาก id ตอนคลิก จึงใช้ต่อได้หลังสลับธีม (setStyle)
+  // ถ้าลงใหม่ทุกครั้งที่สร้างชั้น ชุดที่ซ้ำจะไปต่อท้ายตัวรับของโมดูลที่โหลดทีหลัง (เช่น ฉุกเฉิน)
+  // แล้วทำงานหลังโหมดเลือกจุดถูกปิดไปแล้ว → แผงผังสีเด้งขึ้นอีก
+  var boundMap = null;
+  function bindHandlers() {
+    if (boundMap === map) return;
+    boundMap = map;
+    map.on("click", "bkk-zoning-fill", onZoneClick);
+    map.on("click", "bkk-zoning-label", onZoneClick);
+    map.on("mouseenter", "bkk-zoning-fill", function() {
+      if (!pickModeActive()) map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "bkk-zoning-fill", function() {
+      // คืนเฉพาะเคอร์เซอร์ที่ผังสีตั้งเอง — ไม่ล้างกากบาทของโหมดเลือกจุด
+      var c = map.getCanvas();
+      if (c.style.cursor === "pointer") c.style.cursor = "";
     });
   }
 
