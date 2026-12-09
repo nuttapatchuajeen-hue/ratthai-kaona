@@ -6634,53 +6634,128 @@ function renderEvents() {
 const PLAY_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';
 
-/* แถบเวลาแบบ HUD: ลูกแก้ววิ่งบนเส้นโค้งรูปยิ้ม (ค่า −9…+9 ของ #scrub)
-   #scrub ซ่อนใสทับเส้นโค้งไว้ → ค่าตามแนวนอนคิดแบบเดียวกับ range ปกติ (ศูนย์กลางปุ่มเลื่อนจาก k/2 ถึง w−k/2)
-   ลูกแก้ววางที่ (x, tcArcY(x)) จึงอยู่บนเส้นพอดีทุกค่า · ขีดเล็ก 19 ขีด = ทุกระดับความเร็ว */
-const TC = { w: 0, h: 0, k: 28, v: null, st: '' };
-function tcArcY(x) {                      // ปลายสองข้างอยู่สูง ตรงกลาง (เวลาจริง) ต่ำสุด
-  const u = Math.min(1, Math.abs(2 * x / TC.w - 1));
-  return 4 + (TC.h - 5 - TC.k / 2) * (1 - Math.pow(u, 2));
+/* แถบเวลาแบบ HUD: "โดม" โค้งคร่อมตัวเลขอัตราเวลา ลูกแก้ววิ่งบนช่วงบนของโดม (ค่า −9…+9 ของ #scrub)
+   โดม = ซูเปอร์อิลลิปส์ (n = 2.3 ไหล่อิ่มกว่าครึ่งวงรีนิดหน่อย) ยอดอยู่เหนือตัวเลขอัตรา ขาลงมาจบกลางแถวล่าง
+   ตรงรอยต่อคอลัมน์ข้าง (--tc-side) กับคอลัมน์กลาง · เก็บเป็นจุด 160 จุด + ความยาวสะสม (TC.P)
+   ช่วงที่ลูกแก้ววิ่ง = จากยอดลงไปถึงระดับบนของตัวหนังสือแถวบน (ไม่ทับตัวเลข) แบ่ง 18 ขั้นเท่ากันตามความยาวเส้น
+   ลูกแก้ว/ดาวหางเดินตามเส้นด้วย CSS offset-path → เปลี่ยนค่าแล้วไหลไปตามโค้ง ไม่ตัดตรงกลางโดม
+   ลาก = มุมของตัวชี้รอบจุดกลางฐานโดม (ปรับสเกลด้วยกว้าง a / สูง b) → ขั้นที่มุมใกล้ที่สุด (TC.ang) */
+const TC = { w: 0, h: 0, k: 28, v: null, st: '', spd: '', P: null, cx: 0, fy: 0, a: 1, b: 1, s0: 0, sr: 1, ang: [] };
+const TC_OFFSET = !!(window.CSS && CSS.supports && CSS.supports('offset-path', 'path("M0 0L1 1")'));
+function tcAt(s) {                        // จุดบนโดมที่ระยะ s (ตามความยาวเส้น) + เส้นตั้งฉากชี้ออกนอกโดม
+  const P = TC.P;
+  let lo = 0, hi = P.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].s < s) lo = m; else hi = m; }
+  const A = P[lo], B = P[hi], f = Math.max(0, Math.min(1, (s - A.s) / ((B.s - A.s) || 1)));
+  const tx = B.x - A.x, ty = B.y - A.y, l = Math.hypot(tx, ty) || 1;
+  return { x: A.x + tx * f, y: A.y + ty * f, nx: ty / l, ny: -tx / l };
 }
-function tcKnobX(v) { return TC.k / 2 + (v + 9) / 18 * (TC.w - TC.k); }
-function tcPath(x0, x1) {
-  const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 7));
-  let d = '';
-  for (let i = 0; i <= n; i++) {
-    const x = x0 + (x1 - x0) * i / n;
-    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + tcArcY(x).toFixed(1);
-  }
-  return d;
+function tcPath(s0, s1) {                 // ส่วนของโดมจากระยะ s0 ถึง s1 เป็นสตริง path
+  const f = p => p.x.toFixed(1) + ' ' + p.y.toFixed(1);
+  let d = 'M' + f(tcAt(s0));
+  for (const q of TC.P) if (q.s > s0 && q.s < s1) d += 'L' + f(q);
+  return d + 'L' + f(tcAt(s1));
 }
 function layoutTimeArc() {
-  const box = $('.tc-arc'), knob = $('#tcKnob');
-  if (!box || !knob) return;
+  const box = $('.tc-arc'), knob = $('#tcKnob'), head = $('.tc-head'), foot = $('.tc-foot');
+  if (!box || !knob || !head || !foot) return;
   const w = box.clientWidth, h = box.clientHeight, k = knob.offsetWidth || 28;
   if (!w || (w === TC.w && h === TC.h && k === TC.k)) return;
   TC.w = w; TC.h = h; TC.k = k;
-  $('#tcSvg .tc-track').setAttribute('d', tcPath(0, w));
-  let s = '';
-  for (let v = -9; v <= 9; v++) {
-    const x = tcKnobX(v);
-    s += `<circle data-v="${v}" cx="${x.toFixed(1)}" cy="${tcArcY(x).toFixed(1)}" r="${v ? 1.3 : 2.3}"${v ? '' : ' class="mid"'}/>`;
+  const hs = getComputedStyle(head);
+  const side = parseFloat(hs.getPropertyValue('--tc-side')) || 118;
+  const top = k / 2 + 2;                                   // ยอดโดม = ศูนย์กลางลูกแก้วตอนเวลาจริง
+  const cx = w / 2, fy = foot.offsetTop + foot.offsetHeight / 2;
+  const a = Math.max(60, cx - side + 2), b = Math.max(24, fy - top);
+  Object.assign(TC, { cx, fy, a, b });
+  const N = 160, n = 2.3, P = [];
+  for (let i = 0, s = 0; i <= N; i++) {
+    const t = -Math.PI / 2 + Math.PI * i / N, st = Math.sin(t);
+    const x = cx + a * Math.sign(st) * Math.pow(Math.abs(st), 2 / n);
+    const y = fy - b * Math.pow(Math.max(0, Math.cos(t)), 2 / n);
+    if (i) s += Math.hypot(x - P[i - 1].x, y - P[i - 1].y);
+    P.push({ x, y, s });
   }
-  $('#tcSvg .tc-ticks').innerHTML = s;
+  TC.P = P;
+  const S = P[N].s, mid = S / 2;
+  // ช่วงลูกแก้ว: จากยอดลงมาถึงขอบบนของแถวตัวหนังสือ (+4 px)
+  const yLim = head.offsetTop + parseFloat(hs.paddingTop) + 4;
+  let i = 0;
+  while (i < N / 2 && P[i].y > yLim) i++;
+  const sr = Math.max(60, mid - P[i].s);
+  TC.s0 = mid - sr; TC.sr = sr;
+  const full = tcPath(0, S), range = tcPath(mid - sr, mid + sr);
+  const svg = $('#tcSvg');
+  svg.querySelector('.tc-halo').setAttribute('d', full);
+  svg.querySelector('.tc-track').setAttribute('d', full);
+  svg.querySelector('.tc-fill').setAttribute('d', range);
+  svg.querySelector('.tc-hit').setAttribute('d', tcPath(Math.max(0, mid - sr - 16), Math.min(S, mid + sr + 16)));
+  for (const g of svg.querySelectorAll('linearGradient')) { g.setAttribute('y1', (top - 12).toFixed(1)); g.setAttribute('y2', fy.toFixed(1)); }
+  // ขีดบอกระดับความเร็ว 19 ขีด ชี้ออกนอกโดม: กลาง (เวลาจริง) ยาวสุด · ทุก 3 ขั้นยาวกลาง
+  let s = '';
+  TC.ang = [];
+  for (let v = -9; v <= 9; v++) {
+    const p = tcAt(mid + v / 9 * sr), r0 = k / 2 - 9, r1 = r0 + (v ? (v % 3 ? 3.5 : 5.5) : 8);
+    s += `<line data-v="${v}" x1="${(p.x + p.nx * r0).toFixed(1)}" y1="${(p.y + p.ny * r0).toFixed(1)}" ` +
+         `x2="${(p.x + p.nx * r1).toFixed(1)}" y2="${(p.y + p.ny * r1).toFixed(1)}"${v ? '' : ' class="mid"'}/>`;
+    TC.ang.push(Math.atan2((p.x - cx) / a, (fy - p.y) / b));
+  }
+  svg.querySelector('.tc-ticks').innerHTML = s;
+  if (TC_OFFSET) {
+    knob.style.offsetPath = `path('${range}')`;
+    $('.tc-comet').style.offsetPath = `path('${full}')`;
+  }
   TC.v = null;                            // ขนาดเปลี่ยน → วางลูกแก้วใหม่
   placeTimeKnob();
 }
 function placeTimeKnob() {
   const v = S.sign * S.rateIdx;
-  if (v === TC.v || !TC.w) return;
+  if (v === TC.v || !TC.P) return;
   TC.v = v;
-  const x = tcKnobX(v), y = tcArcY(x), knob = $('#tcKnob');
-  knob.style.setProperty('--kx', x.toFixed(1) + 'px');
-  knob.style.setProperty('--ky', y.toFixed(1) + 'px');
-  // เส้นสีจากกึ่งกลาง (เวลาจริง) ไปถึงลูกแก้ว = ทิศและขนาดของความเร็ว
-  $('#tcSvg .tc-fill').setAttribute('d', v ? tcPath(tcKnobX(0), x) : '');
+  const knob = $('#tcKnob'), f = (v + 9) / 18;
+  if (TC_OFFSET) knob.style.offsetDistance = (f * 100).toFixed(3) + '%';
+  else {
+    const p = tcAt(TC.s0 + f * 2 * TC.sr);
+    knob.style.transform = `translate(${(p.x - TC.k / 2).toFixed(1)}px,${(p.y - TC.k / 2).toFixed(1)}px)`;
+  }
+  // เส้นพลังงานจากยอดโดม (เวลาจริง) ถึงลูกแก้ว = ทิศและขนาดของความเร็ว (pathLength 1800 → ขั้นละ 100)
+  const fill = $('#tcSvg .tc-fill'), L = Math.abs(v) * 100;
+  fill.style.strokeDasharray = `${L} 99999`;
+  fill.style.strokeDashoffset = String(-(v < 0 ? 900 - L : 900));
+  fill.style.opacity = v ? '1' : '0';
   for (const c of $('#tcSvg .tc-ticks').children) {
     const cv = +c.dataset.v;
     c.classList.toggle('on', v !== 0 && cv * v > 0 && Math.abs(cv) <= Math.abs(v));
   }
+}
+function tcPick(e) {                      // ตำแหน่งตัวชี้ → ขั้นความเร็ว −9…+9
+  if (!TC.P || !TC.ang.length) return;
+  const r = $('.tc-arc').getBoundingClientRect();
+  const ang = Math.atan2((e.clientX - r.left - TC.cx) / TC.a, (TC.fy - (e.clientY - r.top)) / TC.b);
+  let best = 0, bd = Infinity;
+  TC.ang.forEach((g, j) => { const d = Math.abs(g - ang); if (d < bd) { bd = d; best = j - 9; } });
+  if (best !== S.sign * S.rateIdx) setRate(best);
+}
+
+/* เส้นแสงโค้งบนแผงซ้าย (จอคอม) — พิกัดของแผงเอง (0,0 = มุมซ้ายบนของ #rail)
+   เริ่มจากขอบซ้าย ไต่ขึ้นโค้งข้ามหัวแผง (ยอดสูงกว่าแผง ~12 px ไม่ชนหัวเว็บ) ไปจบชิดปุ่มย่อแผง "‹" (ปุ่มกลมมุมขวาบน)
+   ข้างขวาของแผงเป็นแท็บปุ่มกลมตามโค้ง ")" + เส้นแสง #tabGlow (รูปคงที่ใน index.html ไม่ต้องคำนวณ)
+   ไล่จางสองปลายด้วยไล่สีแนวทแยง #rgTop · ดาวหาง #railComet วิ่งตามเส้นด้วย offset-path */
+const RG = { w: 0, h: 0 };
+function layoutRailGlow() {
+  const rail = $('#rail'), svg = $('#railGlow');
+  if (!rail || !svg || innerWidth <= 900) return;
+  const W = rail.offsetWidth, H = rail.offsetHeight;
+  if (!W || !H || (W === RG.w && H === RG.h)) return;
+  RG.w = W; RG.h = H;
+  const f = n => n.toFixed(1);
+  const y0 = Math.min(150, H * 0.3);
+  const top = `M-10 ${f(y0)}C-14 ${f(y0 * 0.35)} 2 -7 34 -8Q${f(W * 0.47)} -16 ${f(W - 6)} -8C${f(W + 4)} -7.5 ${f(W + 10)} -5 ${f(W + 14)} -3`;
+  for (const id of ['rgHaloTop', 'rgLineTop']) $('#' + id).setAttribute('d', top);
+  // ไล่สีเป็นแนวทแยงจากจุดเริ่ม (ขอบซ้าย) ไปจุดจบ (ข้างปุ่ม "‹") → ช่วงไต่ขึ้นที่ x แทบคงที่ก็ค่อย ๆ สว่างขึ้นได้
+  const gt = $('#rgTop');
+  gt.setAttribute('y1', f(y0)); gt.setAttribute('x2', f(W + 14));
+  if (TC_OFFSET) $('#railComet').style.offsetPath = `path('${top}')`;
 }
 
 function getTzDisplay(d, lang) {
@@ -6778,7 +6853,21 @@ function syncConsole() {
   // สีทั้งแถบตามสถานะ: มิ้นต์ = เวลาจริง · ส้ม = เร่งไปข้างหน้า · ม่วง = ย้อน · เทา = หยุด
   const con = $('#console');
   const st = !S.playing ? 'st-pause' : S.sign < 0 ? 'st-rev' : S.rateIdx > 0 ? 'st-fwd' : 'st-live';
-  if (st !== TC.st) { con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st); TC.st = st; }
+  if (st !== TC.st) {
+    con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st);
+    // สีเส้นแสงรอบแผงซ้าย/ปุ่มขวาตามสถานะเดียวกัน (<html data-tc> → --hud-rgb ใน style.css)
+    document.documentElement.dataset.tc = st.slice(3);
+    // เปลี่ยนสถานะ → แสงตามโดม (และเส้นแสงข้างจอ) วาบขึ้นแล้วจางกลับ (ครั้งแรกตอนโหลดหน้าไม่วาบ)
+    const halo = $('#tcSvg .tc-halo');
+    if (TC.st && halo && halo.animate) {
+      halo.animate([{ opacity: 1, strokeWidth: '20px' }, { strokeWidth: '9px' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      document.querySelectorAll('.hud-halo').forEach(h => h.animate([{ opacity: 1, strokeWidth: '16px' }, { strokeWidth: '8px' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' }));
+    }
+    TC.st = st;
+  }
+  // ความเร็วดาวหางบนโดม: เวลาจริงช้าสงบ 6.5 วิ/รอบ · ยิ่งเร่งยิ่งเร็ว (ขั้น 9 = 1.3 วิ) · เส้นข้างจอใช้ค่าเดียวกัน ×2.4
+  const spd = (S.rateIdx ? Math.max(1.3, 5.2 - 0.44 * S.rateIdx) : 6.5).toFixed(2) + 's';
+  if (spd !== TC.spd) { con.style.setProperty('--tc-spd', spd); document.documentElement.style.setProperty('--hud-spd', spd); TC.spd = spd; }
   con.classList.toggle('is-live', liveOn);
   $('#play').innerHTML = S.playing ? PAUSE_ICON : PLAY_ICON;
   $('#scrub').value = String(S.sign * S.rateIdx);
@@ -7225,7 +7314,8 @@ function applyLang() {
   $('#btnShot').title = t.shotTip;
   $('#q').placeholder = t.findPh;
   document.querySelectorAll('[data-close]').forEach(b => b.textContent = t.close);
-  document.querySelectorAll('.tabs button').forEach((b, i) => b.textContent = t.tabs[i]);
+  // เปลี่ยนแค่ชื่อแท็บ (.tab-lbl) — ไอคอนของปุ่มกลมจอคอมอยู่ในปุ่มเดียวกัน ห้ามทับทั้งปุ่ม
+  document.querySelectorAll('.tabs button').forEach((b, i) => { (b.querySelector('.tab-lbl') || b).textContent = t.tabs[i]; });
   $('#btnNow').textContent = t.now;
   $('#btnFrame').textContent = t.frame;
   $('#tcLbl').textContent = t.tcCtl;
@@ -7233,6 +7323,7 @@ function applyLang() {
   $('#rateBtn').title = t.tcRateTip;
   $('#cDate').title = t.tcDateTip;
   $('#scrub').title = t.tcScrubTip;
+  $('#tcSvg .tc-hit title').textContent = t.tcScrubTip;
   $('#aboutTitle').textContent = t.about;
   $('#aboutBody').innerHTML = ABOUT[S.lang];
   $('#hint').textContent = t.hint;
@@ -7560,9 +7651,26 @@ function initUI() {
     clearTimeout(peekT);
     peekT = setTimeout(() => con.classList.remove('peek'), 5000);
   });
+  // ลากลูกแก้วไปตามโดม: กดที่เส้นใส .tc-hit แล้วลาก (จับตัวชี้ไว้ ลากออกนอกเส้นได้)
+  const hit = $('#tcSvg .tc-hit');
+  hit.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    try { hit.setPointerCapture(e.pointerId); } catch (_) {}
+    con.classList.add('tc-drag');
+    tcPick(e);
+  });
+  hit.addEventListener('pointermove', e => { if (con.classList.contains('tc-drag')) tcPick(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hit.addEventListener(ev, () => con.classList.remove('tc-drag'));
   layoutTimeArc();
   if (window.ResizeObserver) new ResizeObserver(layoutTimeArc).observe($('.tc-arc'));
   else addEventListener('resize', layoutTimeArc);
+  // ฟอนต์เว็บโหลดเสร็จทีหลัง → ความสูงแถวตัวหนังสือเปลี่ยน ต้องคำนวณโดมใหม่
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { TC.w = 0; layoutTimeArc(); });
+  // เส้นแสงโค้งรอบแผงซ้าย: คำนวณใหม่เมื่อแผงเปลี่ยนขนาด (จอสูงขึ้น/ลง · สลับมือถือ↔คอม)
+  layoutRailGlow();
+  if (window.ResizeObserver) new ResizeObserver(layoutRailGlow).observe($('#rail'));
+  addEventListener('resize', layoutRailGlow);
 
   updateRailToggle();
   updateConsoleToggle();

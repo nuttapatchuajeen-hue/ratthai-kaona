@@ -175,6 +175,70 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #railToggle svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .25s ease; transform:rotate(90deg)}
 #rail.closed #railToggle svg{transform:rotate(-90deg)}
 
+/* ── เส้นแสงโค้งรอบแผงซ้าย + ปุ่มขวา (จอคอม) ─────────────────────────────
+   สีตามสถานะเวลาเหมือนโดมแถบเวลา: <html data-tc="live|fwd|rev|pause"> (syncConsole ตั้งให้) → --hud-rgb
+   ดาวหางวิ่งตามเส้นช้ากว่าบนโดม (--hud-spd × 2.4) ทิศตามเวลา · หยุด = หาย · มือถือไม่มี (แผงเป็นแผ่นล่าง) */
+:root{--hud-rgb:84,224,182; --hud-spd:6.5s}
+:root[data-tc=fwd]{--hud-rgb:255,180,84}
+:root[data-tc=rev]{--hud-rgb:180,146,255}
+:root[data-tc=pause]{--hud-rgb:150,164,184}
+.hud-glow{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none; z-index:-1;
+  transition:opacity .35s}
+.hud-glow .g0{stop-color:color-mix(in srgb, rgb(var(--hud-rgb)) 72%, #fff); stop-opacity:0}
+.hud-glow .g1{stop-color:color-mix(in srgb, rgb(var(--hud-rgb)) 72%, #fff); stop-opacity:1}
+.hud-halo{fill:none; stroke-width:8; stroke-linecap:round; opacity:.5; filter:url(#hudBloom)}
+.hud-line{fill:none; stroke-width:1.3; stroke-linecap:round; opacity:.85}
+:root[data-tc=pause] .hud-halo{opacity:.22}
+:root[data-tc=pause] .hud-line{opacity:.5}
+.hud-comet{position:absolute; left:0; top:0; z-index:-1; width:60px; height:2.5px; border-radius:2px; pointer-events:none;
+  offset-anchor:90% 50%; offset-rotate:auto; offset-distance:0%; opacity:0;
+  background:linear-gradient(90deg, rgba(var(--hud-rgb),0), rgba(var(--hud-rgb),.4) 52%, rgba(255,255,255,.85) 88%, rgba(255,255,255,0));
+  filter:drop-shadow(0 0 3px rgba(var(--hud-rgb),.9));
+  animation:hudComet calc(var(--hud-spd) * 2.4) linear infinite}
+.hud-comet::after{content:""; position:absolute; right:3px; top:50%; width:4px; height:4px; margin-top:-2px; border-radius:50%;
+  background:#fff; box-shadow:0 0 5px 1px #fff, 0 0 10px 3px rgba(var(--hud-rgb),.85)}
+:root[data-tc=rev] .hud-comet{animation-direction:reverse; offset-rotate:reverse}
+:root[data-tc=pause] .hud-comet{animation-play-state:paused; visibility:hidden}
+#rrailComet{animation-delay:-1.7s}
+@keyframes hudComet{0%{offset-distance:0%; opacity:0} 6%{opacity:.9} 52%{opacity:.9} 58%{offset-distance:100%; opacity:0} 100%{offset-distance:100%; opacity:0}}
+#rail.closed .hud-glow, #rail.closed .hud-comet{opacity:0; visibility:hidden}
+@media (max-width:900px){ .hud-glow, .hud-comet{display:none} }
+@media (prefers-reduced-motion:reduce){ .hud-comet{display:none} }
+
+/* ── แท็บแผงซ้ายบนจอคอม = ปุ่มกลมไอคอนตามโค้ง ")" ข้างขวาของแผง (แบบเดียวกับปุ่มขวาจอ #rrail) ─────────
+   แนวปุ่มกึ่งกลางแนวตั้งของแผง · วงกลมผ่านศูนย์กลางปุ่ม (พิกัดของ .tabs): ศูนย์กลาง (−109.5, 77) r 140
+   → ปุ่ม 1,4 ที่ x 17 · ปุ่ม 2,3 ป่องออก 12 px (--ax) · เส้นแสง #tabGlow = วงเดียวกัน r 168 ปลายสองข้างแตะขอบแผงพอดี
+   ชื่อแท็บ (.tab-lbl) เป็นป้ายลอยขวาปุ่มตอนชี้/โฟกัส · ย่อแผงแล้วแท็บซ่อน (เหลือปุ่ม "›" เหมือนเดิม)
+   ปุ่มย่อแผง "‹" เป็นปุ่มกลมชุดเดียวกันที่มุมขวาบน · มือถือไม่เข้ากฎนี้ (แท็บยังเป็นแถบตัวหนังสือบนแผ่นล่าง) */
+.tab-ico{display:none}
+@media (min-width:901px){
+  .tabs{position:absolute; left:calc(100% + 8px); top:50%; transform:translateY(-50%); z-index:1;
+    flex-direction:column; gap:6px; background:none; border:0; border-radius:0; overflow:visible;
+    transition:opacity .2s, visibility .2s}
+  #rail.closed .tabs{opacity:0; visibility:hidden; pointer-events:none}
+  .tabs button{position:relative; flex:none; width:34px; height:34px; padding:0; display:flex; align-items:center; justify-content:center;
+    border-radius:50%; background:rgba(9,14,23,.74); border:1px solid rgba(160,190,230,.2); color:var(--ink-2);
+    box-shadow:0 2px 10px rgba(0,0,0,.55); transform:translateX(var(--ax,0px));
+    transition:color .15s, background .15s, border-color .2s, box-shadow .25s}
+  .tabs button:nth-of-type(2), .tabs button:nth-of-type(3){--ax:12px}
+  .tab-ico{display:block; width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+  .tabs button:hover{color:rgb(var(--hud-rgb)); background:rgba(13,19,30,.92); border-color:rgba(var(--hud-rgb),.6);
+    box-shadow:0 0 14px rgba(var(--hud-rgb),.42), 0 2px 10px rgba(0,0,0,.55)}
+  .tabs button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.12); border-color:rgba(var(--hud-rgb),.55);
+    box-shadow:inset 0 0 10px rgba(var(--hud-rgb),.25), 0 0 12px rgba(var(--hud-rgb),.32), 0 2px 10px rgba(0,0,0,.55)}
+  .tab-lbl{position:absolute; left:calc(100% + 10px); top:50%; transform:translate(-4px,-50%); white-space:nowrap;
+    padding:4px 10px; border-radius:999px; background:rgba(9,14,23,.92); border:1px solid rgba(var(--hud-rgb),.45);
+    color:var(--ink); box-shadow:0 0 12px rgba(var(--hud-rgb),.22); opacity:0; pointer-events:none;
+    transition:opacity .15s, transform .15s}
+  .tabs button:hover .tab-lbl, .tabs button:focus-visible .tab-lbl{opacity:1; transform:translate(0,-50%)}
+  .tabs #tabComet{offset-path:path('M-3.1 -53A168 168 0 0 1 -3.1 207'); animation-delay:-3.1s}
+  .panes{border-radius:var(--r)}
+  #railToggle{left:calc(100% + 10px); top:2px; width:30px; height:30px; border-radius:50%;
+    background:rgba(9,14,23,.74); border-color:rgba(160,190,230,.2); box-shadow:0 2px 10px rgba(0,0,0,.55)}
+  #railToggle:hover{color:rgb(var(--hud-rgb)); border-color:rgba(var(--hud-rgb),.6);
+    box-shadow:0 0 14px rgba(var(--hud-rgb),.42), 0 2px 10px rgba(0,0,0,.55)}
+}
+
 .obj-head{display:flex; gap:12px; align-items:center}
 .obj-swatch{width:48px; height:48px; border-radius:50%; flex:none; overflow:hidden;
   background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.07), rgba(8,12,18,.85));
@@ -226,13 +290,16 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .cmp figcaption b{display:block; color:var(--ink); font-size:11px; letter-spacing:.04em; font-weight:500}
 
 /* ── คอนโซลเวลา · HUD ลอยแบบไม่มีกล่อง ─────────────────────────────────
-   ลูกแก้ว (.tc-knob) เป็นแค่ภาพ — ตัวรับการลากจริงคือ #scrub (range −9…+9) ที่ซ่อนใสทับเส้นโค้งไว้
-   ตำแหน่งลูกแก้ว/เส้นโค้ง/ขีดคำนวณใน app.js (layoutTimeArc · placeTimeKnob)
+   "โดม" โค้งคร่อมตัวเลขอัตราเวลา: ขาสองข้างลงมาจบกลางแถวล่าง ระหว่างคอลัมน์ซ้าย (วันที่/สด) · กลาง · ขวา (เวลา/เขตเวลา)
+   ลูกแก้ว (.tc-knob) วิ่งบนช่วงบนของโดมด้วย offset-path — เส้น/ขีด/ตำแหน่งคำนวณใน app.js (layoutTimeArc · placeTimeKnob)
+   ลากด้วยเมาส์/นิ้วผ่านเส้นใส .tc-hit · #scrub (range −9…+9) ซ่อนไว้ให้คีย์บอร์ด/โปรแกรมอ่านจอ
    สีทั้งแถบมาจาก --tc-rgb ตามคลาสสถานะ: st-live มิ้นต์ · st-fwd ส้มอำพัน · st-rev ม่วง · st-pause เทา
-   ตัวกล่องไม่รับเมาส์ (ลากหมุนฉากผ่านช่องว่างได้) — รับเฉพาะปุ่ม/ช่องกรอก */
+   เอฟเฟกต์แสง: แสงฟุ้งตามโดม (.tc-halo) · แอ่งแสงใต้โดม (.tc-arc::before) · ดาวหางวิ่งตามทิศเวลา (.tc-comet, เร็วตามอัตรา --tc-spd)
+   แฉกแสงที่ลูกแก้ว (.tc-flare) · วงคลื่นตอนเวลาจริง (.tc-ripple) · วาบเมื่อเปลี่ยนสถานะ (app.js สั่ง animate)
+   ตัวกล่องไม่รับเมาส์ (ลากหมุนฉากผ่านช่องว่างได้) — รับเฉพาะปุ่ม/ช่องกรอก/เส้นโดม */
 #console{position:fixed; left:50%; bottom:8px; transform:translateX(-50%); z-index:28;
   width:min(560px,calc(100vw - 24px)); display:flex; flex-direction:column; pointer-events:none;
-  --tc-rgb:84,224,182; --tc:rgb(var(--tc-rgb))}
+  --tc-rgb:84,224,182; --tc:rgb(var(--tc-rgb)); --tc-spd:6.5s}
 #console.st-fwd{--tc-rgb:255,180,84}
 #console.st-rev{--tc-rgb:180,146,255}
 #console.st-pause{--tc-rgb:150,164,184}
@@ -247,16 +314,21 @@ button{background:none; border:0; cursor:pointer; padding:0}
   #rail:not(.closed) ~ #console{left:calc(50% + 78px); width:min(560px,calc(100vw - 548px))}
 }
 
-/* แถวบน: วันที่ · อัตราเวลา (ตัวใหญ่ เรืองแสง) · เวลา
-   ข้างซ้าย/ขวากว้างไม่ต่ำกว่าเนื้อหา ห้ามบีบจนทับกัน · ถ้าแถบแคบ (มือถือ · คอมแคบที่เปิดแผงซ้าย)
-   ตัวเล็กของอัตราเวลา (เช่น "− 1 WEEK PER SECOND") จะขึ้นบรรทัดใหม่ใต้ตัวใหญ่แทน */
-.tc-head{display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr); align-items:baseline; gap:12px; padding:0 2px}
+/* กล่องโดม = แถวบน + แถวล่าง · ชั้นเส้น (.tc-arc) ซ้อนทับทั้งกล่อง
+   --tc-side = ความกว้างคอลัมน์ซ้าย/ขวา (ขาโดมลงตรงรอยต่อคอลัมน์) · กล่องแคบ (มือถือ · คอมแคบที่เปิดแผงซ้าย) ย่อด้วย @container */
+.tc-dome{position:relative; container-type:inline-size}
+.tc-head, .tc-foot{--tc-side:118px}
+
+/* แถวบน: วันที่ · อัตราเวลา (ตัวใหญ่ เรืองแสง · ตัวเล็กบอกหน่วยอยู่ใต้) · เวลา
+   เว้นที่ด้านบนไว้ให้ยอดโดม + ลูกแก้ว */
+.tc-head{position:relative; z-index:1; display:grid; grid-template-columns:var(--tc-side) minmax(0,1fr) var(--tc-side);
+  align-items:baseline; padding:36px 0 0}
 .tc-date, .tc-time{font-family:var(--mono); font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink);
   font-variant-numeric:tabular-nums; white-space:nowrap; text-shadow:0 1px 8px #000, 0 0 18px rgba(0,0,0,.9); transition:color .15s}
 .tc-date{justify-self:start}
 .tc-time{justify-self:end}
 .tc-date:hover, .tc-time:hover{color:var(--tc)}
-.tc-rate{display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; column-gap:8px; row-gap:0;
+.tc-rate{justify-self:center; display:flex; flex-direction:column; align-items:center; row-gap:1px;
   white-space:nowrap; color:var(--tc); transition:color .3s}
 .tc-rate b{font-family:var(--ui); font-size:26px; font-weight:300; line-height:1.1; letter-spacing:.02em; text-transform:uppercase;
   text-shadow:0 0 2px rgba(var(--tc-rgb),.6), 0 0 16px rgba(var(--tc-rgb),.45), 0 2px 12px rgba(0,0,0,.9); transition:text-shadow .2s}
@@ -264,35 +336,80 @@ button{background:none; border:0; cursor:pointer; padding:0}
   color:rgba(var(--tc-rgb),.78); text-shadow:0 1px 8px #000}
 .tc-rate:hover b{text-shadow:0 0 3px rgba(var(--tc-rgb),.85), 0 0 24px rgba(var(--tc-rgb),.65), 0 2px 12px rgba(0,0,0,.9)}
 
-/* เส้นโค้ง + ลูกแก้ว */
-.tc-arc{position:relative; height:50px; margin-top:2px}
+/* ชั้นเส้นโดม + เอฟเฟกต์แสง */
+.tc-arc{position:absolute; inset:0}
+.tc-arc::before{content:""; position:absolute; left:50%; top:4px; width:62%; height:120%; transform:translateX(-50%); pointer-events:none;
+  background:radial-gradient(50% 44% at 50% 24%, rgba(var(--tc-rgb),.15), rgba(var(--tc-rgb),.05) 55%, rgba(var(--tc-rgb),0) 78%);
+  transition:opacity .4s}
 #tcSvg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none}
-.tc-track{fill:none; stroke-width:1.6; stroke-linecap:round}
-.tc-fill{fill:none; stroke:var(--tc); stroke-width:2.2; stroke-linecap:round; filter:drop-shadow(0 0 3px rgba(var(--tc-rgb),.85))}
-.tc-ticks circle{fill:rgba(200,220,255,.3); transition:fill .3s}
-.tc-ticks circle.mid{fill:rgba(225,238,255,.7)}
-.tc-ticks circle.on{fill:var(--tc)}
-#scrub{position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:ew-resize;
+.tc-halo{fill:none; stroke:url(#tcHaloGrad); stroke-width:9; stroke-linecap:round; filter:url(#tcBloom); transition:opacity .4s}
+#tcHaloGrad .h0{stop-color:rgb(var(--tc-rgb)); stop-opacity:.62}
+#tcHaloGrad .h1{stop-color:rgb(var(--tc-rgb)); stop-opacity:.24}
+#tcHaloGrad .h2{stop-color:rgb(var(--tc-rgb)); stop-opacity:0}
+.tc-track{fill:none; stroke:url(#tcGrad); stroke-width:1.5; stroke-linecap:round}
+.tc-ticks{filter:url(#tcGlow)}
+.tc-ticks line{stroke:rgba(200,220,255,.3); stroke-width:1.2; stroke-linecap:round; transition:stroke .3s}
+.tc-ticks line.mid{stroke:rgba(230,240,255,.8); stroke-width:1.6}
+.tc-ticks line.on{stroke:var(--tc)}
+.tc-fill{fill:none; stroke:var(--tc); stroke-width:2.4; stroke-linecap:round; stroke-dasharray:0 99999; filter:url(#tcGlow); opacity:0;
+  transition:stroke-dasharray .32s cubic-bezier(.2,.8,.2,1), stroke-dashoffset .32s cubic-bezier(.2,.8,.2,1), opacity .25s}
+.tc-hit{fill:none; stroke:transparent; stroke-width:30; stroke-linecap:round; pointer-events:stroke; cursor:grab; touch-action:none}
+#console.tc-drag .tc-hit{cursor:grabbing}
+#console.st-pause .tc-halo{opacity:.4}
+#console.st-pause .tc-arc::before{opacity:.4}
+
+/* ดาวหางวิ่งตามโดม: ซ้าย→ขวา = เวลาเดินหน้า · ขวา→ซ้าย = ย้อน · หยุด = หาย
+   รอบละ --tc-spd (เวลาจริง 6.5 วิ สงบ ๆ · ยิ่งเร่งยิ่งเร็ว) — app.js ตั้ง offset-path ให้ */
+.tc-comet{position:absolute; left:0; top:0; width:56px; height:3px; border-radius:2px; pointer-events:none;
+  offset-anchor:90% 50%; offset-rotate:auto; offset-distance:0%; opacity:0;
+  background:linear-gradient(90deg, rgba(var(--tc-rgb),0), rgba(var(--tc-rgb),.45) 52%, rgba(255,255,255,.9) 88%, rgba(255,255,255,0));
+  filter:drop-shadow(0 0 3px rgba(var(--tc-rgb),.95));
+  animation:tcComet var(--tc-spd) linear infinite}
+.tc-comet::after{content:""; position:absolute; right:3px; top:50%; width:5px; height:5px; margin-top:-2.5px; border-radius:50%;
+  background:#fff; box-shadow:0 0 5px 1px #fff, 0 0 12px 3px rgba(var(--tc-rgb),.9)}
+#console.st-rev .tc-comet{animation-direction:reverse; offset-rotate:reverse}
+#console.st-pause .tc-comet{animation-play-state:paused; visibility:hidden}
+@keyframes tcComet{0%{offset-distance:0%; opacity:0} 7%{opacity:1} 49%{opacity:1} 56%{offset-distance:100%; opacity:0} 100%{offset-distance:100%; opacity:0}}
+
+/* #scrub ซ่อนแต่ยังโฟกัสด้วยคีย์บอร์ดได้ (ลูกศรซ้าย/ขวา) — การลากด้วยเมาส์ไปทาง .tc-hit */
+#scrub{position:absolute; left:50%; top:0; width:1px; height:1px; margin:0; padding:0; opacity:0; pointer-events:none;
   -webkit-appearance:none; appearance:none; background:none}
-#scrub::-webkit-slider-runnable-track{height:100%; background:none; border:0}
-#scrub::-webkit-slider-thumb{-webkit-appearance:none; width:28px; height:28px; border:0}
-#scrub::-moz-range-track{height:100%; background:none; border:0}
-#scrub::-moz-range-thumb{width:28px; height:28px; border:0}
-.tc-knob{position:absolute; left:0; top:0; width:28px; height:28px; margin:-14px 0 0 -14px; border-radius:50%; pointer-events:none;
-  transform:translate(var(--kx,280px),var(--ky,30px)) scale(var(--ks,1));
+
+/* ลูกแก้ว: วางบนช่วงบนของโดมด้วย offset-path (app.js) — ไหลไปตามโค้งเมื่อค่าเปลี่ยน ไม่ตัดตรงกลางโดม */
+.tc-knob{position:absolute; left:0; top:0; z-index:2; width:28px; height:28px; border-radius:50%; pointer-events:none;
+  offset-anchor:50% 50%; offset-rotate:0deg; offset-distance:50%; transform:scale(var(--ks,1));
   background:radial-gradient(circle, var(--tc) 0 32%, rgba(var(--tc-rgb),.42) 40%, rgba(255,255,255,.12) 50%,
     rgba(var(--tc-rgb),.3) 58%, rgba(130,146,168,.24) 76%, rgba(90,104,124,.1) 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), 0 0 16px 2px rgba(var(--tc-rgb),.5), 0 3px 12px rgba(0,0,0,.65);
-  transition:transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .3s}
+  transition:offset-distance .34s cubic-bezier(.2,.8,.2,1), transform .2s, box-shadow .3s}
 .tc-knob::before{content:""; position:absolute; inset:0; border-radius:50%;
   background:linear-gradient(145deg, rgba(255,255,255,.5) 5%, rgba(255,255,255,.08) 40%, rgba(255,255,255,0) 58%)}
 .tc-knob::after{content:""; position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px 0 0 -2.5px;
   border-radius:50%; background:#fff; box-shadow:0 0 6px #fff, 0 0 10px var(--tc)}
-#scrub:hover ~ .tc-knob{--ks:1.1}
-#scrub:active ~ .tc-knob{--ks:1.18; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), 0 0 26px 6px rgba(var(--tc-rgb),.62), 0 3px 12px rgba(0,0,0,.65)}
+/* แฉกแสงแนวนอน (anamorphic flare) + แฉกตั้งสั้น ๆ */
+.tc-flare{position:absolute; left:50%; top:50%; width:96px; height:2px; margin:-1px 0 0 -48px; border-radius:2px; pointer-events:none;
+  background:linear-gradient(90deg, rgba(var(--tc-rgb),0), rgba(var(--tc-rgb),.45) 30%, rgba(255,255,255,.95) 50%, rgba(var(--tc-rgb),.45) 70%, rgba(var(--tc-rgb),0));
+  opacity:.75; transition:opacity .3s, transform .3s}
+.tc-flare::after{content:""; position:absolute; left:50%; top:50%; width:2px; height:34px; margin:-17px 0 0 -1px; border-radius:2px;
+  background:linear-gradient(rgba(var(--tc-rgb),0), rgba(255,255,255,.85) 50%, rgba(var(--tc-rgb),0)); opacity:.5}
+/* วงคลื่นแผ่ออกจากลูกแก้วตอนเวลาจริง (สองวงสลับจังหวะ) */
+.tc-ripple{position:absolute; inset:0; border-radius:50%; border:1px solid rgba(var(--tc-rgb),.8); opacity:0; pointer-events:none}
+#console:has(.tc-hit:hover) .tc-knob{--ks:1.1}
+#console.tc-drag .tc-knob{--ks:1.18; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), 0 0 26px 6px rgba(var(--tc-rgb),.62), 0 3px 12px rgba(0,0,0,.65)}
+#console.tc-drag .tc-flare{opacity:1; transform:scaleX(1.3)}
 #scrub:focus-visible ~ .tc-knob{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2), 0 0 0 2px rgba(255,255,255,.85), 0 0 18px 3px rgba(var(--tc-rgb),.6)}
+#console.st-pause .tc-flare{opacity:.22; transform:scaleX(.55)}
 #console.is-live .tc-knob{animation:tcBreath 2.6s ease-in-out infinite}
+#console.is-live .tc-flare{animation:tcFlare 2.6s ease-in-out infinite}
+#console.is-live .tc-ripple{animation:tcRipple 2.6s cubic-bezier(.2,.6,.3,1) infinite}
+#console.is-live .tc-ripple + .tc-ripple{animation-delay:1.3s}
 @keyframes tcBreath{50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), 0 0 26px 6px rgba(var(--tc-rgb),.62), 0 3px 12px rgba(0,0,0,.65)}}
+@keyframes tcFlare{50%{opacity:1; transform:scaleX(1.22)}}
+@keyframes tcRipple{0%{transform:scale(.75); opacity:.85} 100%{transform:scale(2.8); opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .tc-comet{display:none}
+  #console.is-live .tc-knob, #console.is-live .tc-flare, #console.is-live .tc-ripple{animation:none}
+}
 
 /* ⏪ ⏯ ⏩ ลอยเหนือแถบ — โผล่เมื่อชี้เมาส์ / ใช้คีย์บอร์ด / แตะบนจอสัมผัส (.peek) / เปิดลิ้นชัก */
 .tc-transport{position:absolute; left:50%; bottom:calc(100% + 4px); display:flex; align-items:center; gap:8px;
@@ -316,8 +433,10 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #console .ghost:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.6)}
 #console #jump{background:rgba(9,14,23,.55); border-color:rgba(160,190,230,.2); backdrop-filter:blur(8px)}
 
-/* แถวล่าง: จุดสด (กด = กลับเวลาปัจจุบัน) · ปุ่มลิ้นชัก · เขตเวลา (กด = สลับ UTC) */
-.tc-foot{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; margin-top:2px}
+/* แถวล่าง: จุดสด (กด = กลับเวลาปัจจุบัน) · ปุ่มลิ้นชัก · เขตเวลา (กด = สลับ UTC) — ขาโดมจบกลางแถวนี้ */
+.tc-foot{position:relative; z-index:1; display:grid; grid-template-columns:var(--tc-side) minmax(0,1fr) var(--tc-side);
+  align-items:center; margin-top:4px}
+#consoleToggle{justify-self:center}
 .live-dot{justify-self:start; display:inline-flex; align-items:center; gap:6px; height:22px; font-family:var(--mono); font-size:9.5px;
   letter-spacing:.2em; text-transform:uppercase; color:var(--muted); white-space:nowrap; text-shadow:0 1px 6px #000; transition:color .15s}
 .live-dot i{width:7px; height:7px; border-radius:50%; border:1.5px solid currentColor; font-style:normal; flex:none}
@@ -334,6 +453,12 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .tz-tag{justify-self:end; height:20px; padding:0 8px; border-radius:20px; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em;
   color:var(--ink-2); background:rgba(9,14,23,.45); border:1px solid rgba(160,190,230,.18); white-space:nowrap; transition:.15s}
 .tz-tag:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.55)}
+/* กล่องโดมแคบ (มือถือ · คอม 901–1240 ที่เปิดแผงซ้าย): คอลัมน์ข้างแคบลง ตัวเลขเล็กลง โดมจึงยังมีที่ให้อัตราเวลา */
+@container (max-width:470px){
+  .tc-head, .tc-foot{--tc-side:94px}
+  .tc-date, .tc-time{font-size:11px; letter-spacing:.06em}
+  .tc-rate b{font-size:20px}
+}
 .ghost{height:25px; padding:0 10px; border:1px solid var(--line); border-radius:var(--r); color:var(--ink-2);
   font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; transition:.15s; flex:none}
 .ghost:hover{color:var(--amber); border-color:var(--amber-2)}
@@ -364,6 +489,21 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #rrail button:hover{color:var(--amber); background:var(--panel-2)}
 #rrail button.on{color:var(--amber); background:rgba(255,180,84,.13); box-shadow:inset 2px 0 0 var(--amber)}
 #rrail svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round}
+/* จอคอม: ปุ่มกลมแยกเม็ด เรียงตามโค้ง "(" — กลางเว้าเข้าซ้ายมากสุด (วงกลม r 248.6 ผ่านศูนย์กลางปุ่ม ห่างกัน 40 px)
+   ปุ่มที่เปิดอยู่ (.on) = วงแหวนเรืองแสงสีตามสถานะเวลา · เส้นแสงโค้ง #rrailGlow อยู่ด้านนอกห่างปุ่ม ~12 px */
+@media (min-width:901px){
+  #rrail{gap:6px; background:none; border:0; border-radius:0; overflow:visible}
+  #rrail button{width:34px; height:34px; border-radius:50%; background:rgba(9,14,23,.74); border:1px solid rgba(160,190,230,.2);
+    box-shadow:0 2px 10px rgba(0,0,0,.55); transform:translateX(var(--ax,0px));
+    transition:color .15s, background .15s, border-color .2s, box-shadow .25s}
+  #rrail button:nth-of-type(2), #rrail button:nth-of-type(5){--ax:-14px}
+  #rrail button:nth-of-type(3), #rrail button:nth-of-type(4){--ax:-20px}
+  #rrail button:hover{color:rgb(var(--hud-rgb)); background:rgba(13,19,30,.92); border-color:rgba(var(--hud-rgb),.6);
+    box-shadow:0 0 14px rgba(var(--hud-rgb),.42), 0 2px 10px rgba(0,0,0,.55)}
+  #rrail button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.12); border-color:rgba(var(--hud-rgb),.55);
+    box-shadow:inset 0 0 10px rgba(var(--hud-rgb),.25), 0 0 12px rgba(var(--hud-rgb),.32), 0 2px 10px rgba(0,0,0,.55)}
+  #rrail #rrailComet{offset-path:path('M45.5 -75A276.6 276.6 0 0 0 45.5 309')}
+}
 
 /* ── แผ่นซ้อน ──────────────────────────────────────────────────────── */
 .overlay{position:fixed; inset:0; z-index:40; background:rgba(3,5,9,.66); backdrop-filter:blur(3px);
@@ -449,16 +589,11 @@ button{background:none; border:0; cursor:pointer; padding:0}
   #railToggle svg{transform:rotate(0deg)}
   #rail.closed #railToggle svg{transform:rotate(180deg)}
   /* แถบเวลาบนมือถืออยู่ใต้แถบหัว → ลิ้นชักกางลงล่าง (ปุ่ม ⏪⏯⏩ ย้ายเข้าไปอยู่ในลิ้นชัก) */
-  #console{bottom:auto; top:52px; width:calc(100vw - 16px)}
+  #console{bottom:auto; top:52px; width:min(560px,calc(100vw - 16px))}
   #console::before{top:-10px; bottom:-16px}
-  .tc-head{gap:8px}
-  .tc-date, .tc-time{font-size:11.5px; letter-spacing:.08em}
+  .tc-head{padding-top:32px}
   .tc-rate b{font-size:20px}
-  .tc-arc{height:44px}
-  .tc-knob{width:24px; height:24px; margin:-12px 0 0 -12px}
-  #scrub::-webkit-slider-thumb{width:24px; height:24px}
-  #scrub::-moz-range-thumb{width:24px; height:24px}
-  .tc-foot{order:3}
+  .tc-knob{width:24px; height:24px}
   .tc-transport{order:4; position:static; display:none !important; justify-content:center; margin-top:8px;
     opacity:1 !important; visibility:visible !important; transform:none !important}
   #console.open .tc-transport{display:flex !important}
@@ -626,11 +761,40 @@ button{background:none; border:0; cursor:pointer; padding:0}
 </header>
 
 <aside id="rail">
+  <!-- เส้นแสงโค้งบนแผง (จอคอม): ไต่จากขอบซ้าย โค้งข้ามหัวแผง ไปจบชิดปุ่มย่อแผง · สีตามสถานะเวลา (--hud-rgb)
+       รูปเส้นคำนวณใน app.js (layoutRailGlow) ตามขนาดแผง · อยู่หลังแผง (z-index −1) ไม่บังตัวหนังสือ
+       ฟิลเตอร์ #hudBloom ใช้ร่วมกับเส้นแสงข้างแท็บและปุ่มขวาจอ -->
+  <svg id="railGlow" class="hud-glow" aria-hidden="true">
+    <defs>
+      <linearGradient id="rgTop" gradientUnits="userSpaceOnUse" x1="-10" y1="150" x2="340" y2="-3">
+        <stop class="g0" offset="0"/><stop class="g1" offset=".1"/><stop class="g1" offset=".9"/><stop class="g0" offset="1"/>
+      </linearGradient>
+      <filter id="hudBloom" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1600" height="3000">
+        <feGaussianBlur stdDeviation="5"/>
+      </filter>
+    </defs>
+    <path class="hud-halo" id="rgHaloTop" stroke="url(#rgTop)"/>
+    <path class="hud-line" id="rgLineTop" stroke="url(#rgTop)"/>
+  </svg>
+  <i class="hud-comet" id="railComet" aria-hidden="true"></i>
+  <!-- แท็บ: มือถือ = แถบตัวหนังสือบนแผ่นล่างเหมือนเดิม (ไอคอนซ่อน)
+       จอคอม = ปุ่มกลมไอคอนเรียงตามโค้ง ")" ข้างขวาของแผง แบบเดียวกับปุ่มขวาจอ · ชื่อแท็บ (.tab-lbl) ขึ้นเป็นป้ายตอนชี้
+       ภาษาเปลี่ยนแค่ .tab-lbl (app.js) ไอคอนไม่หาย · เส้นแสง #tabGlow = วงกลมวงเดียวกับแนวปุ่ม ห่างออกไป 28 px -->
   <div class="tabs" role="tablist">
-    <button role="tab" class="on" data-tab="info">ข้อมูล</button>
-    <button role="tab" data-tab="tools">เครื่องมือ</button>
-    <button role="tab" data-tab="view">มุมมอง</button>
-    <button role="tab" data-tab="sky">ท้องฟ้า</button>
+    <button role="tab" class="on" data-tab="info"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.3v.2"/></svg><span class="tab-lbl">ข้อมูล</span></button>
+    <button role="tab" data-tab="tools"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.5h13M3.5 13.5h13"/><circle cx="7.5" cy="6.5" r="2"/><circle cx="12.5" cy="13.5" r="2"/></svg><span class="tab-lbl">เครื่องมือ</span></button>
+    <button role="tab" data-tab="view"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="6" width="10.5" height="8" rx="1.6"/><path d="M13 9l4.5-2.3v6.6L13 11"/></svg><span class="tab-lbl">มุมมอง</span></button>
+    <button role="tab" data-tab="sky"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3l1.5 4.5 4.5 1.5-4.5 1.5L8.5 15 7 10.5 2.5 9 7 7.5z"/><path d="M15 12.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span class="tab-lbl">ท้องฟ้า</span></button>
+    <svg class="hud-glow" id="tabGlow" aria-hidden="true">
+      <defs>
+        <linearGradient id="tgGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-53" y2="207">
+          <stop class="g0" offset="0"/><stop class="g1" offset=".3"/><stop class="g1" offset=".7"/><stop class="g0" offset="1"/>
+        </linearGradient>
+      </defs>
+      <path class="hud-halo" stroke="url(#tgGrad)" d="M-3.1 -53A168 168 0 0 1 -3.1 207"/>
+      <path class="hud-line" stroke="url(#tgGrad)" d="M-3.1 -53A168 168 0 0 1 -3.1 207"/>
+    </svg>
+    <i class="hud-comet" id="tabComet" aria-hidden="true"></i>
   </div>
   <button id="railToggle" title="ย่อ/ขยายแผง" aria-label="ย่อ/ขยายแผง">
     <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
@@ -644,46 +808,64 @@ button{background:none; border:0; cursor:pointer; padding:0}
   </div>
 </aside>
 
-<!-- แถบเวลาแบบ HUD ลอย: ไม่มีกล่อง · ลูกแก้ววิ่งบนเส้นโค้ง = #scrub (−9…+9) ที่ซ่อนใสทับเส้นไว้รับการลาก
-     สีทั้งแถบเปลี่ยนตามสถานะ (คลาส st-* ที่ syncConsole ใส่ให้) · ปุ่มรองอยู่ในลิ้นชัก "ตัวควบคุมเวลา" -->
+<!-- แถบเวลาแบบ HUD ลอย: ไม่มีกล่อง · "โดม" โค้งคร่อมตัวเลขอัตราเวลา ขาสองข้างลงมาจบที่แถวล่าง
+     ลูกแก้ววิ่งบนช่วงบนของโดม (ค่า −9…+9) · ลากด้วยเมาส์/นิ้วผ่านเส้นใส .tc-hit · #scrub ซ่อนไว้ให้คีย์บอร์ด/โปรแกรมอ่านจอ
+     เอฟเฟกต์แสง: แสงฟุ้งตามโดม · แอ่งแสงใต้โดม · ดาวหางวิ่งตามทิศเวลา · แฉกแสง+วงคลื่นที่ลูกแก้ว
+     สีทั้งแถบเปลี่ยนตามสถานะ (คลาส st-* ที่ syncConsole ใส่ให้) · ปุ่มรองอยู่ในลิ้นชัก "ตัวควบคุมเวลา"
+     (ลิ้นชักอยู่ก่อนโดม → จอคอมกางขึ้นด้านบน · มือถือย้ายไปไว้ล่างด้วย order) -->
 <div id="console" class="st-live">
   <div class="tc-transport">
     <button id="slower" title="ช้าลง / ย้อน (←)"><svg viewBox="0 0 16 16"><path d="M14 3v10L8.5 8zM7 3v10L1.5 8z"/></svg></button>
     <button class="play" id="play" title="เล่น / หยุด (เว้นวรรค)"></button>
     <button id="faster" title="เร็วขึ้น (→)"><svg viewBox="0 0 16 16"><path d="M2 3v10l5.5-5zM9 3v10l5.5-5z"/></svg></button>
   </div>
-  <div class="tc-head">
-    <button class="tc-date num" id="cDate" title="เลือกวันที่">—</button>
-    <button class="tc-rate" id="rateBtn" title="หยุด / เล่น (เว้นวรรค)"><b id="rateVal">—</b><span id="rateUnit"></span></button>
-    <button class="clock tc-time num" id="cTime">—</button>
-  </div>
-  <div class="tc-arc">
-    <svg id="tcSvg" aria-hidden="true">
-      <defs>
-        <linearGradient id="tcGrad" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stop-color="#c8dcff" stop-opacity="0"/>
-          <stop offset=".2" stop-color="#c8dcff" stop-opacity=".2"/>
-          <stop offset=".5" stop-color="#e6f0ff" stop-opacity=".55"/>
-          <stop offset=".8" stop-color="#c8dcff" stop-opacity=".2"/>
-          <stop offset="1" stop-color="#c8dcff" stop-opacity="0"/>
-        </linearGradient>
-      </defs>
-      <path class="tc-track" stroke="url(#tcGrad)"/>
-      <path class="tc-fill"/>
-      <g class="tc-ticks"></g>
-    </svg>
-    <input type="range" id="scrub" min="-9" max="9" step="1" value="0" aria-label="อัตราเร็วของเวลา" title="ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา">
-    <span class="tc-knob" id="tcKnob" aria-hidden="true"></span>
-  </div>
   <div class="tc-drawer" id="tcDrawer">
     <input type="date" id="jump" aria-label="กระโดดไปยังวันที่">
     <button class="ghost" id="btnNow">ตอนนี้</button>
     <button class="ghost" id="btnFrame">จัดกล้อง</button>
   </div>
-  <div class="tc-foot">
-    <button class="live-dot" id="liveDot" title="กลับไปเวลาปัจจุบัน (N)"><i></i><span>สด</span></button>
-    <button id="consoleToggle" aria-expanded="false" aria-controls="tcDrawer"><span id="tcLbl">ตัวควบคุมเวลา</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
-    <button class="clock tz-tag" id="cTz">—</button>
+  <div class="tc-dome">
+    <div class="tc-arc">
+      <svg id="tcSvg" aria-hidden="true">
+        <defs>
+          <linearGradient id="tcGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+            <stop offset="0" stop-color="#eef5ff" stop-opacity=".78"/>
+            <stop offset=".5" stop-color="#c8dcff" stop-opacity=".34"/>
+            <stop offset="1" stop-color="#c8dcff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="tcHaloGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+            <stop class="h0" offset="0"/>
+            <stop class="h1" offset=".55"/>
+            <stop class="h2" offset="1"/>
+          </linearGradient>
+          <filter id="tcBloom" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2400" height="800">
+            <feGaussianBlur stdDeviation="5"/>
+          </filter>
+          <filter id="tcGlow" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2400" height="800">
+            <feGaussianBlur stdDeviation="2.4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <path class="tc-halo"/>
+        <path class="tc-track"/>
+        <g class="tc-ticks"></g>
+        <path class="tc-fill" pathLength="1800"/>
+        <path class="tc-hit"><title>ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา</title></path>
+      </svg>
+      <i class="tc-comet" aria-hidden="true"></i>
+      <input type="range" id="scrub" min="-9" max="9" step="1" value="0" aria-label="อัตราเร็วของเวลา" title="ลากไปซ้าย = ย้อนเวลา · ไปขวา = เร่งเวลา">
+      <span class="tc-knob" id="tcKnob" aria-hidden="true"><i class="tc-flare"></i><i class="tc-ripple"></i><i class="tc-ripple"></i></span>
+    </div>
+    <div class="tc-head">
+      <button class="tc-date num" id="cDate" title="เลือกวันที่">—</button>
+      <button class="tc-rate" id="rateBtn" title="หยุด / เล่น (เว้นวรรค)"><b id="rateVal">—</b><span id="rateUnit"></span></button>
+      <button class="clock tc-time num" id="cTime">—</button>
+    </div>
+    <div class="tc-foot">
+      <button class="live-dot" id="liveDot" title="กลับไปเวลาปัจจุบัน (N)"><i></i><span>สด</span></button>
+      <button id="consoleToggle" aria-expanded="false" aria-controls="tcDrawer"><span id="tcLbl">ตัวควบคุมเวลา</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
+      <button class="clock tz-tag" id="cTz">—</button>
+    </div>
   </div>
 </div>
 
@@ -702,6 +884,18 @@ button{background:none; border:0; cursor:pointer; padding:0}
   <button id="tglLbl" class="on" title="ชื่อวัตถุ"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h9M3 14h11"/></svg></button>
   <button id="tglOrb" class="on" title="เส้นวงโคจร"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="8" ry="4.4"/><circle cx="10" cy="10" r="1.6" fill="currentColor" stroke="none"/></svg></button>
   <button id="full" title="เต็มจอ"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg></button>
+  <!-- จอคอม: ปุ่มเรียงตามโค้ง "(" (เลื่อนด้วย --ax ใน style.css) + เส้นแสงโค้งวงเดียวกันอยู่ด้านนอก
+       วงกลมศูนย์กลาง (244.6, 117) · ศูนย์กลางปุ่ม r 248.6 · เส้นแสง r 276.6 ปลายสองข้างชนขอบจอ -->
+  <svg class="hud-glow" id="rrailGlow" aria-hidden="true">
+    <defs>
+      <linearGradient id="rrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-75" y2="309">
+        <stop class="g0" offset="0"/><stop class="g1" offset=".3"/><stop class="g1" offset=".7"/><stop class="g0" offset="1"/>
+      </linearGradient>
+    </defs>
+    <path class="hud-halo" stroke="url(#rrGrad)" d="M45.5 -75A276.6 276.6 0 0 0 45.5 309"/>
+    <path class="hud-line" stroke="url(#rrGrad)" d="M45.5 -75A276.6 276.6 0 0 0 45.5 309"/>
+  </svg>
+  <i class="hud-comet" id="rrailComet" aria-hidden="true"></i>
 </div>
 
 <p id="hint">ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชื่อวัตถุเพื่อเจาะจง</p>
@@ -11916,53 +12110,128 @@ function renderEvents() {
 const PLAY_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';
 
-/* แถบเวลาแบบ HUD: ลูกแก้ววิ่งบนเส้นโค้งรูปยิ้ม (ค่า −9…+9 ของ #scrub)
-   #scrub ซ่อนใสทับเส้นโค้งไว้ → ค่าตามแนวนอนคิดแบบเดียวกับ range ปกติ (ศูนย์กลางปุ่มเลื่อนจาก k/2 ถึง w−k/2)
-   ลูกแก้ววางที่ (x, tcArcY(x)) จึงอยู่บนเส้นพอดีทุกค่า · ขีดเล็ก 19 ขีด = ทุกระดับความเร็ว */
-const TC = { w: 0, h: 0, k: 28, v: null, st: '' };
-function tcArcY(x) {                      // ปลายสองข้างอยู่สูง ตรงกลาง (เวลาจริง) ต่ำสุด
-  const u = Math.min(1, Math.abs(2 * x / TC.w - 1));
-  return 4 + (TC.h - 5 - TC.k / 2) * (1 - Math.pow(u, 2));
+/* แถบเวลาแบบ HUD: "โดม" โค้งคร่อมตัวเลขอัตราเวลา ลูกแก้ววิ่งบนช่วงบนของโดม (ค่า −9…+9 ของ #scrub)
+   โดม = ซูเปอร์อิลลิปส์ (n = 2.3 ไหล่อิ่มกว่าครึ่งวงรีนิดหน่อย) ยอดอยู่เหนือตัวเลขอัตรา ขาลงมาจบกลางแถวล่าง
+   ตรงรอยต่อคอลัมน์ข้าง (--tc-side) กับคอลัมน์กลาง · เก็บเป็นจุด 160 จุด + ความยาวสะสม (TC.P)
+   ช่วงที่ลูกแก้ววิ่ง = จากยอดลงไปถึงระดับบนของตัวหนังสือแถวบน (ไม่ทับตัวเลข) แบ่ง 18 ขั้นเท่ากันตามความยาวเส้น
+   ลูกแก้ว/ดาวหางเดินตามเส้นด้วย CSS offset-path → เปลี่ยนค่าแล้วไหลไปตามโค้ง ไม่ตัดตรงกลางโดม
+   ลาก = มุมของตัวชี้รอบจุดกลางฐานโดม (ปรับสเกลด้วยกว้าง a / สูง b) → ขั้นที่มุมใกล้ที่สุด (TC.ang) */
+const TC = { w: 0, h: 0, k: 28, v: null, st: '', spd: '', P: null, cx: 0, fy: 0, a: 1, b: 1, s0: 0, sr: 1, ang: [] };
+const TC_OFFSET = !!(window.CSS && CSS.supports && CSS.supports('offset-path', 'path("M0 0L1 1")'));
+function tcAt(s) {                        // จุดบนโดมที่ระยะ s (ตามความยาวเส้น) + เส้นตั้งฉากชี้ออกนอกโดม
+  const P = TC.P;
+  let lo = 0, hi = P.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].s < s) lo = m; else hi = m; }
+  const A = P[lo], B = P[hi], f = Math.max(0, Math.min(1, (s - A.s) / ((B.s - A.s) || 1)));
+  const tx = B.x - A.x, ty = B.y - A.y, l = Math.hypot(tx, ty) || 1;
+  return { x: A.x + tx * f, y: A.y + ty * f, nx: ty / l, ny: -tx / l };
 }
-function tcKnobX(v) { return TC.k / 2 + (v + 9) / 18 * (TC.w - TC.k); }
-function tcPath(x0, x1) {
-  const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 7));
-  let d = '';
-  for (let i = 0; i <= n; i++) {
-    const x = x0 + (x1 - x0) * i / n;
-    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + tcArcY(x).toFixed(1);
-  }
-  return d;
+function tcPath(s0, s1) {                 // ส่วนของโดมจากระยะ s0 ถึง s1 เป็นสตริง path
+  const f = p => p.x.toFixed(1) + ' ' + p.y.toFixed(1);
+  let d = 'M' + f(tcAt(s0));
+  for (const q of TC.P) if (q.s > s0 && q.s < s1) d += 'L' + f(q);
+  return d + 'L' + f(tcAt(s1));
 }
 function layoutTimeArc() {
-  const box = $('.tc-arc'), knob = $('#tcKnob');
-  if (!box || !knob) return;
+  const box = $('.tc-arc'), knob = $('#tcKnob'), head = $('.tc-head'), foot = $('.tc-foot');
+  if (!box || !knob || !head || !foot) return;
   const w = box.clientWidth, h = box.clientHeight, k = knob.offsetWidth || 28;
   if (!w || (w === TC.w && h === TC.h && k === TC.k)) return;
   TC.w = w; TC.h = h; TC.k = k;
-  $('#tcSvg .tc-track').setAttribute('d', tcPath(0, w));
-  let s = '';
-  for (let v = -9; v <= 9; v++) {
-    const x = tcKnobX(v);
-    s += `<circle data-v="${v}" cx="${x.toFixed(1)}" cy="${tcArcY(x).toFixed(1)}" r="${v ? 1.3 : 2.3}"${v ? '' : ' class="mid"'}/>`;
+  const hs = getComputedStyle(head);
+  const side = parseFloat(hs.getPropertyValue('--tc-side')) || 118;
+  const top = k / 2 + 2;                                   // ยอดโดม = ศูนย์กลางลูกแก้วตอนเวลาจริง
+  const cx = w / 2, fy = foot.offsetTop + foot.offsetHeight / 2;
+  const a = Math.max(60, cx - side + 2), b = Math.max(24, fy - top);
+  Object.assign(TC, { cx, fy, a, b });
+  const N = 160, n = 2.3, P = [];
+  for (let i = 0, s = 0; i <= N; i++) {
+    const t = -Math.PI / 2 + Math.PI * i / N, st = Math.sin(t);
+    const x = cx + a * Math.sign(st) * Math.pow(Math.abs(st), 2 / n);
+    const y = fy - b * Math.pow(Math.max(0, Math.cos(t)), 2 / n);
+    if (i) s += Math.hypot(x - P[i - 1].x, y - P[i - 1].y);
+    P.push({ x, y, s });
   }
-  $('#tcSvg .tc-ticks').innerHTML = s;
+  TC.P = P;
+  const S = P[N].s, mid = S / 2;
+  // ช่วงลูกแก้ว: จากยอดลงมาถึงขอบบนของแถวตัวหนังสือ (+4 px)
+  const yLim = head.offsetTop + parseFloat(hs.paddingTop) + 4;
+  let i = 0;
+  while (i < N / 2 && P[i].y > yLim) i++;
+  const sr = Math.max(60, mid - P[i].s);
+  TC.s0 = mid - sr; TC.sr = sr;
+  const full = tcPath(0, S), range = tcPath(mid - sr, mid + sr);
+  const svg = $('#tcSvg');
+  svg.querySelector('.tc-halo').setAttribute('d', full);
+  svg.querySelector('.tc-track').setAttribute('d', full);
+  svg.querySelector('.tc-fill').setAttribute('d', range);
+  svg.querySelector('.tc-hit').setAttribute('d', tcPath(Math.max(0, mid - sr - 16), Math.min(S, mid + sr + 16)));
+  for (const g of svg.querySelectorAll('linearGradient')) { g.setAttribute('y1', (top - 12).toFixed(1)); g.setAttribute('y2', fy.toFixed(1)); }
+  // ขีดบอกระดับความเร็ว 19 ขีด ชี้ออกนอกโดม: กลาง (เวลาจริง) ยาวสุด · ทุก 3 ขั้นยาวกลาง
+  let s = '';
+  TC.ang = [];
+  for (let v = -9; v <= 9; v++) {
+    const p = tcAt(mid + v / 9 * sr), r0 = k / 2 - 9, r1 = r0 + (v ? (v % 3 ? 3.5 : 5.5) : 8);
+    s += `<line data-v="${v}" x1="${(p.x + p.nx * r0).toFixed(1)}" y1="${(p.y + p.ny * r0).toFixed(1)}" ` +
+         `x2="${(p.x + p.nx * r1).toFixed(1)}" y2="${(p.y + p.ny * r1).toFixed(1)}"${v ? '' : ' class="mid"'}/>`;
+    TC.ang.push(Math.atan2((p.x - cx) / a, (fy - p.y) / b));
+  }
+  svg.querySelector('.tc-ticks').innerHTML = s;
+  if (TC_OFFSET) {
+    knob.style.offsetPath = `path('${range}')`;
+    $('.tc-comet').style.offsetPath = `path('${full}')`;
+  }
   TC.v = null;                            // ขนาดเปลี่ยน → วางลูกแก้วใหม่
   placeTimeKnob();
 }
 function placeTimeKnob() {
   const v = S.sign * S.rateIdx;
-  if (v === TC.v || !TC.w) return;
+  if (v === TC.v || !TC.P) return;
   TC.v = v;
-  const x = tcKnobX(v), y = tcArcY(x), knob = $('#tcKnob');
-  knob.style.setProperty('--kx', x.toFixed(1) + 'px');
-  knob.style.setProperty('--ky', y.toFixed(1) + 'px');
-  // เส้นสีจากกึ่งกลาง (เวลาจริง) ไปถึงลูกแก้ว = ทิศและขนาดของความเร็ว
-  $('#tcSvg .tc-fill').setAttribute('d', v ? tcPath(tcKnobX(0), x) : '');
+  const knob = $('#tcKnob'), f = (v + 9) / 18;
+  if (TC_OFFSET) knob.style.offsetDistance = (f * 100).toFixed(3) + '%';
+  else {
+    const p = tcAt(TC.s0 + f * 2 * TC.sr);
+    knob.style.transform = `translate(${(p.x - TC.k / 2).toFixed(1)}px,${(p.y - TC.k / 2).toFixed(1)}px)`;
+  }
+  // เส้นพลังงานจากยอดโดม (เวลาจริง) ถึงลูกแก้ว = ทิศและขนาดของความเร็ว (pathLength 1800 → ขั้นละ 100)
+  const fill = $('#tcSvg .tc-fill'), L = Math.abs(v) * 100;
+  fill.style.strokeDasharray = `${L} 99999`;
+  fill.style.strokeDashoffset = String(-(v < 0 ? 900 - L : 900));
+  fill.style.opacity = v ? '1' : '0';
   for (const c of $('#tcSvg .tc-ticks').children) {
     const cv = +c.dataset.v;
     c.classList.toggle('on', v !== 0 && cv * v > 0 && Math.abs(cv) <= Math.abs(v));
   }
+}
+function tcPick(e) {                      // ตำแหน่งตัวชี้ → ขั้นความเร็ว −9…+9
+  if (!TC.P || !TC.ang.length) return;
+  const r = $('.tc-arc').getBoundingClientRect();
+  const ang = Math.atan2((e.clientX - r.left - TC.cx) / TC.a, (TC.fy - (e.clientY - r.top)) / TC.b);
+  let best = 0, bd = Infinity;
+  TC.ang.forEach((g, j) => { const d = Math.abs(g - ang); if (d < bd) { bd = d; best = j - 9; } });
+  if (best !== S.sign * S.rateIdx) setRate(best);
+}
+
+/* เส้นแสงโค้งบนแผงซ้าย (จอคอม) — พิกัดของแผงเอง (0,0 = มุมซ้ายบนของ #rail)
+   เริ่มจากขอบซ้าย ไต่ขึ้นโค้งข้ามหัวแผง (ยอดสูงกว่าแผง ~12 px ไม่ชนหัวเว็บ) ไปจบชิดปุ่มย่อแผง "‹" (ปุ่มกลมมุมขวาบน)
+   ข้างขวาของแผงเป็นแท็บปุ่มกลมตามโค้ง ")" + เส้นแสง #tabGlow (รูปคงที่ใน index.html ไม่ต้องคำนวณ)
+   ไล่จางสองปลายด้วยไล่สีแนวทแยง #rgTop · ดาวหาง #railComet วิ่งตามเส้นด้วย offset-path */
+const RG = { w: 0, h: 0 };
+function layoutRailGlow() {
+  const rail = $('#rail'), svg = $('#railGlow');
+  if (!rail || !svg || innerWidth <= 900) return;
+  const W = rail.offsetWidth, H = rail.offsetHeight;
+  if (!W || !H || (W === RG.w && H === RG.h)) return;
+  RG.w = W; RG.h = H;
+  const f = n => n.toFixed(1);
+  const y0 = Math.min(150, H * 0.3);
+  const top = `M-10 ${f(y0)}C-14 ${f(y0 * 0.35)} 2 -7 34 -8Q${f(W * 0.47)} -16 ${f(W - 6)} -8C${f(W + 4)} -7.5 ${f(W + 10)} -5 ${f(W + 14)} -3`;
+  for (const id of ['rgHaloTop', 'rgLineTop']) $('#' + id).setAttribute('d', top);
+  // ไล่สีเป็นแนวทแยงจากจุดเริ่ม (ขอบซ้าย) ไปจุดจบ (ข้างปุ่ม "‹") → ช่วงไต่ขึ้นที่ x แทบคงที่ก็ค่อย ๆ สว่างขึ้นได้
+  const gt = $('#rgTop');
+  gt.setAttribute('y1', f(y0)); gt.setAttribute('x2', f(W + 14));
+  if (TC_OFFSET) $('#railComet').style.offsetPath = `path('${top}')`;
 }
 
 function getTzDisplay(d, lang) {
@@ -12060,7 +12329,21 @@ function syncConsole() {
   // สีทั้งแถบตามสถานะ: มิ้นต์ = เวลาจริง · ส้ม = เร่งไปข้างหน้า · ม่วง = ย้อน · เทา = หยุด
   const con = $('#console');
   const st = !S.playing ? 'st-pause' : S.sign < 0 ? 'st-rev' : S.rateIdx > 0 ? 'st-fwd' : 'st-live';
-  if (st !== TC.st) { con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st); TC.st = st; }
+  if (st !== TC.st) {
+    con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st);
+    // สีเส้นแสงรอบแผงซ้าย/ปุ่มขวาตามสถานะเดียวกัน (<html data-tc> → --hud-rgb ใน style.css)
+    document.documentElement.dataset.tc = st.slice(3);
+    // เปลี่ยนสถานะ → แสงตามโดม (และเส้นแสงข้างจอ) วาบขึ้นแล้วจางกลับ (ครั้งแรกตอนโหลดหน้าไม่วาบ)
+    const halo = $('#tcSvg .tc-halo');
+    if (TC.st && halo && halo.animate) {
+      halo.animate([{ opacity: 1, strokeWidth: '20px' }, { strokeWidth: '9px' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      document.querySelectorAll('.hud-halo').forEach(h => h.animate([{ opacity: 1, strokeWidth: '16px' }, { strokeWidth: '8px' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' }));
+    }
+    TC.st = st;
+  }
+  // ความเร็วดาวหางบนโดม: เวลาจริงช้าสงบ 6.5 วิ/รอบ · ยิ่งเร่งยิ่งเร็ว (ขั้น 9 = 1.3 วิ) · เส้นข้างจอใช้ค่าเดียวกัน ×2.4
+  const spd = (S.rateIdx ? Math.max(1.3, 5.2 - 0.44 * S.rateIdx) : 6.5).toFixed(2) + 's';
+  if (spd !== TC.spd) { con.style.setProperty('--tc-spd', spd); document.documentElement.style.setProperty('--hud-spd', spd); TC.spd = spd; }
   con.classList.toggle('is-live', liveOn);
   $('#play').innerHTML = S.playing ? PAUSE_ICON : PLAY_ICON;
   $('#scrub').value = String(S.sign * S.rateIdx);
@@ -12507,7 +12790,8 @@ function applyLang() {
   $('#btnShot').title = t.shotTip;
   $('#q').placeholder = t.findPh;
   document.querySelectorAll('[data-close]').forEach(b => b.textContent = t.close);
-  document.querySelectorAll('.tabs button').forEach((b, i) => b.textContent = t.tabs[i]);
+  // เปลี่ยนแค่ชื่อแท็บ (.tab-lbl) — ไอคอนของปุ่มกลมจอคอมอยู่ในปุ่มเดียวกัน ห้ามทับทั้งปุ่ม
+  document.querySelectorAll('.tabs button').forEach((b, i) => { (b.querySelector('.tab-lbl') || b).textContent = t.tabs[i]; });
   $('#btnNow').textContent = t.now;
   $('#btnFrame').textContent = t.frame;
   $('#tcLbl').textContent = t.tcCtl;
@@ -12515,6 +12799,7 @@ function applyLang() {
   $('#rateBtn').title = t.tcRateTip;
   $('#cDate').title = t.tcDateTip;
   $('#scrub').title = t.tcScrubTip;
+  $('#tcSvg .tc-hit title').textContent = t.tcScrubTip;
   $('#aboutTitle').textContent = t.about;
   $('#aboutBody').innerHTML = ABOUT[S.lang];
   $('#hint').textContent = t.hint;
@@ -12842,9 +13127,26 @@ function initUI() {
     clearTimeout(peekT);
     peekT = setTimeout(() => con.classList.remove('peek'), 5000);
   });
+  // ลากลูกแก้วไปตามโดม: กดที่เส้นใส .tc-hit แล้วลาก (จับตัวชี้ไว้ ลากออกนอกเส้นได้)
+  const hit = $('#tcSvg .tc-hit');
+  hit.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    try { hit.setPointerCapture(e.pointerId); } catch (_) {}
+    con.classList.add('tc-drag');
+    tcPick(e);
+  });
+  hit.addEventListener('pointermove', e => { if (con.classList.contains('tc-drag')) tcPick(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hit.addEventListener(ev, () => con.classList.remove('tc-drag'));
   layoutTimeArc();
   if (window.ResizeObserver) new ResizeObserver(layoutTimeArc).observe($('.tc-arc'));
   else addEventListener('resize', layoutTimeArc);
+  // ฟอนต์เว็บโหลดเสร็จทีหลัง → ความสูงแถวตัวหนังสือเปลี่ยน ต้องคำนวณโดมใหม่
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { TC.w = 0; layoutTimeArc(); });
+  // เส้นแสงโค้งรอบแผงซ้าย: คำนวณใหม่เมื่อแผงเปลี่ยนขนาด (จอสูงขึ้น/ลง · สลับมือถือ↔คอม)
+  layoutRailGlow();
+  if (window.ResizeObserver) new ResizeObserver(layoutRailGlow).observe($('#rail'));
+  addEventListener('resize', layoutRailGlow);
 
   updateRailToggle();
   updateConsoleToggle();
