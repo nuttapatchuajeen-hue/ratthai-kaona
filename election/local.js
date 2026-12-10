@@ -251,9 +251,61 @@
     const lb = `<span>นายก อบจ.${isHist() ? ' รอบ ' + hLabel(round) : ''}</span> · <span>${(isHist() ? HSCHEMES[hKey()] : PSCHEMES[pcolorBy]).b}</span>`;
     E.legendbar.innerHTML = PAO ? `<span class="li lm-lb">${lb}</span>` + pLegendHTML() : '<span class="li">กำลังโหลดข้อมูลนายก อบจ.…</span>';
   }
+  /* ── ปุ่ม/เมนูเลือกรอบนายก อบจ. มุมขวาบน (แทนที่ปุ่มปี ส.ส. ของ year-switch.js ตอนอยู่แท็บท้องถิ่น) ── */
+  const PROUNDS = [
+    { k: 'now',  y: '2568',    date: '1 กุมภาพันธ์ 2568',  sub: 'รอบล่าสุด · 76 จังหวัด (ผลไทยพีบีเอส + NLC)' },
+    { k: '2563', y: '2563',    date: '20 ธันวาคม 2563',    sub: 'เลือกตั้งท้องถิ่นครั้งแรกหลังปี 2557 · 76 จังหวัด' },
+    { k: '2555', y: '2555–57', date: 'พ.ศ. 2555–2557',     sub: 'ทยอยเลือกตั้งตามวาระ (ก่อนงดเลือกตั้ง พ.ค. 2557)' },
+    { k: '2551', y: '2551',    date: 'พ.ศ. 2551–2554',     sub: 'ทยอยเลือกตั้งตามวาระ · บึงกาฬตั้งปี 2554' },
+    { k: '2547', y: '2547',    date: '14 มีนาคม 2547',     sub: 'เลือกนายก อบจ. โดยตรงครั้งแรก · 75 จังหวัด' },
+  ];
+  const yBtn = document.createElement('button');
+  yBtn.type = 'button';
+  yBtn.className = 'yearbtn lm-yearbtn';
+  yBtn.setAttribute('aria-expanded', 'false');
+  yBtn.setAttribute('aria-haspopup', 'listbox');
+  yBtn.setAttribute('aria-label', 'เลือกรอบเลือกตั้งนายก อบจ.');
+  yBtn.innerHTML = '<span class="yl">นายก อบจ.</span><span class="yv">2568</span><span class="yc"></span>';
+  const yVeil = document.createElement('div'); yVeil.className = 'yearveil lm-yearveil';
+  const yMenu = document.createElement('div');
+  yMenu.className = 'yearmenu lm-yearmenu';
+  yMenu.setAttribute('role', 'listbox');
+  yMenu.innerHTML = '<div class="yhead">รอบเลือกตั้งนายก อบจ.</div>' + PROUNDS.map(o =>
+    `<button type="button" class="yb${o.k === 'now' ? ' on' : ''}" role="option" data-round="${o.k}"${o.k === 'now' ? ' aria-selected="true"' : ''}>` +
+    `<span class="y1">${o.y}<em>${o.date}</em></span><span class="y2">${o.sub}</span></button>`
+  ).join('');
+  function toggleRoundMenu(on) {
+    yMenu.classList.toggle('open', on);
+    yVeil.classList.toggle('open', on);
+    yBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+  function syncRoundUI() {
+    const cur = isHist() ? round : 'now';
+    const item = PROUNDS.find(o => o.k === cur) || PROUNDS[0];
+    const yv = yBtn.querySelector('.yv'); if (yv) yv.textContent = item.y;
+    yMenu.querySelectorAll('.yb').forEach(b => {
+      const on = b.dataset.round === cur;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+  }
+  yBtn.addEventListener('click', () => toggleRoundMenu(!yMenu.classList.contains('open')));
+  yVeil.addEventListener('click', () => toggleRoundMenu(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleRoundMenu(false); });
+  yMenu.addEventListener('click', e => {
+    const b = e.target.closest('.yb'); if (!b) return;
+    const rk = b.dataset.round;
+    if (rk === (isHist() ? round : 'now')) { toggleRoundMenu(false); return; }
+    setRound(rk);
+  });
+  document.body.append(yVeil, yBtn, yMenu);
+
   function setMode(m, init) {
     const on = m === 'local';
     if (on === L.active && !init) return;
+    toggleRoundMenu(false);
+    document.querySelectorAll('.yearmenu.open,.yearveil.open').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('.yearbtn[aria-expanded="true"]').forEach(el => el.setAttribute('aria-expanded', 'false'));
     // ออกจากแท็บ ส.ส. → เก็บช่องค้นหา/ท้ายแผงที่เห็นอยู่ (year-switch.js ปรับตามปีแล้ว) ไว้ใส่คืนตอนกลับมา
     if (on && !init) { mpPh = phOf(E.search); if (foot) mpFoot = foot.innerHTML; }
     L.active = on; curD = null;
@@ -282,20 +334,32 @@
   }
   /* ปุ่มรอบเลือกตั้ง: เลือกรอบเก่าครั้งแรก → โหลด pao-hist.js ก่อน แล้วลงสีแผนที่ + วาดรายการของรอบนั้น */
   function setRound(rk) {
-    if (rk === (isHist() ? round : 'now')) return;
+    if (rk === (isHist() ? round : 'now')) { toggleRoundMenu(false); return; }
     if (rk !== 'now' && !HIST) {
-      const b = E.panelScroll.querySelector(`.lm-rseg button[data-round="${rk}"]`); if (b) b.classList.add('busy');
+      const b = yMenu.querySelector(`.yb[data-round="${rk}"]`); if (b) b.classList.add('busy');
       ensureHist().then(H => {
         if (b) b.classList.remove('busy');
         if (H) { if (L.active) setRound(rk); return; }
+        toggleRoundMenu(false);
         const lg = E.panelScroll.querySelector('.lm-plegend'); if (lg) lg.innerHTML = '<div class="lm-lnote">โหลดข้อมูลนายก อบจ. ย้อนหลังไม่สำเร็จ ลองกดใหม่อีกครั้ง</div>';
       });
       return;
     }
     round = rk;
+    syncRoundUI();
+    toggleRoundMenu(false);
     if (foot) foot.innerHTML = srcFoot();
     recolor(); legend(); E.tip.classList.remove('on');
-    if (!E.curProvince && !E.search.value.trim()) { const P = E.panelScroll, st = P.scrollTop; L.renderList(); P.scrollTop = st; }
+    if (!E.search.value.trim()) {
+      const P = E.panelScroll;
+      if (!E.curProvince) { const st = P.scrollTop; L.renderList(); P.scrollTop = st; }
+      else {
+        if (curD) drawPanel(E.curProvince, curD);
+        else if (PAO && PAO[E.curProvince]) drawPaoOnly(E.curProvince);
+        const hr = isHist() && P.querySelector('.lm-hrow.on');
+        if (hr) P.scrollTop += hr.getBoundingClientRect().top - P.getBoundingClientRect().top - 56;
+      }
+    }
   }
 
   /* ── ฮุกที่ index.html เรียก ── */
@@ -329,9 +393,6 @@
     P.innerHTML = `<div class="lm-intro"><b>การเมืองท้องถิ่น</b>` + (allFull
       ? `<span>นายก อบจ. · นายกเทศมนตรี · นายก อบต. ครบ</span> <span>${E.fmtN(nOrg)}</span> <span>แห่งใน 76 จังหวัด พร้อมทีมบริหารและสภาท้องถิ่น — แตะจังหวัดเพื่อดูทุกแห่ง</span>`
       : `นายก อบจ. ครบ 76 จังหวัด พร้อมผลเลือกตั้งและสภา อบจ. · จังหวัดที่ขึ้น "ครบทุก อปท." ดูนายกเทศมนตรีและนายก อบต. ได้ทุกแห่ง`) + `</div>
-      <div class="lm-pround"><span>รอบเลือกตั้งนายก อบจ.</span><div class="lm-rseg">${HROUNDS.concat([['now', '2568']]).map(([k, l]) => {
-        const on = k === (hist ? round : 'now');
-        return `<button type="button" data-round="${k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${l}${k === 'now' ? '<small>ล่าสุด</small>' : ''}</button>`; }).join('')}</div></div>
       <div class="lm-colorby lm-pcb"><span>ลงสีแผนที่ตาม</span>${(hist ? hAvail(round) : Object.keys(PSCHEMES)).map(k =>
         `<button type="button" data-pcb="${k}"${k === sk ? ' class="on"' : ''}>${SS[k].b}</button>`).join('')}</div>
       <div class="lm-legend lm-plegend">${pLegendHTML()}<div class="lm-lnote">${SS[sk].note}</div></div>` + (hist ? histListHTML(provs) :
@@ -632,8 +693,6 @@
   /* แตะการ์ด = ชี้ตำแหน่งบนแผนที่ · แตะแถบ "ทีมบริหาร & สภา" = กาง/พับ · ปุ่มลงสี = เปลี่ยนสีแผนที่ */
   E.panelScroll.addEventListener('click', e => {
     if (!L.active) return;
-    const rb = e.target.closest('.lm-rseg button');
-    if (rb) { setRound(rb.dataset.round); return; }
     const pcb = e.target.closest('.lm-pcb button');
     if (pcb) { setScheme(pcb.dataset.pcb); return; }
     const cb = e.target.closest('.lm-colorby button');
@@ -769,18 +828,6 @@
       E.scaleMarkers(); E.updateLabels(true);
     });
   }
-
-  /* ── เลือกปีจากปุ่ม "เลือกตั้ง ____" (year-switch.js) ตอนอยู่แท็บท้องถิ่น → ไปแท็บ ส.ส. ของปีนั้น
-     ข้อมูลท้องถิ่นไม่ผูกกับปี ส.ส. ถ้าโหลดกลับมาที่แท็บท้องถิ่น แผนที่จะดูเหมือนไม่เปลี่ยนเลย
-     ดักช่วง capture ให้ทำก่อนเมนูปี (ซึ่งโหลดหน้าใหม่ด้วย URL ปัจจุบัน + ?y=) ── */
-  document.addEventListener('click', e => {
-    const b = L.active && e.target.closest('.yearmenu .yb');
-    if (!b || b.disabled) return;
-    if (b.dataset.y === window.EYID) { setMode('mp'); return; }   // ปีเดิม: เมนูปีแค่ปิดตัวเอง ไม่โหลดหน้าใหม่
-    lsSet(MODE_KEY, 'mp');                                         // ปีอื่น: หน้าที่โหลดใหม่จะเปิดแท็บ ส.ส.
-    const u = new URL(location.href);                              // ?mode=local ชนะค่าที่จำไว้ → เอาออกก่อน
-    if (u.searchParams.has('mode')) { u.searchParams.delete('mode'); history.replaceState(history.state, '', u); }
-  }, true);
 
   /* ── เริ่มต้น: ?mode=local|mp มาก่อน แล้วค่อยดูแท็บที่เปิดค้างไว้ครั้งก่อน ── */
   const qm = new URLSearchParams(location.search).get('mode');
