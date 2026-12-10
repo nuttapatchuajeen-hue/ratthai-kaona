@@ -20,7 +20,7 @@
      แล้วเพิ่มคำแปลทั้งประโยค "จำนวน[ที่นั่ง]รายพรรค": "[Seats] by Party" ([..] = ข้อความใน element ลูก)
 
    ตัวเลือกบนแท็ก <script>
-     data-dicts       ชุดคำแปลของหน้า (คั่นด้วยช่องว่าง) — common ใส่ให้เองเสมอ
+     data-dicts       ชุดคำแปลของหน้า (คั่นด้วยช่องว่าง) — common ใส่ให้เองเสมอ · คำซ้ำกัน ชุดที่เขียนทีหลังชนะ (ทุกชุดชนะ common)
      data-mount       ตัวเลือก CSS ของที่วางปุ่ม TH|EN (ไม่ใส่ = ปุ่มลอยมุมขวาบน)
      data-mount-mode  li | append | prepend | before | after | float | none   (ค่าเริ่ม append)
                       none = หน้าวางปุ่มเองด้วย MDI18N.mount(el, mode) (เช่น เมนูที่สคริปต์สร้าง)
@@ -77,24 +77,39 @@
 
   // ---- พจนานุกรม ----------------------------------------------------------
   var D = Object.create(null);  // ไทย (ช่องว่างยุบแล้ว) → อังกฤษ
-  var P = [];                   // [RegExp, คำแทน]  — {1} = แปลกลุ่มที่ 1 ต่อ, $1 = ใช้กลุ่มที่ 1 ตามเดิม
+  var P = [];                   // [RegExp, คำแทน, ลำดับชุด]  — {1} = แปลกลุ่มที่ 1 ต่อ, $1 = ใช้กลุ่มที่ 1 ตามเดิม
   var loaded = Object.create(null), pending = Object.create(null);
   var WEAK = Object.create(null); // ชุดที่ดึงมาเพราะหน้าโหลดไฟล์ของมัน (ตาม _manifest) — ไม่ทับคำแปลของหน้า
   var MAN = Object.create(null); // ไฟล์ข้อมูล → [ชุดคำแปล]
+  var RANK = Object.create(null); // คีย์ → ลำดับของชุดที่ตั้งค่า (จดเฉพาะตอนมาถึงก่อนชุดลำดับต้นกว่า — ดู add)
   var cache = new Map();
   var misses = new Set();
 
   function norm(s) { return s.replace(/\s+/g, " ").trim(); }
 
+  // ลำดับชุด = ตำแหน่งใน PAGE (common = 0 แล้วชุดใน data-dicts ตามที่เขียน) · ชุดนอก PAGE ต่อท้าย
+  // คำที่ซ้ำกัน: ชุดลำดับหลังชนะเสมอ ไม่ว่าไฟล์ไหนโหลดเสร็จก่อน = ผลเดียวกับเปิดหน้า EN ใหม่ (document.write ตามลำดับ)
+  //   สลับภาษาในหน้า (need) ไฟล์โหลดขนานกัน → ชุดที่มาถึงก่อนชุดลำดับต้นกว่า จดลำดับของคีย์ไว้ใน RANK กันถูกทับทีหลัง
+  // ชุดข้อมูล (w) ไม่ทับคำที่มีอยู่แล้ว (ชุดของหน้าทับมันได้) · รูปแบบ (p) เรียงตามลำดับชุด: common ก่อน
   function add(name, pl) {
-    var d = (pl && pl.d) || {}, weak = !!(pl && pl.w) || (!!WEAK[name] && PAGE.indexOf(name) < 0);
+    var d = (pl && pl.d) || {}, pos = PAGE.indexOf(name), rank = pos < 0 ? PAGE.length : pos;
+    var weak = !!(pl && pl.w) || (!!WEAK[name] && pos < 0);
+    var early = false;                        // ยังมีชุดลำดับต้นกว่าที่โหลดไม่เสร็จ
+    for (var j = 0; j < rank; j++) if (!loaded[PAGE[j]]) early = true;
     for (var k in d) {
       var nk = norm(k);
-      if (!weak || !(nk in D)) D[nk] = d[k];  // ชุดของหน้าทับ common ได้ / ชุดข้อมูล (w) ไม่ทับของเดิม
+      if (weak) { if (!(nk in D)) D[nk] = d[k]; continue; }
+      if (RANK[nk] > rank) continue;          // ชุดลำดับหลังกว่ามาถึงก่อนและตั้งคีย์นี้ไว้แล้ว
+      D[nk] = d[k];
+      if (early) RANK[nk] = rank;
     }
+    var ps = [];
     ((pl && pl.p) || []).forEach(function (x) {
-      try { P.push([new RegExp(x[0]), x[1]]); } catch (e) {}
+      try { ps.push([new RegExp(x[0]), x[1], rank]); } catch (e) {}
     });
+    var at = P.length;
+    while (at > 0 && P[at - 1][2] > rank) at--;
+    P.splice.apply(P, [at, 0].concat(ps));
     loaded[name] = true;
     cache.clear();
     misses.clear();
