@@ -16,6 +16,8 @@
    - ไฟล์ข้อมูลที่หน้าโหลดทีหลัง (เช่น election/detail-2569.js) จะดึงพจนานุกรมของมันเอง
      ตาม i18n/en/_manifest.js
    - ส่วนที่ไม่ต้องการให้แปล: ใส่ class="notranslate" หรือ translate="no"
+   - หัวเรื่องที่มีคำเน้นกลางประโยค (จำนวน<span class="o">ที่นั่ง</span>รายพรรค): ใส่ data-i18n-whole
+     แล้วเพิ่มคำแปลทั้งประโยค "จำนวน[ที่นั่ง]รายพรรค": "[Seats] by Party" ([..] = ข้อความใน element ลูก)
 
    ตัวเลือกบนแท็ก <script>
      data-dicts       ชุดคำแปลของหน้า (คั่นด้วยช่องว่าง) — common ใส่ให้เองเสมอ
@@ -208,7 +210,62 @@
     return !!(el && el.closest && el.closest(SKIP_SEL));
   }
 
+  // ---- หัวเรื่องที่มีคำเน้นกลางประโยค ----------------------------------------------
+  // <h1 data-i18n-whole>จำนวน<span class="o">ที่นั่ง</span>รายพรรค</h1>
+  // แปลทีละท่อนได้ "NumberseatsBy Party" (ไทยไม่เว้นวรรค + แต่ละท่อนเป็นคำทั่วไปที่ใช้ที่อื่นด้วย)
+  // → หาคำแปลทั้งประโยคด้วยคีย์ "จำนวน[ที่นั่ง]รายพรรค" ([..] = ข้อความใน element ลูก)
+  //   ค่า "[Seats] by Party" แล้วแจกกลับลงท่อนเดิม — element ลูกยังเป็นตัวเดิม (สี/ขีดฆ่าอยู่ครบ)
+  //   [..] ต้องมีเท่าจำนวน element ลูก · ไม่มีคีย์ในพจนานุกรม = แปลทีละท่อนแบบเดิม
+  function wholeOf(n) {
+    for (var p = n.parentNode, i = 0; p && p.nodeType === 1 && i < 2; p = p.parentNode, i++) {
+      if (p.hasAttribute("data-i18n-whole")) return p;
+    }
+    return null;
+  }
+
+  function put(n, orig, out) {
+    REC.set(n, [orig, out]);
+    TOUCHED.add(n);
+    if (n.data !== out) n.data = out;
+  }
+
+  function doWhole(el) {
+    var segs = [], key = "", els = 0, kids = el.childNodes, i;
+    for (i = 0; i < kids.length; i++) {
+      var k = kids[i], tn = k, isEl = k.nodeType === 1;
+      if (isEl) {
+        if (k.childNodes.length !== 1 || k.firstChild.nodeType !== 3) return false;
+        tn = k.firstChild;
+        els++;
+      } else if (k.nodeType !== 3) continue;
+      var r = REC.get(tn), o = r && tn.data === r[1] ? r[0] : tn.data;
+      segs.push({ n: tn, o: o, el: isEl, at: k });
+      key += isEl ? "[" + o + "]" : o;
+    }
+    var v = D[norm(key)];
+    if (typeof v !== "string") return false;
+    var bits = v.split(/\[([^\]]*)\]/);         // [ข้อความ, ในวงเล็บ, ข้อความ, ...]
+    if (bits.length !== els * 2 + 1) return false;
+    var j = 0, done = [];                      // done[t] = ใส่ข้อความช่องที่ t (ก่อน element ลูกตัวที่ t) แล้ว
+    for (i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (s.el) { put(s.n, s.o, bits[2 * j + 1]); j++; }
+      else { put(s.n, s.o, done[j] ? "" : bits[2 * j]); done[j] = true; }
+    }
+    // ไทยไม่มีข้อความตรงช่องนั้น แต่คำแปลมี (เช่น ไทยขึ้นต้นด้วย element) → สร้าง text node ใหม่
+    var elNodes = segs.filter(function (s) { return s.el; });
+    for (var t = 0; t <= els; t++) {
+      if (done[t] || !bits[2 * t]) continue;
+      var nn = document.createTextNode("");
+      el.insertBefore(nn, t < els ? elNodes[t].at : null);
+      put(nn, "", bits[2 * t]);
+    }
+    return true;
+  }
+
   function doText(n) {
+    var w = wholeOf(n);
+    if (w && doWhole(w)) return;
     var r = REC.get(n), cur = n.data;
     var orig = r && cur === r[1] ? r[0] : cur;
     if (!TH.test(orig)) return;

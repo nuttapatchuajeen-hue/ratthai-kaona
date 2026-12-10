@@ -25,6 +25,8 @@
   //               ปีที่ยังไม่มีคลิปก็เงียบไป ไม่พัง (การ์ดและปุ่มลำโพงซ่อนเอง)
 
   var cur = (window.EYEARS || []).filter(function (o) { return o.id === window.EYID; })[0] || {};
+  /* ส.ส. ส่วนที่ไม่ใช่เขต: ปี 2550 เป็น "สัดส่วน" (เลือกตามกลุ่มจังหวัด) ไม่ใช่ "บัญชีรายชื่อ" — ค่าเดียวกับ year-switch.js */
+  var LISTW = (window.EYLIST || 'แบบบัญชีรายชื่อ').replace(/^แบบ/, '');
   var wins = {};
   Object.keys(D.provStats).forEach(function (p) {
     var w = D.provStats[p].winner; wins[w] = (wins[w] || 0) + 1;
@@ -268,7 +270,9 @@
       + '</span>';
   }
   function seatText(p) {
-    return p.list ? ('เขต ' + p.zone + ' · บัญชีรายชื่อ ' + p.list) : 'ที่นั่ง';
+    /* แยก 2 ท่อนเป็น <span> — ถ้าเป็นข้อความก้อนเดียวที่ขึ้นต้นด้วย "เขต" คำแปลกลาง "เขต …" → "… District"
+       จะจับทั้งก้อน อังกฤษเลยเป็น "112 · Party List 39 District" */
+    return p.list ? ('<span>เขต ' + p.zone + '</span> · <span>' + LISTW + ' ' + p.list + '</span>') : 'ที่นั่ง';
   }
   var fmt = function (n) { return n.toLocaleString('en-US'); };
   var pct = function (n) { return n.toFixed(2).replace('.', ',') + '%'; };
@@ -279,8 +283,8 @@
     var pctLine = [], voteLine = [];
     if (p.zVotes) { pctLine.push(pct(p.zPct)); voteLine.push(fmt(p.zVotes)); }
     if (p.lVotes) { pctLine.push(pct(p.lPct)); voteLine.push(fmt(p.lVotes)); }
-    var label = (p.zVotes && p.lVotes) ? 'แบ่งเขต / บัญชีรายชื่อ'
-      : (p.zVotes ? 'แบ่งเขต' : 'บัญชีรายชื่อ');
+    var label = (p.zVotes && p.lVotes) ? 'แบ่งเขต / ' + LISTW
+      : (p.zVotes ? 'แบ่งเขต' : LISTW);
     return '<div class="votes"><b>' + pctLine.join(' / ') + '</b><br>'
       + voteLine.join(' / ') + ' คะแนน<br><i>' + label + '</i></div>';
   }
@@ -318,7 +322,7 @@
   el.id = 'eintro';
   var head = '<div class="veil"></div>'
     + '<div class="bar"><b>' + Y + '</b><span>' + (cur.date || '')
-    + ' · ส.ส. ' + S.total + ' คน' + (S.listSeats ? ' (เขต ' + S.zone + ' + บัญชีรายชื่อ ' + S.listSeats + ')' : '')
+    + ' · ส.ส. ' + S.total + ' คน' + (S.listSeats ? ' (เขต ' + S.zone + ' + ' + LISTW + ' ' + S.listSeats + ')' : '')
     + '</span>'
     + (hasVotes ? '<span class="maj">เสียงข้างมาก ' + fmt(majority) + ' ที่นั่ง</span>' : '')
     + (pmBefore ? '<span class="pmb">นายกฯ ก่อนเลือกตั้ง · ' + pmBefore + '</span>' : '')

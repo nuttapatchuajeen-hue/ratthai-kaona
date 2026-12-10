@@ -528,6 +528,8 @@ if(!HAS_SENATE) ['tab-sv','tab-joint','tab-cmt'].forEach(id => {
 });
 // ปีเก่า (ก่อน 2539): มีรายชื่อ ส.ส. + แผนที่แล้ว แต่ยังเป็นระบบแบ่งเขตล้วน ไม่มี สว./บัญชีรายชื่อ/จำลอง ครม.
 const OLD = EY < 2539;
+// ส.ส. ส่วนที่ไม่ใช่เขต: ปี 2550 เป็น "สัดส่วน" (เลือกตามกลุ่มจังหวัด) ไม่ใช่ "บัญชีรายชื่อ" — ค่าเดียวกับ year-switch.js
+const LISTW = (window.EYLIST || 'แบบบัญชีรายชื่อ').replace(/^แบบ/, '');
 // NONAMES = เผื่อปีที่ยังไม่มีรายชื่อรายบุคคล (ปัจจุบันทุกปีมีชื่อแล้ว → ปกติ false)
 const NONAMES = !!(D.zone && D.zone.length && D.zone.every(r => !r.name));
 if(NONAMES){
@@ -606,7 +608,7 @@ const memberPhoto = m => {
   return ph ? 'photos/' + encodeURIComponent(ph) : null;
 };
 const memberMeta = m => m.kind === 'sv' ? `สว. ลำดับที่ ${m.no}` :
-  m.kind === 'list' ? `${shortOf(m.code)} · บัญชีรายชื่อ #${m.no}` : `${shortOf(m.code)} · ${m.prov} เขต ${m.no}`;
+  m.kind === 'list' ? `${shortOf(m.code)} · ${LISTW} #${m.no}` : `${shortOf(m.code)} · ${m.prov} เขต ${m.no}`;
 
 /* ── ผู้ดำรงตำแหน่งปัจจุบัน (ชุดเปิดสมัยประชุม 2569) ── */
 const findMP = q => { const i = MEMBERS.mp.findIndex(m => m.name.includes(q)); return i >= 0 ? { view:'mp', idx:i, m:MEMBERS.mp[i] } : null; };
@@ -1051,7 +1053,7 @@ function render(){
   const metas = {
     mp: OLD
       ? `${MEMBERS.mp.length} ที่นั่ง · ${Object.keys(PM).filter(c=>MEMBERS.mp.some(m=>m.code===c)).length} พรรค/กลุ่ม · แบ่งเขตทั้งหมด (ยังไม่มีบัญชีรายชื่อ)`
-      : `${MEMBERS.mp.length} ที่นั่ง · ${Object.keys(PM).filter(c=>MEMBERS.mp.some(m=>m.code===c)).length} พรรค (${D.zone ? 'เขต ' + D.zone.length : ''}${D.list && D.list.length ? ' + บัญชีรายชื่อ ' + D.list.length : ''})`,
+      : `${MEMBERS.mp.length} ที่นั่ง · ${Object.keys(PM).filter(c=>MEMBERS.mp.some(m=>m.code===c)).length} พรรค (${D.zone ? 'เขต ' + D.zone.length : ''}${D.list && D.list.length ? ' + ' + LISTW + ' ' + D.list.length : ''})`,
     sv: `${MEMBERS.sv.length} ที่นั่ง · อิสระ ไม่สังกัดพรรค · เรียงตามอักษร ก–ฮ`,
     joint: `${MEMBERS.joint.length} ที่นั่ง = ส.ส. ${MEMBERS.mp.length} (ซ้ายมือประธาน) + สว. ${MEMBERS.sv.length} (ขวามือประธาน)`
   };
@@ -1263,11 +1265,11 @@ function applyFilter(){
 const LIST_HEAD = {};
 D.list.forEach(r => { if(+r.no === 1) LIST_HEAD[r.code] = r.name; });
 function headOf(code){
-  if(LIST_HEAD[code]) return { name:LIST_HEAD[code], sub:'บัญชีรายชื่อ ลำดับ ๑' };
+  if(LIST_HEAD[code]) return { name:LIST_HEAD[code], sub:LISTW + ' ลำดับ ๑' };
   const b = MP_BLOCKS.find(x => x.code === code);
   const m = b && MEMBERS.mp[b.idxs[0]];
   if(!m) return null;
-  return { name:m.name, sub: m.kind === 'zone' ? `${m.prov} เขต ${m.no}` : 'บัญชีรายชื่อ' };
+  return { name:m.name, sub: m.kind === 'zone' ? `${m.prov} เขต ${m.no}` : LISTW };
 }
 const simLead = () => MP_BY_SIZE.find(b => COALITION.has(b.code)) || null;
 const simOpp  = () => MP_BY_SIZE.find(b => !COALITION.has(b.code)) || null;
@@ -1403,7 +1405,7 @@ $('simAuto').onclick = () => {
 function showTip(ev, m){
   const col = memberColor(m);
   const sub = m.kind === 'sv' ? `สว. ลำดับที่ ${m.no}` :
-              m.kind === 'list' ? `${shortOf(m.code)} · บัญชีรายชื่อ #${m.no}` :
+              m.kind === 'list' ? `${shortOf(m.code)} · ${LISTW} #${m.no}` :
               `${shortOf(m.code)} · ${m.prov} เขต ${m.no}`;
   tip.innerHTML = NONAMES
     ? `<div class="tn">${shortOf(m.code)}</div><div class="tp"><span class="sw" style="background:${col}"></span>${window.EYMP||'ส.ส.'} แบบแบ่งเขต</div>`

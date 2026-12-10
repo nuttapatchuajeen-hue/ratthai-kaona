@@ -553,10 +553,12 @@ function renderContent(){
     return true;
   });
 
-  document.getElementById('cmtCount').innerHTML =
-    list.length===COMMITTEES.length
-      ? `แสดงทั้งหมด <b>${list.length}</b> คณะ`
-      : `พบ <b>${list.length}</b> คณะ จากทั้งหมด ${COMMITTEES.length} คณะ`;
+  /* แปลทั้งประโยคก่อน แล้วค่อยทำตัวเลขแรกเป็นตัวหนา (แบบเดียวกับตัวนับใน partylist.html)
+     ถ้าใส่ <b> กลางประโยคไทย ระบบแปลจะแปลทีละท่อน อังกฤษเลยเป็น "Show All 35 committees" */
+  const cntTxt = list.length===COMMITTEES.length
+      ? `แสดงทั้งหมด ${list.length} คณะ`
+      : `พบ ${list.length} คณะ จากทั้งหมด ${COMMITTEES.length} คณะ`;
+  document.getElementById('cmtCount').innerHTML = (window.MDI18N ? MDI18N.t(cntTxt) : cntTxt).replace(/\d+/, '<b>$&</b>');
 
   const gridEl = document.getElementById('cmtGrid');
   const tableWrapEl = document.getElementById('cmtTableWrap');

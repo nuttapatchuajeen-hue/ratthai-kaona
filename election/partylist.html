@@ -380,7 +380,10 @@ mdSyncToggle();
       const p = getProf(r.name);
       if((!fc || r.code===fc) && (!q || r.name.toLowerCase().includes(q) || (p && p.r && p.r.toLowerCase().includes(q)) || (p && p.x && p.x.toLowerCase().includes(q)))) count++;
     });
-    plCount.innerHTML = count === listRecs.length ? `แสดงทั้งหมด <b>${count}</b> รายชื่อ` : `พบ <b>${count}</b> รายชื่อ จากทั้งหมด ${listRecs.length} คน`;
+    /* แปลทั้งประโยคก่อน แล้วค่อยทำตัวเลขแรกเป็นตัวหนา — ถ้าใส่ <b> กลางประโยคไทย ระบบแปลจะแปลทีละท่อน
+       อังกฤษเลยออกมาเป็น "Show All 150 List" (คำแปลโหลดก่อนหน้านี้วาด และสลับภาษาแล้วโหลดหน้าใหม่) */
+    const cntTxt = count === listRecs.length ? `แสดงทั้งหมด ${count} รายชื่อ` : `พบ ${count} รายชื่อ จากทั้งหมด ${listRecs.length} คน`;
+    plCount.innerHTML = (window.MDI18N ? MDI18N.t(cntTxt) : cntTxt).replace(/\d+/, '<b>$&</b>');
 
     if(currentView === 'table'){
       gridEl.hidden = true; tableWrapEl.hidden = false;

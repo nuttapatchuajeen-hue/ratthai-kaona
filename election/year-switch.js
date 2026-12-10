@@ -329,9 +329,12 @@
       var wrapEl = document.querySelector('.wrap');
       if (wrapEl) {
         var bn = document.createElement('div'); bn.className = 'eybanner';
+        /* ปีเก่ามีแผนที่ + รายชื่อ ส.ส. แล้ว (hasMap) — สิ่งที่หน้านี้ไม่มีคือคะแนนรายพรรค
+           เพราะยุคนั้นยังไม่มีการลงคะแนนแบบบัญชีรายชื่อ (เริ่ม 2544) */
         bn.innerHTML = '<svg class="mdico"><use href="#i-vote"></use></svg> การเลือกตั้ง <b>พ.ศ. ' + y + '</b> · ' + cur.date
-          + ' — ยุคก่อน พ.ศ. 2539 ยังไม่มีข้อมูลผลรายเขต/แผนที่รายบุคคลในรูปดิจิทัล จึงแสดงเฉพาะ'
-          + '<b>ภาพรวมที่นั่งรายพรรค</b> · <a href="timeline.html">ดูไทม์ไลน์ประวัติ →</a>';
+          + ' — ยุคนี้ยังไม่มีการลงคะแนนแบบบัญชีรายชื่อ หน้านี้จึงแสดงเฉพาะ<b>ภาพรวมที่นั่งรายพรรค</b>'
+          + (cur.hasMap ? ' · <a href="index.html?y=' + yid + '">ดูแผนที่และรายชื่อ ส.ส. →</a>' : '')
+          + ' · <a href="timeline.html">ดูไทม์ไลน์ประวัติ →</a>';
         wrapEl.insertBefore(bn, wrapEl.querySelector('.sec-head') || wrapEl.firstChild);
       }
     }
