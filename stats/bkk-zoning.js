@@ -235,7 +235,7 @@
   // ลงทะเบียนครั้งเดียวต่อแผนที่: ตัวรับแบบระบุชั้นของ MapLibre หาชั้นจาก id ตอนคลิก จึงใช้ต่อได้หลังสลับธีม (setStyle)
   // ถ้าลงใหม่ทุกครั้งที่สร้างชั้น ชุดที่ซ้ำจะไปต่อท้ายตัวรับของโมดูลที่โหลดทีหลัง (เช่น ฉุกเฉิน)
   // แล้วทำงานหลังโหมดเลือกจุดถูกปิดไปแล้ว → แผงผังสีเด้งขึ้นอีก
-  var boundMap = null;
+  var boundMap = null, handQueued = false;
   function bindHandlers() {
     if (boundMap === map) return;
     boundMap = map;
@@ -243,6 +243,20 @@
     map.on("click", "bkk-zoning-label", onZoneClick);
     map.on("mouseenter", "bkk-zoning-fill", function() {
       if (!pickModeActive()) map.getCanvas().style.cursor = "pointer";
+    });
+    // ชั้นอื่น (ไฟฟ้า ฉุกเฉิน ปั๊มน้ำมัน ฯลฯ ราว 15 ชั้น) ตั้งเคอร์เซอร์เป็น "" ตอนเมาส์ออกจากเส้น/จุดของมัน
+    // แม้เมาส์ยังอยู่ในโซน → รูปมือของผังสีหาย จนกว่าจะออกจากโซนแล้วเข้าใหม่
+    // จึงตั้งรูปมือกลับทุกครั้งที่เมาส์ขยับในโซน — ทำใน microtask ให้ได้ทำหลังตัวรับ mousemove ของชั้นอื่นในจังหวะเดียวกัน
+    // แตะเฉพาะเคอร์เซอร์ว่าง ("") — ไม่ทับกากบาทของโหมดเลือกจุด หรือเคอร์เซอร์อื่นที่ชั้นอื่นตั้งไว้
+    map.on("mousemove", "bkk-zoning-fill", function() {
+      if (handQueued) return;
+      handQueued = true;
+      Promise.resolve().then(function() {
+        handQueued = false;
+        if (pickModeActive()) return;
+        var c = map.getCanvas();
+        if (c.style.cursor === "") c.style.cursor = "pointer";
+      });
     });
     map.on("mouseleave", "bkk-zoning-fill", function() {
       // คืนเฉพาะเคอร์เซอร์ที่ผังสีตั้งเอง — ไม่ล้างกากบาทของโหมดเลือกจุด
