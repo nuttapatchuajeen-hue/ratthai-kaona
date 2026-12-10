@@ -129,6 +129,29 @@
     + '.yearmenu{top:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));left:10px;right:10px;width:auto;'
     + 'max-height:min(62vh,calc(100vh - 170px))}}';
 
+  /* ข้อความไทยที่หน้าแสดงอยู่ — หน้าอังกฤษ: js/i18n.js แปลข้อความคงที่ไปตั้งแต่ตอนโหลด (ก่อน mount)
+     ถ้าแก้จากค่าที่เห็นตรง ๆ จะเจอแต่อังกฤษ (ตัด "ว่าที่"/แก้จำนวนคนไม่ได้) → อ่านต้นฉบับไทยที่ i18n จำไว้
+     แล้วเขียนไทยกลับลงไป ให้ i18n แปลข้อความใหม่เอง */
+  function thai(node, attr) {
+    var s = window.MDI18N && MDI18N.src ? MDI18N.src(node, attr) : null;
+    return s != null ? s : attr ? (node.getAttribute(attr) || '') : node.nodeValue;
+  }
+  // ใช้ fn กับข้อความไทยของทุก text node ใต้ root (ไม่รวม script/style) — เขียนกลับเฉพาะที่เปลี่ยน
+  function editText(root, fn) {
+    if (!root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (t) {
+        var p = t.parentNode && t.parentNode.nodeName;
+        return (p === 'SCRIPT' || p === 'STYLE') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n, s, r;
+    while ((n = w.nextNode())) {
+      s = thai(n); r = fn(s);
+      if (r !== s) n.nodeValue = r;
+    }
+  }
+
   function mount() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
@@ -181,8 +204,9 @@
     } else document.body.appendChild(btn);
     document.body.appendChild(menu);
 
-    /* ปรับหัวเรื่อง/ที่มา ให้ตรงปี */
-    var cur = YEARS.filter(function (o) { return o.y === y; })[0] || {};
+    /* ปรับหัวเรื่อง/ที่มา ให้ตรงปี — ใช้ cur ตัวบน (เลือกจาก id)
+       เดิมหาใหม่จากเลขปี → ปีที่เลือกตั้ง 2 ครั้ง (2535, 2500) ได้ครั้งหลังเสมอ
+       ท้ายหน้าการเลือกตั้ง มี.ค. 2535 จึงขึ้น "ชุดที่ 18" กับวันที่ของ ก.ย. */
     var info = window.EYEARINFO || { year: y, note: cur.note, wiki: cur.wiki };
     var bt = document.querySelector('.bt');
     if (bt && SET === 'parliament') {
@@ -198,20 +222,13 @@
     }
     if (y !== 2569) {
       /* ปีย้อนหลังไม่ใช่ "ว่าที่" แล้ว — ไล่แก้ข้อความคงที่ทั้งหน้า (ข้อความที่สคริปต์สร้างทีหลังใช้ window.EYMP) */
-      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode: function (t) {
-          var p = t.parentNode && t.parentNode.nodeName;
-          return (p === 'SCRIPT' || p === 'STYLE') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
-        }
-      });
-      var n;
-      while ((n = w.nextNode())) {
-        if (n.nodeValue.indexOf('ว่าที่') < 0) continue;
-        n.nodeValue = n.nodeValue.replace(/ว่าที่ ส\.ส\./g, 'ส.ส.')
+      editText(document.body, function (s) {
+        return s.indexOf('ว่าที่') < 0 ? s : s.replace(/ว่าที่ ส\.ส\./g, 'ส.ส.')
           .replace(/ว่าที่สมาชิกสภาผู้แทนราษฎร/g, 'สมาชิกสภาผู้แทนราษฎร');
-      }
+      });
       Array.prototype.forEach.call(document.querySelectorAll('input[placeholder]'), function (el) {
-        el.placeholder = el.placeholder.replace('ว่าที่ ส.ส.', 'ส.ส.');
+        var ph = thai(el, 'placeholder');
+        if (ph.indexOf('ว่าที่ ส.ส.') >= 0) el.placeholder = ph.replace('ว่าที่ ส.ส.', 'ส.ส.');
       });
     }
     /* ข้อความที่ใช้ได้เฉพาะบางปี เช่น หมายเหตุ "ยังไม่จัดตั้งรัฐบาล" ของปี 2569 */
@@ -219,20 +236,31 @@
       if (String(el.getAttribute('data-year-only')) !== String(y)) el.remove();
     });
     if (y !== 2569) {
-      document.title = /25\d\d/.test(document.title)
-        ? document.title.replace(/25\d\d/, y)
-        : document.title + ' · เลือกตั้ง ' + y;
-      document.title = document.title.replace('ว่าที่ ส.ส.', 'ส.ส.').replace(' + สว. 200', '');
+      // ชื่อแท็บ: คิดจากข้อความไทยต้นฉบับ (หน้าอังกฤษ <title> แปลไปแล้ว) แล้วตั้งครั้งเดียว
+      var tn = document.querySelector('head > title');
+      var tt = ((tn && tn.firstChild && thai(tn.firstChild)) || document.title).replace(/[\t\n\f\r ]+/g, ' ').trim();
+      tt = /25\d\d/.test(tt) ? tt.replace(/25\d\d/, y) : tt + ' · เลือกตั้ง ' + y;
+      tt = tt.replace('ว่าที่ ส.ส.', 'ส.ส.').replace(' + สว. 200', '');
       /* แทนจำนวน ส.ส. ต้องจับ "500" ที่เป็นตัวเลขเดี่ยว ๆ เท่านั้น
          ไม่งั้นปี 2500 จะโดนแทนที่เลขปีตัวเอง (2500 → 2160) ถ้าปีมาก่อนจำนวนคนในหัวเรื่อง */
-      if (cur.total && cur.total !== 500) {
-        document.title = document.title.replace(/(^|[^\d])500(?!\d)/, '$1' + cur.total);
-      }
+      if (cur.total && cur.total !== 500) tt = tt.replace(/(^|[^\d])500(?!\d)/, '$1' + cur.total);
+      document.title = tt;
     }
 
-    // หน้าลูก (บัญชีรายชื่อ/คะแนนพรรค/รัฐสภา) มีหัวข้อท้ายหน้า "ว่าที่ ส.ส. 500 · 2569"
+    // หน้าลูก (บัญชีรายชื่อ/คะแนนพรรค) มีหัวข้อท้ายหน้า "ว่าที่ ส.ส. 500 · 2569" + คำอธิบาย "แบ่งเขต 400 และบัญชีรายชื่อ 100"
+    // จำนวนไม่เท่ากันทุกปี (2562 = 350+150 · 2550 = 400+80 สัดส่วน · 2539 แบ่งเขตล้วน 393) → เขียนใหม่จาก cur.total / cur.seats
     var fh = document.querySelector('.foot-in h4');
-    if (fh && y !== 2569) fh.textContent = 'ส.ส. 500 · ' + y;
+    if (fh && y !== 2569) {
+      fh.textContent = 'ส.ส. ' + (cur.total || 500) + ' · ' + y;
+      var fp = fh.nextElementSibling;
+      if (fp && fp.tagName === 'P') {
+        var sz = /^(\d+) เขต/.exec(cur.seats || ''), sl = /\+ (\d+) (บัญชีรายชื่อ|สัดส่วน)/.exec(cur.seats || '');
+        fp.textContent = 'แสดงผลข้อมูลรายชื่อสมาชิกสภาผู้แทนราษฎร '
+          + (sz && sl ? 'แบบแบ่งเขต ' + sz[1] + ' และ' + (sl[2] === 'สัดส่วน' ? 'แบบสัดส่วน ' : 'บัญชีรายชื่อ ') + sl[1]
+            : sz ? 'แบบแบ่งเขต ' + sz[1] + ' คน' : (cur.total || '') + ' คน')
+          + ' พร้อมแผนที่ผลการเลือกตั้งรายจังหวัด';
+      }
+    }
 
     /* หน้าบัญชีรายชื่อ: จำนวนคนไม่เท่ากันทุกปี (100/125/150/80) และปี 2550 เรียกว่า "สัดส่วน" */
     var nList = (window.DATA && window.DATA.list && window.DATA.list.length) || 0;
@@ -245,20 +273,26 @@
       grid.innerHTML = '<div class="empty">การเลือกตั้ง พ.ศ. ' + y + ' ยังไม่มี ส.ส. แบบบัญชีรายชื่อ'
         + '<br><small style="opacity:.75">ระบบบัญชีรายชื่อเริ่มใช้ครั้งแรกในการเลือกตั้ง พ.ศ. 2544 · '
         + 'ปีนี้มีเฉพาะ ส.ส. แบบแบ่งเขต ' + (cur.total || '') + ' คน</small></div>';
-      if (h1) h1.innerHTML = h1.innerHTML.replace(/·\s*\d+\s*คน/, '· ไม่มีในปีนี้');
+      editText(h1, function (s) { return s.replace(/·\s*\d+\s*คน/, '· ไม่มีในปีนี้'); });
       var toolbar = document.querySelector('.l-tools, .filters, .toolbar');
       if (toolbar) toolbar.style.display = 'none';
       else ['l-search', 'l-party'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el && el.parentElement) el.parentElement.style.display = 'none';
       });
-    } else if (h1 && nList) {
-      h1.innerHTML = h1.innerHTML.replace(/·\s*\d+\s*คน/, '· ' + nList + ' คน');
+    } else if (nList) {
+      editText(h1, function (s) { return s.replace(/·\s*\d+\s*คน/, '· ' + nList + ' คน'); });
     }
     if (window.EYLIST !== 'แบบบัญชีรายชื่อ') {
-      if (h1 && /บัญชีรายชื่อ/.test(h1.textContent)) h1.innerHTML = h1.innerHTML.replace('บัญชีรายชื่อ', 'สัดส่วน');
-      var sub = document.querySelector('.sec-head p');
-      if (sub) sub.textContent = sub.textContent.replace(/บัญชีรายชื่อ/g, 'สัดส่วน');
+      editText(h1, function (s) { return s.replace('บัญชีรายชื่อ', 'สัดส่วน'); });
+      editText(document.querySelector('.sec-head p'), function (s) { return s.replace(/บัญชีรายชื่อ/g, 'สัดส่วน'); });
+    }
+    /* ปุ่มมุมมองตาราง: คำอธิบาย "มุมมองตารางทำเนียบ 100 คน" ให้ตรงจำนวนของปี · ปีที่ไม่มีบัญชีรายชื่อไม่บอกจำนวน */
+    var vt = SET === 'partylist' && document.getElementById('vbtnTable');
+    if (vt) {
+      var vtl = thai(vt, 'title');
+      var vtn = cur.noList ? vtl.replace(/ \d+ คน/, '') : nList ? vtl.replace(/\d+ คน/, nList + ' คน') : vtl;
+      if (vtn !== vtl) vt.setAttribute('title', vtn);
     }
 
     /* แหล่งข้อมูลท้ายหน้าของหน้าลูก — ปีย้อนหลังมาจากวิกิพีเดีย ไม่ใช่ไฟล์ xlsx ของปี 2569 */

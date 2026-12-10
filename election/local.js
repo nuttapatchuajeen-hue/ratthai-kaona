@@ -231,10 +231,13 @@
     `<button type="button" role="tab" data-m="local">ท้องถิ่น<span class="new" translate="no">${EN ? 'New' : 'ใหม่'}</span></button>`;   // "ใหม่" ในพจนานุกรม = พรรคใหม่
   (document.getElementById('grabber') || panel.firstChild).after(seg);
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
-  const mpPh = E.search.placeholder, mpFoot = foot ? foot.innerHTML : '';
+  // ช่องค้นหาฝั่ง ส.ส.: หน้าอังกฤษเก็บต้นฉบับไทยที่ js/i18n.js จำไว้ (แก้ "ว่าที่" ตามปีได้ + ใส่คืนแล้วระบบแปลใหม่ให้)
+  const phOf = el => (window.MDI18N && MDI18N.src && MDI18N.src(el, 'placeholder')) || el.placeholder;
+  let mpPh = phOf(E.search), mpFoot = foot ? foot.innerHTML : '';   // ข้อความฝั่ง ส.ส. — เก็บใหม่ทุกครั้งที่สลับไปท้องถิ่น (ดู setMode)
   let mpLegend = null;
   const SRC_FOOT = 'ผู้ดำรงตำแหน่ง: <a href="https://nlc.dla.go.th/public/appointment.do" target="_blank" rel="noopener">NLC กรมส่งเสริมการปกครองท้องถิ่น</a> · ผลนายก อบจ.: <a href="https://www.thaipbs.or.th/LocalElection/result" target="_blank" rel="noopener">ไทยพีบีเอส</a> (ไม่เป็นทางการ)';
-  const srcFoot = () => SRC_FOOT + (isHist() ? ` · นายก อบจ. รอบ ${hLabel(round)}: <a href="${WIKI}${HPAGES[round][0]}" target="_blank" rel="noopener">วิกิพีเดีย</a> (แหล่งรอง)` : '');
+  // .lm-src = ป้ายว่าท้ายแผงตอนนี้เป็นของท้องถิ่น (ดูตอนเริ่มต้นท้ายไฟล์)
+  const srcFoot = () => '<span class="lm-src">' + SRC_FOOT + (isHist() ? ` · นายก อบจ. รอบ ${hLabel(round)}: <a href="${WIKI}${HPAGES[round][0]}" target="_blank" rel="noopener">วิกิพีเดีย</a> (แหล่งรอง)` : '') + '</span>';
 
   function recolor() {
     Object.entries(E.pathEls).forEach(([en, p]) => {
@@ -251,6 +254,8 @@
   function setMode(m, init) {
     const on = m === 'local';
     if (on === L.active && !init) return;
+    // ออกจากแท็บ ส.ส. → เก็บช่องค้นหา/ท้ายแผงที่เห็นอยู่ (year-switch.js ปรับตามปีแล้ว) ไว้ใส่คืนตอนกลับมา
+    if (on && !init) { mpPh = phOf(E.search); if (foot) mpFoot = foot.innerHTML; }
     L.active = on; curD = null;
     if (!init) lsSet(MODE_KEY, on ? 'local' : 'mp');
     document.body.classList.toggle('local-mode', on);
@@ -304,12 +309,20 @@
       `<div class="tt-mix">${changed(R) ? '<span>เปลี่ยนตัวหลังเลือกตั้ง</span> · <span>เริ่มวาระ ' + fmtDate(R.nlc.s) + '</span>' : gname(w.aff ? w.aff.n : w.g) + (w.badge ? ' · <span>' + esc(w.badge) + '</span>' : '')}${IDX[th] ? ` · <span>มีครบ ${IDX[th].n} อปท.</span>` : ''}</div>`;
   };
 
+  /* EN: ชื่อจังหวัดในรายการแสดงเป็นอังกฤษ → เรียงตามชื่อที่ผู้อ่านเห็น
+     (ชื่อคน/อำเภอ/อปท. คงเป็นไทยด้วย translate="no" จึงยังเรียงแบบไทยเหมือนเดิม) */
+  const sortProv = list => {
+    if (!EN) return list.sort((a, b) => a.localeCompare(b, 'th'));
+    const k = {}; list.forEach(p => { k[p] = String(window.MDI18N.t(p)); });
+    return list.sort((a, b) => k[a].localeCompare(k[b], 'en'));
+  };
+
   L.renderList = function () {
     curD = null;
     const P = E.panelScroll;
     if (!PAO) { P.innerHTML = '<div class="empty">กำลังโหลดข้อมูลนายก อบจ.…</div>'; return; }
-    const provs = Object.keys(PAO).sort((a, b) => a.localeCompare(b, 'th'));
-    const full = Object.keys(IDX).sort((a, b) => a.localeCompare(b, 'th'));
+    const provs = sortProv(Object.keys(PAO));
+    const full = sortProv(Object.keys(IDX));
     const allFull = provs.every(th => IDX[th]);                 // ครบทุกจังหวัดแล้ว → ไม่ต้องติดป้าย "ครบทุก อปท." ทีละแถว
     const nOrg = Object.values(IDX).reduce((a, x) => a + x.n, 0);
     const hist = isHist(), SS = hist ? HSCHEMES : PSCHEMES, sk = hist ? hKey() : pcolorBy;
@@ -757,9 +770,29 @@
     });
   }
 
+  /* ── เลือกปีจากปุ่ม "เลือกตั้ง ____" (year-switch.js) ตอนอยู่แท็บท้องถิ่น → ไปแท็บ ส.ส. ของปีนั้น
+     ข้อมูลท้องถิ่นไม่ผูกกับปี ส.ส. ถ้าโหลดกลับมาที่แท็บท้องถิ่น แผนที่จะดูเหมือนไม่เปลี่ยนเลย
+     ดักช่วง capture ให้ทำก่อนเมนูปี (ซึ่งโหลดหน้าใหม่ด้วย URL ปัจจุบัน + ?y=) ── */
+  document.addEventListener('click', e => {
+    const b = L.active && e.target.closest('.yearmenu .yb');
+    if (!b || b.disabled) return;
+    if (b.dataset.y === window.EYID) { setMode('mp'); return; }   // ปีเดิม: เมนูปีแค่ปิดตัวเอง ไม่โหลดหน้าใหม่
+    lsSet(MODE_KEY, 'mp');                                         // ปีอื่น: หน้าที่โหลดใหม่จะเปิดแท็บ ส.ส.
+    const u = new URL(location.href);                              // ?mode=local ชนะค่าที่จำไว้ → เอาออกก่อน
+    if (u.searchParams.has('mode')) { u.searchParams.delete('mode'); history.replaceState(history.state, '', u); }
+  }, true);
+
   /* ── เริ่มต้น: ?mode=local|mp มาก่อน แล้วค่อยดูแท็บที่เปิดค้างไว้ครั้งก่อน ── */
   const qm = new URLSearchParams(location.search).get('mode');
   const start = qm === 'local' || qm === 'mp' ? qm : (lsGet(MODE_KEY) === 'local' ? 'local' : 'mp');
   if (start === 'local') setMode('local', true);
   else seg.querySelector('[data-m="mp"]').classList.add('on');
+  /* เปิดหน้ามาที่แท็บท้องถิ่น: year-switch.js ปรับข้อความตามปีตอน DOMContentLoaded ซึ่งมาหลังบรรทัดข้างบน
+     → ปีย้อนหลัง ท้ายแผงโดนเขียนทับเป็นที่มาของ ส.ส. และข้อความฝั่ง ส.ส. ที่เก็บไว้ตอนโหลดยังเป็นของปี 2569
+     → รับท้ายแผงนั้นไว้เป็นของ ส.ส. แล้วใส่ของท้องถิ่นกลับ · ช่องค้นหาใช้คำตามปี (window.EYMP: "ว่าที่ ส.ส." เฉพาะปี 2569) */
+  if (start === 'local' && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => {
+    if (!L.active) return;
+    mpPh = mpPh.replace('ว่าที่ ส.ส.', window.EYMP || 'ว่าที่ ส.ส.');
+    if (foot && !foot.querySelector('.lm-src')) { mpFoot = foot.innerHTML; foot.innerHTML = srcFoot(); }
+  });
 })();

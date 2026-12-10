@@ -29,6 +29,7 @@
 
    API: window.MDI18N — lang, t(str), set('en'|'th'), need([ชุด]), mount(el, mode),
         report() คืนรายการคำไทยที่ยังไม่มีคำแปล (ใช้ไล่เก็บตก)
+        src(node[, attr]) ข้อความไทยต้นฉบับของ text node / แอตทริบิวต์ที่แปลไปแล้ว (null = ยังไม่ได้แปล)
         เหตุการณ์ window 'md-langchange' (detail.lang) — หน้าที่วาด canvas เองใช้วาดใหม่
    =========================================================================== */
 (function () {
@@ -231,6 +232,21 @@
     rs[name] = [orig, out];
     TOUCHEDA.add(el);
     if (v !== out) el.setAttribute(name, out);
+  }
+
+  // ต้นฉบับไทยของข้อความที่แปลไปแล้ว: src(textNode) หรือ src(element, "placeholder")
+  // ให้สคริปต์ของหน้าแก้ "ข้อความไทย" ต่อได้ แม้หน้าเป็นอังกฤษไปแล้ว แล้วเขียนกลับเป็นไทย → ระบบแปลข้อความใหม่ให้เอง
+  // คืน null ถ้ายังไม่ได้แปล หรือมีคนเขียนค่าอื่นทับไปแล้ว (ใช้ค่าที่เห็นอยู่ได้เลย)
+  function src(n, name) {
+    if (!n) return null;
+    var r;
+    if (name) {
+      var rs = RECA.get(n);
+      r = rs && rs[name];
+      return r && n.getAttribute(name) === r[1] ? r[0] : null;
+    }
+    r = REC.get(n);
+    return r && n.data === r[1] ? r[0] : null;
   }
 
   function doEl(el) {
@@ -516,6 +532,7 @@
   window.MDI18N = {
     get lang() { return lang; },
     t: function (s) { return lang === "en" ? t(s) : s; },
+    src: src,
     set: set,
     add: add,
     manifest: manifest,
