@@ -10,36 +10,75 @@
  *     ไม่ใช่นับจาก 20 รายการล่าสุด ซึ่งจะไม่มีทางเกิน 20)
  *
  * แคชในหน่วยความจำ 10 นาที + คืนข้อมูลเก่าเมื่อต้นทางช้า/ล่มชั่วคราว
+ *
+ * ตรวจปัญหา (10 ธ.ค. 2569): บน Vercel (sin1) ตอบ 502 "data.go.th returned empty payload" ภายใน ~0.5 วินาที
+ * ทั้งที่จากเครื่องในไทยใช้ได้ — data.go.th อยู่หลัง Cloudflare
+ *   - ตอบ 502 จะแนบ upstream = สถานะ/หัวข้อ Cloudflare/ต้นข้อความที่ data.go.th ตอบแต่ละคำขอ
+ *   - ?diag=1 → ลองหลายแบบ (https.get กับ fetch() × UA ของเรา/หัวแบบเบราว์เซอร์ + หน้าแรก + /cdn-cgi/trace)
+ *     แล้วรายงานผล ไม่แคช — data.go.th ไม่มีระเบียน IPv6 (AAAA) จึงไม่ต้องลอง IPv6
  */
 const https = require('https');
 
 const TTL_MS = 10 * 60 * 1000;
 let memo = null;
 
-function getJSON(url, ms) {
+const OUR_HEADERS = {
+  'User-Agent': 'ratthai-kaona-stats/1.0 (+https://github.com/nuttapatchuajeen-hue/ratthai-kaona)',
+  'Accept': 'application/json'
+};
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Accept': 'application/json, text/plain, */*',
+  'Accept-Language': 'th-TH,th;q=0.9,en;q=0.8'
+};
+
+// คำขอดิบ: คืน {status, headers, body, ms} ทุกสถานะ (ไม่โยนเพราะ 403) — opts: headers, cap (ตัดตัวอักษร)
+function fetchRaw(url, ms, opts) {
+  opts = opts || {};
   return new Promise((resolve, reject) => {
+    const t0 = Date.now();
+    const fail = (msg) => reject(Object.assign(new Error(msg), { detail: { ms: Date.now() - t0 } }));
     const req = https.get(url, {
-      headers: {
-        'User-Agent': 'ratthai-kaona-stats/1.0 (+https://github.com/nuttapatchuajeen-hue/ratthai-kaona)',
-        'Accept': 'application/json'
-      },
+      headers: opts.headers || OUR_HEADERS,
       timeout: ms || 14000
     }, (res) => {
-      if (res.statusCode !== 200) {
-        res.resume();
-        return reject(new Error('HTTP ' + res.statusCode));
-      }
       let data = '';
       res.setEncoding('utf8');
-      res.on('data', (c) => { data += c; });
-      res.on('end', () => {
-        try { resolve(JSON.parse(data)); }
-        catch (err) { reject(err); }
-      });
+      res.on('data', (c) => { if (!opts.cap || data.length < opts.cap) data += c; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: data, ms: Date.now() - t0 }));
+      res.on('error', (e) => fail(e.code || e.message));
     });
-    req.on('error', reject);
-    req.on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
+    req.on('error', (e) => fail(e.code ? e.code + ' ' + e.message : e.message));
+    req.on('timeout', () => { req.destroy(); fail('timeout'); });
   });
+}
+
+// สรุปคำตอบต้นทางสั้น ๆ สำหรับรายงานปัญหา (หัวข้อ Cloudflare + ต้นข้อความ 300 ตัวอักษร)
+function summary(r) {
+  const h = r.headers || {};
+  return {
+    status: r.status, ms: r.ms, server: h.server, cfRay: h['cf-ray'], cfMitigated: h['cf-mitigated'],
+    contentType: h['content-type'], bytes: r.body.length, snippet: r.body.slice(0, 300)
+  };
+}
+
+async function getJSON(url, ms, opts) {
+  const r = await fetchRaw(url, ms, opts);
+  if (r.status !== 200) throw Object.assign(new Error('HTTP ' + r.status), { detail: summary(r) });
+  try { return JSON.parse(r.body); }
+  catch (e) { throw Object.assign(new Error('not JSON'), { detail: summary(r) }); }
+}
+
+// ทำไมคำขอหนึ่งใช้ไม่ได้ (จากผล Promise.allSettled) — null = ใช้ได้
+function why(r) {
+  if (r.status === 'rejected') {
+    const e = r.reason || {};
+    return Object.assign({ error: e.message || String(e) }, e.detail || {});
+  }
+  if (r.value && r.value.success === false) {
+    return { error: 'CKAN success:false', snippet: JSON.stringify(r.value.error || r.value).slice(0, 300) };
+  }
+  return null;
 }
 
 async function fetchFresh() {
@@ -91,11 +130,17 @@ async function fetchFresh() {
       package_count: Number(o.count) || 0
     }));
 
+  const upstream = {};
+  [['latest', pkgRes], ['orgs', orgRes], ['fresh7', f7Res]].forEach(([k, r]) => {
+    const w = why(r);
+    if (w) upstream[k] = w;
+  });
+
   if (count == null && !datasets.length && !orgs.length) {
-    throw new Error('data.go.th returned empty payload');
+    throw Object.assign(new Error('data.go.th returned empty payload'), { upstream });
   }
 
-  return {
+  const body = {
     ok: true,
     source: 'data.go.th',
     fetchedAt: new Date().toISOString(),
@@ -104,6 +149,49 @@ async function fetchFresh() {
     datasets,
     fresh7
   };
+  if (Object.keys(upstream).length) body.upstreamErrors = upstream;   // บางส่วนล้ม (เช่น จำนวน 7 วัน) — ให้เห็นว่าเพราะอะไร
+  return body;
+}
+
+// fetch() ของ Node (undici) คนละชุดโค้ดกับ https.get → ลายนิ้วมือ TLS/HTTP ต่างกัน ใช้เทียบว่า Cloudflare กันเพราะลายนิ้วมือหรือไม่
+async function fetchUndici(url, ms, headers) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(url, { headers, signal: AbortSignal.timeout(ms) });
+    const h = {};
+    r.headers.forEach((v, k) => { h[k] = v; });
+    return { status: r.status, headers: h, body: (await r.text()).slice(0, 4096), ms: Date.now() - t0 };
+  } catch (e) {
+    const why = (e.cause && (e.cause.code || e.cause.message)) || e.name || e.message;
+    throw Object.assign(new Error(String(why)), { detail: { ms: Date.now() - t0 } });
+  }
+}
+
+// ?diag=1 — ลองต่อ data.go.th หลายแบบพร้อมกันแล้วรายงาน (เพื่อหาว่า Cloudflare กันเพราะอะไร)
+async function diagnose() {
+  const small = 'https://data.go.th/api/3/action/package_search?rows=0';
+  const html = Object.assign({}, BROWSER_HEADERS, { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' });
+  const get = (url, o) => () => fetchRaw(url, 8000, Object.assign({ cap: 4096 }, o));
+  const probes = [
+    ['api · https.get · our UA', get(small, {})],
+    ['api · https.get · browser headers', get(small, { headers: BROWSER_HEADERS })],
+    ['api · fetch() · our UA', () => fetchUndici(small, 8000, OUR_HEADERS)],
+    ['api · fetch() · browser headers', () => fetchUndici(small, 8000, BROWSER_HEADERS)],
+    ['home page · browser headers', get('https://data.go.th/', { headers: html })],
+    ['cdn-cgi/trace (what Cloudflare sees)', get('https://data.go.th/cdn-cgi/trace', {})]
+  ];
+  const out = { at: new Date().toISOString(), region: process.env.VERCEL_REGION || null, node: process.version };
+  try {
+    out.dns = (await require('dns').promises.lookup('data.go.th', { all: true })).map((a) => a.address);
+  } catch (e) {
+    out.dns = 'lookup failed: ' + (e.code || e.message);
+  }
+  out.probes = await Promise.all(probes.map(([name, run]) =>
+    run()
+      .then((r) => Object.assign({ name }, summary(r)))
+      .catch((e) => Object.assign({ name, error: e.message }, e.detail || {}))
+  ));
+  return out;
 }
 
 module.exports = async (req, res) => {
@@ -113,6 +201,13 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
     res.end();
+    return;
+  }
+
+  if (req.url && /[?&]diag=1\b/.test(req.url)) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.statusCode = 200;
+    res.end(JSON.stringify(await diagnose(), null, 1));
     return;
   }
 
@@ -136,7 +231,13 @@ module.exports = async (req, res) => {
       res.end(JSON.stringify(Object.assign({}, memo.body, { stale: true })));
       return;
     }
+    res.setHeader('Cache-Control', 'no-store');
     res.statusCode = 502;
-    res.end(JSON.stringify({ ok: false, error: err && err.message ? err.message : 'upstream failed' }));
+    res.end(JSON.stringify({
+      ok: false,
+      error: err && err.message ? err.message : 'upstream failed',
+      upstream: (err && err.upstream) || undefined,
+      region: process.env.VERCEL_REGION || undefined
+    }));
   }
 };
