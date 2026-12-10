@@ -1088,6 +1088,81 @@
   .phys-box{background:var(--paper-2);border:1px solid var(--rule);border-radius:16px;padding:20px;margin-bottom:24px;box-shadow:0 8px 24px -10px rgba(0,0,0,.15)}
   .phys-stage-wrap{position:relative;width:100%;aspect-ratio:16/9;min-height:340px;max-height:480px;background:#05070f;border:1px solid var(--rule);border-radius:12px;overflow:hidden;margin-bottom:14px}
   .phys-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+
+  /* ===== SELECT & ASK MODE (โหมดเลือกกราฟหรือตัวเลขแล้วถาม AI) ===== */
+  .side-util[aria-pressed="true"]{color:var(--green);border-color:var(--green);background:var(--green-soft);box-shadow:0 0 18px -4px rgba(0,229,255,.55)}
+  html[data-theme="dark"] .side-util[aria-pressed="true"]{color:#8BF2FF}
+  .explore-ask-mob{display:none;align-items:center;gap:7px;margin-top:14px;height:36px;padding:0 14px;border-radius:999px;cursor:pointer;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:600;font-size:12.5px;background:var(--glass-bg);color:var(--ink);border:1px solid var(--rule-strong);transition:transform .18s,background .18s,border-color .18s,color .18s,box-shadow .18s}
+  .explore-ask-mob svg{width:14px;height:14px;flex:none}
+  .explore-ask-mob:hover,.explore-ask-mob[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft);color:var(--green-deep);box-shadow:0 0 18px -4px rgba(0,229,255,.55)}
+  html[data-theme="dark"] .explore-ask-mob[aria-pressed="true"]{color:#8BF2FF}
+  @media(max-width:1024px){ .explore-ask-mob{display:inline-flex} }
+
+  #gem-select-banner{
+    position:fixed;top:66px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:99993;
+    display:inline-flex;align-items:center;gap:12px;padding:9px 14px 9px 18px;border-radius:999px;
+    background:rgba(10,18,30,.94);color:#F1F6FB;border:1px solid rgba(0,229,255,.55);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    box-shadow:0 16px 40px -10px rgba(0,0,0,.75),0 0 28px -6px rgba(0,229,255,.5);
+    font-size:13px;font-weight:600;max-width:calc(100vw - 24px);
+    width:max-content;box-sizing:border-box;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  }
+  @media (max-width:600px){ #gem-select-banner{border-radius:18px} }
+  body.gem-select-mode #gem-select-banner{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  #gem-select-banner button{
+    border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;
+    border-radius:999px;padding:4px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;flex:none;
+  }
+  #gem-select-banner button:hover{background:rgba(255,255,255,.24)}
+
+  body.gem-select-mode .masthead,
+  body.gem-select-mode .side,
+  body.gem-select-mode footer{opacity:.42;transition:opacity .2s}
+  body.gem-select-mode .tabpane.active iframe,
+  body.gem-select-mode .tabpane.active canvas,
+  body.gem-select-mode .tabpane.active svg{pointer-events:none !important}
+  body.gem-select-mode .tabpane.active .card,
+  body.gem-select-mode .tabpane.active .bento-card,
+  body.gem-select-mode .tabpane.active .kpi,
+  body.gem-select-mode .tabpane.active .es-cell,
+  body.gem-select-mode .tabpane.active .math-formula-hero,
+  body.gem-select-mode .tabpane.active .phys-box{
+    position:relative;
+    cursor:crosshair !important;
+    outline:2px dashed rgba(0,229,255,.55);outline-offset:3px;
+    transition:outline-color .16s,box-shadow .16s,transform .16s;
+  }
+  body.gem-select-mode .tabpane.active .card::after,
+  body.gem-select-mode .tabpane.active .bento-card::after,
+  body.gem-select-mode .tabpane.active .kpi::after,
+  body.gem-select-mode .tabpane.active .es-cell::after,
+  body.gem-select-mode .tabpane.active .math-formula-hero::after,
+  body.gem-select-mode .tabpane.active .phys-box::after{
+    content:"คลิกเพื่อถาม AI ✦";
+    position:absolute;top:10px;right:12px;z-index:20;
+    padding:4px 10px;border-radius:999px;
+    background:#00E5FF;color:#04131C;font-family:"IBM Plex Sans Thai",sans-serif;
+    font-size:11.5px;font-weight:700;letter-spacing:.01em;
+    box-shadow:0 6px 18px -4px rgba(0,229,255,.6);
+    opacity:0;transform:translateY(-3px);transition:opacity .15s,transform .15s;pointer-events:none;
+  }
+  body.gem-select-mode .tabpane.active .card:hover:not(:has(.kpi:hover,.es-cell:hover,.bento-card:hover,.math-formula-hero:hover,.phys-box:hover)),
+  body.gem-select-mode .tabpane.active .bento-card:hover,
+  body.gem-select-mode .tabpane.active .kpi:hover,
+  body.gem-select-mode .tabpane.active .es-cell:hover,
+  body.gem-select-mode .tabpane.active .math-formula-hero:hover,
+  body.gem-select-mode .tabpane.active .phys-box:hover{
+    outline:2px solid #00E5FF;
+    box-shadow:0 0 0 4px rgba(0,229,255,.2),0 18px 42px -12px rgba(0,229,255,.45);
+    transform:translateY(-2px);z-index:15;
+  }
+  body.gem-select-mode .tabpane.active .card:hover:not(:has(.kpi:hover,.es-cell:hover,.bento-card:hover,.math-formula-hero:hover,.phys-box:hover))::after,
+  body.gem-select-mode .tabpane.active .bento-card:hover::after,
+  body.gem-select-mode .tabpane.active .kpi:hover::after,
+  body.gem-select-mode .tabpane.active .es-cell:hover::after,
+  body.gem-select-mode .tabpane.active .math-formula-hero:hover::after,
+  body.gem-select-mode .tabpane.active .phys-box:hover::after{opacity:1;transform:none}
 </style>
 <link rel="stylesheet" href="../css/bb8-toggle.css" />
 <script src="../js/icons.js"></script>
@@ -1458,6 +1533,10 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
           <div id="navNoHit" class="nav-nohit" hidden>ไม่พบหัวข้อที่ตรงกับ “<span></span>”</div>
         </div>
         <div class="side-foot">
+          <button type="button" class="side-util" id="sideSelectAsk" aria-pressed="false" title="เลือกกราฟหรือตัวเลขแล้วถาม AI (Select &amp; Ask)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a2 2 0 0 0-2 2v3m18-3a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8-18h-2m-4 0H8m-5 8v2m18-2v-2"/><path d="M16 14l1.1 2.9L20 18l-2.9 1.1L16 22l-1.1-2.9L12 18l2.9-1.1L16 14z" fill="currentColor" stroke="none"/></svg>
+            เลือกกราฟแล้วถาม AI
+          </button>
           <button type="button" class="side-util" onclick="location.reload()" aria-label="รีเฟรชข้อมูล">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             รีเฟรชข้อมูล
@@ -1476,6 +1555,10 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
           <div class="eyebrow">ศูนย์ข้อมูลโลก &amp; สิ่งแวดล้อม · World &amp; Environment Hub</div>
           <h1>ภาพรวมโลกที่ส่งผลต่อไทย<span class="dot">.</span></h1>
           <p class="lead">ภูมิอากาศ · อาเซียน · การศึกษาไทย · การเงิน · กรุงเทพฯ · ภูมิรัฐศาสตร์โลก · เศรษฐกิจไทย · คณิตศาสตร์ &amp; โมเดลจำลอง — รวมข้อมูลเปิดมาเล่าเป็นภาพ ด้วย Observable Plot + D3 · ทยอยเพิ่มข้อมูลทีละหัวข้อ</p>
+          <button type="button" class="explore-ask-mob" id="gemSelectBtn" aria-pressed="false" title="เลือกกราฟหรือตัวเลขแล้วถาม AI (Select &amp; Ask)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3a2 2 0 0 0-2 2v3M19 3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16.5 12.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3-3.3-1.2 3.3-1.2 1.2-3.3z" fill="currentColor" stroke="none"/></svg>
+            เลือกกราฟแล้วถาม AI
+          </button>
         </header>
 
         <div id="groupHero"></div>
@@ -38654,8 +38737,136 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
     else scan();
   })();
   </script>
+  <div id="gem-select-banner" role="status" aria-live="polite">
+    <span>✦ โหมดเลือกแล้วถาม — คลิกการ์ดกราฟหรือตัวเลข KPI เพื่อถาม AI ทันที</span>
+    <button type="button" id="gemSelectCancel">ยกเลิก (Esc)</button>
+  </div>
   <script src="../js/theme-toggle-drag.js"></script>
   <script src="../js/ai-chat.js"></script>
+  <script id="explore-select-ask-js">
+  /* ===== SELECT & ASK MODE (เลือกกราฟ/ตัวเลข KPI ในศูนย์ข้อมูลโลกแล้วถาม AI) ===== */
+  (function () {
+    "use strict";
+    var ASK_SEL = ".kpi, .es-cell, .bento-card, .math-formula-hero, .phys-box, .card";
+    var sideSelBtn = document.getElementById("sideSelectAsk");
+    var mobSelBtn = document.getElementById("gemSelectBtn");
+    var cancelBtn = document.getElementById("gemSelectCancel");
+    var selectOn = false;
+
+    function clean(s, maxLen) {
+      var t = String(s || "").replace(/\s+/g, " ").trim();
+      if (maxLen && t.length > maxLen) t = t.slice(0, maxLen).trim() + "…";
+      return t;
+    }
+
+    function textOf(root, sel, maxLen) {
+      var el = root ? root.querySelector(sel) : null;
+      return el ? clean(el.textContent, maxLen) : "";
+    }
+
+    function setSelectMode(on) {
+      selectOn = !!on;
+      document.body.classList.toggle("gem-select-mode", selectOn);
+      if (sideSelBtn) sideSelBtn.setAttribute("aria-pressed", selectOn ? "true" : "false");
+      if (mobSelBtn) mobSelBtn.setAttribute("aria-pressed", selectOn ? "true" : "false");
+    }
+
+    function buildExplorePrompt(el) {
+      var pane = el.closest(".tabpane");
+      var crumb = textOf(pane, ".ph-crumb", 60);
+      var topic = textOf(pane, ".ph-title", 120);
+      var topicCtx = topic ? " ในหัวข้อ \"" + topic + "\"" + (crumb ? " (หมวด " + crumb + ")" : "") : "";
+
+      if (el.classList.contains("kpi")) {
+        var label = textOf(el, ".k-top", 100);
+        var val = textOf(el, ".k-num", 60);
+        var sub = textOf(el, ".k-sub", 140);
+        return "ช่วยอธิบายตัวเลข KPI เรื่อง \"" + (label || topic || "ข้อมูลนี้") + "\"" +
+          (val ? " ค่าล่าสุดคือ " + val : "") +
+          (sub ? " (" + sub + ")" : "") +
+          topicCtx + " แบบภาษาเข้าใจง่าย พร้อมความสำคัญและผลกระทบที่ควรรู้ครับ";
+      }
+
+      if (el.classList.contains("es-cell")) {
+        var esTitle = textOf(el, ".es-top", 100);
+        var esVal = textOf(el, ".es-num", 60);
+        var esFoot = textOf(el, ".es-chg", 120) || textOf(el, ".es-foot", 180);
+        return "ช่วยอธิบายข้อมูล \"" + (esTitle || topic || "ข้อมูลนี้") + "\"" +
+          (esVal ? " ค่าล่าสุด " + esVal : "") +
+          (esFoot ? " — " + esFoot : "") +
+          topicCtx + " แบบเข้าใจง่ายครับ";
+      }
+
+      if (el.classList.contains("bento-card")) {
+        var bTitle = textOf(el, ".bento-title", 120) || textOf(el, ".bento-kpi-label", 100);
+        var bVal = textOf(el, ".bento-kpi-num", 60);
+        var bSub = textOf(el, ".bento-sub", 180) || textOf(el, ".bento-kpi-desc", 160);
+        if (el.classList.contains("bento-kpi-dual")) {
+          var cols = el.querySelectorAll(".dual-col");
+          var parts = [];
+          for (var i = 0; i < cols.length; i++) {
+            var tag = textOf(cols[i], ".bento-tag-sm", 50);
+            var lbl = textOf(cols[i], ".bento-kpi-label", 80);
+            var num = textOf(cols[i], ".bento-kpi-num", 50);
+            parts.push((tag ? tag + " " : "") + lbl + (num ? ": " + num : ""));
+          }
+          if (parts.length) {
+            return "ช่วยเปรียบเทียบและอธิบายข้อมูล " + parts.join(" เทียบกับ ") +
+              topicCtx + " แบบเข้าใจง่าย พร้อมผลกระทบสำคัญครับ";
+          }
+        }
+        return "ช่วยอธิบายกราฟ/ข้อมูล \"" + (bTitle || topic || "ข้อมูลนี้") + "\"" +
+          (bVal ? " (" + bVal + ")" : "") +
+          (bSub ? " — " + bSub : "") +
+          topicCtx + " แบบภาษาเข้าใจง่าย พร้อมประเด็นสำคัญที่ควรจับตาครับ";
+      }
+
+      if (el.classList.contains("math-formula-hero")) {
+        var eqTag = textOf(el, ".math-eq-tag", 120) || topic || "สมการนี้";
+        var eqMain = textOf(el, ".math-eq-main", 140);
+        return "ช่วยอธิบายสมการ/แนวคิด \"" + eqTag + "\"" +
+          (eqMain ? " (" + eqMain + ")" : "") +
+          topicCtx + " พร้อมตัวอย่างการนำไปใช้จริงแบบเข้าใจง่ายครับ";
+      }
+
+      // .card หรือ .phys-box
+      var cTitle = textOf(el, ".card-head h2", 140) || textOf(el, "h2", 140) || textOf(el, "h3", 120) || topic || "กราฟนี้";
+      var cSub = textOf(el, ".sub", 220);
+      return "ช่วยอธิบายกราฟและข้อมูลเรื่อง \"" + cTitle + "\"" +
+        (topic && cTitle.indexOf(topic) === -1 ? topicCtx : "") +
+        (cSub ? " — " + cSub : "") +
+        " แบบภาษาเข้าใจง่าย พร้อมสรุปประเด็นสำคัญ 3 ข้อครับ";
+    }
+
+    if (sideSelBtn) sideSelBtn.addEventListener("click", function () { setSelectMode(!selectOn); });
+    if (mobSelBtn) mobSelBtn.addEventListener("click", function () { setSelectMode(!selectOn); });
+    if (cancelBtn) cancelBtn.addEventListener("click", function () { setSelectMode(false); });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && selectOn) setSelectMode(false);
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!selectOn) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("#gem-select-banner") || t.closest("#mdai-panel") || t.closest("#mdai-fab-slot") ||
+          t.closest("#cyber-bgm-slot") || t.closest(".bb8-toggle") || t.closest(".side") || t.closest("#gemSelectBtn")) {
+        return;
+      }
+      var pane = t.closest(".tabpane.active");
+      if (!pane) return;
+      var target = t.closest(ASK_SEL);
+      if (!target || !pane.contains(target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setSelectMode(false);
+      if (window.MDAI && typeof window.MDAI.ask === "function") {
+        window.MDAI.ask(buildExplorePrompt(target));
+      }
+    }, true);
+  })();
+  </script>
   <script id="v21-js">
   /* V21 · spotlight ตามเมาส์บนการ์ด/KPI — ตั้งค่า --mx/--my ให้ ::before ของ CSS ด้านบน
      ฟังที่ document ตัวเดียว + คั่นด้วย rAF (ไม่ผูก listener รายการ์ด 120+ ใบ) */

@@ -9034,5 +9034,9 @@ MDI18N.add("explore",{"d":{
 "คือพาราโบลา":"is a parabola",
 "คือไฮเพอร์โบลา ซึ่งเป็นสมการที่บรรยายวิถีโคจรของดาวเคราะห์ ดาวหาง และยานอวกาศทั้งหมดในเอกภพ":"is a hyperbola — equations that describe the orbits of planets, comets and spacecraft throughout the universe",
 "ดีเทอร์มิแนนต์บอกอัตราส่วนการเปลี่ยนพื้นที่":"The determinant gives the area scaling factor",
-"แสดงว่าเกิดการสะท้อนกลับด้านของระนาบ":"meaning the plane has been flipped (reflected)"
+"แสดงว่าเกิดการสะท้อนกลับด้านของระนาบ":"meaning the plane has been flipped (reflected)",
+"เลือกกราฟแล้วถาม AI":"Select chart & ask AI",
+"เลือกกราฟหรือตัวเลขแล้วถาม AI (Select & Ask)":"Pick a chart or figure to ask AI about it (Select & Ask)",
+"✦ โหมดเลือกแล้วถาม — คลิกการ์ดกราฟหรือตัวเลข KPI เพื่อถาม AI ทันที":"✦ Select & Ask Mode — Click any chart or KPI card to ask AI immediately",
+"ยกเลิก (Esc)":"Cancel (Esc)"
 }});
