@@ -9,6 +9,7 @@ const H = {
   flights: () => require('./_lib/flights.js'),
   floodhub: () => require('./_lib/floodhub.js'),
   fuel: () => require('./_lib/fuel.js'),
+  opendata: () => require('./_lib/opendata.js'),
   quake: () => require('./_lib/quake.js'),
   ships: () => require('./_lib/ships.js'),
   slide: () => require('./_lib/slide.js'),

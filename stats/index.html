@@ -104,16 +104,33 @@
 
   /* ---------- TOP NAV (แถบเมนูบนสุด แบบเดียวกับหน้าหลัก hub) ---------- */
   .site-nav{position:sticky;top:0;z-index:900;background:var(--nav-bg);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid var(--glass-border-soft);box-shadow:0 6px 26px -16px rgba(0,0,0,.4)}
-  .site-nav nav{display:flex;align-items:stretch;justify-content:space-between;gap:18px;height:56px;padding:0 24px;max-width:100%}
+  .site-nav nav{display:flex;align-items:stretch;justify-content:space-between;gap:14px;height:56px;padding:0 24px;max-width:100%}
   .snav-logo{display:flex;align-items:center;flex:none}
   .snav-logo img{height:40px;width:auto;display:block}
-  .snav-links{list-style:none;display:flex;margin:0;padding:0;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+  .snav-links{list-style:none;display:flex;margin:0;padding:0 4px 0 0;align-items:stretch;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-width:0}
   .snav-links::-webkit-scrollbar{display:none}
   /* <li> ต้องเป็น flex ด้วย ไม่งั้น <a> ข้างในสูงแค่ ~22px (พื้นที่กดเล็กกว่าที่ตาเห็นมาก) */
-  .snav-links li{display:flex}
-  .snav-links a{display:flex;align-items:center;padding:0 16px;font-size:13.5px;font-weight:600;letter-spacing:.03em;color:var(--ink-2);border-bottom:2px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s}
+  .snav-links li{display:flex;flex:none}
+  .snav-links a{display:flex;align-items:center;padding:0 15px;font-size:13.5px;font-weight:600;letter-spacing:.03em;color:var(--ink-2);border-bottom:2px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s}
   .snav-links a:hover{color:var(--green)}
   .snav-links a.active{color:var(--green);border-bottom-color:var(--green);text-shadow:0 0 14px rgba(0,184,212,.55)}
+
+  /* ---------- แก้คอนทราสต์ปุ่มภาษา TH/EN และแถบแจ้งที่มาข้อมูลในโหมดสว่าง ---------- */
+  html:not([data-theme="dark"]) .md-lang{
+    --md-lang-bg:rgba(255,255,255,.88);
+    --md-lang-line:rgba(5,90,117,.36);
+    --md-lang-fg:#0A1822;
+    --md-lang-accent:#007A99;
+    --md-lang-on:#FFFFFF;
+    box-shadow:0 2px 10px -4px rgba(10,40,60,.18);
+  }
+  html:not([data-theme="dark"]) .md-lang button{opacity:.82;font-weight:700}
+  html:not([data-theme="dark"]) .md-lang button:hover{opacity:1;background:rgba(0,137,169,.1)}
+  html:not([data-theme="dark"]) #md-data-notice{background:rgba(255,255,255,.92);border-bottom-color:rgba(5,90,117,.18);color:#1E3648}
+  html:not([data-theme="dark"]) #md-data-notice button{background:rgba(255,255,255,.92);color:#0A1822;border-color:rgba(5,90,117,.38);font-weight:700}
+  html:not([data-theme="dark"]) #md-data-notice button:hover{background:#007A99;color:#fff;border-color:#007A99}
+  html:not([data-theme="dark"]) #md-data-notice .mddn-more{background:rgba(0,137,169,.1);color:#055A75;border-color:#0089A9}
+  html:not([data-theme="dark"]) #md-data-notice .mddn-more:hover{background:#007A99;color:#fff}
 
   /* ---------- MASTHEAD ---------- */
   .masthead{padding:26px 0 0}
@@ -134,49 +151,113 @@
   }
   .brand .sub-th{font-size:13.5px;color:var(--ink-soft);font-weight:500;letter-spacing:.01em}
 
-  .mast-meta{text-align:right;min-width:230px}
+  .mast-meta{text-align:right;min-width:240px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
   .dateline{font-family:"Noto Serif Thai",serif;font-weight:600;font-size:15px;color:var(--ink-2)}
-  .status{display:flex;align-items:center;gap:9px;justify-content:flex-end;margin-top:10px}
+  .status{display:flex;align-items:center;gap:9px;justify-content:flex-end;margin-top:0}
   .live-dot{width:9px;height:9px;border-radius:50%;background:var(--green);position:relative;box-shadow:0 0 0 0 rgba(0,184,212,.55);animation:pulse 2s infinite}
   .live-dot.err{background:var(--red);animation:none}
+  .live-dot.warn{background:var(--gold);animation:none}
   .live-dot.load{background:var(--gold)}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,184,212,.5)}70%{box-shadow:0 0 0 9px rgba(0,184,212,0)}100%{box-shadow:0 0 0 0 rgba(0,184,212,0)}}
-  .status-txt{font-family:"Archivo",sans-serif;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
-  .btn-refresh{
-    margin-top:12px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
-    background:var(--ink);color:var(--paper);border:none;border-radius:7px;
-    font-family:"IBM Plex Sans Thai",sans-serif;font-weight:600;font-size:13px;
-    padding:9px 14px;transition:transform .2s,background .2s;
+  .status-txt{font-family:"Archivo","IBM Plex Sans Thai",sans-serif;font-size:12.5px;letter-spacing:.03em;color:var(--ink-soft);font-weight:600}
+  .mast-tools{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:2px}
+  .btn-refresh,.mast-tool-btn{
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;height:34px;
+    border-radius:999px;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:600;font-size:12.5px;
+    padding:0 13px;transition:transform .18s,background .18s,border-color .18s,color .18s,box-shadow .18s;
+    white-space:nowrap;
   }
-  .btn-refresh:hover{background:var(--green-deep);transform:translateY(-1px)}
-  .btn-refresh:active{transform:translateY(0)}
-  .btn-refresh svg{width:14px;height:14px}
+  .btn-refresh{
+    background:var(--ink);color:var(--paper);border:1px solid transparent;
+    box-shadow:0 6px 18px -10px rgba(0,0,0,.45);
+  }
+  html[data-theme="dark"] .btn-refresh{background:rgba(0,229,255,.15);color:#EAF9FF;border-color:rgba(0,229,255,.42)}
+  .btn-refresh:hover{background:var(--green-deep);color:#fff;transform:translateY(-1px)}
+  html[data-theme="dark"] .btn-refresh:hover{background:rgba(0,229,255,.26);border-color:#00E5FF}
+  .btn-refresh:active,.mast-tool-btn:active{transform:translateY(0)}
+  .btn-refresh svg,.mast-tool-btn svg{width:14px;height:14px;flex:none}
   .btn-refresh.spinning svg{animation:spin 1s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .mast-tool-btn{
+    background:var(--glass-bg);color:var(--ink);border:1px solid var(--rule-strong);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  }
+  html:not([data-theme="dark"]) .mast-tool-btn{background:rgba(255,255,255,.88);color:#0A1822;border-color:rgba(5,90,117,.34)}
+  .mast-tool-btn:hover{border-color:var(--green);color:var(--green);transform:translateY(-1px)}
+  .mast-tool-btn.is-on,.mast-tool-btn[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft);color:var(--green-deep);box-shadow:0 0 18px -4px rgba(0,229,255,.55)}
+  html[data-theme="dark"] .mast-tool-btn.is-on,html[data-theme="dark"] .mast-tool-btn[aria-pressed="true"]{color:#8BF2FF}
 
-  .mast-rule{margin:22px 0 0;border:0;border-top:2px solid var(--glass-border-soft);position:relative}
+  .mast-rule{margin:20px 0 0;border:0;border-top:2px solid var(--glass-border-soft);position:relative}
   .mast-rule::after{content:"";position:absolute;left:0;right:0;top:5px;border-top:1px solid var(--glass-border-soft)}
   .ticker{
-    display:flex;align-items:center;gap:14px;padding:9px 14px;margin:4px 0 0;border-radius:var(--radius-md);
+    display:flex;align-items:center;gap:12px;padding:8px 14px;margin:4px 0 0;border-radius:var(--radius-md);
     background:var(--glass-bg-2);border:1px solid var(--glass-border-soft);
     font-size:12.5px;color:var(--ink-soft);overflow:hidden;white-space:nowrap;
     backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
   }
-  .ticker b{font-family:"Archivo",sans-serif;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:var(--red);padding:3px 7px;border-radius:3px;flex:none;box-shadow:var(--glow-orange)}
-  .ticker .track{display:inline-flex;gap:30px;animation:marq 38s linear infinite}
+  .ticker b{position:relative;z-index:2;font-family:"Archivo",sans-serif;font-weight:800;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--red);padding:3px 8px;border-radius:5px;flex:none;box-shadow:var(--glow-orange)}
+  .ticker-mask{flex:1 1 auto;min-width:0;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
+  .ticker .track{display:inline-flex;gap:30px;padding-left:14px;animation:marq 42s linear infinite}
+  .ticker .track.is-static{animation:none;padding-left:4px}
   .ticker:hover .track{animation-play-state:paused}
   @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-  .ticker .track span{opacity:.85}
+  .ticker .track span{opacity:.88}
 
   /* ---------- SECTION SCAFFOLD ---------- */
   main{padding:30px 0 10px}
   .sec{margin-top:40px;opacity:0;transform:translateY(16px);animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards}
   .sec:nth-of-type(1){animation-delay:.05s}
   @keyframes rise{to{opacity:1;transform:none}}
-  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+  .sec-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px}
   .sec-idx{font-family:"Archivo",sans-serif;font-weight:800;font-size:12px;color:var(--green);letter-spacing:.1em}
-  .sec-title{font-family:"Noto Serif Thai",serif;font-weight:700;font-size:clamp(19px,2.4vw,25px);margin:0;line-height:1.1}
-  .sec-sub{font-size:12.5px;color:var(--ink-soft);margin-left:auto;text-align:right;max-width:340px;font-weight:500}
+  .sec-title{font-family:"Noto Serif Thai",serif;font-weight:700;font-size:clamp(19px,2.4vw,25px);margin:0;line-height:1.15}
+  .sec-sub{font-size:12.5px;color:var(--ink-soft);margin-left:auto;text-align:right;max-width:380px;font-weight:500}
+  .range-pills{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:999px;background:var(--glass-bg-2);border:1px solid var(--rule);margin-left:auto}
+  .range-pill{border:0;background:transparent;color:var(--ink-2);font-family:"IBM Plex Sans Thai",sans-serif;font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
+  .range-pill:hover{color:var(--green)}
+  .range-pill.active{background:var(--green);color:#04131c;box-shadow:0 0 12px -2px rgba(0,200,235,.55)}
+  html:not([data-theme="dark"]) .range-pill.active{color:#fff}
+
+  /* ---------- GEMINI-STYLE COLLAPSIBLE PLAIN-THAI INSIGHT ---------- */
+  .gem-insight{
+    margin:0 0 18px;border-radius:16px;
+    background:var(--glass-bg);border:1px solid var(--glass-border-soft);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 10px 30px -20px rgba(0,0,0,.35),var(--glass-inset);
+    overflow:hidden;transition:border-color .2s;
+  }
+  .gem-insight:hover{border-color:rgba(0,184,212,.38)}
+  .gem-ins-head{
+    width:100%;display:flex;align-items:center;gap:10px;padding:11px 16px;border:0;background:transparent;
+    color:var(--ink);font-family:"IBM Plex Sans Thai",sans-serif;font-size:13px;font-weight:600;
+    cursor:pointer;text-align:left;
+  }
+  .gem-ins-tag{
+    display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+    background:var(--green-soft);color:var(--green-deep);font-size:11.5px;font-weight:700;flex:none;
+  }
+  html[data-theme="dark"] .gem-ins-tag{color:#7FE8FF}
+  .gem-ins-preview{flex:1 1 auto;min-width:0;color:var(--ink-2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gem-ins-chev{width:16px;height:16px;color:var(--ink-soft);flex:none;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+  .gem-insight[data-open="1"] .gem-ins-chev{transform:rotate(180deg)}
+  .gem-ins-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s cubic-bezier(.2,.8,.2,1)}
+  .gem-insight[data-open="1"] .gem-ins-body{grid-template-rows:1fr}
+  .gem-ins-inner{overflow:hidden}
+  .gem-ins-pad{
+    padding:0 16px 14px;border-top:1px solid var(--glass-border-soft);
+    display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  }
+  .gem-ins-text{margin:10px 0 0;font-size:13.5px;line-height:1.68;color:var(--ink-2);max-width:78ch}
+  .gem-ins-text strong{color:var(--ink);font-weight:700}
+  .gem-ins-ask{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+    border:1px solid rgba(0,184,212,.4);background:var(--green-soft);color:var(--green-deep);
+    font-family:"IBM Plex Sans Thai",sans-serif;font-size:12px;font-weight:600;cursor:pointer;flex:none;
+    transition:transform .16s,background .16s,color .16s;
+  }
+  html[data-theme="dark"] .gem-ins-ask{color:#8EF3FF}
+  .gem-ins-ask:hover{background:var(--green);color:#04131c;transform:translateY(-1px)}
+  html:not([data-theme="dark"]) .gem-ins-ask:hover{color:#fff}
 
   /* ---------- KPI ---------- */
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;border:1px solid var(--glass-border-soft);background:var(--glass-bg);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--glass-shadow),var(--glass-inset);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur))}
@@ -185,7 +266,7 @@
   .kpi:hover{background:var(--glass-bg-2)}
   .kpi-idx{font-family:"Archivo",sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--ink-soft);text-transform:uppercase}
   .kpi-num{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(38px,5vw,56px);line-height:1;letter-spacing:-.02em;margin:14px 0 6px;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 0 26px rgba(0,184,212,.22)}
-  .kpi-num .unit{font-size:.42em;color:var(--green);font-weight:700;margin-left:4px}
+  .kpi-num .unit{font-size:.42em;color:var(--green);font-weight:700;margin-left:4px;white-space:nowrap}
   .kpi-label{font-size:13px;color:var(--ink-2);font-weight:500}
   .kpi-spark{position:absolute;right:18px;top:20px;color:var(--green);filter:drop-shadow(0 0 8px rgba(0,184,212,.5))}
   .kpi-spark svg{width:26px;height:26px;opacity:.95}
@@ -202,13 +283,19 @@
   .src-tag{display:inline-flex;align-items:center;gap:7px;font-family:"Archivo",sans-serif;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-top:auto;padding-top:13px}
   .src-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
   .src-tag b{color:var(--green);font-weight:800}
-  .ybars{display:flex;gap:7px;align-items:flex-end;height:172px;margin-top:10px}
-  .ybar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
-  .ybar .vval{font-family:"Archivo",sans-serif;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:5px;white-space:nowrap}
-  .ybar .vfill{width:100%;max-width:30px;background:linear-gradient(180deg,var(--green),var(--green-deep));border-radius:4px 4px 0 0;height:0;transition:height 1.1s cubic-bezier(.2,.8,.2,1);min-height:3px}
+  .ybars{display:flex;gap:7px;align-items:flex-end;height:176px;margin-top:10px}
+  .ybar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer;position:relative;transition:opacity .18s ease,transform .18s ease}
+  .ybar .vval{font-family:"Archivo",sans-serif;font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:5px;white-space:nowrap;transition:color .16s}
+  .ybar .vfill{width:100%;max-width:30px;background:linear-gradient(180deg,var(--green),var(--green-deep));border-radius:5px 5px 0 0;height:0;transition:height 1.1s cubic-bezier(.2,.8,.2,1),filter .16s,box-shadow .16s;min-height:3px}
   .ybar.last .vfill{background:linear-gradient(180deg,var(--gold),var(--gold-deep))}
-  .ybar .vlab{font-family:"Archivo",sans-serif;font-size:12px;color:var(--ink-soft);margin-top:6px;font-weight:600}
-  .ybar:hover .vfill{filter:brightness(1.08)}
+  .ybar .vlab{font-family:"Archivo",sans-serif;font-size:11.5px;color:var(--ink-soft);margin-top:6px;font-weight:600}
+  /* Focus-dimming แบบ Gemini เมื่อโฮเวอร์หรือแตะแท่งกราฟ */
+  .ybars.has-focus .ybar:not(.is-focused){opacity:.36}
+  .ybar.is-focused .vfill,.ybar:hover .vfill{filter:brightness(1.16);box-shadow:0 0 18px -2px rgba(0,229,255,.55)}
+  .ybar.is-focused .vval{color:var(--green)}
+  svg.ic-diverge rect.dbar{cursor:pointer;transition:opacity .18s ease,filter .18s ease}
+  svg.ic-diverge.has-focus rect.dbar:not(.is-focused){opacity:.32}
+  svg.ic-diverge rect.dbar.is-focused,svg.ic-diverge rect.dbar:hover{filter:brightness(1.22)}
   .linechart{margin-top:6px}
   .linechart svg{display:block;width:100%;height:auto}
   .line-legend{display:flex;gap:18px;margin-top:8px;flex-wrap:wrap}
@@ -294,13 +381,55 @@
   @media (prefers-reduced-motion:reduce){ .skeleton::after{animation:none} }
   .state-msg{padding:40px 20px;text-align:center;color:var(--ink-soft);font-size:14px}
   .state-msg.err{color:var(--red)}
-  /* hover tooltip (crosshair) กราฟเส้น */
+  /* hover tooltip (crosshair) กราฟเส้น + Frosted Glass Popover กราฟแท่งแบบ Gemini */
   svg.ic-line{cursor:crosshair}
-  .ic-tip{position:fixed;z-index:120;pointer-events:none;background:var(--paper-2);border:1px solid var(--rule);border-radius:9px;padding:8px 11px;font-size:12px;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;min-width:96px}
-  .ic-tip-h{font-weight:800;font-family:"Archivo",sans-serif;margin-bottom:4px;color:var(--ink)}
-  .ic-tip-r{display:flex;align-items:center;gap:6px;line-height:1.75;white-space:nowrap}
-  .ic-tip-r b{margin-left:auto;font-family:"Archivo",sans-serif}
+  .ic-tip{
+    position:fixed;z-index:99960;pointer-events:none;
+    background:rgba(12,20,32,.92);border:1px solid rgba(125,230,255,.26);border-radius:14px;
+    padding:10px 13px;font-size:12.5px;color:#F1F6FB;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 16px 40px -12px rgba(0,0,0,.65);
+    font-family:"IBM Plex Sans Thai",system-ui,sans-serif;min-width:132px;
+  }
+  .ic-tip-h{font-weight:800;font-family:"Archivo","IBM Plex Sans Thai",sans-serif;margin-bottom:5px;color:#FFFFFF;font-size:13px}
+  .ic-tip-r{display:flex;align-items:center;gap:7px;line-height:1.75;white-space:nowrap;color:#D8E4EE}
+  .ic-tip-r b{margin-left:auto;font-family:"Archivo",sans-serif;color:#FFFFFF}
   .ic-sw{width:9px;height:9px;border-radius:2px;flex:none;display:inline-block}
+
+  /* Bar chart rich popover card (Gemini inline glass card + ปุ่มปิด × + ถาม AI) */
+  #gem-bar-pop{
+    position:fixed;z-index:99965;width:258px;max-width:calc(100vw - 24px);
+    background:rgba(11,18,30,.94);color:#F1F6FB;
+    border:1px solid rgba(125,230,255,.32);border-radius:16px;padding:13px 15px;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 20px 50px -14px rgba(0,0,0,.78),0 0 24px -8px rgba(0,229,255,.35);
+    font-family:"IBM Plex Sans Thai",system-ui,sans-serif;
+    display:none;pointer-events:auto;
+  }
+  #gem-bar-pop.is-show{display:block;animation:gemPopIn .16s ease-out}
+  @keyframes gemPopIn{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+  .gbp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .gbp-yr{font-family:"Archivo","IBM Plex Sans Thai",sans-serif;font-weight:800;font-size:12.5px;color:#7FE8FF;letter-spacing:.04em}
+  .gbp-close{
+    width:24px;height:24px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08);color:#DCE8F0;cursor:pointer;display:grid;place-items:center;
+    font-size:13px;line-height:1;padding:0;transition:background .14s,color .14s;
+  }
+  .gbp-close:hover{background:rgba(255,255,255,.22);color:#fff}
+  .gbp-val{font-family:"Archivo","IBM Plex Sans Thai",sans-serif;font-weight:800;font-size:24px;line-height:1.15;color:#FFFFFF;font-variant-numeric:tabular-nums}
+  .gbp-unit{font-size:12.5px;font-weight:500;color:#9FB7C9;margin-left:5px}
+  .gbp-delta{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .gbp-delta.up{background:rgba(0,229,255,.15);color:#7FE8FF}
+  .gbp-delta.down{background:rgba(255,92,26,.18);color:#FF9C72}
+  .gbp-delta.flat{background:rgba(255,255,255,.1);color:#CBD5E1}
+  .gbp-note{margin-top:8px;font-size:12px;line-height:1.55;color:#CBD8E3}
+  .gbp-ask{
+    margin-top:10px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:7px 10px;border-radius:10px;border:1px solid rgba(0,229,255,.4);
+    background:rgba(0,229,255,.14);color:#8FF2FF;font-family:inherit;font-size:12px;font-weight:600;
+    cursor:pointer;transition:background .16s,color .16s;
+  }
+  .gbp-ask:hover{background:#00E5FF;color:#05131C}
   .hidden{display:none!important}
 
   /* ---------- FOOTER ---------- */
@@ -344,13 +473,13 @@
   }
   /* ========== แถบเมนูซ้าย (LEFT-DOCKED APP SIDEBAR) + WIDESCREEN BENTO CANVAS ========== */
   .shell{display:flex;align-items:stretch;gap:0;min-height:calc(100vh - 62px);margin:0;width:100%}
-  .content{flex:1 1 auto;min-width:0;padding:26px 36px 60px 36px;max-width:1760px;margin:0 auto;width:100%}
+  .content{flex:1 1 auto;min-width:0;padding:26px 36px 116px 36px;max-width:1760px;margin:0 auto;width:100%}
   .content .sec{scroll-margin-top:78px}
   .side{
     flex:0 0 270px;width:270px;min-width:270px;
     position:sticky;top:56px;height:calc(100vh - 56px);max-height:calc(100vh - 56px);
     overflow-y:auto;overflow-x:hidden;
-    padding:16px 12px 20px 16px;
+    padding:16px 12px 84px 16px;
     border-right:1px solid var(--rule);border-left:none;border-top:none;border-bottom:none;
     border-radius:0;background:var(--paper-2);
     box-shadow:none;display:flex;flex-direction:column;gap:12px;z-index:80;
@@ -373,14 +502,103 @@
   .sn-tx b{font-weight:700;font-size:13.5px}
   .sn-tx small{font-size:11.5px;color:var(--ink-soft);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* หัวข้อหมวดหมู่ในหน้านี้ (Image 1 Style) */
+  /* หัวข้อหมวดหมู่ในหน้านี้ + Progress แบบ Gemini (X / 4 สำรวจแล้ว) */
   .side-sec{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--rule);flex:1 1 auto}
+  .side-prog{padding:6px 8px 8px;display:flex;flex-direction:column;gap:6px}
+  .side-prog-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--ink-soft)}
+  .side-prog-row b{color:var(--green);font-family:"Archivo",sans-serif}
+  .side-prog-track{height:5px;border-radius:999px;background:var(--paper-3);overflow:hidden}
+  .side-prog-fill{height:100%;width:25%;border-radius:999px;background:linear-gradient(90deg,var(--green-deep),var(--green));transition:width .35s cubic-bezier(.2,.8,.2,1)}
   .side-label{font-family:"Archivo",sans-serif;font-weight:800;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px}
   .side-jump{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:12.6px;font-weight:600;color:var(--ink-2);transition:all .18s ease;text-decoration:none}
   .side-jump:hover{background:var(--paper-3);color:var(--green)}
-  .side-jump.active{background:var(--green);color:#fff}
-  .side-jump .sj-idx{font-family:"Archivo",sans-serif;font-weight:800;font-size:11px;color:var(--green);flex:none;width:18px;text-align:center;background:var(--paper-3);padding:2px 4px;border-radius:4px}
+  .side-jump.active{background:var(--green);color:#04131c;box-shadow:0 4px 16px -6px rgba(0,184,212,.55)}
+  html:not([data-theme="dark"]) .side-jump.active{color:#fff}
+  .side-jump .sj-idx{font-family:"Archivo",sans-serif;font-weight:800;font-size:11px;color:var(--green);flex:none;width:20px;text-align:center;background:var(--paper-3);padding:2px 4px;border-radius:5px;transition:background .18s,color .18s}
+  .side-jump.active .sj-idx{background:rgba(255,255,255,.22);color:inherit}
   .side-jump:hover .sj-idx{background:var(--paper-2)}
+  .side-jump .sj-check{margin-left:auto;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s;background:var(--green-soft);color:var(--green-deep);flex:none}
+  html[data-theme="dark"] .side-jump .sj-check{color:#8EF3FF}
+  .side-jump.visited .sj-check{opacity:1;transform:scale(1)}
+  .side-jump.active .sj-check{background:rgba(255,255,255,.24);color:inherit}
+
+  /* ===== SELECT & ASK MODE (โหมดเลือกกราฟหรือตัวเลขแล้วถาม AI — คงปุ่มลอย AI, BB-8 และ BGM เดิมไว้ครบ) ===== */
+  /* ยกตำแหน่งเริ่มต้นของ BB-8 ขึ้นเหนือชิป "ลองถาม:" ของผู้ช่วย AI เล็กน้อยไม่ให้ซ้อนขอบกัน */
+  body > .bb8-toggle{bottom:112px}
+
+  /* แถบแจ้งเตือนด้านบนเมื่อเปิดโหมด "เลือกกราฟแล้วถาม" */
+  #gem-select-banner{
+    position:fixed;top:66px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:99993;
+    display:inline-flex;align-items:center;gap:12px;padding:9px 14px 9px 18px;border-radius:999px;
+    background:rgba(10,18,30,.94);color:#F1F6FB;border:1px solid rgba(0,229,255,.55);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    box-shadow:0 16px 40px -10px rgba(0,0,0,.75),0 0 28px -6px rgba(0,229,255,.5);
+    font-size:13px;font-weight:600;max-width:calc(100vw - 24px);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  }
+  body.gem-select-mode #gem-select-banner{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  #gem-select-banner button{
+    border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;
+    border-radius:999px;padding:4px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;flex:none;
+  }
+  #gem-select-banner button:hover{background:rgba(255,255,255,.24)}
+
+  /* ไฮไลต์การ์ด KPI และกราฟที่เลือกได้ในโหมด "เลือกแล้วถาม" */
+  body.gem-select-mode .masthead,
+  body.gem-select-mode .side,
+  body.gem-select-mode footer{opacity:.42;transition:opacity .2s}
+  [data-ask]{position:relative}
+  body.gem-select-mode [data-ask]{
+    cursor:crosshair !important;
+    outline:2px dashed rgba(0,229,255,.55);outline-offset:3px;
+    transition:outline-color .16s,box-shadow .16s,transform .16s;
+  }
+  body.gem-select-mode [data-ask]::after{
+    content:"คลิกเพื่อถาม AI ✦";
+    position:absolute;top:10px;right:12px;z-index:20;
+    padding:4px 10px;border-radius:999px;
+    background:#00E5FF;color:#04131C;font-family:"IBM Plex Sans Thai",sans-serif;
+    font-size:11.5px;font-weight:700;letter-spacing:.01em;
+    box-shadow:0 6px 18px -4px rgba(0,229,255,.6);
+    opacity:0;transform:translateY(-3px);transition:opacity .15s,transform .15s;pointer-events:none;
+  }
+  body.gem-select-mode [data-ask]:hover{
+    outline:2px solid #00E5FF;
+    box-shadow:0 0 0 4px rgba(0,229,255,.2),0 18px 42px -12px rgba(0,229,255,.45);
+    transform:translateY(-2px);z-index:15;
+  }
+  body.gem-select-mode [data-ask]:hover::after{opacity:1;transform:none}
+
+  /* การ์ด fallback สำหรับ data.go.th เมื่อเชื่อมต่อไม่ได้ */
+  .od-offline{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    gap:10px;padding:28px 18px;border-radius:14px;
+    background:var(--glass-bg-2);border:1px dashed var(--rule-strong);
+  }
+  .od-offline p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.6;max-width:44ch}
+  .od-offline-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+  .od-btn{
+    display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
+    font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;
+    border:1px solid var(--green);background:var(--green-soft);color:var(--green-deep);transition:all .16s;
+  }
+  html[data-theme="dark"] .od-btn{color:#8EF3FF}
+  .od-btn:hover{background:var(--green);color:#04131C}
+  html:not([data-theme="dark"]) .od-btn:hover{color:#fff}
+  .od-cache-tag{
+    display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+    font-size:11.5px;font-weight:600;background:rgba(176,127,34,.16);color:var(--gold-deep);margin-left:8px;
+  }
+  html[data-theme="dark"] .od-cache-tag{color:var(--gold)}
+
+  @media(max-width:720px){
+    .site-nav nav{padding:0 12px}
+    .snav-links{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);padding-right:20px}
+    .mast-meta{align-items:flex-start}
+    .mast-tools{justify-content:flex-start}
+    .range-pills{margin-left:0}
+    .content{padding-bottom:96px}
+  }
 
   /* ปุ่มด้านล่างแถบซ้าย */
   .side-foot{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--rule);margin-top:auto}
@@ -437,7 +655,7 @@
 <script src="../js/disclaimer.js"></script>
 </head>
 <body>
-  <!-- theme toggle — BB-8 droid (day/night) · ผูกกับ data-theme/localStorage 'md-theme' -->
+  <!-- theme toggle — BB-8 droid (day/night) · ลอย ลากย้าย/ย่อขอบจอได้เหมือนหน้าอื่นของเว็บ -->
   <label class="bb8-toggle" title="สลับโหมดสว่าง/มืด">
     <input class="bb8-toggle__checkbox" type="checkbox" aria-label="สลับโหมดสว่าง/มืด" onchange="mdApplyTheme(this.checked ? 'dark' : 'light')" />
     <div class="bb8-toggle__container">
@@ -476,8 +694,6 @@
   function mdSyncToggle(){var dark=document.documentElement.getAttribute('data-theme')==='dark',cb=document.querySelector('.bb8-toggle__checkbox');if(cb)cb.checked=dark;}
   mdSyncToggle();
   </script>
-  <!-- ปุ่มกลับหน้าหลัก รัฐไทยก้าวหน้า (hub) -->
-  <a href="../hub/index.html" id="hub-back-btn" style="position:fixed;left:16px;bottom:16px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-family:'Prompt','Kanit','IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;color:#eafcff;text-decoration:none;background:rgba(11,17,26,0.92);border:1px solid rgba(0,229,255,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 26px rgba(0,0,0,.5),0 0 26px rgba(0,229,255,.5)';" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25)';">← กลับหน้าหลัก</a>
   <!-- แถบเมนูบนสุด (ลิงก์ชุดเดียวกับหน้าหลัก รัฐไทยก้าวหน้า) -->
   <header class="site-nav">
     <nav class="wrap">
@@ -554,16 +770,28 @@
             <span class="live-dot load" id="liveDot"></span>
             <span class="status-txt" id="statusTxt">กำลังเชื่อมต่อ…</span>
           </div>
-          <button class="btn-refresh" id="btnRefresh" aria-label="รีเฟรชข้อมูล">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            รีเฟรช
-          </button>
+          <div class="mast-tools">
+            <button type="button" class="mast-tool-btn" id="btnSources" title="ดูแหล่งที่มาข้อมูล">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              ที่มาข้อมูล
+            </button>
+            <button type="button" class="mast-tool-btn" id="gemSelectBtn" aria-pressed="false" title="เลือกกราฟหรือตัวเลขแล้วถาม AI (Select &amp; Ask)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3a2 2 0 0 0-2 2v3M19 3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16.5 12.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3-3.3-1.2 3.3-1.2 1.2-3.3z" fill="currentColor" stroke="none"/></svg>
+              เลือกกราฟถาม AI
+            </button>
+            <button class="btn-refresh" id="btnRefresh" aria-label="รีเฟรชข้อมูล">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              รีเฟรช
+            </button>
+          </div>
         </div>
       </div>
       <hr class="mast-rule" />
       <div class="ticker">
-        <b>สด</b>
-        <div class="track" id="ticker"><span>กำลังดึงชุดข้อมูลเปิดล่าสุดจากภาครัฐ…</span></div>
+        <b id="tickerBadge">สด</b>
+        <div class="ticker-mask">
+          <div class="track is-static" id="ticker"><span>กำลังดึงชุดข้อมูลเปิดล่าสุดจากภาครัฐ…</span></div>
+        </div>
       </div>
     </div>
   </header>
@@ -587,12 +815,20 @@
         </nav>
         <div class="side-sec">
           <div class="side-label"><span>ในหน้านี้</span><span class="sl-badge">4 หมวด</span></div>
-          <a class="side-jump" href="#sec-econ"><span class="sj-idx">01</span><span>เศรษฐกิจ &amp; งบประมาณ</span></a>
-          <a class="side-jump" href="#sec-budget"><span class="sj-idx">02</span><span>งบประมาณ เจาะลึก</span></a>
-          <a class="side-jump" href="#sec-open"><span class="sj-idx">03</span><span>ข้อมูลเปิด data.go.th</span></a>
-          <a class="side-jump" href="#sec-new"><span class="sj-idx">04</span><span>ข้อมูลเปิดมาใหม่</span></a>
+          <div class="side-prog" aria-label="ความคืบหน้าการสำรวจข้อมูล">
+            <div class="side-prog-row"><span>สำรวจแล้ว</span><b id="sideProgTxt">1 / 4</b></div>
+            <div class="side-prog-track"><div class="side-prog-fill" id="sideProgFill"></div></div>
+          </div>
+          <a class="side-jump active visited" href="#sec-econ" data-sec="sec-econ"><span class="sj-idx">01</span><span>เศรษฐกิจ &amp; งบประมาณ</span><span class="sj-check" aria-hidden="true">✓</span></a>
+          <a class="side-jump" href="#sec-budget" data-sec="sec-budget"><span class="sj-idx">02</span><span>งบประมาณ เจาะลึก</span><span class="sj-check" aria-hidden="true">✓</span></a>
+          <a class="side-jump" href="#sec-open" data-sec="sec-open"><span class="sj-idx">03</span><span>ข้อมูลเปิด data.go.th</span><span class="sj-check" aria-hidden="true">✓</span></a>
+          <a class="side-jump" href="#sec-new" data-sec="sec-new"><span class="sj-idx">04</span><span>ข้อมูลเปิดมาใหม่</span><span class="sj-check" aria-hidden="true">✓</span></a>
         </div>
         <div class="side-foot">
+          <button type="button" class="side-util" id="sideSelectAsk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a2 2 0 0 0-2 2v3m18-3a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8-18h-2m-4 0H8m-5 8v2m18-2v-2"/><path d="M16 14l1.1 2.9L20 18l-2.9 1.1L16 22l-1.1-2.9L12 18l2.9-1.1L16 14z" fill="currentColor" stroke="none"/></svg>
+            เลือกกราฟแล้วถาม AI
+          </button>
           <button type="button" class="side-util" onclick="document.getElementById('btnRefresh').click()" aria-label="รีเฟรชข้อมูล">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             รีเฟรชข้อมูล
@@ -607,13 +843,13 @@
     <!-- KPI -->
     <section class="sec" style="animation-delay:.05s">
       <div class="kpis" id="kpis">
-        <div class="kpi"><div class="kpi-idx">01 / GDP</div><div class="kpi-num" data-k="gdp">—<span class="unit">ลล.฿</span></div><div class="kpi-label">GDP ไทย ราคาปัจจุบัน (ปีล่าสุด)</div>
+        <div class="kpi" data-ask="kpi-gdp"><div class="kpi-idx">01 / GDP</div><div class="kpi-num" data-k="gdp">—<span class="unit">ลล.฿</span></div><div class="kpi-label">GDP ไทย ราคาปัจจุบัน (ปีล่าสุด)</div>
           <div class="kpi-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 3 6-8"/></svg></div></div>
-        <div class="kpi"><div class="kpi-idx">02 / งบรัฐ</div><div class="kpi-num" data-k="exp">—<span class="unit">% GDP</span></div><div class="kpi-label">รายจ่ายภาครัฐต่อ GDP</div>
+        <div class="kpi" data-ask="kpi-exp"><div class="kpi-idx">02 / งบรัฐ</div><div class="kpi-num" data-k="exp">—<span class="unit">% GDP</span></div><div class="kpi-label">รายจ่ายภาครัฐต่อ GDP</div>
           <div class="kpi-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/></svg></div></div>
-        <div class="kpi"><div class="kpi-idx">03 / OPEN DATA</div><div class="kpi-num" data-k="ds">—</div><div class="kpi-label">ชุดข้อมูลเปิดภาครัฐ · data.go.th</div>
+        <div class="kpi" data-ask="kpi-ds"><div class="kpi-idx">03 / OPEN DATA</div><div class="kpi-num" data-k="ds">—</div><div class="kpi-label">ชุดข้อมูลเปิดภาครัฐ · data.go.th</div>
           <div class="kpi-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.7 4 3 9 3s9-1.3 9-3V5M3 11v6c0 1.7 4 3 9 3s9-1.3 9-3v-6"/></svg></div></div>
-        <div class="kpi"><div class="kpi-idx">04 / อัปเดต</div><div class="kpi-num" data-k="fresh">—</div><div class="kpi-label">ชุดข้อมูลอัปเดตใน 7 วันล่าสุด</div>
+        <div class="kpi" data-ask="kpi-fresh"><div class="kpi-idx">04 / อัปเดต</div><div class="kpi-num" data-k="fresh">—</div><div class="kpi-label">ชุดข้อมูลอัปเดตใน 7 วันล่าสุด</div>
           <div class="kpi-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></div></div>
       </div>
     </section>
@@ -623,10 +859,25 @@
       <div class="sec-head">
         <span class="sec-idx">§ 01</span>
         <h2 class="sec-title">เศรษฐกิจและงบประมาณภาครัฐไทย</h2>
-        <span class="sec-sub">ตัวเลขเศรษฐกิจ-การคลังของประเทศไทยย้อนหลังหลายปี เพื่อดูขนาดเศรษฐกิจและสัดส่วนการคลังของรัฐ</span>
+        <div class="range-pills" data-range-group="econ" role="group" aria-label="เลือกช่วงปีเศรษฐกิจ">
+          <button type="button" class="range-pill" data-years="5">5 ปี</button>
+          <button type="button" class="range-pill active" data-years="10">10 ปี</button>
+          <button type="button" class="range-pill" data-years="0">ทั้งหมด</button>
+        </div>
+      </div>
+      <div class="gem-insight" id="ins-econ" data-open="1">
+        <button type="button" class="gem-ins-head" aria-expanded="true">
+          <span class="gem-ins-tag">✦ สรุปเข้าใจง่าย</span>
+          <span class="gem-ins-preview" id="ins-econ-preview">ภาพรวมขนาดเศรษฐกิจไทยและช่องว่างระหว่างรายจ่ายรัฐกับรายได้ภาษี</span>
+          <svg class="gem-ins-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="gem-ins-body"><div class="gem-ins-inner"><div class="gem-ins-pad">
+          <p class="gem-ins-text" id="ins-econ-text">กำลังสรุปตัวเลขเศรษฐกิจและรายจ่าย-ภาษีของไทยจาก World Bank…</p>
+          <button type="button" class="gem-ins-ask" data-quick-ask="sec-econ">ถาม AI เพิ่มเติม ✦</button>
+        </div></div></div>
       </div>
       <div class="grid-econ">
-        <div class="card">
+        <div class="card" data-ask="chart-gdp">
           <div class="cap-note" id="econCap">ผลิตภัณฑ์มวลรวมในประเทศ (GDP) ราคาปัจจุบัน · หน่วย: ล้านล้านบาท · ปี พ.ศ.</div>
           <div class="ybars" id="gdpBars" aria-label="กราฟ GDP รายปี">
             <div class="skcol"><div class="skeleton" style="height:42%"></div></div>
@@ -642,7 +893,7 @@
           </div>
           <div class="src-tag">ที่มา · <b>World Bank Open Data</b> · NY.GDP.MKTP.CN</div>
         </div>
-        <div class="card">
+        <div class="card" data-ask="chart-fiscal">
           <div class="cap-note">รายจ่ายภาครัฐ เทียบกับ รายได้จากภาษี (สัดส่วนต่อ GDP) — ช่องว่างระหว่างเส้นสะท้อนภาวะการคลังของรัฐ</div>
           <div class="linechart" id="fiscalChart" aria-label="กราฟรายจ่ายและรายได้ภาษีต่อ GDP"><div class="skeleton sk-chart"></div></div>
           <div class="line-legend">
@@ -659,10 +910,25 @@
       <div class="sec-head">
         <span class="sec-idx">§ 02</span>
         <h2 class="sec-title">งบประมาณภาครัฐ เจาะลึก</h2>
-        <span class="sec-sub">หนี้รัฐบาล ดุลการคลัง รายจ่ายรายด้าน และภาระดอกเบี้ยของรัฐบาลไทย จากข้อมูลเปิดธนาคารโลก</span>
+        <div class="range-pills" data-range-group="budget" role="group" aria-label="เลือกช่วงปีงบประมาณ">
+          <button type="button" class="range-pill" data-years="6">6 ปี</button>
+          <button type="button" class="range-pill active" data-years="12">12 ปี</button>
+          <button type="button" class="range-pill" data-years="0">ทั้งหมด</button>
+        </div>
+      </div>
+      <div class="gem-insight" id="ins-budget" data-open="0">
+        <button type="button" class="gem-ins-head" aria-expanded="false">
+          <span class="gem-ins-tag">✦ สรุปเข้าใจง่าย</span>
+          <span class="gem-ins-preview" id="ins-budget-preview">หนี้รัฐบาลกลาง ดุลการคลัง งบรายด้าน และภาระดอกเบี้ยจ่าย</span>
+          <svg class="gem-ins-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="gem-ins-body"><div class="gem-ins-inner"><div class="gem-ins-pad">
+          <p class="gem-ins-text" id="ins-budget-text">กำลังสรุปตัวเลขหนี้สาธารณะ ดุลการคลัง และงบรายด้านจาก World Bank…</p>
+          <button type="button" class="gem-ins-ask" data-quick-ask="sec-budget">ถาม AI เพิ่มเติม ✦</button>
+        </div></div></div>
       </div>
       <div class="grid-econ">
-        <div class="card">
+        <div class="card" data-ask="chart-debt">
           <div class="cap-note" id="debtCap">หนี้รัฐบาลกลาง (Central government debt) · สัดส่วนต่อ GDP · ปี พ.ศ.</div>
           <div class="ybars" id="debtBars" aria-label="กราฟหนี้รัฐบาลกลางต่อ GDP รายปี">
             <div class="skcol"><div class="skeleton" style="height:60%"></div></div>
@@ -678,7 +944,7 @@
           </div>
           <div class="src-tag">ที่มา · <b>World Bank Open Data</b> · GC.DOD.TOTL.GD.ZS</div>
         </div>
-        <div class="card">
+        <div class="card" data-ask="chart-balance">
           <div class="cap-note" id="balCap">ดุลการคลังของรัฐบาล (กู้ยืมสุทธิ/ให้กู้สุทธิ ต่อ GDP) — แท่งลงใต้เส้นศูนย์ = ขาดดุล (รายจ่ายมากกว่ารายได้)</div>
           <div class="linechart" id="balanceChart" aria-label="กราฟดุลการคลังต่อ GDP รายปี"><div class="skeleton sk-chart"></div></div>
           <div class="line-legend">
@@ -687,7 +953,7 @@
           </div>
           <div class="src-tag">ที่มา · <b>World Bank Open Data</b> · GC.NLD.TOTL.GD.ZS</div>
         </div>
-        <div class="card">
+        <div class="card" data-ask="chart-sector">
           <div class="cap-note">งบรายด้านของรัฐ (สัดส่วนต่อ GDP) — เทียบรายจ่ายด้านการศึกษา สาธารณสุข และการทหาร</div>
           <div class="linechart" id="sectorChart" aria-label="กราฟรายจ่ายรัฐรายด้านต่อ GDP"><div class="skeleton sk-chart"></div></div>
           <div class="line-legend">
@@ -697,7 +963,7 @@
           </div>
           <div class="src-tag">ที่มา · <b>World Bank Open Data</b> · SE.XPD / SH.XPD / MS.MIL</div>
         </div>
-        <div class="card">
+        <div class="card" data-ask="chart-interest">
           <div class="cap-note">ภาระดอกเบี้ยหนี้ของรัฐบาล — ดอกเบี้ยจ่ายคิดเป็นสัดส่วนของรายได้รัฐ ยิ่งสูงยิ่งกินงบที่ใช้พัฒนาประเทศ</div>
           <div class="linechart" id="interestChart" aria-label="กราฟดอกเบี้ยจ่ายต่อรายได้รัฐ"><div class="skeleton sk-chart"></div></div>
           <div class="line-legend">
@@ -715,10 +981,21 @@
         <h2 class="sec-title">ข้อมูลเปิดภาครัฐไทย — data.go.th</h2>
         <span class="sec-sub">ชุดข้อมูลเปิด (Open Government Data) ที่หน่วยงานรัฐไทยเผยแพร่ผ่านศูนย์กลางข้อมูลเปิดภาครัฐ</span>
       </div>
+      <div class="gem-insight" id="ins-open" data-open="0">
+        <button type="button" class="gem-ins-head" aria-expanded="false">
+          <span class="gem-ins-tag">✦ สรุปเข้าใจง่าย</span>
+          <span class="gem-ins-preview" id="ins-open-preview">หน่วยงานรัฐไทยที่เปิดเผยชุดข้อมูลสาธารณะมากที่สุดบน data.go.th</span>
+          <svg class="gem-ins-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="gem-ins-body"><div class="gem-ins-inner"><div class="gem-ins-pad">
+          <p class="gem-ins-text" id="ins-open-text">ข้อมูลเปิดภาครัฐ (Open Government Data) ช่วยให้ประชาชน นักเรียน และนักพัฒนาโหลดไฟล์ CSV/JSON/XLSX จากหน่วยงานรัฐไปวิเคราะห์ต่อได้ฟรีโดยไม่ต้องขออนุญาต</p>
+          <button type="button" class="gem-ins-ask" data-quick-ask="sec-open">ถาม AI เพิ่มเติม ✦</button>
+        </div></div></div>
+      </div>
       <div class="grid-2">
         <div>
-          <div class="card">
-            <div class="cap-note">หน่วยงานรัฐที่เผยแพร่ชุดข้อมูลเปิดมากที่สุด (จำนวนชุดข้อมูลบน data.go.th)</div>
+          <div class="card" data-ask="chart-orgs">
+            <div class="cap-note">หน่วยงานรัฐที่เผยแพร่ชุดข้อมูลเปิดมากที่สุด (จำนวนชุดข้อมูลบน data.go.th)<span id="orgsCacheBadge"></span></div>
             <div class="cats" id="orgs">
               <div class="sk-list">
                 <div class="sk-catrow"><div class="skeleton" style="width:18px;height:16px;border-radius:4px"></div><div class="sk-main"><div class="skeleton sk-h" style="width:72%"></div><div class="skeleton" style="height:9px;border-radius:5px"></div></div><div class="skeleton sk-h"></div></div>
@@ -734,7 +1011,7 @@
           </div>
         </div>
         <div>
-          <div class="card" style="text-align:center;padding:30px 24px">
+          <div class="card" data-ask="chart-dstotal" style="text-align:center;padding:30px 24px">
             <div class="kpi-idx" style="letter-spacing:.14em">ชุดข้อมูลเปิดทั้งหมด</div>
             <div class="kpi-num" id="dsTotal" style="font-size:clamp(40px,6vw,62px);margin:16px 0 4px">—</div>
             <div class="kpi-label" style="font-size:13px">ชุดข้อมูลจากหน่วยงานรัฐทั่วประเทศ</div>
@@ -756,7 +1033,7 @@
       </div>
       <div class="grid-2">
         <div>
-          <div class="card">
+          <div class="card" data-ask="chart-datasets">
             <div id="datasets">
               <div class="sk-dsrow"><div class="skeleton" style="width:132px;height:15px;border-radius:4px"></div><div class="skeleton sk-h" style="width:94%;height:14px"></div><div class="skeleton sk-h" style="width:60%;height:14px"></div></div>
               <div class="sk-dsrow"><div class="skeleton" style="width:104px;height:15px;border-radius:4px"></div><div class="skeleton sk-h" style="width:88%;height:14px"></div><div class="skeleton sk-h" style="width:52%;height:14px"></div></div>
@@ -768,7 +1045,7 @@
           </div>
         </div>
         <div>
-          <div class="card" style="min-height:300px">
+          <div class="card" data-ask="chart-cloud" style="min-height:300px">
             <div class="cap-note">คำเด่นในชื่อชุดข้อมูลเปิดล่าสุด — สะท้อนหัวข้อที่ภาครัฐกำลังเปิดเผยมากที่สุด</div>
             <div class="cloud" id="cloud"></div>
           </div>
@@ -813,23 +1090,54 @@
     </div>
   </footer>
 
+  <!-- ===== GEMINI-STYLE INTERACTIVE OVERLAYS (Bar Popover + Select & Ask + AI Pill) ===== -->
+  <div id="gem-bar-pop" role="dialog" aria-label="รายละเอียดข้อมูลรายปี">
+    <div class="gbp-top">
+      <span class="gbp-yr" id="gbpYr">—</span>
+      <button type="button" class="gbp-close" id="gbpClose" aria-label="ปิดกล่องข้อมูล">✕</button>
+    </div>
+    <div><span class="gbp-val" id="gbpVal">—</span><span class="gbp-unit" id="gbpUnit"></span></div>
+    <div id="gbpDeltaWrap"></div>
+    <div class="gbp-note" id="gbpNote"></div>
+    <button type="button" class="gbp-ask" id="gbpAsk">ถาม AI เรื่องปีนี้ ✦</button>
+  </div>
+
+  <div id="gem-select-banner" role="status" aria-live="polite">
+    <span>✦ โหมดเลือกแล้วถาม — คลิกการ์ดกราฟหรือตัวเลข KPI เพื่อถาม AI ทันที</span>
+    <button type="button" id="gemSelectCancel">ยกเลิก (Esc)</button>
+  </div>
+
 <script>
 (function(){
   "use strict";
 
   // แดชบอร์ดนี้ใช้ "เฉพาะแหล่งข้อมูลเปิดภาครัฐ" — data.go.th + World Bank (ไม่ดึงข่าวจากสื่อพาณิชย์)
+  var REMOTE_API = "https://ratthai-kaona.vercel.app";
+  var OD_CACHE_KEY = "md-stats-opendata-v1";
 
-  // ---- พร็อกซี CORS สาธารณะ (ไล่ลองทีละตัวจนกว่าจะสำเร็จ) ----
-  // corsproxy ก่อน (ผ่าน WAF ของ data.go.th สำหรับ query หนักได้ดีสุด) แล้วค่อย allorigins / codetabs
+  // ---- พร็อกซี CORS สาธารณะ (สำรองเมื่อ /api/opendata ไม่ตอบสนอง) ----
   var XML_PROXIES = [
-    function(u){ return "https://corsproxy.io/?url=" + encodeURIComponent(u); },
-    function(u){ return "https://api.allorigins.win/raw?url=" + encodeURIComponent(u); },
-    function(u){ return "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u); }
+    function(u){ return { url: "https://api.allorigins.win/get?url=" + encodeURIComponent(u), unwrap: true }; },
+    function(u){ return { url: "https://corsproxy.io/?url=" + encodeURIComponent(u), unwrap: false }; },
+    function(u){ return { url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(u), unwrap: false }; },
+    function(u){ return { url: "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u), unwrap: false }; }
   ];
+
+  var STATE = {
+    wbLoaded: false,
+    odLoaded: false,
+    odFromCache: false,
+    odCachedAt: null,
+    gdp: [], growth: [], exp: [], tax: [],
+    debt: [], bal: [], edu: [], health: [], mil: [], intp: [],
+    dsCount: null, orgs: [], datasets: [], fresh7: null,
+    rangeEcon: 10,
+    rangeBudget: 12
+  };
+  window.__STATS_STATE = STATE;
 
   var $ = function(s,r){ return (r||document).querySelector(s); };
   var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
-  // เรียก fn หลังเฟรมถัดไป (เพื่อ trigger CSS transition) แต่การันตีว่าทำงานแม้ rAF ไม่ยิง (แท็บพื้นหลัง)
   function afterPaint(fn){ requestAnimationFrame(fn); setTimeout(fn, 60); }
 
   function fetchTimeout(url, ms){
@@ -838,22 +1146,37 @@
     return fetch(url, { signal: ctrl.signal }).finally(function(){ clearTimeout(t); });
   }
 
-  // ---- ดึง JSON ทั่วไป (World Bank / data.go.th) พร้อม fallback: ลองตรงก่อน แล้วค่อยผ่านพร็อกซี ----
+  // ---- ดึง JSON ทั่วไป (World Bank / data.go.th) พร้อม fallback ----
   function fetchJSON(url, directFirst){
-    // directFirst=false → ข้ามการเรียกตรง (เช่น data.go.th ที่บล็อก CORS อยู่แล้ว) ไปใช้พร็อกซีเลย
-    var chain = (directFirst === false ? [] : [url]).concat(XML_PROXIES.map(function(p){ return p(url); }));
+    var chain = (directFirst === false ? [] : [{ url: url, unwrap: false }])
+      .concat(XML_PROXIES.map(function(p){ return p(url); }));
     var i = 0;
     function attempt(){
       if(i >= chain.length) return Promise.reject(new Error("all sources failed"));
-      var u = chain[i++];
-      return fetchTimeout(u, 15000)
+      var step = chain[i++];
+      return fetchTimeout(step.url, 12000)
         .then(function(r){ if(!r.ok) throw 0; return r.text(); })
-        .then(function(t){ return JSON.parse(t); })
+        .then(function(t){
+          var parsed = JSON.parse(t);
+          if(step.unwrap && parsed && typeof parsed.contents === "string"){
+            return JSON.parse(parsed.contents);
+          }
+          return parsed;
+        })
         .catch(function(){ return attempt(); });
     }
     return attempt();
   }
   function fmtInt(n){ return (n==null||isNaN(n)) ? "—" : Math.round(n).toLocaleString("en-US"); }
+
+  function openDataApiUrls(force){
+    var h = location.hostname;
+    var local = h === "localhost" || h === "127.0.0.1" || h === "ratthai-kaona.vercel.app";
+    var qs = force ? "?refresh=1" : "";
+    return local
+      ? ["/api/opendata" + qs, REMOTE_API + "/api/opendata" + qs]
+      : [REMOTE_API + "/api/opendata" + qs];
+  }
 
   // ---- World Bank Open Data (ตัวชี้วัดของประเทศไทย THA) ----
   function wbUrl(ind){ return "https://api.worldbank.org/v2/country/THA/indicator/" + ind + "?format=json&per_page=80"; }
@@ -864,38 +1187,34 @@
       .sort(function(a,b){ return a.year - b.year; });
   }
 
-  // แปลง pubDate ให้เป็น Date ที่ถูกต้อง (รองรับทั้ง RFC822 และรูปแบบของ rss2json)
-  function parseDate(s){
-    if(!s) return null;
-    if(/[+-]\d{2}:?\d{2}\s*$|Z\s*$|GMT/i.test(s)) return new Date(s);
-    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
-    if(m) return new Date(s.replace(" ","T")+"+07:00"); // rss2json = เวลาไทยอยู่แล้ว
-    var d = new Date(s); return isNaN(d) ? null : d;
-  }
-  function bangkokHour(d){
-    try{ return parseInt(new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hour12:false,timeZone:"Asia/Bangkok"}).format(d),10); }
-    catch(e){ return d.getHours(); }
-  }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
-  // หนีอักขระพิเศษก่อนใส่ลง HTML (ชื่อชุดข้อมูล/หน่วยงานอาจมี & < >)
-  function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-
-  // วันเวลาแบบ CKAN (ISO ไม่มี timezone = UTC) → Date
   function parseCkanDate(s){
     if(!s) return null;
     var iso = /(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : s.replace(" ","T") + "Z";
     var d = new Date(iso); return isNaN(d) ? null : d;
   }
-  // สีป้ายหน่วยงาน (คงที่ต่อชื่อ) จากจานสีเดียวกับกราฟ
+
+  var GOVPAL = ["#0E8FAD","#E2641F","#3D6FB4","#B0822A","#2E8C7C","#7E5FC9","#C2497E","#5B7384","#0B5B73","#996FBF"];
   function orgColor(name){
     var h = 0; for(var i=0;i<(name||"").length;i++) h = (h*31 + name.charCodeAt(i)) >>> 0;
     return GOVPAL[h % GOVPAL.length];
   }
 
-  // ---------- RENDERING ----------
+  // ---------- STATUS & HELPERS ----------
   function setStatus(state, txt){
-    var d = $("#liveDot"); d.className = "live-dot" + (state==="ok"?"":(" "+state));
-    $("#statusTxt").textContent = txt;
+    var d = $("#liveDot"); if(d) d.className = "live-dot" + (state==="ok"?"":(" "+state));
+    var t = $("#statusTxt"); if(t) t.textContent = txt;
+  }
+  function updateOverallStatus(){
+    var hhmm = new Intl.DateTimeFormat("th-TH",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"}).format(new Date());
+    if(STATE.wbLoaded && STATE.odLoaded){
+      setStatus("ok", STATE.odFromCache ? ("World Bank สด · data.go.th แคช " + hhmm + " น.") : ("อัปเดตสด " + hhmm + " น."));
+    } else if(STATE.wbLoaded && !STATE.odLoaded){
+      setStatus("warn", "World Bank สด · data.go.th ออฟไลน์ชั่วคราว");
+    } else if(!STATE.wbLoaded && STATE.odLoaded){
+      setStatus("ok", "data.go.th อัปเดต " + hhmm + " น.");
+    }
   }
 
   function animateCount(el, to){
@@ -910,7 +1229,7 @@
       if(p<1) requestAnimationFrame(step); else finish();
     }
     requestAnimationFrame(step);
-    setTimeout(finish, dur+250); // การันตีค่าสุดท้ายแม้ rAF ไม่ทำงาน
+    setTimeout(finish, dur+250);
   }
 
   function timeAgo(d){
@@ -923,7 +1242,6 @@
     return Math.floor(s/86400)+" วันก่อน";
   }
 
-  // คำหยุด (stopword) ภาษาไทย/อังกฤษ สำหรับกรองคำเด่นจากพาดหัว
   var STOP = {};
   ("ที่ การ ความ และ ของ ใน เป็น ได้ ให้ มา ไป กับ จะ ไม่ มี ก็ ว่า แต่ หรือ จาก ถึง โดย ด้วย แล้ว นี้ นั้น คือ ต่อ เพื่อ ทำ อยู่ ขึ้น ลง อย่าง เมื่อ พร้อม ทั้ง ยัง ตาม เรื่อง คน ครั้ง หลัง วัน ปี เดือน ล่าสุด ข่าว ใหม่ กว่า เพิ่ม รับ ออก เข้า อีก ทุก หนึ่ง สอง สาม มิ วันนี้ เปิด เผย ระบุ ชี้ คาด หลังจาก ราย กำลัง ข้อมูล ชุดข้อมูล รายการ ประจำปี ประจำเดือน ประจำ สรุป พศ ระดับ the a an of to in on for and or is are with at by from as new data set").split(" ").forEach(function(w){ STOP[w]=1; });
 
@@ -936,113 +1254,19 @@
         if(!w) return false;
         if(STOP[w.toLowerCase()]) return false;
         if(/^\d+$/.test(w)) return false;
-        var thai = /[฀-๿]/.test(w);
+        var thai = /[\u0E00-\u0E7F]/.test(w);
         return thai ? w.length>=2 : w.length>=3;
       });
-  }
-
-  function renderDatasets(list){
-    if(!list || !list.length){
-      setStatus("err","เชื่อมต่อไม่สำเร็จ");
-      $("#datasets").innerHTML = '<div class="state-msg err">ดึงชุดข้อมูลล่าสุดไม่สำเร็จ (พร็อกซีสาธารณะอาจไม่ว่าง) — ลองกดปุ่มรีเฟรช</div>';
-      $("#cloud").innerHTML = "";
-      return;
-    }
-    var items = list.map(function(d){
-      var org = (d.organization && (d.organization.title || d.organization.name)) || "หน่วยงานรัฐ";
-      return {
-        title: (d.title || d.name || "").trim(),
-        org: org,
-        date: parseCkanDate(d.metadata_modified || d.metadata_created),
-        link: "https://data.go.th/dataset/" + (d.name || ""),
-        formats: (d.resources || []).map(function(r){ return (r.format||"").toUpperCase().trim(); }).filter(Boolean)
-      };
-    }).filter(function(x){ return x.title; });
-    items.sort(function(a,b){ return (b.date?b.date.getTime():0)-(a.date?a.date.getTime():0); });
-
-    var now = Date.now();
-    var fresh7 = items.filter(function(x){ return x.date && (now-x.date.getTime())<7*86400000; }).length;
-    setKpi("fresh", fresh7);
-
-    renderDatasetList(items);
-    renderCloud(items);
-    renderTicker(items);
-
-    var hhmm = new Intl.DateTimeFormat("th-TH",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Bangkok"}).format(new Date());
-    setStatus("ok","อัปเดต "+hhmm+" น.");
-  }
-
-  // ดึง "ชุดข้อมูลเปิดล่าสุด" จาก data.go.th (เรียงตามวันที่อัปเดต) — มี fallback เผื่อ sort ไม่รองรับ
-  function loadDatasets(){
-    setStatus("load","กำลังดึงข้อมูล…");
-    $("#btnRefresh").classList.add("spinning");
-    var sorted = "https://data.go.th/api/3/action/package_search?rows=20&sort=metadata_modified desc";
-    var plain  = "https://data.go.th/api/3/action/package_search?rows=20";
-    fetchJSON(sorted, false)
-      .then(function(j){
-        var list = (j && j.result && Array.isArray(j.result.results)) ? j.result.results : [];
-        if(list.length) return list;
-        return fetchJSON(plain, false).then(function(j2){ return (j2 && j2.result && j2.result.results) || []; });
-      })
-      .then(function(list){ renderDatasets(list); })
-      .catch(function(){ renderDatasets([]); })
-      .finally(function(){ $("#btnRefresh").classList.remove("spinning"); });
   }
 
   function setKpi(key, val){
     var el = $('[data-k="'+key+'"]');
     if(!el) return;
-    // ให้ childNodes[0] เป็น text node เสมอ
     if(el.childNodes.length===0 || el.childNodes[0].nodeType!==3){
       el.insertBefore(document.createTextNode("0"), el.firstChild);
     }
     animateCount(el, val);
   }
-
-  // รายการชุดข้อมูลเปิดล่าสุด (แทนช่อง "พาดหัวข่าว" เดิม)
-  function renderDatasetList(items){
-    $("#datasets").innerHTML = items.slice(0,20).map(function(x){
-      var col = orgColor(x.org);
-      var uniqFmt = [];
-      x.formats.forEach(function(f){ if(f && uniqFmt.indexOf(f)<0) uniqFmt.push(f); });
-      var fmt = uniqFmt.length ? '<span class="ds-fmt">'+esc(uniqFmt.slice(0,3).join(" · "))+'</span>' : '';
-      return '<a class="headitem" href="'+esc(x.link)+'" target="_blank" rel="noopener">'+
-        '<div class="head-body">'+
-          '<div class="head-tagrow"><span class="cat-chip" style="background:'+col+'">'+esc(x.org)+'</span>'+
-            '<span class="head-time">'+timeAgo(x.date)+'</span>'+fmt+'</div>'+
-          '<div class="head-title">'+esc(x.title)+'</div>'+
-          '<span class="head-src">ดูชุดข้อมูลที่ data.go.th ↗</span>'+
-        '</div></a>';
-    }).join("");
-  }
-
-  function renderCloud(items){
-    var freq = {};
-    items.forEach(function(x){ tokens(x.title).forEach(function(w){ freq[w]=(freq[w]||0)+1; }); });
-    var arr = Object.keys(freq).map(function(k){ return {w:k,n:freq[k]}; })
-      .filter(function(x){ return x.n>=2; })
-      .sort(function(a,b){ return b.n-a.n; })
-      .slice(0,30);
-    if(arr.length<8){ // ถ้าคำซ้ำน้อย ใช้คำที่ยาวสุดมาเสริม
-      arr = Object.keys(freq).map(function(k){ return {w:k,n:freq[k]}; })
-        .sort(function(a,b){ return b.n-a.n || b.w.length-a.w.length; }).slice(0,28);
-    }
-    var max = arr.length?arr[0].n:1, min = arr.length?arr[arr.length-1].n:1;
-    $("#cloud").innerHTML = arr.map(function(x){
-      var t = (max===min)?0.5:(x.n-min)/(max-min);
-      var size = (15 + t*22).toFixed(1);
-      var op = (0.62 + t*0.38).toFixed(2);
-      return '<span class="kw" style="font-size:'+size+'px;opacity:'+op+'" title="พบ '+x.n+' ครั้ง">'+x.w+'<span class="n">'+x.n+'</span></span>';
-    }).join("");
-  }
-
-  function renderTicker(items){
-    var top = items.slice(0,10).map(function(x){ return '<span>'+x.title+'</span>'; });
-    // ทำซ้ำเพื่อให้ marquee วนต่อเนื่อง
-    $("#ticker").innerHTML = top.concat(top).join("");
-  }
-
-  // ---------- GOVERNMENT DATA RENDERING ----------
   function setKpiText(key, txt){
     var el = $('[data-k="'+key+'"]'); if(!el) return;
     if(el.childNodes.length===0 || el.childNodes[0].nodeType!==3)
@@ -1050,32 +1274,176 @@
     el.childNodes[0].nodeValue = txt;
   }
 
-  // กราฟแท่งรายปี (เช่น GDP เป็นล้านล้านบาท / หนี้เป็น % GDP)
-  function renderYearBars(data, sel, unit){
-    if(!data.length){ $(sel).innerHTML = '<div class="state-msg err">ไม่มีข้อมูล</div>'; return; }
-    unit = unit || "ล้านล้านบาท";
+  // ---------- RICH BAR POPOVER (GEMINI GLASS STYLE + FOCUS DIMMING) ----------
+  var barPop = {
+    el: $("#gem-bar-pop"),
+    yr: $("#gbpYr"),
+    val: $("#gbpVal"),
+    unit: $("#gbpUnit"),
+    delta: $("#gbpDeltaWrap"),
+    note: $("#gbpNote"),
+    ask: $("#gbpAsk"),
+    closeBtn: $("#gbpClose"),
+    pinned: false,
+    activePrompt: "",
+    activeContainer: null,
+    activeTarget: null
+  };
+
+  function clearBarFocus(){
+    if(barPop.activeContainer) barPop.activeContainer.classList.remove("has-focus");
+    if(barPop.activeTarget) barPop.activeTarget.classList.remove("is-focused");
+    barPop.activeContainer = null;
+    barPop.activeTarget = null;
+  }
+  function hideBarPop(force){
+    if(barPop.pinned && !force) return;
+    barPop.pinned = false;
+    if(barPop.el) barPop.el.classList.remove("is-show");
+    clearBarFocus();
+  }
+  function yearContextNote(metric, year, val){
+    var be = year + 543;
+    if(year === 2020 || year === 2021){
+      if(metric === "debt") return "ช่วงโควิด-19 (พ.ศ. " + be + ") รัฐกู้เงินกระตุ้นและเยียวยาเศรษฐกิจ ทำให้สัดส่วนหนี้ต่อ GDP พุ่งสูงขึ้นชัดเจน";
+      if(metric === "balance") return "ช่วงโควิด-19 (พ.ศ. " + be + ") รัฐขาดดุลสูงเพื่อพยุงเศรษฐกิจและสาธารณสุข";
+      if(metric === "gdp") return "ช่วงการระบาดของโควิด-19 (พ.ศ. " + be + ") กระทบการท่องเที่ยวและกิจกรรมเศรษฐกิจโดยตรง";
+    }
+    if(metric === "gdp") return "มูลค่าเศรษฐกิจไทยรวมทั้งปี ณ ราคาปัจจุบัน (World Bank)";
+    if(metric === "debt") return val >= 60 ? "ระดับใกล้กรอบวินัยการคลัง (เพดานหนี้สาธารณะ 70% ของ GDP)" : "อยู่ต่ำกว่ากรอบเพดานหนี้สาธารณะ 70% ของ GDP";
+    if(metric === "balance") return val >= 0 ? "เกินดุล: รายได้รัฐสูงกว่ารายจ่ายในปีนี้" : "ขาดดุล: รายจ่ายรัฐสูงกว่ารายได้ ต้องกู้เงินชดเชยส่วนต่าง";
+    return "";
+  }
+  function showBarPop(meta, anchorRect, container, target, pin){
+    if(!barPop.el || document.body.classList.contains("gem-select-mode")) return;
+    clearBarFocus();
+    barPop.activeContainer = container;
+    barPop.activeTarget = target;
+    if(container) container.classList.add("has-focus");
+    if(target) target.classList.add("is-focused");
+    if(pin) barPop.pinned = true;
+
+    var be = meta.year + 543;
+    barPop.yr.textContent = meta.title + " · พ.ศ. " + be;
+    barPop.val.textContent = meta.valText;
+    barPop.unit.textContent = meta.unit;
+
+    if(meta.delta != null && isFinite(meta.delta)){
+      var sign = meta.delta > 0 ? "+" : "";
+      var cls = meta.delta > 0.05 ? "up" : (meta.delta < -0.05 ? "down" : "flat");
+      // สำหรับหนี้: เพิ่มขึ้นให้เน้นสีส้มเตือน ลดลงสีฟ้า
+      if(meta.metric === "debt") cls = meta.delta > 0.05 ? "down" : (meta.delta < -0.05 ? "up" : "flat");
+      barPop.delta.innerHTML = '<span class="gbp-delta ' + cls + '">' + sign + meta.deltaText + ' เทียบปีก่อน</span>';
+    } else {
+      barPop.delta.innerHTML = '<span class="gbp-delta flat">ปีแรกในช่วงข้อมูลที่แสดง</span>';
+    }
+    barPop.note.textContent = yearContextNote(meta.metric, meta.year, meta.value);
+    barPop.activePrompt = "ช่วยอธิบายตัวเลข" + meta.title + "ของไทยในปี พ.ศ. " + be +
+      " ซึ่งอยู่ที่ " + meta.valText + " " + meta.unit +
+      (meta.delta != null ? " (เปลี่ยนแปลง " + (meta.delta > 0 ? "+" : "") + meta.deltaText + " เทียบปีก่อน)" : "") +
+      " ว่าเกิดจากปัจจัยอะไรและส่งผลต่อประชาชนอย่างไรแบบเข้าใจง่าย";
+
+    barPop.el.classList.add("is-show");
+    var pw = barPop.el.offsetWidth || 258;
+    var ph = barPop.el.offsetHeight || 168;
+    var left = anchorRect.left + anchorRect.width / 2 - pw / 2;
+    var top = anchorRect.top - ph - 12;
+    if(top < 66) top = anchorRect.bottom + 12;
+    if(top + ph > window.innerHeight - 76) top = Math.max(66, window.innerHeight - ph - 76);
+    left = Math.max(12, Math.min(left, window.innerWidth - pw - 12));
+    barPop.el.style.left = Math.round(left) + "px";
+    barPop.el.style.top = Math.round(top) + "px";
+  }
+
+  if(barPop.closeBtn) barPop.closeBtn.addEventListener("click", function(){ hideBarPop(true); });
+  if(barPop.ask) barPop.ask.addEventListener("click", function(){
+    var q = barPop.activePrompt;
+    hideBarPop(true);
+    if(q && window.MDAI) window.MDAI.ask(q);
+  });
+  document.addEventListener("click", function(e){
+    if(!barPop.pinned) return;
+    if(barPop.el && barPop.el.contains(e.target)) return;
+    if(e.target.closest && (e.target.closest(".ybar") || e.target.closest("rect.dbar"))) return;
+    hideBarPop(true);
+  });
+  window.addEventListener("scroll", function(){ if(!barPop.pinned) hideBarPop(true); }, true);
+
+  // ---------- BAR & LINE CHART RENDERERS ----------
+  function renderYearBars(data, sel, opts){
+    var el = $(sel);
+    if(!el) return;
+    if(!data.length){ el.innerHTML = '<div class="state-msg err">ไม่มีข้อมูล</div>'; return; }
+    var unit = (opts && opts.unit) || "ล้านล้านบาท";
+    var title = (opts && opts.title) || "ตัวเลขรายปี";
+    var metric = (opts && opts.metric) || "gdp";
+    var isPct = unit.indexOf("%") >= 0;
     var max = Math.max.apply(null, data.map(function(d){ return d.value; })) || 1;
     var lastI = data.length - 1;
-    $(sel).innerHTML = data.map(function(d,i){
-      return '<div class="ybar'+(i===lastI?' last':'')+'" title="พ.ศ. '+(d.year+543)+' — '+d.value.toFixed(2)+' '+unit+'">'+
+    el.innerHTML = data.map(function(d,i){
+      var prev = i > 0 ? data[i-1] : null;
+      var delta = null, deltaText = "";
+      if(prev && prev.value){
+        if(isPct){
+          delta = d.value - prev.value;
+          deltaText = delta.toFixed(1) + " จุด%";
+        } else {
+          delta = ((d.value - prev.value) / Math.abs(prev.value)) * 100;
+          deltaText = delta.toFixed(1) + "%";
+        }
+      }
+      return '<div class="ybar'+(i===lastI?' last':'')+'" tabindex="0" role="button" aria-label="พ.ศ. '+(d.year+543)+' '+d.value.toFixed(2)+' '+unit+'"'+
+        ' data-year="'+d.year+'" data-val="'+d.value+'" data-delta="'+(delta!=null?delta:'')+'" data-dtxt="'+esc(deltaText)+'" data-metric="'+metric+'" data-title="'+esc(title)+'" data-unit="'+esc(unit)+'">'+
         '<span class="vval">'+d.value.toFixed(1)+'</span>'+
         '<div class="vfill" data-h="'+(d.value/max*100)+'"></div>'+
-        '<span class="vlab">’'+String((d.year+543)%100)+'</span></div>';
+        '<span class="vlab">’'+String((d.year+543)%100).padStart(2,"0")+'</span></div>';
     }).join("");
     afterPaint(function(){
       $$(sel+" .vfill").forEach(function(f){ f.style.height = f.getAttribute("data-h")+"%"; });
     });
+    if(!el._barWired){
+      el._barWired = true;
+      function barMeta(bar){
+        var v = parseFloat(bar.getAttribute("data-val"));
+        var dRaw = bar.getAttribute("data-delta");
+        return {
+          year: parseInt(bar.getAttribute("data-year"), 10),
+          value: v,
+          valText: v.toFixed(2),
+          unit: bar.getAttribute("data-unit") || "",
+          title: bar.getAttribute("data-title") || "",
+          metric: bar.getAttribute("data-metric") || "",
+          delta: dRaw === "" ? null : parseFloat(dRaw),
+          deltaText: bar.getAttribute("data-dtxt") || ""
+        };
+      }
+      el.addEventListener("pointerenter", function(e){
+        var bar = e.target.closest && e.target.closest(".ybar");
+        if(!bar || barPop.pinned) return;
+        showBarPop(barMeta(bar), bar.getBoundingClientRect(), el, bar, false);
+      }, true);
+      el.addEventListener("pointerleave", function(){
+        if(!barPop.pinned) hideBarPop(false);
+      });
+      el.addEventListener("click", function(e){
+        if(document.body.classList.contains("gem-select-mode")) return;
+        var bar = e.target.closest && e.target.closest(".ybar");
+        if(!bar) return;
+        e.stopPropagation();
+        showBarPop(barMeta(bar), bar.getBoundingClientRect(), el, bar, true);
+      });
+    }
   }
 
-  // กราฟแท่งสองทิศ (ค่าบวก = เกินดุล cyan / ค่าลบ = ขาดดุล ส้ม) — ใช้ var() ให้สีตามธีมสว่าง/มืด
+  // กราฟแท่งสองทิศ (เกินดุล cyan / ขาดดุล ส้ม) พร้อม interactive glass popover + focus dimming
   function divergeBars(data, unit){
     if(!data.length) return '<div class="state-msg err">ไม่มีข้อมูล</div>';
     unit = unit || "% ของ GDP";
-    var W=520,H=210,Pl=40,Pr=12,Pt=18,Pb=26;
+    var W=520,H=214,Pl=40,Pr=12,Pt=20,Pb=26;
     var vals = data.map(function(d){ return d.value; });
     var minV = Math.min(0, Math.min.apply(null, vals));
     var maxV = Math.max(0, Math.max.apply(null, vals));
-    var pad=(maxV-minV)*0.14||1; minV-=pad; maxV+=pad;
+    var pad=(maxV-minV)*0.16||1; minV-=pad; maxV+=pad;
     var pW=W-Pl-Pr, pH=H-Pt-Pb;
     function Y(v){ return Pt + (1-(v-minV)/(maxV-minV))*pH; }
     var g='';
@@ -1086,36 +1454,76 @@
     }
     var zy = Y(0);
     g+='<line x1="'+Pl+'" y1="'+zy.toFixed(1)+'" x2="'+(W-Pr)+'" y2="'+zy.toFixed(1)+'" style="stroke:var(--ink-soft)" stroke-width="1.4"/>';
-    var n=data.length, slot=pW/n, bw=Math.min(30, slot*0.6);
+    var n=data.length, slot=pW/n, bw=Math.min(30, slot*0.62);
     data.forEach(function(d,i){
       var x = Pl + slot*i + (slot-bw)/2;
       var yv = Y(d.value);
-      var y = Math.min(yv, zy), h = Math.max(Math.abs(yv-zy), .8);
+      var y = Math.min(yv, zy), h = Math.max(Math.abs(yv-zy), 2);
       var col = d.value>=0 ? 'var(--green)' : 'var(--red)';
-      g+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2.5" style="fill:'+col+'">'+
-         '<title>พ.ศ. '+(d.year+543)+' — '+d.value.toFixed(2)+' '+unit+'</title></rect>';
-      g+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(d.value>=0 ? yv-4 : yv+11).toFixed(1)+'" text-anchor="middle" font-size="8.5" font-weight="700" style="fill:var(--ink-2)" font-family="Archivo">'+d.value.toFixed(1)+'</text>';
-      g+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" style="fill:var(--ink-soft)" font-family="Archivo">’'+String((d.year+543)%100)+'</text>';
+      var prev = i > 0 ? data[i-1] : null;
+      var delta = prev ? (d.value - prev.value) : null;
+      var dtxt = delta != null ? (delta.toFixed(1) + " จุด%") : "";
+      g+='<rect class="dbar" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" style="fill:'+col+'"'+
+         ' data-year="'+d.year+'" data-val="'+d.value+'" data-delta="'+(delta!=null?delta:'')+'" data-dtxt="'+esc(dtxt)+'" data-unit="'+esc(unit)+'"/>';
+      if(n <= 14 || i % 2 === 0 || i === n-1){
+        g+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(d.value>=0 ? yv-5 : yv+11).toFixed(1)+'" text-anchor="middle" font-size="8.5" font-weight="700" style="fill:var(--ink-2)" font-family="Archivo">'+d.value.toFixed(1)+'</text>';
+        g+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" style="fill:var(--ink-soft)" font-family="Archivo">’'+String((d.year+543)%100).padStart(2,"0")+'</text>';
+      }
     });
-    return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="กราฟแท่งดุลการคลัง">'+g+'</svg>';
+    return '<svg class="ic-diverge" viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="กราฟแท่งดุลการคลัง">'+g+'</svg>';
   }
 
-  // กราฟเส้น SVG (หลายชุดข้อมูล) — สเกลอัตโนมัติ
+  function wireDivergeHover(){
+    var host = $("#balanceChart");
+    if(!host || host._divWired) return;
+    host._divWired = true;
+    function dMeta(r){
+      var v = parseFloat(r.getAttribute("data-val"));
+      var dRaw = r.getAttribute("data-delta");
+      return {
+        year: parseInt(r.getAttribute("data-year"), 10),
+        value: v,
+        valText: (v > 0 ? "+" : "") + v.toFixed(2),
+        unit: r.getAttribute("data-unit") || "% ของ GDP",
+        title: "ดุลการคลัง",
+        metric: "balance",
+        delta: dRaw === "" ? null : parseFloat(dRaw),
+        deltaText: r.getAttribute("data-dtxt") || ""
+      };
+    }
+    host.addEventListener("pointerenter", function(e){
+      var r = e.target.closest && e.target.closest("rect.dbar");
+      if(!r || barPop.pinned) return;
+      showBarPop(dMeta(r), r.getBoundingClientRect(), r.closest("svg"), r, false);
+    }, true);
+    host.addEventListener("pointerleave", function(){
+      if(!barPop.pinned) hideBarPop(false);
+    });
+    host.addEventListener("click", function(e){
+      if(document.body.classList.contains("gem-select-mode")) return;
+      var r = e.target.closest && e.target.closest("rect.dbar");
+      if(!r) return;
+      e.stopPropagation();
+      showBarPop(dMeta(r), r.getBoundingClientRect(), r.closest("svg"), r, true);
+    });
+  }
+
+  // กราฟเส้น SVG (หลายชุดข้อมูล) — ป้องกันป้ายปลายเส้นทับกัน (label de-collision)
   function lineChart(series){
     var pts = [];
     series.forEach(function(s){ s.data.forEach(function(d){ pts.push(d); }); });
     if(!pts.length) return '<div class="state-msg err">ไม่มีข้อมูล</div>';
-    var W=520,H=210,Pl=40,Pr=14,Pt=16,Pb=28;
+    var W=520,H=214,Pl=40,Pr=56,Pt=16,Pb=28;
     var years = pts.map(function(d){ return d.year; });
     var vals = pts.map(function(d){ return d.value; });
     var minY=Math.min.apply(null,years), maxY=Math.max.apply(null,years);
     var minV=Math.min.apply(null,vals), maxV=Math.max.apply(null,vals);
-    var pd=(maxV-minV)*0.15||1; minV-=pd; maxV+=pd;
+    var pd=(maxV-minV)*0.16||1; minV-=pd; maxV+=pd;
     var pW=W-Pl-Pr, pH=H-Pt-Pb;
     function X(y){ return Pl + (maxY===minY?0.5:(y-minY)/(maxY-minY))*pW; }
     function Y(v){ return Pt + (1-(v-minV)/(maxV-minV))*pH; }
     var g='';
-    var fine = (maxV-minV) < 8; // ช่วงแคบ → ป้ายแกนทศนิยม 1 ตำแหน่ง
+    var fine = (maxV-minV) < 8;
     for(var i=0;i<=4;i++){
       var gv=minV+(maxV-minV)*i/4, gy=Y(gv);
       g+='<line x1="'+Pl+'" y1="'+gy.toFixed(1)+'" x2="'+(W-Pr)+'" y2="'+gy.toFixed(1)+'" style="stroke:var(--rule)" stroke-width="1"/>';
@@ -1123,15 +1531,40 @@
     }
     g+='<text x="'+X(minY).toFixed(1)+'" y="'+(H-8)+'" text-anchor="start" font-size="9.5" style="fill:var(--ink-soft)" font-family="IBM Plex Sans Thai">พ.ศ. '+(minY+543)+'</text>';
     g+='<text x="'+X(maxY).toFixed(1)+'" y="'+(H-8)+'" text-anchor="end" font-size="9.5" style="fill:var(--ink-soft)" font-family="IBM Plex Sans Thai">'+(maxY+543)+'</text>';
+
+    var endLabels = [];
     series.forEach(function(s){
       var d=s.data.slice().sort(function(a,b){ return a.year-b.year; });
       if(!d.length) return;
       var poly=d.map(function(p){ return X(p.year).toFixed(1)+','+Y(p.value).toFixed(1); }).join(' ');
       g+='<polyline points="'+poly+'" fill="none" style="stroke:'+s.color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
-      d.forEach(function(p){ g+='<circle cx="'+X(p.year).toFixed(1)+'" cy="'+Y(p.value).toFixed(1)+'" r="2.8" style="fill:var(--paper-2);stroke:'+s.color+'" stroke-width="2"/>'; });
+      d.forEach(function(p){ g+='<circle cx="'+X(p.year).toFixed(1)+'" cy="'+Y(p.value).toFixed(1)+'" r="2.6" style="fill:var(--paper-2);stroke:'+s.color+'" stroke-width="2"/>'; });
       var lp=d[d.length-1];
-      g+='<text x="'+(X(lp.year)-5).toFixed(1)+'" y="'+(Y(lp.value)-9).toFixed(1)+'" text-anchor="end" font-size="10.5" font-weight="700" style="fill:'+s.color+'" font-family="Archivo">'+lp.value.toFixed(1)+'%</text>';
+      endLabels.push({ x: X(lp.year), y: Y(lp.value), color: s.color, text: lp.value.toFixed(1)+'%' });
     });
+
+    // จัดระยะห่างแนวตั้งของป้ายปลายเส้นไม่ให้ทับกัน
+    endLabels.sort(function(a,b){ return a.y - b.y; });
+    var minGap = 17;
+    for(var j=1;j<endLabels.length;j++){
+      if(endLabels[j].y - endLabels[j-1].y < minGap){
+        endLabels[j].y = endLabels[j-1].y + minGap;
+      }
+    }
+    var maxLabY = H - Pb - 4;
+    for(var k=endLabels.length-1;k>=0;k--){
+      if(endLabels[k].y > maxLabY){
+        endLabels[k].y = maxLabY;
+        if(k > 0 && endLabels[k].y - endLabels[k-1].y < minGap){
+          endLabels[k-1].y = Math.max(Pt + 8, endLabels[k].y - minGap);
+        }
+      }
+    }
+    endLabels.forEach(function(el){
+      var lx = Math.min(W - 44, el.x + 8);
+      g+='<text data-end-label="1" x="'+lx.toFixed(1)+'" y="'+(el.y+3.5).toFixed(1)+'" text-anchor="start" font-size="10.5" font-weight="800" style="fill:'+el.color+'" font-family="Archivo">'+el.text+'</text>';
+    });
+
     var _yset={}; series.forEach(function(s){ s.data.forEach(function(d){ _yset[d.year]=1; }); });
     var _years=Object.keys(_yset).map(Number).sort(function(a,b){ return a-b; });
     var _spec={ g:{ W:W,H:H,Pl:Pl,Pr:Pr,Pt:Pt,Pb:Pb, minY:minY,maxY:maxY, minV:minV,maxV:maxV }, years:_years, unit:"%",
@@ -1139,14 +1572,13 @@
     return '<svg class="ic-line" data-ic=\''+JSON.stringify(_spec)+'\' viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="กราฟเส้นแสดงแนวโน้ม">'+g+'</svg>';
   }
 
-  /* ===== hover crosshair แบบ OWID สำหรับกราฟเส้น SVG (ทำมือ) — เดลิเกตครั้งเดียว ครอบทุก svg.ic-line =====
-     อ่านสเปก (เรขาคณิต+ข้อมูล) จาก data-ic → หาปีที่ใกล้เมาส์สุด → วาดเส้นแนวตั้ง+จุดไฮไลต์ + กล่อง tip */
   function setupLineHover(){
     if(window._icHoverWired) return; window._icHoverWired=true;
     var NS="http://www.w3.org/2000/svg";
     var tip=document.createElement("div"); tip.className="ic-tip"; tip.style.display="none"; document.body.appendChild(tip);
     function hide(){ tip.style.display="none"; var ovs=document.querySelectorAll("svg.ic-line .ic-ov"); for(var i=0;i<ovs.length;i++) ovs[i].style.display="none"; }
     function onMove(e){
+      if(document.body.classList.contains("gem-select-mode")){ hide(); return; }
       var svg = e.target && e.target.closest ? e.target.closest("svg.ic-line") : null;
       if(!svg){ hide(); return; }
       var spec; try{ spec=JSON.parse(svg.getAttribute("data-ic")); }catch(err){ return; }
@@ -1190,11 +1622,73 @@
     window.addEventListener("scroll", hide, true);
   }
 
-  function renderEcon(gdp, growth, exp, tax){
+  // ---------- PLAIN-THAI INSIGHT SYNTHESIZER ----------
+  function sliceByRange(arr, n){ return (!n || n <= 0) ? arr : arr.slice(-n); }
+
+  function updateEconInsight(){
+    var g = STATE.gdp, gr = STATE.growth, exp = STATE.exp, tax = STATE.tax;
+    if(!g.length && !exp.length) return;
+    var parts = [];
+    if(g.length){
+      var gl = g[g.length-1];
+      var s = "เศรษฐกิจไทย (GDP) ล่าสุดปี พ.ศ. " + (gl.year+543) + " อยู่ที่ <strong>" + (gl.value/1e12).toFixed(1) + " ล้านล้านบาท</strong>";
+      if(gr.length){ var gg = gr[gr.length-1]; s += " (เติบโต " + gg.value.toFixed(1) + "% ในปี " + (gg.year+543) + ")"; }
+      parts.push(s);
+    }
+    if(exp.length && tax.length){
+      var el = exp[exp.length-1], tl = tax[tax.length-1];
+      var gap = (el.value - tl.value);
+      parts.push("ขณะที่รายจ่ายรัฐล่าสุดอยู่ที่ <strong>" + el.value.toFixed(1) + "% GDP</strong> เทียบกับรายได้ภาษี <strong>" + tl.value.toFixed(1) + "% GDP</strong> " +
+        (gap > 0 ? "(ส่วนต่างราว " + gap.toFixed(1) + "% GDP ซึ่งรัฐต้องชดเชยด้วยรายได้อื่นหรือการกู้)" : "(รายได้ภาษีครอบคลุมรายจ่ายหลักได้)"));
+    }
+    var txt = parts.join(" · ") + " — กดแตะแท่งกราฟหรือลากเมาส์บนเส้นเพื่อดูรายละเอียดรายปีได้ทันที";
+    $("#ins-econ-text").innerHTML = txt;
+    $("#ins-econ-preview").textContent = parts[0] ? parts[0].replace(/<[^>]+>/g,"") : "ภาพรวมขนาดเศรษฐกิจและรายจ่าย-ภาษีไทย";
+  }
+
+  function updateBudgetInsight(){
+    var debt = STATE.debt, bal = STATE.bal, intp = STATE.intp;
+    if(!debt.length && !bal.length && !intp.length) return;
+    var parts = [];
+    if(debt.length){
+      var dl = debt[debt.length-1];
+      parts.push("หนี้รัฐบาลกลางล่าสุดปี พ.ศ. " + (dl.year+543) + " อยู่ที่ <strong>" + dl.value.toFixed(1) + "% ของ GDP</strong>");
+    }
+    if(bal.length){
+      var bl = bal[bal.length-1];
+      parts.push("ดุลการคลังล่าสุด<strong>" + (bl.value >= 0 ? "เกินดุล " : "ขาดดุล ") + Math.abs(bl.value).toFixed(1) + "% GDP</strong>");
+    }
+    if(intp.length){
+      var il = intp[intp.length-1];
+      parts.push("และต้องจ่ายดอกเบี้ยหนี้คิดเป็น <strong>" + il.value.toFixed(1) + "% ของรายได้รัฐ</strong> (ทุก 100 บาทที่รัฐเก็บได้ ราว " + il.value.toFixed(1) + " บาทต้องนำไปจ่ายดอกเบี้ย)");
+    }
+    $("#ins-budget-text").innerHTML = parts.join(" · ");
+    $("#ins-budget-preview").textContent = parts.slice(0,2).join(" · ").replace(/<[^>]+>/g,"");
+  }
+
+  function updateOpenInsight(){
+    if(STATE.dsCount == null && !STATE.orgs.length) return;
+    var top = STATE.orgs[0];
+    var parts = [];
+    if(STATE.dsCount != null) parts.push("ศูนย์กลางข้อมูลเปิดภาครัฐ (data.go.th) มีทั้งหมด <strong>" + fmtInt(STATE.dsCount) + " ชุดข้อมูล</strong>");
+    if(top) parts.push("หน่วยงานที่เผยแพร่มากที่สุดคือ <strong>" + esc(top.title || top.name) + "</strong> (" + fmtInt(top.package_count) + " ชุด)");
+    if(STATE.fresh7 != null) parts.push("มีชุดข้อมูลอัปเดตใน 7 วันล่าสุด <strong>" + STATE.fresh7 + " ชุด</strong>");
+    $("#ins-open-text").innerHTML = parts.join(" · ") + " — ทุกชุดข้อมูลคลิกลิงก์ไปดาวน์โหลดไฟล์ต้นทางได้ฟรี";
+    $("#ins-open-preview").textContent = parts.slice(0,2).join(" · ").replace(/<[^>]+>/g,"");
+  }
+
+  // ---------- RENDER ECON & BUDGET ----------
+  function renderEconView(){
+    var gdp = STATE.gdp, growth = STATE.growth, exp = STATE.exp, tax = STATE.tax;
+    var n = STATE.rangeEcon;
     if(gdp.length){
       var last = gdp[gdp.length-1];
       setKpiText("gdp", (last.value/1e12).toFixed(1));
-      renderYearBars(gdp.slice(-10).map(function(d){ return { year:d.year, value:d.value/1e12 }; }), "#gdpBars", "ล้านล้านบาท");
+      renderYearBars(
+        sliceByRange(gdp, n).map(function(d){ return { year:d.year, value:d.value/1e12 }; }),
+        "#gdpBars",
+        { unit:"ล้านล้านบาท", title:"GDP ไทย", metric:"gdp" }
+      );
       var cap = "ผลิตภัณฑ์มวลรวมในประเทศ (GDP) ราคาปัจจุบัน · หน่วย: ล้านล้านบาท · ปี พ.ศ.";
       if(growth.length){ var gl=growth[growth.length-1]; cap += " · ปี "+(gl.year+543)+" เศรษฐกิจเติบโต "+gl.value.toFixed(1)+"%"; }
       $("#econCap").textContent = cap;
@@ -1204,129 +1698,500 @@
     }
     if(exp.length) setKpiText("exp", exp[exp.length-1].value.toFixed(1));
     if(exp.length || tax.length){
+      var ln = n ? Math.max(n + 2, 10) : 0;
       $("#fiscalChart").innerHTML = lineChart([
-        { name:"exp", label:"รายจ่าย", color:"var(--red)", data:exp.slice(-12) },
-        { name:"tax", label:"รายได้ (ภาษี)", color:"var(--green)", data:tax.slice(-12) }
+        { name:"exp", label:"รายจ่าย", color:"var(--red)", data:sliceByRange(exp, ln) },
+        { name:"tax", label:"รายได้ (ภาษี)", color:"var(--green)", data:sliceByRange(tax, ln) }
       ]);
     } else {
       $("#fiscalChart").innerHTML = '<div class="state-msg err">โหลดข้อมูลการคลังไม่สำเร็จ</div>';
     }
+    updateEconInsight();
   }
 
-  var GOVPAL = ["#0E8FAD","#E2641F","#3D6FB4","#B0822A","#2E8C7C","#7E5FC9","#C2497E","#5B7384","#0B5B73","#996FBF"];
-  function renderOpenData(count, orgs){
-    if(count != null){ setKpi("ds", count); $("#dsTotal").textContent = fmtInt(count); }
-    else { $("#dsTotal").textContent = "—"; }
-    var rows = (orgs||[]).filter(function(o){ return (o.package_count||0) > 0; })
-      .sort(function(a,b){ return (b.package_count||0)-(a.package_count||0); })
-      .slice(0,10);
-    if(!rows.length){ $("#orgs").innerHTML = '<div class="state-msg err">เชื่อมต่อ data.go.th ไม่สำเร็จ — ลองรีเฟรช</div>'; return; }
-    var max = rows[0].package_count || 1;
-    $("#orgs").innerHTML = rows.map(function(o,i){
-      var name = o.title || o.display_name || o.name || "—";
-      var col = GOVPAL[i % GOVPAL.length];
-      return '<div class="catrow">'+
-        '<span class="cat-rank">'+(i+1<10?'0'+(i+1):i+1)+'</span>'+
-        '<div class="cat-main">'+
-          '<div class="cat-top"><span class="cat-name" title="'+name+'">'+name+'</span><span class="cat-val">'+o.package_count+' ชุด</span></div>'+
-          '<div class="cat-track"><div class="cat-bar" data-w="'+(o.package_count/max*100)+'" style="background:'+col+'"></div></div>'+
-        '</div></div>';
-    }).join("");
-    afterPaint(function(){
-      $$("#orgs .cat-bar").forEach(function(b){ b.style.width = b.getAttribute("data-w")+"%"; });
-    });
-  }
-
-  // § 02 งบประมาณภาครัฐ เจาะลึก — หนี้รัฐบาล / ดุลการคลัง / งบรายด้าน / ดอกเบี้ยจ่าย
-  function renderBudget(debt, bal, edu, health, mil, intp){
+  function renderBudgetView(){
+    var debt = STATE.debt, bal = STATE.bal, edu = STATE.edu, health = STATE.health, mil = STATE.mil, intp = STATE.intp;
+    var n = STATE.rangeBudget;
     if(debt.length){
       var dl = debt[debt.length-1];
-      renderYearBars(debt.slice(-10), "#debtBars", "% ของ GDP");
+      renderYearBars(
+        sliceByRange(debt, n ? Math.min(n, 12) : 0),
+        "#debtBars",
+        { unit:"% ของ GDP", title:"หนี้รัฐบาลกลาง", metric:"debt" }
+      );
       $("#debtCap").textContent = "หนี้รัฐบาลกลาง (Central government debt) · สัดส่วนต่อ GDP · ล่าสุด พ.ศ. "+(dl.year+543)+" อยู่ที่ "+dl.value.toFixed(1)+"% ของ GDP";
     } else {
       $("#debtBars").innerHTML = '<div class="state-msg err">โหลดข้อมูลหนี้รัฐบาลไม่สำเร็จ — ลองรีเฟรช</div>';
     }
     if(bal.length){
       var bl = bal[bal.length-1];
-      $("#balanceChart").innerHTML = divergeBars(bal.slice(-12), "% ของ GDP");
+      $("#balanceChart").innerHTML = divergeBars(sliceByRange(bal, n), "% ของ GDP");
       $("#balCap").textContent = "ดุลการคลังของรัฐบาล (ต่อ GDP) — แท่งลงใต้เส้นศูนย์ = ขาดดุล · ล่าสุด พ.ศ. "+(bl.year+543)+" "+(bl.value>=0?"เกินดุล ":"ขาดดุล ")+Math.abs(bl.value).toFixed(1)+"% ของ GDP";
     } else {
       $("#balanceChart").innerHTML = '<div class="state-msg err">โหลดข้อมูลดุลการคลังไม่สำเร็จ — ลองรีเฟรช</div>';
     }
+    var sn = n ? Math.max(n + 3, 10) : 0;
     var sectors = [
-      { name:"edu",    label:"การศึกษา",  color:"var(--green)", data:edu.slice(-15) },
-      { name:"health", label:"สาธารณสุข", color:"var(--gold)",  data:health.slice(-15) },
-      { name:"mil",    label:"กลาโหม",    color:"var(--red)",   data:mil.slice(-15) }
+      { name:"edu",    label:"การศึกษา",  color:"var(--green)", data:sliceByRange(edu, sn) },
+      { name:"health", label:"สาธารณสุข", color:"var(--gold)",  data:sliceByRange(health, sn) },
+      { name:"mil",    label:"กลาโหม",    color:"var(--red)",   data:sliceByRange(mil, sn) }
     ].filter(function(s){ return s.data.length; });
     $("#sectorChart").innerHTML = sectors.length
       ? lineChart(sectors)
       : '<div class="state-msg err">โหลดข้อมูลงบรายด้านไม่สำเร็จ — ลองรีเฟรช</div>';
     $("#interestChart").innerHTML = intp.length
-      ? lineChart([{ name:"intp", label:"ดอกเบี้ยจ่าย", color:"var(--red)", data:intp.slice(-15) }])
+      ? lineChart([{ name:"intp", label:"ดอกเบี้ยจ่าย", color:"var(--red)", data:sliceByRange(intp, sn) }])
       : '<div class="state-msg err">โหลดข้อมูลดอกเบี้ยจ่ายไม่สำเร็จ — ลองรีเฟรช</div>';
+    updateBudgetInsight();
+  }
+
+  // ---------- RENDER OPEN DATA (data.go.th + CACHE + GRACEFUL OFFLINE) ----------
+  function renderOpenDataOffline(targetSel, label){
+    var el = $(targetSel);
+    if(!el) return;
+    el.innerHTML =
+      '<div class="od-offline">' +
+        '<p><strong>เชื่อมต่อ data.go.th ไม่สำเร็จชั่วคราว</strong><br>' + esc(label) + ' — ข้อมูลเศรษฐกิจจาก World Bank ด้านบนยังใช้งานได้ตามปกติ</p>' +
+        '<div class="od-offline-actions">' +
+          '<button type="button" class="od-btn" onclick="document.getElementById(\'btnRefresh\').click()">ลองเชื่อมต่อใหม่</button>' +
+          '<a class="od-btn" href="https://data.go.th" target="_blank" rel="noopener">เปิด data.go.th ↗</a>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderDatasetList(items){
+    $("#datasets").innerHTML = items.slice(0,20).map(function(x){
+      var col = orgColor(x.org);
+      var uniqFmt = [];
+      (x.formats || []).forEach(function(f){ if(f && uniqFmt.indexOf(f)<0) uniqFmt.push(f); });
+      var fmt = uniqFmt.length ? '<span class="ds-fmt">'+esc(uniqFmt.slice(0,3).join(" · "))+'</span>' : '';
+      return '<a class="headitem" href="'+esc(x.link)+'" target="_blank" rel="noopener">'+
+        '<div class="head-body">'+
+          '<div class="head-tagrow"><span class="cat-chip" style="background:'+col+'">'+esc(x.org)+'</span>'+
+            '<span class="head-time">'+timeAgo(x.date)+'</span>'+fmt+'</div>'+
+          '<div class="head-title">'+esc(x.title)+'</div>'+
+          '<span class="head-src">ดูชุดข้อมูลที่ data.go.th ↗</span>'+
+        '</div></a>';
+    }).join("");
+  }
+
+  function renderCloud(items){
+    var freq = {};
+    items.forEach(function(x){ tokens(x.title).forEach(function(w){ freq[w]=(freq[w]||0)+1; }); });
+    var arr = Object.keys(freq).map(function(k){ return {w:k,n:freq[k]}; })
+      .filter(function(x){ return x.n>=2; })
+      .sort(function(a,b){ return b.n-a.n; })
+      .slice(0,30);
+    if(arr.length<8){
+      arr = Object.keys(freq).map(function(k){ return {w:k,n:freq[k]}; })
+        .sort(function(a,b){ return b.n-a.n || b.w.length-a.w.length; }).slice(0,28);
+    }
+    var max = arr.length?arr[0].n:1, min = arr.length?arr[arr.length-1].n:1;
+    $("#cloud").innerHTML = arr.map(function(x){
+      var t = (max===min)?0.5:(x.n-min)/(max-min);
+      var size = (15 + t*22).toFixed(1);
+      var op = (0.62 + t*0.38).toFixed(2);
+      return '<span class="kw" style="font-size:'+size+'px;opacity:'+op+'" title="พบ '+x.n+' ครั้ง">'+esc(x.w)+'<span class="n">'+x.n+'</span></span>';
+    }).join("");
+  }
+
+  function renderTicker(items){
+    var track = $("#ticker");
+    if(!track) return;
+    if(!items || !items.length){
+      track.classList.add("is-static");
+      track.innerHTML = '<span>ตัวเลขเศรษฐกิจ-งบประมาณไทยจาก World Bank พร้อมใช้งาน · กด "เลือกกราฟแล้วถาม AI" มุมขวาล่างเพื่อวิเคราะห์ข้อมูลได้ทันที</span>';
+      return;
+    }
+    var top = items.slice(0,10).map(function(x){ return '<span>'+esc(x.title)+'</span>'; });
+    track.classList.remove("is-static");
+    track.innerHTML = top.concat(top).join("");
+  }
+
+  function applyOpenDataBundle(bundle, fromCache){
+    if(!bundle) return false;
+    var count = typeof bundle.count === "number" ? bundle.count : null;
+    var orgs = Array.isArray(bundle.orgs) ? bundle.orgs : [];
+    var rawDs = Array.isArray(bundle.datasets) ? bundle.datasets : [];
+    if(count == null && !orgs.length && !rawDs.length) return false;
+
+    STATE.odLoaded = true;
+    STATE.odFromCache = !!fromCache;
+    STATE.odCachedAt = bundle.fetchedAt || null;
+    STATE.dsCount = count;
+    STATE.orgs = orgs;
+
+    if(count != null){ setKpi("ds", count); $("#dsTotal").textContent = fmtInt(count); }
+    else { $("#dsTotal").textContent = "—"; }
+
+    var badge = $("#orgsCacheBadge");
+    if(badge){
+      badge.innerHTML = fromCache ? '<span class="od-cache-tag">ข้อมูลแคชล่าสุด</span>' : '';
+    }
+
+    var rows = orgs.filter(function(o){ return (o.package_count||0) > 0; })
+      .sort(function(a,b){ return (b.package_count||0)-(a.package_count||0); })
+      .slice(0,10);
+    if(rows.length){
+      var max = rows[0].package_count || 1;
+      $("#orgs").innerHTML = rows.map(function(o,i){
+        var name = o.title || o.display_name || o.name || "—";
+        var col = GOVPAL[i % GOVPAL.length];
+        return '<div class="catrow">'+
+          '<span class="cat-rank">'+(i+1<10?'0'+(i+1):i+1)+'</span>'+
+          '<div class="cat-main">'+
+            '<div class="cat-top"><span class="cat-name" title="'+esc(name)+'">'+esc(name)+'</span><span class="cat-val">'+fmtInt(o.package_count)+' ชุด</span></div>'+
+            '<div class="cat-track"><div class="cat-bar" data-w="'+(o.package_count/max*100)+'" style="background:'+col+'"></div></div>'+
+          '</div></div>';
+      }).join("");
+      afterPaint(function(){
+        $$("#orgs .cat-bar").forEach(function(b){ b.style.width = b.getAttribute("data-w")+"%"; });
+      });
+    } else {
+      renderOpenDataOffline("#orgs", "ยังดึงอันดับหน่วยงานจาก data.go.th ไม่ได้ในรอบนี้");
+    }
+
+    var items = rawDs.map(function(d){
+      var org = d.org || (d.organization && (d.organization.title || d.organization.name)) || "หน่วยงานรัฐ";
+      var fmts = Array.isArray(d.formats)
+        ? d.formats
+        : (d.resources || []).map(function(r){ return (r.format||"").toUpperCase().trim(); }).filter(Boolean);
+      return {
+        title: String(d.title || d.name || "").trim(),
+        org: org,
+        date: parseCkanDate(d.modified || d.metadata_modified || d.metadata_created),
+        link: "https://data.go.th/dataset/" + (d.name || ""),
+        formats: fmts
+      };
+    }).filter(function(x){ return x.title; });
+    items.sort(function(a,b){ return (b.date?b.date.getTime():0)-(a.date?a.date.getTime():0); });
+    STATE.datasets = items;
+
+    if(items.length){
+      var now = Date.now();
+      var fresh7 = items.filter(function(x){ return x.date && (now-x.date.getTime())<7*86400000; }).length;
+      STATE.fresh7 = fresh7;
+      setKpi("fresh", fresh7);
+      renderDatasetList(items);
+      renderCloud(items);
+      renderTicker(items);
+    } else {
+      renderOpenDataOffline("#datasets", "ยังดึงรายการชุดข้อมูลมาใหม่ไม่ได้ในรอบนี้");
+      $("#cloud").innerHTML = '<div class="state-msg">คำเด่นจะแสดงอัตโนมัติเมื่อเชื่อมต่อ data.go.th สำเร็จ</div>';
+      renderTicker([]);
+    }
+
+    updateOpenInsight();
+    updateOverallStatus();
+    return true;
+  }
+
+  function loadOpenData(force){
+    setStatus("load","กำลังดึงข้อมูล…");
+    $("#btnRefresh").classList.add("spinning");
+
+    // 1) ลองเรียก /api/opendata ของระบบเราเองก่อน (เสถียรสุด ไม่ติด CORS)
+    var apiUrls = openDataApiUrls(force);
+    var idx = 0;
+    function tryOwnApi(){
+      if(idx >= apiUrls.length) return Promise.reject(new Error("no own api"));
+      return fetchTimeout(apiUrls[idx++], 11000)
+        .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+        .then(function(j){ if(!j || !j.ok) throw 0; return j; })
+        .catch(function(){ return tryOwnApi(); });
+    }
+
+    // 2) สำรองผ่าน public CORS proxies
+    function tryPublicProxies(){
+      var sorted = "https://data.go.th/api/3/action/package_search?rows=20&sort=metadata_modified desc";
+      var plain  = "https://data.go.th/api/3/action/package_search?rows=20";
+      var orgUrl = "https://data.go.th/api/3/action/organization_list?all_fields=true&include_dataset_count=true&limit=400";
+      return Promise.all([
+        fetchJSON(sorted, false).catch(function(){ return fetchJSON(plain, false).catch(function(){ return null; }); }),
+        fetchJSON(orgUrl, false).catch(function(){ return null; })
+      ]).then(function(r){
+        var pkg = r[0], org = r[1];
+        var count = (pkg && pkg.result && typeof pkg.result.count === "number") ? pkg.result.count : null;
+        var datasets = (pkg && pkg.result && Array.isArray(pkg.result.results)) ? pkg.result.results : [];
+        var orgs = (org && org.success && Array.isArray(org.result)) ? org.result : [];
+        if(count == null && !datasets.length && !orgs.length) throw new Error("proxy empty");
+        return { ok: true, fetchedAt: new Date().toISOString(), count: count, orgs: orgs, datasets: datasets };
+      });
+    }
+
+    tryOwnApi()
+      .catch(tryPublicProxies)
+      .then(function(bundle){
+        try{ localStorage.setItem(OD_CACHE_KEY, JSON.stringify(bundle)); }catch(e){}
+        applyOpenDataBundle(bundle, false);
+      })
+      .catch(function(){
+        // 3) สำรองจาก localStorage แคชล่าสุด
+        var cached = null;
+        try{ cached = JSON.parse(localStorage.getItem(OD_CACHE_KEY) || "null"); }catch(e){}
+        if(cached && applyOpenDataBundle(cached, true)) return;
+        // 4) แสดงการ์ดออฟไลน์แบบสุภาพและชัดเจน
+        STATE.odLoaded = false;
+        renderOpenDataOffline("#orgs", "เครือข่ายหรือพร็อกซีสาธารณะอาจไม่ว่างในขณะนี้");
+        renderOpenDataOffline("#datasets", "สามารถคลิกเปิดดูชุดข้อมูลล่าสุดที่ต้นทาง data.go.th ได้โดยตรง");
+        $("#cloud").innerHTML = '<div class="state-msg">คำเด่นจะแสดงเมื่อดึงรายการจาก data.go.th สำเร็จ</div>';
+        renderTicker([]);
+        updateOverallStatus();
+      })
+      .finally(function(){
+        $("#btnRefresh").classList.remove("spinning");
+      });
   }
 
   function loadGov(){
-    // World Bank — เศรษฐกิจ/งบประมาณของไทย
     Promise.all([
       fetchJSON(wbUrl("NY.GDP.MKTP.CN")).catch(function(){ return null; }),
       fetchJSON(wbUrl("NY.GDP.MKTP.KD.ZG")).catch(function(){ return null; }),
       fetchJSON(wbUrl("GC.XPN.TOTL.GD.ZS")).catch(function(){ return null; }),
       fetchJSON(wbUrl("GC.TAX.TOTL.GD.ZS")).catch(function(){ return null; })
     ]).then(function(r){
-      renderEcon(wbSeries(r[0]), wbSeries(r[1]), wbSeries(r[2]), wbSeries(r[3]));
+      STATE.gdp = wbSeries(r[0]);
+      STATE.growth = wbSeries(r[1]);
+      STATE.exp = wbSeries(r[2]);
+      STATE.tax = wbSeries(r[3]);
+      if(STATE.gdp.length || STATE.exp.length) STATE.wbLoaded = true;
+      renderEconView();
+      updateOverallStatus();
     });
 
-    // World Bank — งบประมาณเจาะลึก (§ 02)
     Promise.all([
-      fetchJSON(wbUrl("GC.DOD.TOTL.GD.ZS")).catch(function(){ return null; }),   // หนี้รัฐบาลกลาง % GDP
-      fetchJSON(wbUrl("GC.NLD.TOTL.GD.ZS")).catch(function(){ return null; }),   // ดุลการคลัง % GDP
-      fetchJSON(wbUrl("SE.XPD.TOTL.GD.ZS")).catch(function(){ return null; }),   // งบการศึกษา % GDP
-      fetchJSON(wbUrl("SH.XPD.GHED.GD.ZS")).catch(function(){ return null; }),   // งบสาธารณสุขภาครัฐ % GDP
-      fetchJSON(wbUrl("MS.MIL.XPND.GD.ZS")).catch(function(){ return null; }),   // งบทหาร % GDP
-      fetchJSON(wbUrl("GC.XPN.INTP.RV.ZS")).catch(function(){ return null; })    // ดอกเบี้ยจ่าย % ของรายได้รัฐ
+      fetchJSON(wbUrl("GC.DOD.TOTL.GD.ZS")).catch(function(){ return null; }),
+      fetchJSON(wbUrl("GC.NLD.TOTL.GD.ZS")).catch(function(){ return null; }),
+      fetchJSON(wbUrl("SE.XPD.TOTL.GD.ZS")).catch(function(){ return null; }),
+      fetchJSON(wbUrl("SH.XPD.GHED.GD.ZS")).catch(function(){ return null; }),
+      fetchJSON(wbUrl("MS.MIL.XPND.GD.ZS")).catch(function(){ return null; }),
+      fetchJSON(wbUrl("GC.XPN.INTP.RV.ZS")).catch(function(){ return null; })
     ]).then(function(r){
-      renderBudget(wbSeries(r[0]), wbSeries(r[1]), wbSeries(r[2]), wbSeries(r[3]), wbSeries(r[4]), wbSeries(r[5]));
-    });
-
-    // data.go.th — ข้อมูลเปิดภาครัฐไทย
-    Promise.all([
-      fetchJSON("https://data.go.th/api/3/action/package_search?rows=0", false).catch(function(){ return null; }),
-      fetchJSON("https://data.go.th/api/3/action/organization_list?all_fields=true&include_dataset_count=true&limit=400", false).catch(function(){ return null; })
-    ]).then(function(r){
-      var count = (r[0] && r[0].result && typeof r[0].result.count==="number") ? r[0].result.count : null;
-      var orgs = (r[1] && r[1].success && Array.isArray(r[1].result)) ? r[1].result : [];
-      renderOpenData(count, orgs);
+      STATE.debt = wbSeries(r[0]);
+      STATE.bal = wbSeries(r[1]);
+      STATE.edu = wbSeries(r[2]);
+      STATE.health = wbSeries(r[3]);
+      STATE.mil = wbSeries(r[4]);
+      STATE.intp = wbSeries(r[5]);
+      if(STATE.debt.length || STATE.bal.length) STATE.wbLoaded = true;
+      renderBudgetView();
+      updateOverallStatus();
     });
   }
 
-  // ---------- BOOT ----------
-  function refreshAll(){ loadDatasets(); loadGov(); }
+  // ---------- COLLAPSIBLE INSIGHTS + RANGE PILLS ----------
+  $$(".gem-insight").forEach(function(box){
+    var head = $(".gem-ins-head", box);
+    if(!head) return;
+    head.addEventListener("click", function(){
+      var open = box.getAttribute("data-open") === "1";
+      box.setAttribute("data-open", open ? "0" : "1");
+      head.setAttribute("aria-expanded", open ? "false" : "true");
+    });
+  });
 
-  // วันที่ภาษาไทย (พ.ศ.)
+  $$(".range-pills").forEach(function(grp){
+    var kind = grp.getAttribute("data-range-group");
+    grp.addEventListener("click", function(e){
+      var btn = e.target.closest(".range-pill");
+      if(!btn) return;
+      $$(".range-pill", grp).forEach(function(b){ b.classList.toggle("active", b === btn); });
+      var yrs = parseInt(btn.getAttribute("data-years"), 10) || 0;
+      if(kind === "econ"){ STATE.rangeEcon = yrs; renderEconView(); }
+      else if(kind === "budget"){ STATE.rangeBudget = yrs; renderBudgetView(); }
+    });
+  });
+
+  // ---------- SIDEBAR PROGRESS & SCROLL-SPY (GEMINI EXPLORED TRACKER) ----------
+  function setupProgressSpy(){
+    var secIds = ["sec-econ","sec-budget","sec-open","sec-new"];
+    var visited = { "sec-econ": true };
+    var links = {};
+    secIds.forEach(function(id){ links[id] = $('.side-jump[data-sec="'+id+'"]'); });
+
+    function updateProgressUI(activeId){
+      var count = Object.keys(visited).length;
+      var pct = Math.round((count / secIds.length) * 100);
+      var txt = $("#sideProgTxt"), fill = $("#sideProgFill");
+      if(txt) txt.textContent = count + " / " + secIds.length;
+      if(fill) fill.style.width = pct + "%";
+      secIds.forEach(function(id){
+        var a = links[id];
+        if(!a) return;
+        a.classList.toggle("visited", !!visited[id]);
+        if(activeId) a.classList.toggle("active", id === activeId);
+      });
+    }
+
+    secIds.forEach(function(id){
+      var a = links[id];
+      if(!a) return;
+      a.addEventListener("click", function(){
+        visited[id] = true;
+        updateProgressUI(id);
+      });
+    });
+
+    if(window.IntersectionObserver){
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(ent){
+          if(ent.isIntersecting){
+            var id = ent.target.id;
+            visited[id] = true;
+            updateProgressUI(id);
+          }
+        });
+      }, { rootMargin: "-22% 0px -55% 0px", threshold: 0.05 });
+      secIds.forEach(function(id){
+        var el = document.getElementById(id);
+        if(el) io.observe(el);
+      });
+    }
+    window.addEventListener("scroll", function(){
+      if(window.scrollY < 180) updateProgressUI("sec-econ");
+    }, { passive: true });
+    updateProgressUI("sec-econ");
+  }
+
+  // ---------- GEMINI-STYLE AI BAR + SELECT & ASK MODE ----------
+  function buildContextPrompt(topic){
+    var last = function(arr){ return arr && arr.length ? arr[arr.length-1] : null; };
+    var g = last(STATE.gdp), gr = last(STATE.growth), ex = last(STATE.exp), tx = last(STATE.tax);
+    var db = last(STATE.debt), bl = last(STATE.bal), it = last(STATE.intp);
+    var ed = last(STATE.edu), hl = last(STATE.health), ml = last(STATE.mil);
+
+    switch(topic){
+      case "kpi-gdp":
+      case "chart-gdp":
+        return "ช่วยอธิบายกราฟ GDP ของประเทศไทย" +
+          (g ? " (ปีล่าสุด พ.ศ. " + (g.year+543) + " อยู่ที่ " + (g.value/1e12).toFixed(1) + " ล้านล้านบาท" + (gr ? ", เติบโต " + gr.value.toFixed(1) + "%" : "") + ")" : "") +
+          " ว่าแนวโน้มนี้หมายความว่าอย่างไร และเทียบกับช่วงก่อนโควิดเป็นอย่างไรบ้างแบบเข้าใจง่าย";
+      case "kpi-exp":
+      case "chart-fiscal":
+        return "ช่วยอธิบายความสัมพันธ์ระหว่างรายจ่ายภาครัฐ" + (ex ? " (" + ex.value.toFixed(1) + "% GDP)" : "") +
+          " กับรายได้จากภาษี" + (tx ? " (" + tx.value.toFixed(1) + "% GDP)" : "") +
+          " ทำไมสองเส้นนี้ถึงมีช่องว่าง และส่งผลต่องบประมาณประเทศอย่างไร?";
+      case "sec-econ":
+        return "ช่วยสรุปภาพรวมเศรษฐกิจและงบประมาณภาครัฐไทยจากตัวเลขล่าสุด" +
+          (g ? " (GDP " + (g.value/1e12).toFixed(1) + " ล้านล้านบาท" : "") +
+          (ex ? ", รายจ่ายรัฐ " + ex.value.toFixed(1) + "% GDP" : "") +
+          (tx ? ", ภาษี " + tx.value.toFixed(1) + "% GDP)" : "") + " แบบภาษาเข้าใจง่าย 3 ข้อ";
+      case "chart-debt":
+        return "ช่วยอธิบายเรื่องหนี้รัฐบาลกลางของไทย" +
+          (db ? " (ล่าสุด พ.ศ. " + (db.year+543) + " อยู่ที่ " + db.value.toFixed(1) + "% ของ GDP)" : "") +
+          " ว่าระดับนี้ถือว่าสูงหรือยัง ใกล้เพดานหนี้สาธารณะแค่ไหน และประชาชนควรจับตาอะไรบ้าง?";
+      case "chart-balance":
+        return "ช่วยอธิบายกราฟดุลการคลังของรัฐบาลไทย" +
+          (bl ? " (ล่าสุด พ.ศ. " + (bl.year+543) + " " + (bl.value>=0?"เกินดุล ":"ขาดดุล ") + Math.abs(bl.value).toFixed(1) + "% GDP)" : "") +
+          " การขาดดุลงบประมาณต่อเนื่องมีข้อดีและข้อควรระวังอย่างไร?";
+      case "chart-sector":
+        return "ช่วยเปรียบเทียบสัดส่วนงบรายด้านของไทยต่อ GDP" +
+          (ed || hl || ml ? " (ล่าสุด การศึกษา " + (ed?ed.value.toFixed(1)+"%":"-") + ", สาธารณสุข " + (hl?hl.value.toFixed(1)+"%":"-") + ", กลาโหม " + (ml?ml.value.toFixed(1)+"%":"-") + ")" : "") +
+          " ว่าโครงสร้างการลงทุนของรัฐไทยเน้นด้านไหนและแนวโน้มเปลี่ยนไปอย่างไร?";
+      case "chart-interest":
+        return "ช่วยอธิบายกราฟภาระดอกเบี้ยจ่ายของรัฐบาลไทย" +
+          (it ? " (ล่าสุด " + it.value.toFixed(1) + "% ของรายได้รัฐ)" : "") +
+          " ว่าตัวเลขนี้ส่งผลต่อพื้นที่ทางการคลังและงบพัฒนาประเทศในอนาคตอย่างไร?";
+      case "sec-budget":
+        return "ช่วยสรุปสุขภาพการคลังไทยแบบเข้าใจง่ายจากหนี้รัฐบาลกลาง" +
+          (db ? " (" + db.value.toFixed(1) + "% GDP)" : "") +
+          ", ดุลการคลัง" + (bl ? " (" + bl.value.toFixed(1) + "% GDP)" : "") +
+          " และดอกเบี้ยจ่าย" + (it ? " (" + it.value.toFixed(1) + "% ของรายได้รัฐ)" : "");
+      case "kpi-ds":
+      case "chart-dstotal":
+      case "chart-orgs":
+      case "sec-open":
+        return "ช่วยอธิบายว่าข้อมูลเปิดภาครัฐไทย (Open Government Data บน data.go.th" +
+          (STATE.dsCount != null ? " ปัจจุบันมี " + fmtInt(STATE.dsCount) + " ชุดข้อมูล" : "") +
+          ") มีประโยชน์ต่อประชาชน นักเรียน และนักพัฒนาอย่างไร และควรเริ่มใช้จากข้อมูลกลุ่มไหนดี?";
+      case "kpi-fresh":
+      case "chart-datasets":
+      case "chart-cloud":
+        return "ช่วยแนะนำวิธีอ่านและนำชุดข้อมูลเปิดมาใหม่จาก data.go.th (เช่น ไฟล์ CSV/JSON/XLSX) ไปวิเคราะห์หรือสร้างประโยชน์ต่อได้อย่างไรบ้าง?";
+      default:
+        return "ช่วยสรุปภาพรวมสถิติเศรษฐกิจ งบประมาณ และข้อมูลเปิดภาครัฐไทยในหน้านี้แบบเข้าใจง่ายครับ";
+    }
+  }
+
+  function setupGeminiBar(){
+    var selBtn = $("#gemSelectBtn");
+    var sideSelBtn = $("#sideSelectAsk");
+    var cancelBtn = $("#gemSelectCancel");
+    var selectOn = false;
+
+    function setSelectMode(on){
+      selectOn = !!on;
+      document.body.classList.toggle("gem-select-mode", selectOn);
+      if(selBtn) selBtn.setAttribute("aria-pressed", selectOn ? "true" : "false");
+      if(selectOn) hideBarPop(true);
+    }
+
+    if(selBtn) selBtn.addEventListener("click", function(){ setSelectMode(!selectOn); });
+    if(sideSelBtn) sideSelBtn.addEventListener("click", function(){ setSelectMode(!selectOn); });
+    if(cancelBtn) cancelBtn.addEventListener("click", function(){ setSelectMode(false); });
+
+    document.addEventListener("keydown", function(e){
+      if(e.key === "Escape"){
+        if(selectOn) setSelectMode(false);
+        if(barPop.pinned) hideBarPop(true);
+      }
+    });
+
+    // คลิกเลือกการ์ด KPI หรือกราฟขณะเปิดโหมด "เลือกแล้วถาม"
+    document.addEventListener("click", function(e){
+      if(!selectOn) return;
+      if(e.target.closest("#gem-select-banner") || e.target.closest("#mdai-panel") || e.target.closest("#mdai-fab-slot") || e.target.closest("#cyber-bgm-slot")) return;
+      var target = e.target.closest("[data-ask]");
+      if(!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var topic = target.getAttribute("data-ask");
+      setSelectMode(false);
+      if(window.MDAI) window.MDAI.ask(buildContextPrompt(topic));
+    }, true);
+
+    // ปุ่ม "ถาม AI เพิ่มเติม ✦" ในกล่องสรุปเข้าใจง่าย
+    $$("[data-quick-ask]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var topic = btn.getAttribute("data-quick-ask");
+        if(window.MDAI) window.MDAI.ask(buildContextPrompt(topic));
+      });
+    });
+  }
+
+  // ---------- MASTHEAD UTILITY TOOLS (ที่มาข้อมูล) ----------
+  function setupMastTools(){
+    var btnSrc = $("#btnSources");
+    if(btnSrc){
+      btnSrc.addEventListener("click", function(){
+        if(window.MDDataNotice && typeof window.MDDataNotice.open === "function"){
+          window.MDDataNotice.open();
+        }
+      });
+    }
+  }
+
+  // ---------- BOOT ----------
+  function refreshAll(force){ loadOpenData(force === true); loadGov(); }
+
   try{
     $("#dateline").textContent = new Intl.DateTimeFormat("th-TH-u-ca-buddhist",
       { weekday:"long", day:"numeric", month:"long", year:"numeric", timeZone:"Asia/Bangkok" }).format(new Date());
   }catch(e){ $("#dateline").textContent = new Date().toLocaleDateString("th-TH"); }
   $("#year").textContent = new Date().getFullYear()+543;
 
-  $("#btnRefresh").addEventListener("click", refreshAll);
+  $("#btnRefresh").addEventListener("click", function(){ refreshAll(true); });
   setupLineHover();
-  refreshAll();
-  setInterval(refreshAll, 15*60*1000); // รีเฟรชอัตโนมัติทุก 15 นาที
+  wireDivergeHover();
+  setupProgressSpy();
+  setupGeminiBar();
+  setupMastTools();
+  refreshAll(false);
+  setInterval(function(){ refreshAll(false); }, 15*60*1000);
 })();
 </script>
 <script>
-/* ===========================================================================
-   ชดเชยขนาดป้ายในกราฟ SVG
-   ---------------------------------------------------------------------------
-   กราฟวาดด้วย viewBox="0 0 520 210" + width="100%" → ตัวหนังสือข้างในถูกย่อ
-   ตามอัตราส่วนของกรอบ ไม่ใช่พิกเซลจริงบนจอ:
-     เดสก์ท็อป 1440px → กรอบกว้าง 385px  (k=0.74) → font-size 9 เห็นจริง 6.7px
-     มือถือ 375px     → กรอบกว้าง 289px  (k=0.56) → font-size 9 เห็นจริง 5.0px
-   สคริปต์นี้คำนวณ k แล้วตั้ง font-size = ขนาดที่อยากได้ ÷ k
-   จึงได้ตัวหนังสือ "อย่างน้อย 12px จริงบนจอ" ทุกขนาดหน้าจอ
-   =========================================================================== */
+/* ชดเชยขนาดป้ายในกราฟ SVG — คงตัวอักษรคมชัดอย่างน้อย 11.5–12px โดยไม่ขยายป้ายปลายเส้นจนล้นกรอบ */
 (function () {
   "use strict";
   var MIN_PX = 12;
@@ -1346,7 +2211,8 @@
         t.dataset.baseFs = String(parseFloat(f) || 9);
       }
       var base = parseFloat(t.dataset.baseFs);
-      var target = Math.max(MIN_PX, base * 1.25);   // ป้ายที่เดิมใหญ่กว่าก็ยังใหญ่กว่าตามลำดับเดิม
+      var isEnd = t.getAttribute("data-end-label") === "1";
+      var target = isEnd ? Math.min(12.5, Math.max(11, base * 1.08)) : Math.max(MIN_PX, base * 1.2);
       t.setAttribute("font-size", (target / k).toFixed(2));
     }
   }
@@ -1367,7 +2233,6 @@
     }
   }
 
-  // กราฟถูกวาดหลังโหลดข้อมูล จึงต้องเฝ้าดู DOM ด้วย ไม่ใช่ยิงครั้งเดียว
   if (window.MutationObserver) {
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   }

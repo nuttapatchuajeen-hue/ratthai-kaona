@@ -831,7 +831,14 @@
       return;
     }
     var fab = document.getElementById("mdai-fab");
-    var r = fab ? fab.getBoundingClientRect() : { left: window.innerWidth - 180, right: window.innerWidth - 18, top: window.innerHeight - 80, bottom: window.innerHeight - 20, width: 160 };
+    var r = fab ? fab.getBoundingClientRect() : null;
+    if (!r || (!r.width && !r.height)) {
+      var dock = document.getElementById("gem-ai-bar");
+      var dr = dock ? dock.getBoundingClientRect() : null;
+      r = (dr && (dr.width || dr.height))
+        ? dr
+        : { left: window.innerWidth - 180, right: window.innerWidth - 18, top: window.innerHeight - 80, bottom: window.innerHeight - 20, width: 160 };
+    }
     var W = window.innerWidth, H = window.innerHeight;
     var pw = Math.min(380, W - 36), ph = Math.min(560, H * 0.7);
 
@@ -1103,13 +1110,46 @@
       .catch(function (err) {
         hideTyping();
         settleThinking("");
-        addBubble("ai", "เกิดข้อผิดพลาด: " + err.message, true);
+        var isLocal = /^(localhost|127\.0\.0\.1)$/i.test(location.hostname) || location.protocol === "file:";
+        var isNetErr = err && /failed to fetch|networkerror|load failed/i.test(String(err.message || ""));
+        if (isLocal && isNetErr) {
+          addBubble(
+            "ai",
+            "ทดสอบในเครื่อง (localhost) ถูกบล็อก CORS เพราะ proxy (md-ai-proxy-nook.netlify.app) อนุญาตเฉพาะโดเมนจริง https://nuttapatchuajeen-hue.github.io ครับ — เมื่อขึ้น GitHub Pages แล้วจะตอบได้ตามปกติ",
+            true
+          );
+        } else {
+          addBubble("ai", "เกิดข้อผิดพลาด: " + err.message, true);
+        }
       })
       .finally(function () {
         busy = false;
         document.getElementById("mdai-send").disabled = false;
       });
   }
+
+  // ---------- API สำหรับหน้าที่ต้องการเปิด/ส่งคำถามเข้าแชตโดยตรง (เช่น Select & Ask) ----------
+  window.MDAI = {
+    open: open,
+    close: close,
+    toggle: toggle,
+    isOpen: function () { return opened; },
+    ask: function (prompt) {
+      if (!opened) open();
+      if (prompt) send(String(prompt));
+    },
+    prefill: function (prompt) {
+      if (!opened) open();
+      var inp = document.getElementById("mdai-input");
+      if (inp) {
+        inp.value = prompt || "";
+        inp.style.height = "auto";
+        inp.style.height = Math.min(inp.scrollHeight, 110) + "px";
+        if (phSync) phSync();
+        inp.focus();
+      }
+    }
+  };
 
   // ---------- เริ่มทำงาน ----------
   if (document.readyState === "loading") {
