@@ -14,6 +14,7 @@ const H = {
   slide: () => require('./_lib/slide.js'),
   sso: () => require('./_lib/sso.js'),
   thaiwater: () => require('./_lib/thaiwater.js'),
+  tle: () => require('./_lib/tle.js'),
   traffic: () => require('./_lib/traffic.js'),
   warn: () => require('./_lib/warn.js'),
   'yt-search': () => require('./_lib/yt-search.js'),

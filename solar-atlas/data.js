@@ -937,7 +937,7 @@ const UI = {
     shot:'บันทึกภาพ', shotTip:'บันทึกภาพหน้าจอเป็นไฟล์ PNG (P)', shotOk:'บันทึกภาพเป็นไฟล์ PNG แล้ว',
     kind:{ star:'ดาวฤกษ์', planet:'ดาวเคราะห์', dwarf:'ดาวเคราะห์แคระ', moon:'ดวงจันทร์',
            asteroid:'ดาวเคราะห์น้อย', comet:'ดาวหาง', tno:'วัตถุพ้นดาวเนปจูน', ism:'วัตถุจากนอกระบบสุริยะ',
-           craft:'ยานอวกาศ', bh:'หลุมดำ', nebula:'ซากซูเปอร์โนวา', pulsar:'พัลซาร์ / ดาวนิวตรอน' },
+           craft:'ยานอวกาศ', sat:'ดาวเทียม', bh:'หลุมดำ', nebula:'ซากซูเปอร์โนวา', pulsar:'พัลซาร์ / ดาวนิวตรอน' },
     secDesc:'คำอธิบาย', secLive:'ค่าตามเวลาที่แสดง', secPhys:'ข้อมูลกายภาพ', secMoons:'บริวารในแผนที่นี้',
     dSun:'ระยะจากดวงอาทิตย์', dEarth:'ระยะจากโลก', light:'แสงเดินทางถึงโลก', speed:'ความเร็วในวงโคจร',
     phase:'ส่วนสว่างที่เห็นจากโลก', dParent:'ระยะจากดาวแม่',
@@ -1048,6 +1048,22 @@ const UI = {
     evPerihelion:'ถึงจุดใกล้ดวงอาทิตย์สุด',
     evAboveHere:'ช่วงนั้นอยู่เหนือขอบฟ้าที่จุดสังเกต', evBelowHere:'ช่วงนั้นอยู่ใต้ขอบฟ้าที่จุดสังเกต',
     vCraft:'ยานอวกาศ', launch:'วันปล่อยยาน', status:'สถานะ', craftSpan:'ขนาดตัวยาน',
+    vSats:'ดาวเทียมรอบโลก', vStarlink:'ฝูงสตาร์ลิงก์ (จุด)',
+    satNote:'ดาวเทียม {n} ดวงคิดตำแหน่งสดจากข้อมูลวงโคจร (TLE) ล่าสุดของ CelesTrak ด้วยแบบจำลอง SGP4 — แม่นระดับไม่กี่กิโลเมตรช่วงใกล้วันที่ของข้อมูล ไล่เวลาห่างออกไปเกิน 3 วันจะขึ้นว่า “โดยประมาณ” และเกิน 30 วันจะไม่วาด · ฝูงสตาร์ลิงก์กว่าหมื่นดวงวาดเป็นจุด สว่างเมื่อโดนแดด หรี่เมื่ออยู่ในเงาโลก (เปิดแล้วโหลดข้อมูลราว 0.3 MB ใช้ได้ ±14 วันจากวันที่ของข้อมูล)',
+    gSatStation:'สถานีอวกาศและกล้องโทรทรรศน์', gSatEarth:'ดาวเทียมสำรวจโลก', gSatThai:'ดาวเทียมของไทย',
+    satFull:'ชื่อเต็ม', satOp:'ผู้ดูแล', satOrbit:'วงโคจร', satAlt:'ความสูง ต่ำสุด–สูงสุด', satInc:'ความเอียงของวงโคจร',
+    satNorad:'รหัส NORAD', satTle:'ข้อมูลวงโคจร ณ', satSrcLive:' · CelesTrak ล่าสุด', satSrcBaked:' · ชุดสำรองในหน้าเว็บ',
+    satModelMade:'ปั้นด้วยโค้ดตามสัดส่วนของจริง',
+    satAltNow:'ความสูงตอนนี้', satSub:'อยู่เหนือจุด', satN:'เหนือ', satS:'ใต้', satE:'ตะวันออก', satW:'ตะวันตก',
+    satLight:'แสงอาทิตย์', satSunlit:'โดนแดด', satShadow:'อยู่ในเงาโลก',
+    satAcc:'ความแม่น', satAccGood:'ดี · ข้อมูลห่าง {d}', satAccApprox:'โดยประมาณ · ข้อมูลห่าง {d}',
+    satWhyLoad:'กำลังโหลดตัวคำนวณวงโคจร…', satWhyNoLib:'โหลดตัวคำนวณวงโคจรไม่ได้ (ต้องต่ออินเทอร์เน็ต)',
+    satWhyPre:'ยังไม่ได้ปล่อยขึ้นสู่อวกาศ ณ เวลาที่แสดง', satWhyRange:'เวลาที่แสดงห่างจากข้อมูลวงโคจรเกิน {d} — ไม่วาดตำแหน่งที่เดาเอง',
+    satWhyDecay:'ตามแบบจำลอง ตกกลับสู่บรรยากาศไปแล้ว ณ เวลาที่แสดง', satWhyNone:'ไม่มีข้อมูลวงโคจร',
+    orbLEO:'วงโคจรต่ำ (LEO)', orbSSO:'วงโคจรสัมพันธ์กับดวงอาทิตย์ (SSO)', orbMEO:'วงโคจรระดับกลาง (MEO)',
+    orbGEO:'วงโคจรค้างฟ้า (GEO)', orbHEO:'วงโคจรรีมาก (HEO)', orbGrave:'วงโคจรสุสาน (สูงกว่าค้างฟ้า)',
+    slLoading:'กำลังโหลดตำแหน่งสตาร์ลิงก์…', slFail:'โหลดข้อมูลสตาร์ลิงก์ไม่ได้ ลองใหม่อีกครั้ง',
+    slLoaded:'สตาร์ลิงก์ {n} ดวง · ข้อมูลวงโคจรราว {d}',
     lightRT:'สัญญาณวิทยุไป-กลับ', metre:'ม.',
     model:'โมเดลสามมิติ', modelNasa:'ไฟล์ที่ NASA เผยแพร่',
     shapeSrc:'รูปทรงที่เห็น', shapeMade:'ปั้นด้วยโค้ด · ยังไม่มีใครวัดรูปทรงจริงไว้',
@@ -1092,7 +1108,7 @@ const UI = {
     shot:'Snapshot', shotTip:'Save the view as a PNG file (P)', shotOk:'Saved as a PNG file',
     kind:{ star:'Star', planet:'Planet', dwarf:'Dwarf planet', moon:'Moon',
            asteroid:'Asteroid', comet:'Comet', tno:'Trans-Neptunian object', ism:'Interstellar object',
-           craft:'Spacecraft', bh:'Black hole', nebula:'Supernova remnant', pulsar:'Pulsar / Neutron star' },
+           craft:'Spacecraft', sat:'Satellite', bh:'Black hole', nebula:'Supernova remnant', pulsar:'Pulsar / Neutron star' },
     secDesc:'Description', secLive:'Live values', secPhys:'Physical data', secMoons:'Moons in this atlas',
     dSun:'Distance from Sun', dEarth:'Distance from Earth', light:'Light travel to Earth', speed:'Orbital speed',
     phase:'Illuminated from Earth', dParent:'Distance from parent',
@@ -1203,6 +1219,22 @@ const UI = {
     evPerihelion:'at perihelion',
     evAboveHere:'above the horizon where you are', evBelowHere:'below the horizon where you are',
     vCraft:'Spacecraft', launch:'Launched', status:'Status', craftSpan:'Spacecraft size',
+    vSats:'Earth satellites', vStarlink:'Starlink swarm (dots)',
+    satNote:'{n} satellites are placed live from CelesTrak’s latest orbit data (TLEs) with the SGP4 model — within a few kilometres near the data date. More than 3 days away they are marked “approximate”, and beyond 30 days they are not drawn. The Starlink swarm (10,000+) is drawn as dots, bright in sunlight and dim in Earth’s shadow (switching it on loads about 0.3 MB; valid ±14 days from the data date).',
+    gSatStation:'Space stations & telescopes', gSatEarth:'Earth-observing satellites', gSatThai:'Thai satellites',
+    satFull:'Full name', satOp:'Operator', satOrbit:'Orbit', satAlt:'Altitude, low–high', satInc:'Inclination',
+    satNorad:'NORAD ID', satTle:'Orbit data as of', satSrcLive:' · CelesTrak, latest', satSrcBaked:' · bundled copy',
+    satModelMade:'built in code to real proportions',
+    satAltNow:'Altitude now', satSub:'Directly over', satN:'N', satS:'S', satE:'E', satW:'W',
+    satLight:'Sunlight', satSunlit:'in sunlight', satShadow:'in Earth’s shadow',
+    satAcc:'Accuracy', satAccGood:'good · data {d} away', satAccApprox:'approximate · data {d} away',
+    satWhyLoad:'Loading the orbit calculator…', satWhyNoLib:'Could not load the orbit calculator (needs internet)',
+    satWhyPre:'Not launched yet at the time shown', satWhyRange:'The time shown is more than {d} from the orbit data — not drawing a guessed position',
+    satWhyDecay:'Per the model it has re-entered the atmosphere by the time shown', satWhyNone:'No orbit data',
+    orbLEO:'Low Earth orbit (LEO)', orbSSO:'Sun-synchronous orbit (SSO)', orbMEO:'Medium Earth orbit (MEO)',
+    orbGEO:'Geostationary orbit (GEO)', orbHEO:'Highly elliptical orbit (HEO)', orbGrave:'Graveyard orbit (above GEO)',
+    slLoading:'Loading Starlink positions…', slFail:'Could not load the Starlink data — try again',
+    slLoaded:'{n} Starlink satellites · orbit data from about {d}',
     lightRT:'Round-trip signal', metre:'m',
     model:'3D model', modelNasa:'published by NASA',
     shapeSrc:'Shape shown', shapeMade:'procedural — no measured shape exists yet',
@@ -1256,12 +1288,13 @@ const ABOUT = {
         และแผนที่รังสีไมโครเวฟพื้นหลังก็วาดเองจากข้อมูลดิบ WMAP ของ NASA</li>
     <li><b>ทางช้างเผือกก็ปั่นขึ้นเอง</b> แขนกังหันเกิดจากสูตรเกลียวลอการิทึม ไม่ใช่ภาพถ่ายหรือภาพวาด
         ของกาแล็กซี ซึ่งเป็นจุดที่แอปดาราศาสตร์ส่วนใหญ่ต้องไปหยิบไฟล์ภาพของคนอื่นมาใช้</li>
-    <li><b>ไม่มีโค้ดที่คัดลอกมา</b> เขียนขึ้นใหม่ทั้งหมด ใช้เพียงไลบรารี <code>three.js</code>
-        ซึ่งเป็นโอเพนซอร์สสัญญาอนุญาต MIT และฟอนต์ IBM Plex สัญญาอนุญาต SIL Open Font License</li>
+    <li><b>ไม่มีโค้ดที่คัดลอกมา</b> เขียนขึ้นใหม่ทั้งหมด ใช้เพียงไลบรารี <code>three.js</code> กับ <code>satellite.js</code>
+        (คำนวณวงโคจรดาวเทียม) ซึ่งเป็นโอเพนซอร์สสัญญาอนุญาต MIT ทั้งคู่ และฟอนต์ IBM Plex สัญญาอนุญาต SIL Open Font License</li>
     <li><b>โมเดลยานเป็นไฟล์ที่ NASA เผยแพร่</b> วอยเอเจอร์ ไพโอเนียร์ นิวฮอไรซันส์ พาร์เกอร์ เจมส์ เว็บบ์
         และยูโรปาคลิปเปอร์ ใช้โมเดลจากหน้า 3D Resources ของ NASA (เครดิต NASA และ NASA Visualization Technology
         Applications and Development) บีบขนาดก่อนใช้และโหลดเฉพาะตอนเจาะจงยานลำนั้น
-        ส่วนลูซีกับไซคี NASA ไม่มีโมเดลให้ จึงยังปั้นด้วยโค้ด โมเดลเนบิวลาปูกับวงแหวนซูเปอร์โนวา 1987A ก็มาจากหน้าเดียวกัน</li>
+        ส่วนลูซีกับไซคี NASA ไม่มีโมเดลให้ จึงยังปั้นด้วยโค้ด โมเดลเนบิวลาปูกับวงแหวนซูเปอร์โนวา 1987A ก็มาจากหน้าเดียวกัน
+        เช่นเดียวกับโมเดลดาวเทียมรอบโลกที่ NASA มีให้</li>
     <li><b>ตัวเลขคือข้อเท็จจริง</b> องค์ประกอบวงโคจรและข้อมูลกายภาพเป็นค่าที่วัดได้ทางวิทยาศาสตร์
         ซึ่งไม่เข้าข่ายงานอันมีลิขสิทธิ์ คำบรรยายทั้งหมดเรียบเรียงขึ้นใหม่
         ตัวเลขของดาวเคราะห์น้อยและดาวหางนำมาจากฐานข้อมูลวัตถุขนาดเล็กของ JPL
@@ -1269,7 +1302,8 @@ const ABOUT = {
         แผนที่กาแล็กซีจากแค็ตตาล็อก 2MASS Redshift Survey, Updated Nearby Galaxy Catalog,
         Sloan Digital Sky Survey (SDSS) และ 6dF Galaxy Survey (ผ่าน VizieR ของ CDS และ SkyServer ของ SDSS)
         และดาวเคราะห์นอกระบบจากคลังข้อมูลของนาซา — ทั้งหมดเปิดให้ทุกคนใช้ และ
-        คัดลอกมาเก็บไว้ในไฟล์ครั้งเดียว ไม่ได้เรียกข้อมูลตอนเปิดหน้าเว็บ</li>
+        คัดลอกมาเก็บไว้ในไฟล์ครั้งเดียว ไม่ได้เรียกข้อมูลตอนเปิดหน้าเว็บ ยกเว้นข้อมูลวงโคจรดาวเทียม (TLE)
+        ที่เซิร์ฟเวอร์ของเว็บนี้ถามจาก CelesTrak ให้ตำแหน่งเป็นปัจจุบัน (ถามไม่ได้ก็ใช้ชุดที่เก็บไว้ในหน้าเว็บ)</li>
     <li><b>ไม่ใช้เครื่องหมายขององค์กรใด</b> ไม่มีโลโก้ ชื่อ หรือรูปแบบตราสัญลักษณ์ของหน่วยงานอวกาศใด ๆ
         ซึ่งมักได้รับความคุ้มครองแยกจากลิขสิทธิ์ในฐานะเครื่องหมายการค้า</li>
   </ul>
@@ -1314,6 +1348,24 @@ const ABOUT = {
   กับดาวเคราะห์ วิถีจึงตรงเฉพาะช่วงใกล้วันที่วัดมา แผงข้อมูลของสามลำนี้บอกไว้ชัด</p>
   <p>ทุกลำยกเว้นลูซีกับไซคีใช้โมเดลสามมิติที่ NASA เผยแพร่ สองลำนั้นปั้นด้วยรูปทรงพื้นฐานในโค้ด
   ทุกลำสร้างด้วยสเกล 3 มิติตามจริงเมื่อซูมเข้าไปประชิด และเมื่อมองจากไกลจะมีป้ายชื่อพร้อมสัญลักษณ์มาร์กเกอร์บอกตำแหน่งอย่างชัดเจน</p>
+
+  <h4>ดาวเทียมรอบโลก</h4>
+  <p>35 ดวงในสี่กลุ่ม — สถานีอวกาศ (ISS เทียนกง) กล้องโทรทรรศน์อวกาศ (ฮับเบิล จันทรา แฟร์มี)
+  ดาวเทียมสำรวจโลกของ NASA และพันธมิตร และดาวเทียมของไทย (ธีออส 1–2 ไทยคม 4, 6, 7, 8)
+  ตำแหน่งคำนวณในเบราว์เซอร์ด้วยแบบจำลอง SGP4 (ไลบรารี satellite.js) จากข้อมูลวงโคจร TLE ล่าสุดของ CelesTrak
+  ซึ่งเว็บนี้ถามผ่านเซิร์ฟเวอร์ของตัวเอง (ถามไม่ได้จะใช้ชุดที่ฝังไว้ในหน้าเว็บ) แล้วหมุนเข้ากรอบเดียวกับการหมุนของโลกในฉาก
+  ดาวเทียมจึงลอยอยู่เหนือจุดที่ถูกต้องบนผิวโลก — เทียบกับ satellite.js เองคลาดไม่ถึง 0.1 กิโลเมตร</p>
+  <p>TLE แม่นระดับไม่กี่กิโลเมตรช่วงใกล้วันที่ของข้อมูล แล้วคลาดมากขึ้นวันละหลายกิโลเมตรสำหรับวงโคจรต่ำ
+  (แรงต้านอากาศเปลี่ยนตามกิจกรรมของดวงอาทิตย์ และสถานีอวกาศจุดเครื่องยกวงโคจรเป็นระยะ)
+  ไล่เวลาห่างจากข้อมูลเกิน 3 วันจึงขึ้นว่า “โดยประมาณ” และเกิน 30 วัน (วงโคจรค้างฟ้า 365 วัน) จะไม่วาดเลย
+  ดาวเทียมที่ยังไม่ได้ปล่อย ณ เวลาที่เลือกก็ไม่วาด ท่าของตัวดาวเทียมเป็นท่ามาตรฐานของภารกิจแต่ละแบบ
+  (หันเครื่องมือลงโลก หรือหันแผงโซลาร์เข้าดวงอาทิตย์) ไม่ใช่ท่าจริงรายวินาที</p>
+  <p>ฝูงสตาร์ลิงก์กว่าหมื่นดวงวาดเป็นจุด คำนวณด้วยสูตรย่อของ SGP4 ที่เขียนขึ้นเองเพื่อให้ทันทุกเฟรม
+  ตรวจกับ SGP4 เต็มครบทุกดวงแล้ว คลาดกลาง ๆ 10–13 กิโลเมตร (99% ไม่เกิน 28 กิโลเมตร) ภายใน ±14 วันจากวันที่ของข้อมูล
+  จุดสว่างเมื่อโดนแดดและหรี่เมื่ออยู่ในเงาโลก</p>
+  <p>ดวงที่ NASA เผยแพร่โมเดลสามมิติไว้ใช้ไฟล์จากหน้า 3D Resources ของ NASA เหมือนยานอวกาศ
+  (ไทยคม 4 กับ 7 สร้างบนแพลตฟอร์ม SSL-1300 จึงใช้โมเดลแพลตฟอร์มนั้น เห็นหน้าตาโดยรวม ไม่ใช่รายละเอียดของแต่ละดวง)
+  ดวงที่ไม่มีโมเดลให้ปั้นด้วยรูปทรงพื้นฐานในโค้ดตามสัดส่วนคร่าว ๆ ของของจริง ทุกดวงแสดงตามขนาดจริงเมื่อซูมเข้าไป</p>
 
   <h4>สัญญาณจากยานถึงโลก และเรื่องเล่า “1 วันแสง”</h4>
   <p>แผงข้อมูลของยานทุกลำมีปุ่ม “ส่งสัญญาณถึงโลก” กดแล้วนาฬิกาของแผนที่จะหยุด แถบคลื่นวิทยุยาวสี่ชั่วโมงแสง
@@ -1395,18 +1447,20 @@ const ABOUT = {
         microwave background map was drawn here from NASA’s raw WMAP data.</li>
     <li><b>The Milky Way is generated too.</b> Its arms come from a logarithmic spiral formula, not from a
         photograph or painting of the galaxy — the exact asset most astronomy apps have to borrow.</li>
-    <li><b>No copied code.</b> Written from scratch, using only <code>three.js</code> (MIT licence) and the
-        IBM Plex typefaces (SIL Open Font License).</li>
+    <li><b>No copied code.</b> Written from scratch, using only <code>three.js</code> and <code>satellite.js</code> (satellite orbits;
+        both MIT licence) and the IBM Plex typefaces (SIL Open Font License).</li>
     <li><b>Spacecraft models are NASA files.</b> Voyager, Pioneer, New Horizons, Parker Solar Probe, James Webb
         and Europa Clipper use 3-D models from NASA’s 3D Resources page (credit NASA and NASA Visualization
         Technology Applications and Development), compressed and loaded only when you target that craft.
         NASA publishes no models of Lucy or Psyche, so those two are still built from shapes in code.
-        The Crab Nebula and SN 1987A ring models come from the same NASA page.</li>
+        The Crab Nebula and SN 1987A ring models, and the Earth-satellite models NASA offers, come from the same NASA page.</li>
     <li><b>Numbers are facts.</b> Orbital elements and physical data are measurements, not creative works.
         All descriptive text here was written fresh. Asteroid and comet numbers come from JPL’s public
         Small-Body Database; stars and galaxies come from CDS SIMBAD and the galaxy maps from the 2MASS
         Redshift Survey, the Updated Nearby Galaxy Catalog, the Sloan Digital Sky Survey and the 6dF Galaxy Survey
-        (via CDS VizieR and SDSS SkyServer) — all copied into files once rather than fetched when the page opens.</li>
+        (via CDS VizieR and SDSS SkyServer) — all copied into files once rather than fetched when the page opens,
+        except the satellite orbit data (TLEs), which the site’s own server fetches from CelesTrak so positions stay
+        current (falling back to a copy bundled with the page).</li>
     <li><b>No agency marks.</b> No space-agency logo, name or insignia appears — those are protected as
         trademarks quite separately from copyright.</li>
   </ul>
@@ -1449,6 +1503,27 @@ const ABOUT = {
   panels say so.</p>
   <p>Every craft except Lucy and Psyche uses NASA’s published 3-D model; those two are built from basic
   shapes in code. Every craft is built to true 3-D scale as you close in, with clear label markers indicating their positions from afar.</p>
+
+  <h4>Satellites around Earth</h4>
+  <p>35 satellites in four groups — space stations (ISS, Tiangong), space telescopes (Hubble, Chandra, Fermi),
+  Earth-observing satellites from NASA and its partners, and Thai satellites (THEOS-1 and -2, Thaicom 4, 6, 7
+  and 8). Positions are computed in the browser with the SGP4 model (the satellite.js library) from CelesTrak’s
+  latest TLE orbit data, which the site fetches through its own server (falling back to a copy bundled with the
+  page), then rotated into the same frame that spins Earth in the scene — so each satellite floats over the right
+  spot on the ground, within 0.1 km of satellite.js’s own answer.</p>
+  <p>A TLE is good to a few kilometres near its date and drifts by several kilometres a day in low orbit (air drag
+  changes with solar activity, and stations re-boost now and then). More than 3 days from the data a satellite is
+  marked “approximate”; beyond 30 days (365 for geostationary orbits) it is not drawn at all, and neither is a
+  satellite before its launch date. Each satellite is shown in its mission’s standard attitude (instruments toward
+  Earth, or solar panels toward the Sun), not its exact second-by-second attitude.</p>
+  <p>The Starlink swarm — more than ten thousand satellites — is drawn as dots using a trimmed-down SGP4 written
+  for this atlas so it keeps up every frame. Checked against full SGP4 for every satellite: a typical error of
+  10–13 km, and 99% within 28 km, over ±14 days from the data date. Dots are bright in sunlight and dim in
+  Earth’s shadow.</p>
+  <p>Satellites with a published NASA 3-D model use the file from NASA’s 3D Resources page, as the spacecraft do
+  (Thaicom 4 and 7 are built on the SSL-1300 platform, so they use that platform model — the general look, not
+  each satellite’s details). The rest are built from basic shapes in code to rough real proportions. All are
+  shown at true size as you zoom in.</p>
 
   <h4>Signals to Earth, and the “one light-day” story</h4>
   <p>Every spacecraft’s Info panel has a “Signal to Earth” button. It pauses the atlas clock and sends a

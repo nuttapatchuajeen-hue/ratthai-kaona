@@ -122,6 +122,10 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .lbl.craft .nm{font-size:10px; color:var(--ink); letter-spacing:.07em}
 .lbl.craft .ring{width:9px; height:9px; border-radius:2px; transform:rotate(45deg)}
 .lbl.craft:hover .ring{transform:rotate(45deg) scale(1.3)}
+/* ดาวเทียมรอบโลก: ป้ายเล็กกว่ายานอวกาศหนึ่งขั้น วงกลมสีตามกลุ่ม (สถานี · กล้อง · สำรวจโลก · ของไทย) */
+.lbl.sat{padding:2px 7px 2px 3px; gap:5px}
+.lbl.sat .ring{width:6px; height:6px; border-width:1.2px; box-shadow:0 0 5px currentColor}
+.lbl.sat .nm{font-size:9px; letter-spacing:.05em; color:var(--ink-2)}
 /* กฎ .on ต้องอยู่ท้ายสุด ไม่งั้นสีของ .moon/.small จะทับสีเป้าหมายที่กำลังเจาะจง */
 .lbl.on .nm{color:var(--amber)}
 .lbl.dim{opacity:.45}
@@ -1863,7 +1867,7 @@ const UI = {
     shot:'บันทึกภาพ', shotTip:'บันทึกภาพหน้าจอเป็นไฟล์ PNG (P)', shotOk:'บันทึกภาพเป็นไฟล์ PNG แล้ว',
     kind:{ star:'ดาวฤกษ์', planet:'ดาวเคราะห์', dwarf:'ดาวเคราะห์แคระ', moon:'ดวงจันทร์',
            asteroid:'ดาวเคราะห์น้อย', comet:'ดาวหาง', tno:'วัตถุพ้นดาวเนปจูน', ism:'วัตถุจากนอกระบบสุริยะ',
-           craft:'ยานอวกาศ', bh:'หลุมดำ', nebula:'ซากซูเปอร์โนวา', pulsar:'พัลซาร์ / ดาวนิวตรอน' },
+           craft:'ยานอวกาศ', sat:'ดาวเทียม', bh:'หลุมดำ', nebula:'ซากซูเปอร์โนวา', pulsar:'พัลซาร์ / ดาวนิวตรอน' },
     secDesc:'คำอธิบาย', secLive:'ค่าตามเวลาที่แสดง', secPhys:'ข้อมูลกายภาพ', secMoons:'บริวารในแผนที่นี้',
     dSun:'ระยะจากดวงอาทิตย์', dEarth:'ระยะจากโลก', light:'แสงเดินทางถึงโลก', speed:'ความเร็วในวงโคจร',
     phase:'ส่วนสว่างที่เห็นจากโลก', dParent:'ระยะจากดาวแม่',
@@ -1974,6 +1978,22 @@ const UI = {
     evPerihelion:'ถึงจุดใกล้ดวงอาทิตย์สุด',
     evAboveHere:'ช่วงนั้นอยู่เหนือขอบฟ้าที่จุดสังเกต', evBelowHere:'ช่วงนั้นอยู่ใต้ขอบฟ้าที่จุดสังเกต',
     vCraft:'ยานอวกาศ', launch:'วันปล่อยยาน', status:'สถานะ', craftSpan:'ขนาดตัวยาน',
+    vSats:'ดาวเทียมรอบโลก', vStarlink:'ฝูงสตาร์ลิงก์ (จุด)',
+    satNote:'ดาวเทียม {n} ดวงคิดตำแหน่งสดจากข้อมูลวงโคจร (TLE) ล่าสุดของ CelesTrak ด้วยแบบจำลอง SGP4 — แม่นระดับไม่กี่กิโลเมตรช่วงใกล้วันที่ของข้อมูล ไล่เวลาห่างออกไปเกิน 3 วันจะขึ้นว่า “โดยประมาณ” และเกิน 30 วันจะไม่วาด · ฝูงสตาร์ลิงก์กว่าหมื่นดวงวาดเป็นจุด สว่างเมื่อโดนแดด หรี่เมื่ออยู่ในเงาโลก (เปิดแล้วโหลดข้อมูลราว 0.3 MB ใช้ได้ ±14 วันจากวันที่ของข้อมูล)',
+    gSatStation:'สถานีอวกาศและกล้องโทรทรรศน์', gSatEarth:'ดาวเทียมสำรวจโลก', gSatThai:'ดาวเทียมของไทย',
+    satFull:'ชื่อเต็ม', satOp:'ผู้ดูแล', satOrbit:'วงโคจร', satAlt:'ความสูง ต่ำสุด–สูงสุด', satInc:'ความเอียงของวงโคจร',
+    satNorad:'รหัส NORAD', satTle:'ข้อมูลวงโคจร ณ', satSrcLive:' · CelesTrak ล่าสุด', satSrcBaked:' · ชุดสำรองในหน้าเว็บ',
+    satModelMade:'ปั้นด้วยโค้ดตามสัดส่วนของจริง',
+    satAltNow:'ความสูงตอนนี้', satSub:'อยู่เหนือจุด', satN:'เหนือ', satS:'ใต้', satE:'ตะวันออก', satW:'ตะวันตก',
+    satLight:'แสงอาทิตย์', satSunlit:'โดนแดด', satShadow:'อยู่ในเงาโลก',
+    satAcc:'ความแม่น', satAccGood:'ดี · ข้อมูลห่าง {d}', satAccApprox:'โดยประมาณ · ข้อมูลห่าง {d}',
+    satWhyLoad:'กำลังโหลดตัวคำนวณวงโคจร…', satWhyNoLib:'โหลดตัวคำนวณวงโคจรไม่ได้ (ต้องต่ออินเทอร์เน็ต)',
+    satWhyPre:'ยังไม่ได้ปล่อยขึ้นสู่อวกาศ ณ เวลาที่แสดง', satWhyRange:'เวลาที่แสดงห่างจากข้อมูลวงโคจรเกิน {d} — ไม่วาดตำแหน่งที่เดาเอง',
+    satWhyDecay:'ตามแบบจำลอง ตกกลับสู่บรรยากาศไปแล้ว ณ เวลาที่แสดง', satWhyNone:'ไม่มีข้อมูลวงโคจร',
+    orbLEO:'วงโคจรต่ำ (LEO)', orbSSO:'วงโคจรสัมพันธ์กับดวงอาทิตย์ (SSO)', orbMEO:'วงโคจรระดับกลาง (MEO)',
+    orbGEO:'วงโคจรค้างฟ้า (GEO)', orbHEO:'วงโคจรรีมาก (HEO)', orbGrave:'วงโคจรสุสาน (สูงกว่าค้างฟ้า)',
+    slLoading:'กำลังโหลดตำแหน่งสตาร์ลิงก์…', slFail:'โหลดข้อมูลสตาร์ลิงก์ไม่ได้ ลองใหม่อีกครั้ง',
+    slLoaded:'สตาร์ลิงก์ {n} ดวง · ข้อมูลวงโคจรราว {d}',
     lightRT:'สัญญาณวิทยุไป-กลับ', metre:'ม.',
     model:'โมเดลสามมิติ', modelNasa:'ไฟล์ที่ NASA เผยแพร่',
     shapeSrc:'รูปทรงที่เห็น', shapeMade:'ปั้นด้วยโค้ด · ยังไม่มีใครวัดรูปทรงจริงไว้',
@@ -2018,7 +2038,7 @@ const UI = {
     shot:'Snapshot', shotTip:'Save the view as a PNG file (P)', shotOk:'Saved as a PNG file',
     kind:{ star:'Star', planet:'Planet', dwarf:'Dwarf planet', moon:'Moon',
            asteroid:'Asteroid', comet:'Comet', tno:'Trans-Neptunian object', ism:'Interstellar object',
-           craft:'Spacecraft', bh:'Black hole', nebula:'Supernova remnant', pulsar:'Pulsar / Neutron star' },
+           craft:'Spacecraft', sat:'Satellite', bh:'Black hole', nebula:'Supernova remnant', pulsar:'Pulsar / Neutron star' },
     secDesc:'Description', secLive:'Live values', secPhys:'Physical data', secMoons:'Moons in this atlas',
     dSun:'Distance from Sun', dEarth:'Distance from Earth', light:'Light travel to Earth', speed:'Orbital speed',
     phase:'Illuminated from Earth', dParent:'Distance from parent',
@@ -2129,6 +2149,22 @@ const UI = {
     evPerihelion:'at perihelion',
     evAboveHere:'above the horizon where you are', evBelowHere:'below the horizon where you are',
     vCraft:'Spacecraft', launch:'Launched', status:'Status', craftSpan:'Spacecraft size',
+    vSats:'Earth satellites', vStarlink:'Starlink swarm (dots)',
+    satNote:'{n} satellites are placed live from CelesTrak’s latest orbit data (TLEs) with the SGP4 model — within a few kilometres near the data date. More than 3 days away they are marked “approximate”, and beyond 30 days they are not drawn. The Starlink swarm (10,000+) is drawn as dots, bright in sunlight and dim in Earth’s shadow (switching it on loads about 0.3 MB; valid ±14 days from the data date).',
+    gSatStation:'Space stations & telescopes', gSatEarth:'Earth-observing satellites', gSatThai:'Thai satellites',
+    satFull:'Full name', satOp:'Operator', satOrbit:'Orbit', satAlt:'Altitude, low–high', satInc:'Inclination',
+    satNorad:'NORAD ID', satTle:'Orbit data as of', satSrcLive:' · CelesTrak, latest', satSrcBaked:' · bundled copy',
+    satModelMade:'built in code to real proportions',
+    satAltNow:'Altitude now', satSub:'Directly over', satN:'N', satS:'S', satE:'E', satW:'W',
+    satLight:'Sunlight', satSunlit:'in sunlight', satShadow:'in Earth’s shadow',
+    satAcc:'Accuracy', satAccGood:'good · data {d} away', satAccApprox:'approximate · data {d} away',
+    satWhyLoad:'Loading the orbit calculator…', satWhyNoLib:'Could not load the orbit calculator (needs internet)',
+    satWhyPre:'Not launched yet at the time shown', satWhyRange:'The time shown is more than {d} from the orbit data — not drawing a guessed position',
+    satWhyDecay:'Per the model it has re-entered the atmosphere by the time shown', satWhyNone:'No orbit data',
+    orbLEO:'Low Earth orbit (LEO)', orbSSO:'Sun-synchronous orbit (SSO)', orbMEO:'Medium Earth orbit (MEO)',
+    orbGEO:'Geostationary orbit (GEO)', orbHEO:'Highly elliptical orbit (HEO)', orbGrave:'Graveyard orbit (above GEO)',
+    slLoading:'Loading Starlink positions…', slFail:'Could not load the Starlink data — try again',
+    slLoaded:'{n} Starlink satellites · orbit data from about {d}',
     lightRT:'Round-trip signal', metre:'m',
     model:'3D model', modelNasa:'published by NASA',
     shapeSrc:'Shape shown', shapeMade:'procedural — no measured shape exists yet',
@@ -2182,12 +2218,13 @@ const ABOUT = {
         และแผนที่รังสีไมโครเวฟพื้นหลังก็วาดเองจากข้อมูลดิบ WMAP ของ NASA</li>
     <li><b>ทางช้างเผือกก็ปั่นขึ้นเอง</b> แขนกังหันเกิดจากสูตรเกลียวลอการิทึม ไม่ใช่ภาพถ่ายหรือภาพวาด
         ของกาแล็กซี ซึ่งเป็นจุดที่แอปดาราศาสตร์ส่วนใหญ่ต้องไปหยิบไฟล์ภาพของคนอื่นมาใช้</li>
-    <li><b>ไม่มีโค้ดที่คัดลอกมา</b> เขียนขึ้นใหม่ทั้งหมด ใช้เพียงไลบรารี <code>three.js</code>
-        ซึ่งเป็นโอเพนซอร์สสัญญาอนุญาต MIT และฟอนต์ IBM Plex สัญญาอนุญาต SIL Open Font License</li>
+    <li><b>ไม่มีโค้ดที่คัดลอกมา</b> เขียนขึ้นใหม่ทั้งหมด ใช้เพียงไลบรารี <code>three.js</code> กับ <code>satellite.js</code>
+        (คำนวณวงโคจรดาวเทียม) ซึ่งเป็นโอเพนซอร์สสัญญาอนุญาต MIT ทั้งคู่ และฟอนต์ IBM Plex สัญญาอนุญาต SIL Open Font License</li>
     <li><b>โมเดลยานเป็นไฟล์ที่ NASA เผยแพร่</b> วอยเอเจอร์ ไพโอเนียร์ นิวฮอไรซันส์ พาร์เกอร์ เจมส์ เว็บบ์
         และยูโรปาคลิปเปอร์ ใช้โมเดลจากหน้า 3D Resources ของ NASA (เครดิต NASA และ NASA Visualization Technology
         Applications and Development) บีบขนาดก่อนใช้และโหลดเฉพาะตอนเจาะจงยานลำนั้น
-        ส่วนลูซีกับไซคี NASA ไม่มีโมเดลให้ จึงยังปั้นด้วยโค้ด โมเดลเนบิวลาปูกับวงแหวนซูเปอร์โนวา 1987A ก็มาจากหน้าเดียวกัน</li>
+        ส่วนลูซีกับไซคี NASA ไม่มีโมเดลให้ จึงยังปั้นด้วยโค้ด โมเดลเนบิวลาปูกับวงแหวนซูเปอร์โนวา 1987A ก็มาจากหน้าเดียวกัน
+        เช่นเดียวกับโมเดลดาวเทียมรอบโลกที่ NASA มีให้</li>
     <li><b>ตัวเลขคือข้อเท็จจริง</b> องค์ประกอบวงโคจรและข้อมูลกายภาพเป็นค่าที่วัดได้ทางวิทยาศาสตร์
         ซึ่งไม่เข้าข่ายงานอันมีลิขสิทธิ์ คำบรรยายทั้งหมดเรียบเรียงขึ้นใหม่
         ตัวเลขของดาวเคราะห์น้อยและดาวหางนำมาจากฐานข้อมูลวัตถุขนาดเล็กของ JPL
@@ -2195,7 +2232,8 @@ const ABOUT = {
         แผนที่กาแล็กซีจากแค็ตตาล็อก 2MASS Redshift Survey, Updated Nearby Galaxy Catalog,
         Sloan Digital Sky Survey (SDSS) และ 6dF Galaxy Survey (ผ่าน VizieR ของ CDS และ SkyServer ของ SDSS)
         และดาวเคราะห์นอกระบบจากคลังข้อมูลของนาซา — ทั้งหมดเปิดให้ทุกคนใช้ และ
-        คัดลอกมาเก็บไว้ในไฟล์ครั้งเดียว ไม่ได้เรียกข้อมูลตอนเปิดหน้าเว็บ</li>
+        คัดลอกมาเก็บไว้ในไฟล์ครั้งเดียว ไม่ได้เรียกข้อมูลตอนเปิดหน้าเว็บ ยกเว้นข้อมูลวงโคจรดาวเทียม (TLE)
+        ที่เซิร์ฟเวอร์ของเว็บนี้ถามจาก CelesTrak ให้ตำแหน่งเป็นปัจจุบัน (ถามไม่ได้ก็ใช้ชุดที่เก็บไว้ในหน้าเว็บ)</li>
     <li><b>ไม่ใช้เครื่องหมายขององค์กรใด</b> ไม่มีโลโก้ ชื่อ หรือรูปแบบตราสัญลักษณ์ของหน่วยงานอวกาศใด ๆ
         ซึ่งมักได้รับความคุ้มครองแยกจากลิขสิทธิ์ในฐานะเครื่องหมายการค้า</li>
   </ul>
@@ -2240,6 +2278,24 @@ const ABOUT = {
   กับดาวเคราะห์ วิถีจึงตรงเฉพาะช่วงใกล้วันที่วัดมา แผงข้อมูลของสามลำนี้บอกไว้ชัด</p>
   <p>ทุกลำยกเว้นลูซีกับไซคีใช้โมเดลสามมิติที่ NASA เผยแพร่ สองลำนั้นปั้นด้วยรูปทรงพื้นฐานในโค้ด
   ทุกลำสร้างด้วยสเกล 3 มิติตามจริงเมื่อซูมเข้าไปประชิด และเมื่อมองจากไกลจะมีป้ายชื่อพร้อมสัญลักษณ์มาร์กเกอร์บอกตำแหน่งอย่างชัดเจน</p>
+
+  <h4>ดาวเทียมรอบโลก</h4>
+  <p>35 ดวงในสี่กลุ่ม — สถานีอวกาศ (ISS เทียนกง) กล้องโทรทรรศน์อวกาศ (ฮับเบิล จันทรา แฟร์มี)
+  ดาวเทียมสำรวจโลกของ NASA และพันธมิตร และดาวเทียมของไทย (ธีออส 1–2 ไทยคม 4, 6, 7, 8)
+  ตำแหน่งคำนวณในเบราว์เซอร์ด้วยแบบจำลอง SGP4 (ไลบรารี satellite.js) จากข้อมูลวงโคจร TLE ล่าสุดของ CelesTrak
+  ซึ่งเว็บนี้ถามผ่านเซิร์ฟเวอร์ของตัวเอง (ถามไม่ได้จะใช้ชุดที่ฝังไว้ในหน้าเว็บ) แล้วหมุนเข้ากรอบเดียวกับการหมุนของโลกในฉาก
+  ดาวเทียมจึงลอยอยู่เหนือจุดที่ถูกต้องบนผิวโลก — เทียบกับ satellite.js เองคลาดไม่ถึง 0.1 กิโลเมตร</p>
+  <p>TLE แม่นระดับไม่กี่กิโลเมตรช่วงใกล้วันที่ของข้อมูล แล้วคลาดมากขึ้นวันละหลายกิโลเมตรสำหรับวงโคจรต่ำ
+  (แรงต้านอากาศเปลี่ยนตามกิจกรรมของดวงอาทิตย์ และสถานีอวกาศจุดเครื่องยกวงโคจรเป็นระยะ)
+  ไล่เวลาห่างจากข้อมูลเกิน 3 วันจึงขึ้นว่า “โดยประมาณ” และเกิน 30 วัน (วงโคจรค้างฟ้า 365 วัน) จะไม่วาดเลย
+  ดาวเทียมที่ยังไม่ได้ปล่อย ณ เวลาที่เลือกก็ไม่วาด ท่าของตัวดาวเทียมเป็นท่ามาตรฐานของภารกิจแต่ละแบบ
+  (หันเครื่องมือลงโลก หรือหันแผงโซลาร์เข้าดวงอาทิตย์) ไม่ใช่ท่าจริงรายวินาที</p>
+  <p>ฝูงสตาร์ลิงก์กว่าหมื่นดวงวาดเป็นจุด คำนวณด้วยสูตรย่อของ SGP4 ที่เขียนขึ้นเองเพื่อให้ทันทุกเฟรม
+  ตรวจกับ SGP4 เต็มครบทุกดวงแล้ว คลาดกลาง ๆ 10–13 กิโลเมตร (99% ไม่เกิน 28 กิโลเมตร) ภายใน ±14 วันจากวันที่ของข้อมูล
+  จุดสว่างเมื่อโดนแดดและหรี่เมื่ออยู่ในเงาโลก</p>
+  <p>ดวงที่ NASA เผยแพร่โมเดลสามมิติไว้ใช้ไฟล์จากหน้า 3D Resources ของ NASA เหมือนยานอวกาศ
+  (ไทยคม 4 กับ 7 สร้างบนแพลตฟอร์ม SSL-1300 จึงใช้โมเดลแพลตฟอร์มนั้น เห็นหน้าตาโดยรวม ไม่ใช่รายละเอียดของแต่ละดวง)
+  ดวงที่ไม่มีโมเดลให้ปั้นด้วยรูปทรงพื้นฐานในโค้ดตามสัดส่วนคร่าว ๆ ของของจริง ทุกดวงแสดงตามขนาดจริงเมื่อซูมเข้าไป</p>
 
   <h4>สัญญาณจากยานถึงโลก และเรื่องเล่า “1 วันแสง”</h4>
   <p>แผงข้อมูลของยานทุกลำมีปุ่ม “ส่งสัญญาณถึงโลก” กดแล้วนาฬิกาของแผนที่จะหยุด แถบคลื่นวิทยุยาวสี่ชั่วโมงแสง
@@ -2321,18 +2377,20 @@ const ABOUT = {
         microwave background map was drawn here from NASA’s raw WMAP data.</li>
     <li><b>The Milky Way is generated too.</b> Its arms come from a logarithmic spiral formula, not from a
         photograph or painting of the galaxy — the exact asset most astronomy apps have to borrow.</li>
-    <li><b>No copied code.</b> Written from scratch, using only <code>three.js</code> (MIT licence) and the
-        IBM Plex typefaces (SIL Open Font License).</li>
+    <li><b>No copied code.</b> Written from scratch, using only <code>three.js</code> and <code>satellite.js</code> (satellite orbits;
+        both MIT licence) and the IBM Plex typefaces (SIL Open Font License).</li>
     <li><b>Spacecraft models are NASA files.</b> Voyager, Pioneer, New Horizons, Parker Solar Probe, James Webb
         and Europa Clipper use 3-D models from NASA’s 3D Resources page (credit NASA and NASA Visualization
         Technology Applications and Development), compressed and loaded only when you target that craft.
         NASA publishes no models of Lucy or Psyche, so those two are still built from shapes in code.
-        The Crab Nebula and SN 1987A ring models come from the same NASA page.</li>
+        The Crab Nebula and SN 1987A ring models, and the Earth-satellite models NASA offers, come from the same NASA page.</li>
     <li><b>Numbers are facts.</b> Orbital elements and physical data are measurements, not creative works.
         All descriptive text here was written fresh. Asteroid and comet numbers come from JPL’s public
         Small-Body Database; stars and galaxies come from CDS SIMBAD and the galaxy maps from the 2MASS
         Redshift Survey, the Updated Nearby Galaxy Catalog, the Sloan Digital Sky Survey and the 6dF Galaxy Survey
-        (via CDS VizieR and SDSS SkyServer) — all copied into files once rather than fetched when the page opens.</li>
+        (via CDS VizieR and SDSS SkyServer) — all copied into files once rather than fetched when the page opens,
+        except the satellite orbit data (TLEs), which the site’s own server fetches from CelesTrak so positions stay
+        current (falling back to a copy bundled with the page).</li>
     <li><b>No agency marks.</b> No space-agency logo, name or insignia appears — those are protected as
         trademarks quite separately from copyright.</li>
   </ul>
@@ -2375,6 +2433,27 @@ const ABOUT = {
   panels say so.</p>
   <p>Every craft except Lucy and Psyche uses NASA’s published 3-D model; those two are built from basic
   shapes in code. Every craft is built to true 3-D scale as you close in, with clear label markers indicating their positions from afar.</p>
+
+  <h4>Satellites around Earth</h4>
+  <p>35 satellites in four groups — space stations (ISS, Tiangong), space telescopes (Hubble, Chandra, Fermi),
+  Earth-observing satellites from NASA and its partners, and Thai satellites (THEOS-1 and -2, Thaicom 4, 6, 7
+  and 8). Positions are computed in the browser with the SGP4 model (the satellite.js library) from CelesTrak’s
+  latest TLE orbit data, which the site fetches through its own server (falling back to a copy bundled with the
+  page), then rotated into the same frame that spins Earth in the scene — so each satellite floats over the right
+  spot on the ground, within 0.1 km of satellite.js’s own answer.</p>
+  <p>A TLE is good to a few kilometres near its date and drifts by several kilometres a day in low orbit (air drag
+  changes with solar activity, and stations re-boost now and then). More than 3 days from the data a satellite is
+  marked “approximate”; beyond 30 days (365 for geostationary orbits) it is not drawn at all, and neither is a
+  satellite before its launch date. Each satellite is shown in its mission’s standard attitude (instruments toward
+  Earth, or solar panels toward the Sun), not its exact second-by-second attitude.</p>
+  <p>The Starlink swarm — more than ten thousand satellites — is drawn as dots using a trimmed-down SGP4 written
+  for this atlas so it keeps up every frame. Checked against full SGP4 for every satellite: a typical error of
+  10–13 km, and 99% within 28 km, over ±14 days from the data date. Dots are bright in sunlight and dim in
+  Earth’s shadow.</p>
+  <p>Satellites with a published NASA 3-D model use the file from NASA’s 3D Resources page, as the spacecraft do
+  (Thaicom 4 and 7 are built on the SSL-1300 platform, so they use that platform model — the general look, not
+  each satellite’s details). The rest are built from basic shapes in code to rough real proportions. All are
+  shown at true size as you zoom in.</p>
 
   <h4>Signals to Earth, and the “one light-day” story</h4>
   <p>Every spacecraft’s Info panel has a “Signal to Earth” button. It pauses the atlas clock and sends a
@@ -2447,6 +2526,380 @@ const ABOUT = {
         <code>T</code> motion trails</li>
   </ul>`
 };
+
+</script>
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   sats.js — ดาวเทียมรอบโลก (ชั้น "ดาวเทียม" ในแท็บมุมมอง)
+     · ตำแหน่งคิดจากข้อมูลวงโคจร TLE ด้วยแบบจำลอง SGP4 (ไลบรารี satellite.js ใน app.js)
+     · TLE ล่าสุดดึงผ่าน /api/tle (เซิร์ฟเวอร์ถาม CelesTrak ให้) ถ้าดึงไม่ได้ใช้ชุดที่อบไว้ท้ายไฟล์นี้
+     · อัปเดตชุดที่อบไว้: node sat-snapshot.js  (เขียนทับเฉพาะบรรทัด SAT_TLE + ไฟล์ starlink.js)
+   ช่อง:
+     norad  = รหัสดาวเทียมในแค็ตตาล็อก NORAD · grp = กลุ่ม (SAT_GROUPS)
+     nm     = ชื่อสั้นบนป้าย · full = ชื่อเต็มในแผงข้อมูล
+     span   = ขนาดตัวดาวเทียมด้านที่ยาวที่สุดตอนกางแผงแล้ว (เมตร) ใช้ย่อ/ขยายโมเดลตามจริง
+              spanEst = ไม่พบตัวเลขที่เผยแพร่ ใช้ค่าประมาณจากรูปทรงเพื่อวาดเท่านั้น (ไม่แสดงในแผงข้อมูล)
+     mass   = มวลตอนปล่อย (กก.) · launch = วันปล่อย (UTC)
+     model  = โมเดลสามมิติของ NASA (SAT_GLTF ใน app.js) · shape = แบบที่ปั้นเองด้วยโค้ด (ใช้ระหว่างรอ/เมื่อไม่มีโมเดล)
+     point  = ท่าของตัวดาวเทียม: nadir = ด้านเครื่องมือหันลงโลก · zenith = หันออกจากโลก · sun = แผงโซลาร์หันเข้าดวงอาทิตย์
+   ══════════════════════════════════════════════════════════════════════ */
+'use strict';
+
+const SAT_GROUPS = {
+  station: { color: 0xffd98a, nm: { th: 'สถานีอวกาศ', en: 'Space station' } },
+  scope:   { color: 0xc9a6ff, nm: { th: 'กล้องโทรทรรศน์อวกาศ', en: 'Space telescope' } },
+  earth:   { color: 0x6fd6ff, nm: { th: 'ดาวเทียมสำรวจโลก', en: 'Earth-observing satellite' } },
+  thai:    { color: 0xff9e6e, nm: { th: 'ดาวเทียมของไทย', en: 'Thai satellite' } }
+};
+
+const CYG_DESC = {
+  th: 'หนึ่งในดาวเทียมจิ๋วชุด CYGNSS แปดดวงที่ปล่อยพร้อมกันเมื่อ 15 ธ.ค. 2559 (ยังโคจรอยู่เจ็ดดวง) แต่ละดวงหนักเพียง 29 กก. รับสัญญาณ GPS ที่สะท้อนจากผิวทะเลแล้วคำนวณความเร็วลมผิวน้ำ ทำงานได้แม้ใต้ฝนหนักกลางพายุหมุนเขตร้อน ซึ่งดาวเทียมแบบอื่นมองทะลุไม่ได้ ทั้งชุดกระจายกันอยู่ในวงโคจรเดียวกันเพื่อให้ผ่านพายุลูกเดียวกันได้บ่อย ตอนนี้วงโคจรค่อย ๆ ต่ำลงจนจะตกกลับสู่บรรยากาศในอีกไม่นาน',
+  en: 'One of eight CYGNSS microsatellites launched together on 15 December 2016 (seven are still in orbit). Each weighs only 29 kg and listens for GPS signals reflected off the sea to work out surface wind speed — even under the heavy rain inside tropical cyclones, which blinds other satellites. They are spread around the same orbit so storms are revisited often. Their orbits are now sinking, and they will re-enter before long.'
+};
+const CYG = (n, norad) => ({
+  id: 'cygnss' + n, norad, grp: 'earth', nm: { th: 'CYGNSS FM0' + n, en: 'CYGNSS FM0' + n },
+  full: { th: 'CYGNSS FM0' + n + ' (ดาวเทียมวัดลมในพายุ)', en: 'CYGNSS FM0' + n },
+  span: 1.65, mass: 29, launch: '2016-12-15', model: 'cygnss', shape: 'smallsat', point: 'nadir',
+  op: { th: 'NASA · มหาวิทยาลัยมิชิแกน', en: 'NASA · University of Michigan' },
+  origin: { th: 'Cyclone Global Navigation Satellite System — ระบบดาวเทียมนำทางสำหรับพายุไซโคลน', en: 'Cyclone Global Navigation Satellite System' },
+  desc: CYG_DESC
+});
+
+const SATS = [
+/* ── สถานีอวกาศ ───────────────────────────────────────────────────── */
+{
+  id: 'iss', norad: 25544, grp: 'station',
+  nm: { th: 'สถานีอวกาศ ISS', en: 'ISS' }, full: { th: 'สถานีอวกาศนานาชาติ (ISS)', en: 'International Space Station' },
+  span: 109, mass: 420000, launch: '1998-11-20', model: 'iss', shape: 'station', point: 'nadir',
+  op: { th: 'NASA · รอสคอสมอส · ESA · JAXA · CSA', en: 'NASA · Roscosmos · ESA · JAXA · CSA' },
+  desc: {
+    th: 'ห้องทดลองที่มีคนอยู่ประจำตลอดเวลามาตั้งแต่ 2 พ.ย. 2543 ประกอบจากโมดูลของห้าหน่วยงานอวกาศ (สหรัฐฯ รัสเซีย ยุโรป ญี่ปุ่น แคนาดา) โคจรสูงราว 400 กม. วนรอบโลกทุก ~93 นาที หรือวันละราว 15.5 รอบ ด้วยความเร็ว 7.7 กม./วินาที มองเห็นด้วยตาเปล่าเป็นจุดสว่างเคลื่อนที่เร็วข้ามฟ้าช่วงหัวค่ำหรือก่อนรุ่ง NASA วางแผนปลดระวางและนำลงสู่มหาสมุทรแปซิฟิกราวปี 2573',
+    en: 'Continuously crewed since 2 November 2000, assembled from modules built by five space agencies (US, Russia, Europe, Japan, Canada). It flies about 400 km up and circles Earth every ~93 minutes — about 15.5 orbits a day at 7.7 km/s — and is easy to spot by eye as a bright, fast-moving point after dusk or before dawn. NASA plans to retire it and steer it into the Pacific around 2030.'
+  }
+},
+{
+  id: 'tiangong', norad: 48274, grp: 'station',
+  nm: { th: 'สถานีเทียนกง', en: 'Tiangong' }, full: { th: 'สถานีอวกาศเทียนกงของจีน', en: 'Tiangong space station' },
+  span: 55.6, mass: 100000, launch: '2021-04-29', model: null, shape: 'tiangong', point: 'nadir',
+  op: { th: 'สำนักงานวิศวกรรมอวกาศมีมนุษย์ของจีน (CMSA)', en: 'China Manned Space Agency (CMSA)' },
+  origin: { th: '“เทียนกง” แปลว่า “วังสวรรค์”', en: '“Tiangong” means “Heavenly Palace”' },
+  desc: {
+    th: 'สถานีอวกาศของจีน รูปตัว T ประกอบจากโมดูลแกนกลางเทียนเหอ (ปล่อย 29 เม.ย. 2564) กับโมดูลทดลองเวิ่นเทียนและเมิ่งเทียน (2565) มีนักบินอวกาศประจำสามคน สลับเวรราวทุกหกเดือน โคจรสูงราว 380–390 กม. เอียง 41.5° จากศูนย์สูตร จึงผ่านเหนือประเทศไทยบ่อย มวลราว 100 ตันรวมยานที่มาเทียบท่า',
+    en: 'China’s T-shaped station: the Tianhe core module (launched 29 April 2021) plus the Wentian and Mengtian lab modules (2022). Three taikonauts live aboard, rotating roughly every six months. It orbits 380–390 km up at a 41.5° inclination, so it passes over Thailand often, and weighs about 100 tonnes with visiting craft docked.'
+  }
+},
+/* ── กล้องโทรทรรศน์อวกาศ ─────────────────────────────────────────── */
+{
+  id: 'hubble', norad: 20580, grp: 'scope',
+  nm: { th: 'ฮับเบิล', en: 'Hubble' }, full: { th: 'กล้องโทรทรรศน์อวกาศฮับเบิล', en: 'Hubble Space Telescope' },
+  span: 13.2, mass: 11110, launch: '1990-04-24', model: 'hubble', shape: 'scope', point: 'sun',
+  op: { th: 'NASA · ESA', en: 'NASA · ESA' },
+  origin: { th: 'ตั้งชื่อตามเอ็ดวิน ฮับเบิล ผู้พบว่าเอกภพกำลังขยายตัว', en: 'Named after Edwin Hubble, who found that the universe is expanding' },
+  desc: {
+    th: 'กล้องที่เปลี่ยนวิธีที่มนุษย์มองเอกภพ กระจกหลักกว้าง 2.4 ม. กระสวยอวกาศดิสคัฟเวอรีนำขึ้นไปเมื่อ 24 เม.ย. 2533 ภาพชุดแรกเบลอเพราะกระจกถูกขัดผิดรูปไปราว 2 ไมโครเมตร นักบินอวกาศขึ้นไปติดชุดเลนส์แก้ในปี 2536 และซ่อมบำรุงรวมห้าครั้งจนถึงปี 2552 ฮับเบิลช่วยวัดอัตราการขยายตัวของเอกภพ ตอนนี้วงโคจรค่อย ๆ ต่ำลงเพราะแรงต้านจากบรรยากาศชั้นบนที่เบาบาง',
+    en: 'The telescope that changed how we see the universe. Its 2.4 m mirror went up aboard Space Shuttle Discovery on 24 April 1990; the first images were blurred because the mirror had been ground about 2 micrometres out of shape. Astronauts installed corrective optics in 1993 and serviced it five times through 2009. Hubble helped pin down how fast the universe expands; its orbit is now slowly sinking from the drag of the thin upper atmosphere.'
+  }
+},
+{
+  id: 'chandra', norad: 25867, grp: 'scope',
+  nm: { th: 'จันทรา', en: 'Chandra' }, full: { th: 'หอดูดาวรังสีเอกซ์จันทรา', en: 'Chandra X-ray Observatory' },
+  span: 19.5, mass: 4790, launch: '1999-07-23', model: 'chandra', shape: 'scope', point: 'sun',
+  op: { th: 'NASA · หอดูดาวดาราศาสตร์ฟิสิกส์สมิทโซเนียน', en: 'NASA · Smithsonian Astrophysical Observatory' },
+  origin: { th: 'ตั้งชื่อตามสุพรหมัณยัน จันทรเศขร นักฟิสิกส์ดาราศาสตร์รางวัลโนเบล', en: 'Named after Nobel laureate astrophysicist Subrahmanyan Chandrasekhar' },
+  desc: {
+    th: 'กล้องรังสีเอกซ์ที่คมชัดที่สุดที่เคยสร้าง กระสวยอวกาศโคลัมเบียนำขึ้นไปเมื่อ 23 ก.ค. 2542 ในภารกิจแรกของกระสวยที่ผู้บังคับการเป็นผู้หญิง คือ ไอลีน คอลลินส์ วงโคจรรีมาก ไกลโลกสุดกว่าหนึ่งในสามของทางไปดวงจันทร์ วนครบรอบราว 64 ชั่วโมง จึงอยู่พ้นแถบรังสีแวนอัลเลนได้เกือบตลอดรอบ ใช้ศึกษาหลุมดำ ซากซูเปอร์โนวา และก๊าซร้อนในกระจุกกาแล็กซี',
+    en: 'The sharpest X-ray telescope ever built, carried up by Space Shuttle Columbia on 23 July 1999 on the first shuttle mission commanded by a woman, Eileen Collins. Its very elongated orbit reaches more than a third of the way to the Moon and takes about 64 hours, keeping it clear of the Van Allen radiation belts for most of each loop. It studies black holes, supernova remnants and the hot gas in galaxy clusters.'
+  }
+},
+{
+  id: 'fermi', norad: 33053, grp: 'scope',
+  nm: { th: 'แฟร์มี', en: 'Fermi' }, full: { th: 'กล้องโทรทรรศน์อวกาศรังสีแกมมาแฟร์มี', en: 'Fermi Gamma-ray Space Telescope' },
+  span: 15, mass: 4303, launch: '2008-06-11', model: 'fermi', shape: 'bus2', point: 'zenith',
+  op: { th: 'NASA · กระทรวงพลังงานสหรัฐฯ', en: 'NASA · US Department of Energy' },
+  origin: { th: 'ตั้งชื่อตามเอนรีโก แฟร์มี นักฟิสิกส์ผู้บุกเบิกฟิสิกส์พลังงานสูง', en: 'Named after physicist Enrico Fermi, a pioneer of high-energy physics' },
+  desc: {
+    th: 'กล้องรังสีแกมมาที่กวาดดูท้องฟ้าทั้งผืนทุกสามชั่วโมง ปล่อยเมื่อ 11 มิ.ย. 2551 มีเครื่องมือหลักสองชิ้น: LAT จับรังสีแกมมาพลังงานสูง และ GBM เฝ้าจับการระเบิดรังสีแกมมา ในปี 2560 GBM จับแสงวาบจากการชนกันของดาวนิวตรอนได้ราวสองวินาทีหลังคลื่นความโน้มถ่วงจากเหตุการณ์เดียวกันมาถึงโลก ด้านกล้องหันออกจากโลกตลอดเวลา',
+    en: 'A gamma-ray telescope that scans the whole sky every three hours. Launched on 11 June 2008, it carries the Large Area Telescope for high-energy gamma rays and the Gamma-ray Burst Monitor. In 2017 the GBM caught the flash of a neutron-star collision about two seconds after the same event’s gravitational waves reached Earth. Its telescope side always faces away from Earth.'
+  }
+},
+/* ── ดาวเทียมสำรวจโลก ─────────────────────────────────────────────── */
+{
+  id: 'terra', norad: 25994, grp: 'earth',
+  nm: { th: 'เทอร์รา', en: 'Terra' }, full: { th: 'ดาวเทียมเทอร์รา (EOS AM-1)', en: 'Terra (EOS AM-1)' },
+  span: 12, spanEst: true, mass: 5190, launch: '1999-12-18', model: 'terra', shape: 'bus', point: 'nadir',
+  op: { th: 'NASA ร่วมกับญี่ปุ่นและแคนาดา', en: 'NASA with Japan and Canada' },
+  origin: { th: 'terra แปลว่า “แผ่นดิน” ในภาษาละติน', en: '“Terra” is Latin for land, the Earth' },
+  desc: {
+    th: 'ดาวเทียมเรือธงของระบบสังเกตการณ์โลก (EOS) ของ NASA ปล่อยเมื่อ 18 ธ.ค. 2542 มีเครื่องมือห้าชิ้น (ASTER, CERES, MISR, MODIS, MOPITT) ภาพจาก MODIS ใช้ติดตามไฟป่า หมอกควัน ฝุ่น และสีของมหาสมุทรมากว่า 25 ปี เดิมผ่านเส้นศูนย์สูตรตอนสิบโมงครึ่งเช้าทุกวัน แต่เมื่อเชื้อเพลิงใกล้หมดก็ปล่อยให้วงโคจรค่อย ๆ ต่ำลงและเวลาที่ผ่านเลื่อนออกไป',
+    en: 'Flagship of NASA’s Earth Observing System, launched on 18 December 1999 with five instruments (ASTER, CERES, MISR, MODIS and MOPITT). Its MODIS imagery has tracked wildfires, smoke, dust and ocean colour for more than 25 years. Terra used to cross the equator at 10:30 every morning; with its fuel nearly spent, its orbit is being allowed to sink and that crossing time to drift.'
+  }
+},
+{
+  id: 'aqua', norad: 27424, grp: 'earth',
+  nm: { th: 'อควา', en: 'Aqua' }, full: { th: 'ดาวเทียมอควา (EOS PM-1)', en: 'Aqua (EOS PM-1)' },
+  span: 16.7, mass: 3117, launch: '2002-05-04', model: 'aqua', shape: 'bus', point: 'nadir',
+  op: { th: 'NASA ร่วมกับญี่ปุ่นและบราซิล', en: 'NASA with Japan and Brazil' },
+  origin: { th: 'aqua แปลว่า “น้ำ” ในภาษาละติน', en: '“Aqua” is Latin for water' },
+  desc: {
+    th: 'พี่น้องของเทอร์รา ปล่อยเมื่อ 4 พ.ค. 2545 เน้นศึกษาวัฏจักรน้ำ ทั้งไอน้ำในอากาศ เมฆ ฝน หิมะ น้ำแข็งทะเล และอุณหภูมิผิวน้ำทะเล เดิมผ่านเส้นศูนย์สูตรช่วงบ่ายโมงครึ่ง และเป็นหัวขบวนของ “เอ-เทรน” กลุ่มดาวเทียมที่บินตามกันเป็นแถวเพื่อมองจุดเดียวกันในเวลาไล่เลี่ยกัน',
+    en: 'Terra’s sibling, launched on 4 May 2002 to study the water cycle: water vapour, clouds, rain, snow, sea ice and sea-surface temperature. It crossed the equator at 13:30 and led the “A-Train”, a line of satellites flying one behind another to look at the same places minutes apart.'
+  }
+},
+{
+  id: 'landsat8', norad: 39084, grp: 'earth',
+  nm: { th: 'แลนด์แซต 8', en: 'Landsat 8' }, full: { th: 'ดาวเทียมแลนด์แซต 8', en: 'Landsat 8' },
+  span: 13, spanEst: true, mass: 2623, launch: '2013-02-11', model: 'landsat8', shape: 'bus', point: 'nadir',
+  op: { th: 'NASA · สำนักงานสำรวจธรณีวิทยาสหรัฐฯ (USGS)', en: 'NASA · US Geological Survey' },
+  desc: {
+    th: 'ดาวเทียมถ่ายภาพผิวโลกของ NASA กับ USGS ปล่อยเมื่อ 11 ก.พ. 2556 ถ่ายภาพทั่วโลกซ้ำทุก 16 วันด้วยรายละเอียด 30 ม. พร้อมช่วงคลื่นความร้อน ภาพทุกภาพเปิดให้ดาวน์โหลดฟรี เป็นส่วนหนึ่งของบันทึกภาพผิวโลกต่อเนื่องที่ยาวที่สุดซึ่งเริ่มตั้งแต่ปี 2515',
+    en: 'A land-imaging satellite run by NASA and the US Geological Survey, launched on 11 February 2013. It images the whole planet every 16 days at 30 m resolution plus thermal bands, and every scene is free to download — part of the longest continuous record of Earth’s surface, begun in 1972.'
+  }
+},
+{
+  id: 'landsat9', norad: 49260, grp: 'earth',
+  nm: { th: 'แลนด์แซต 9', en: 'Landsat 9' }, full: { th: 'ดาวเทียมแลนด์แซต 9', en: 'Landsat 9' },
+  span: 13, spanEst: true, mass: 2710, launch: '2021-09-27', model: 'landsat9', shape: 'bus', point: 'nadir',
+  op: { th: 'NASA · สำนักงานสำรวจธรณีวิทยาสหรัฐฯ (USGS)', en: 'NASA · US Geological Survey' },
+  desc: {
+    th: 'ปล่อยเมื่อ 27 ก.ย. 2564 เกือบเป็นฝาแฝดของแลนด์แซต 8 แต่บินอยู่คนละฝั่งของวงโคจรเดียวกัน สองดวงรวมกันจึงถ่ายจุดเดิมบนโลกได้ทุก 8 วัน ภาพใช้ติดตามพื้นที่เพาะปลูก ป่าไม้ ธารน้ำแข็ง และการขยายตัวของเมือง รวมถึงในประเทศไทย',
+    en: 'Launched on 27 September 2021, a near-twin of Landsat 8 flying on the opposite side of the same orbit, so together they revisit every spot on Earth every 8 days. Their images track crops, forests, glaciers and growing cities — Thailand included.'
+  }
+},
+{
+  id: 'snpp', norad: 37849, grp: 'earth',
+  nm: { th: 'ซูโอมิ NPP', en: 'Suomi NPP' }, full: { th: 'ดาวเทียมซูโอมิ NPP', en: 'Suomi National Polar-orbiting Partnership' },
+  span: 9, spanEst: true, mass: 2128, launch: '2011-10-28', model: 'snpp', shape: 'bus', point: 'nadir',
+  op: { th: 'NASA · NOAA', en: 'NASA · NOAA' },
+  origin: { th: 'ตั้งชื่อตามเวอร์เนอร์ อี. ซูโอมิ ผู้บุกเบิกอุตุนิยมวิทยาจากดาวเทียม', en: 'Named after Verner E. Suomi, a pioneer of satellite meteorology' },
+  desc: {
+    th: 'ดาวเทียมอุตุนิยมวิทยาวงโคจรขั้วโลกของ NASA กับ NOAA ปล่อยเมื่อ 28 ต.ค. 2554 เดิมสร้างเพื่อทดลองเครื่องมือรุ่นใหม่ แต่ถูกใช้พยากรณ์อากาศจริงมากว่าสิบปี กล้อง VIIRS ถ่ายภาพ “โลกยามค่ำคืน” ที่เห็นแสงไฟเมืองทั่วโลก และจับจุดความร้อนจากไฟป่า ซึ่งเป็นแหล่งข้อมูลหนึ่งของรายงานจุดความร้อนและหมอกควันในไทย',
+    en: 'A polar-orbiting weather satellite from NASA and NOAA, launched on 28 October 2011 as a bridge for new instruments and used for real forecasting for over a decade. Its VIIRS camera made the famous “Earth at Night” city-lights maps and detects wildfire hot spots — one of the sources behind Thailand’s hot-spot and haze reports.'
+  }
+},
+{
+  id: 'noaa20', norad: 43013, grp: 'earth',
+  nm: { th: 'NOAA-20', en: 'NOAA-20' }, full: { th: 'ดาวเทียม NOAA-20 (JPSS-1)', en: 'NOAA-20 (JPSS-1)' },
+  span: 9, spanEst: true, mass: 2540, launch: '2017-11-18', model: 'snpp', shape: 'bus', point: 'nadir',
+  op: { th: 'NOAA · NASA', en: 'NOAA · NASA' },
+  desc: {
+    th: 'ดาวเทียมดวงแรกของโครงการ JPSS (สร้างในชื่อ JPSS-1) ปล่อยเมื่อ 18 พ.ย. 2560 ใช้แบบเดียวกับซูโอมิ NPP และบินในวงโคจรเดียวกันห่างกันราวครึ่งรอบ ข้อมูลไมโครเวฟกับอินฟราเรดจากดาวเทียมกลุ่มนี้เป็นข้อมูลนำเข้าที่มีค่าที่สุดอย่างหนึ่งของแบบจำลองพยากรณ์อากาศทั่วโลก (โมเดลสามมิติใช้ของซูโอมิ NPP ซึ่งหน้าตาเหมือนกัน)',
+    en: 'First of the JPSS series (built as JPSS-1), launched on 18 November 2017. It shares Suomi NPP’s design and flies in the same orbit about half a revolution away. Microwave and infrared soundings from this family are among the most valuable inputs to global weather-forecast models. (The 3-D model shown is Suomi NPP’s, which looks the same.)'
+  }
+},
+{
+  id: 'noaa21', norad: 54234, grp: 'earth',
+  nm: { th: 'NOAA-21', en: 'NOAA-21' }, full: { th: 'ดาวเทียม NOAA-21 (JPSS-2)', en: 'NOAA-21 (JPSS-2)' },
+  span: 9, spanEst: true, mass: 2930, launch: '2022-11-10', model: null, shape: 'bus', point: 'nadir',
+  op: { th: 'NOAA · NASA', en: 'NOAA · NASA' },
+  desc: {
+    th: 'ดาวเทียมดวงที่สองของ JPSS (สร้างในชื่อ JPSS-2) ปล่อยเมื่อ 10 พ.ย. 2565 จากฐานทัพอวกาศแวนเดนเบิร์ก พร้อมแผ่นกันความร้อนแบบเป่าลมทดลอง LOFTID ที่ขึ้นไปในเที่ยวเดียวกัน ใช้โครง LEOStar-3 ของนอร์ทรอป กรัมแมน จึงหน้าตาต่างจากซูโอมิ NPP แต่มีเครื่องมือชุดเดียวกัน',
+    en: 'Second of the JPSS series (built as JPSS-2), launched from Vandenberg on 10 November 2022 together with NASA’s LOFTID inflatable heat-shield test. It uses Northrop Grumman’s LEOStar-3 bus, so it looks different from Suomi NPP, but carries the same set of instruments.'
+  }
+},
+{
+  id: 'jason3', norad: 41240, grp: 'earth',
+  nm: { th: 'เจสัน-3', en: 'Jason-3' }, full: { th: 'ดาวเทียมวัดระดับน้ำทะเลเจสัน-3', en: 'Jason-3' },
+  span: 10, mass: 553, launch: '2016-01-17', model: 'jason', shape: 'bus2', point: 'nadir',
+  op: { th: 'NOAA · NASA · EUMETSAT · CNES', en: 'NOAA · NASA · EUMETSAT · CNES' },
+  desc: {
+    th: 'ดาวเทียมวัดระดับน้ำทะเลด้วยเรดาร์ ปล่อยเมื่อ 17 ม.ค. 2559 เป็นความร่วมมือของสหรัฐฯ (NOAA, NASA) กับยุโรป (EUMETSAT, CNES) วัดความสูงผิวทะเลแม่นระดับเซนติเมตร ต่อจากบันทึกที่เริ่มตั้งแต่ปี 2535 ซึ่งแสดงว่าระดับน้ำทะเลเฉลี่ยของโลกสูงขึ้นแล้วราว 10 ซม. (โมเดลสามมิติใช้ของเจสัน-2 ซึ่งสร้างบนโครงแบบเดียวกัน)',
+    en: 'A radar-altimeter satellite launched on 17 January 2016 by the US (NOAA, NASA) and Europe (EUMETSAT, CNES). It measures sea-surface height to within centimetres, extending a record begun in 1992 that shows global mean sea level has risen by about 10 cm. (The 3-D model shown is Jason-2’s, built on the same platform.)'
+  }
+},
+{
+  id: 'sentinel6a', norad: 46984, grp: 'earth',
+  nm: { th: 'เซนติเนล-6A', en: 'Sentinel-6A' }, full: { th: 'เซนติเนล-6 ไมเคิล ไฟรลิช', en: 'Sentinel-6 Michael Freilich' },
+  span: 5.13, mass: 1192, launch: '2020-11-21', model: 'sentinel6', shape: 'bus2', point: 'nadir',
+  op: { th: 'ESA · EUMETSAT · NASA · NOAA (โครงการโคเปอร์นิคัสของสหภาพยุโรป)', en: 'ESA · EUMETSAT · NASA · NOAA (EU Copernicus)' },
+  origin: { th: 'ตั้งชื่อตามไมเคิล ไฟรลิช อดีตผู้อำนวยการฝ่ายวิทยาศาสตร์โลกของ NASA', en: 'Named after Michael Freilich, former director of NASA’s Earth Science Division' },
+  desc: {
+    th: 'ดาวเทียมวัดระดับน้ำทะเลรุ่นใหม่ที่รับช่วงต่อจากเจสัน-3 ปล่อยเมื่อ 21 พ.ย. 2563 เป็นงานร่วมของยุโรปกับสหรัฐฯ บินสูงราว 1,340 กม. วัดความสูงผิวทะเลเกือบทั้งมหาสมุทรที่ไม่มีน้ำแข็งปกคลุมทุก 10 วัน และใช้สัญญาณ GPS ที่ผ่านบรรยากาศวัดอุณหภูมิกับความชื้นของอากาศไปด้วย',
+    en: 'The next-generation sea-level satellite that took over from Jason-3, launched on 21 November 2020 by Europe and the US. Flying about 1,340 km up, it maps the height of almost the entire ice-free ocean every 10 days, and uses GPS signals passing through the atmosphere to measure air temperature and humidity as well.'
+  }
+},
+{
+  id: 'sentinel6b', norad: 66514, grp: 'earth',
+  nm: { th: 'เซนติเนล-6B', en: 'Sentinel-6B' }, full: { th: 'ดาวเทียมเซนติเนล-6B', en: 'Sentinel-6B' },
+  span: 5.13, mass: 1192, launch: '2025-11-17', model: 'sentinel6', shape: 'bus2', point: 'nadir',
+  op: { th: 'ESA · EUMETSAT · NASA · NOAA (โครงการโคเปอร์นิคัสของสหภาพยุโรป)', en: 'ESA · EUMETSAT · NASA · NOAA (EU Copernicus)' },
+  desc: {
+    th: 'ฝาแฝดของเซนติเนล-6A ปล่อยเมื่อ 17 พ.ย. 2568 เพื่อให้บันทึกระดับน้ำทะเลที่เริ่มตั้งแต่ปี 2535 ต่อเนื่องไปจนถึงทศวรรษ 2570 ช่วงแรกบินตามหลังดวง A ในวงโคจรเดียวกันเพื่อเทียบค่าของสองดวงให้ตรงกันก่อนรับช่วงต่อ',
+    en: 'The identical twin of Sentinel-6A, launched on 17 November 2025 to carry the sea-level record that began in 1992 into the 2030s. At first it flies just behind 6A in the same orbit so the two can be cross-calibrated before the hand-over.'
+  }
+},
+{
+  id: 'icesat2', norad: 43613, grp: 'earth',
+  nm: { th: 'ICESat-2', en: 'ICESat-2' }, full: { th: 'ดาวเทียมวัดน้ำแข็งด้วยเลเซอร์ ICESat-2', en: 'Ice, Cloud and land Elevation Satellite-2' },
+  span: 10, mass: 1514, launch: '2018-09-15', model: 'icesat2', shape: 'bus', point: 'nadir',
+  op: { th: 'NASA', en: 'NASA' },
+  desc: {
+    th: 'ดาวเทียมวัดความสูงด้วยเลเซอร์ ปล่อยเมื่อ 15 ก.ย. 2561 เครื่อง ATLAS ยิงพัลส์เลเซอร์สีเขียววินาทีละ 10,000 ครั้ง แยกเป็นหกลำ แล้วจับเวลาที่โฟตอนสะท้อนกลับมา จึงวัดความหนาของแผ่นน้ำแข็ง น้ำแข็งทะเล ความสูงของต้นไม้ ไปจนถึงความลึกของน้ำตื้นชายฝั่งได้ละเอียดระดับเซนติเมตร',
+    en: 'A laser-altimetry satellite launched on 15 September 2018. Its ATLAS instrument fires green laser pulses 10,000 times a second, split into six beams, and times the photons that bounce back — measuring ice sheets, sea ice, tree heights and even shallow coastal water depths down to centimetres.'
+  }
+},
+{
+  id: 'smap', norad: 40376, grp: 'earth',
+  nm: { th: 'SMAP', en: 'SMAP' }, full: { th: 'ดาวเทียมวัดความชื้นในดิน SMAP', en: 'Soil Moisture Active Passive' },
+  span: 9.7, spanEst: true, mass: 944, launch: '2015-01-31', model: null, shape: 'smap', point: 'nadir',
+  op: { th: 'NASA', en: 'NASA' },
+  desc: {
+    th: 'ดาวเทียมวัดความชื้นในดิน ปล่อยเมื่อ 31 ม.ค. 2558 จุดเด่นคือจานตาข่ายกว้าง 6 ม. ที่หมุนนาทีละราว 14.6 รอบ กวาดแนวภาพกว้างราว 1,000 กม. จึงวัดความชื้นของดินชั้นบน 5 ซม. ได้ทั่วโลกทุก 2–3 วัน ใช้เตือนภัยแล้ง น้ำท่วม และคาดผลผลิตการเกษตร เรดาร์ของดาวเสียไปตั้งแต่ปี 2558 แต่เครื่องวัดคลื่นไมโครเวฟยังทำงาน',
+    en: 'A soil-moisture satellite launched on 31 January 2015. Its signature 6 m mesh antenna spins at about 14.6 revolutions per minute, sweeping a swath about 1,000 km wide to map moisture in the top 5 cm of soil worldwide every 2–3 days — used for drought, flood and crop forecasts. Its radar failed in 2015, but the microwave radiometer still works.'
+  }
+},
+{
+  id: 'gpm', norad: 39574, grp: 'earth',
+  nm: { th: 'GPM', en: 'GPM' }, full: { th: 'ดาวเทียมหลักของภารกิจวัดฝนทั่วโลก (GPM)', en: 'GPM Core Observatory' },
+  span: 13, mass: 3850, launch: '2014-02-27', model: 'gpm', shape: 'bus2', point: 'nadir',
+  op: { th: 'NASA · JAXA', en: 'NASA · JAXA' },
+  desc: {
+    th: 'ดาวเทียมหลักของภารกิจวัดฝนทั่วโลกระหว่าง NASA กับ JAXA ปล่อยเมื่อ 27 ก.พ. 2557 จากศูนย์อวกาศทาเนงาชิมะ ประเทศญี่ปุ่น เรดาร์สองความถี่มองเห็นฝนและหิมะเป็นสามมิติ และใช้เป็นมาตรฐานเทียบให้ดาวเทียมพันธมิตรอีกหลายดวง จนได้แผนที่ฝนทั่วโลกทุกครึ่งชั่วโมง (IMERG)',
+    en: 'Core of the NASA–JAXA Global Precipitation Measurement mission, launched on 27 February 2014 from Tanegashima, Japan. Its dual-frequency radar sees rain and snow in 3-D and calibrates a whole constellation of partner satellites, yielding global rainfall maps every half hour (IMERG).'
+  }
+},
+{
+  id: 'oco2', norad: 40059, grp: 'earth',
+  nm: { th: 'OCO-2', en: 'OCO-2' }, full: { th: 'ดาวเทียมวัดคาร์บอนไดออกไซด์ OCO-2', en: 'Orbiting Carbon Observatory-2' },
+  span: 9, spanEst: true, mass: 454, launch: '2014-07-02', model: 'oco2', shape: 'bus2', point: 'nadir',
+  op: { th: 'NASA', en: 'NASA' },
+  desc: {
+    th: 'ดาวเทียมวัดคาร์บอนไดออกไซด์ในอากาศ ปล่อยเมื่อ 2 ก.ค. 2557 แทนดวงแรก (OCO) ที่สูญหายเพราะจรวดล้มเหลวเมื่อปี 2552 สเปกโตรมิเตอร์แยกแสงอาทิตย์ที่สะท้อนจากผิวโลก วัด CO₂ ได้ละเอียดราว 1 ส่วนในล้านส่วน จึงเห็นว่าโลกปล่อยและดูดซับคาร์บอนที่ไหนบ้าง',
+    en: 'A carbon-dioxide mapper launched on 2 July 2014 to replace the original OCO, lost to a launch failure in 2009. Its spectrometers split sunlight reflected from Earth’s surface to measure CO₂ to about one part per million, revealing where the planet emits and absorbs carbon.'
+  }
+},
+CYG(1, 41887), CYG(2, 41886), CYG(3, 41891), CYG(4, 41885), CYG(5, 41884), CYG(7, 41890), CYG(8, 41888),
+{
+  id: 'swot', norad: 54754, grp: 'earth',
+  nm: { th: 'SWOT', en: 'SWOT' }, full: { th: 'ดาวเทียมสำรวจน้ำผิวดินและมหาสมุทร SWOT', en: 'Surface Water and Ocean Topography' },
+  span: 15, mass: 2200, launch: '2022-12-16', model: null, shape: 'swot', point: 'nadir',
+  op: { th: 'NASA · CNES (ฝรั่งเศส)', en: 'NASA · CNES (France)' },
+  desc: {
+    th: 'NASA กับองค์การอวกาศฝรั่งเศสปล่อยเมื่อ 16 ธ.ค. 2565 เรดาร์ KaRIn มีเสาอากาศสองชุดที่ปลายก้านห่างกัน 10 ม. วัดความสูงผิวน้ำเป็นแถบกว้าง 120 กม. เป็นการสำรวจระดับน้ำในแม่น้ำและทะเลสาบทั่วโลกจากอวกาศครั้งแรก รวมถึงแม่น้ำโขงและแม่น้ำเจ้าพระยา',
+    en: 'Launched by NASA and France’s CNES on 16 December 2022. Its KaRIn radar has two antennas at the ends of a 10 m mast and maps water heights across a 120 km-wide swath — the first global survey of river and lake levels from space, the Mekong and Chao Phraya included.'
+  }
+},
+{
+  id: 'pace', norad: 58928, grp: 'earth',
+  nm: { th: 'PACE', en: 'PACE' }, full: { th: 'ดาวเทียมศึกษาแพลงก์ตอน ละอองลอย และเมฆ PACE', en: 'Plankton, Aerosol, Cloud, ocean Ecosystem' },
+  span: 6, spanEst: true, mass: 1700, launch: '2024-02-08', model: null, shape: 'bus', point: 'nadir',
+  op: { th: 'NASA', en: 'NASA' },
+  desc: {
+    th: 'ดาวเทียมศึกษาแพลงก์ตอน ละอองลอย เมฆ และระบบนิเวศมหาสมุทรของ NASA ปล่อยเมื่อ 8 ก.พ. 2567 กล้อง OCI แยกแสงได้ต่อเนื่องตั้งแต่อัลตราไวโอเลตถึงอินฟราเรดใกล้กว่า 200 ช่วงคลื่น จึงบอกได้ว่าแพลงก์ตอนพืชที่กำลังบานในทะเลเป็นชนิดไหน ไม่ใช่แค่ว่ามีมากหรือน้อย',
+    en: 'NASA’s Plankton, Aerosol, Cloud, ocean Ecosystem satellite, launched on 8 February 2024. Its Ocean Color Instrument records a continuous spectrum of more than 200 wavelengths from ultraviolet to near-infrared, so it can tell which kinds of phytoplankton are blooming — not just how much.'
+  }
+},
+{
+  id: 'nisar', norad: 65053, grp: 'earth',
+  nm: { th: 'NISAR', en: 'NISAR' }, full: { th: 'ดาวเทียมเรดาร์ NISAR (NASA–อินเดีย)', en: 'NASA-ISRO Synthetic Aperture Radar' },
+  span: 16, spanEst: true, mass: 2380, launch: '2025-07-30', model: null, shape: 'nisar', point: 'nadir',
+  op: { th: 'NASA · องค์การวิจัยอวกาศอินเดีย (ISRO)', en: 'NASA · Indian Space Research Organisation' },
+  desc: {
+    th: 'ดาวเทียมเรดาร์ร่วมระหว่าง NASA กับองค์การวิจัยอวกาศอินเดีย ปล่อยเมื่อ 30 ก.ค. 2568 จากศรีหริโกฏา จานสะท้อนแบบตาข่ายกว้าง 12 ม. เป็นจานเรดาร์ใหญ่ที่สุดที่ NASA เคยส่งขึ้นไป เรดาร์สองความถี่ (L และ S) จับการเคลื่อนตัวของพื้นดินได้ระดับเซนติเมตร ใช้ติดตามแผ่นดินไหว ดินถล่ม แผ่นดินทรุด และธารน้ำแข็ง ครอบคลุมพื้นดินและน้ำแข็งเกือบทั้งโลกทุก 12 วัน',
+    en: 'A joint radar satellite from NASA and the Indian Space Research Organisation, launched on 30 July 2025 from Sriharikota. Its 12 m mesh reflector is the largest radar reflector NASA has ever launched. Two radars (L-band and S-band) detect ground motion down to centimetres — earthquakes, landslides, subsidence and glaciers — covering nearly all of Earth’s land and ice every 12 days.'
+  }
+},
+/* ── ดาวเทียมของไทย ───────────────────────────────────────────────── */
+{
+  id: 'theos', norad: 33396, grp: 'thai',
+  nm: { th: 'ไทยโชต (THEOS)', en: 'THEOS' }, full: { th: 'ดาวเทียมไทยโชต (THEOS)', en: 'THEOS (Thaichote)' },
+  span: 5, spanEst: true, mass: 750, launch: '2008-10-01', model: null, shape: 'theos', point: 'nadir',
+  op: { th: 'สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ (สทอภ.)', en: 'GISTDA (Geo-Informatics and Space Technology Development Agency)' },
+  origin: { th: 'ชื่อ “ไทยโชต” เป็นชื่อพระราชทานจากในหลวงรัชกาลที่ 9 · THEOS ย่อมาจาก Thailand Earth Observation System', en: 'Its Thai name, Thaichote, was bestowed by King Bhumibol (Rama IX); THEOS stands for Thailand Earth Observation System' },
+  desc: {
+    th: 'ดาวเทียมสำรวจทรัพยากรดวงแรกของไทย ปล่อยเมื่อ 1 ต.ค. 2551 ด้วยจรวดนีเปอร์จากฐานยาสนี ประเทศรัสเซีย สร้างโดยบริษัท EADS Astrium ของฝรั่งเศส ถ่ายภาพขาวดำละเอียด 2 ม. และภาพสี 15 ม. ใช้ทำแผนที่และติดตามน้ำท่วม ไฟป่า และพื้นที่เกษตรของไทยมาตลอด ใช้งานเกินอายุออกแบบ 5 ปีไปมาก',
+    en: 'Thailand’s first Earth-observation satellite, launched on 1 October 2008 on a Dnepr rocket from Yasny, Russia. Built by EADS Astrium in France, it takes 2 m black-and-white and 15 m colour images used for mapping and for tracking Thai floods, fires and farmland — long past its five-year design life.'
+  }
+},
+{
+  id: 'theos2', norad: 58016, grp: 'thai',
+  nm: { th: 'THEOS-2', en: 'THEOS-2' }, full: { th: 'ดาวเทียม THEOS-2', en: 'THEOS-2' },
+  span: 4, spanEst: true, mass: 425, launch: '2023-10-09', model: null, shape: 'theos', point: 'nadir',
+  op: { th: 'สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ (สทอภ.)', en: 'GISTDA (Geo-Informatics and Space Technology Development Agency)' },
+  desc: {
+    th: 'ดาวเทียมสำรวจโลกดวงที่สองของ สทอภ. ปล่อยเมื่อ 9 ต.ค. 2566 ด้วยจรวดเวกาจากเฟรนช์เกียนา สร้างโดยแอร์บัสพร้อมถ่ายทอดเทคโนโลยีให้วิศวกรไทยที่ร่วมงาน ถ่ายภาพละเอียด 0.5 ม. ใช้ทำแผนที่ ติดตามภัยพิบัติ การเกษตร และการใช้ที่ดิน',
+    en: 'GISTDA’s second Earth-observation satellite, launched on 9 October 2023 on a Vega rocket from French Guiana. Built by Airbus with technology transfer to Thai engineers on the project, it takes 0.5 m-resolution images for mapping, disaster monitoring, agriculture and land use.'
+  }
+},
+{
+  id: 'thaicom4', norad: 28786, grp: 'thai',
+  nm: { th: 'ไทยคม 4', en: 'Thaicom 4' }, full: { th: 'ไทยคม 4 (ไอพีสตาร์)', en: 'Thaicom 4 (IPSTAR)' },
+  span: 26, mass: 6486, launch: '2005-08-11', model: 'ssl1300', shape: 'geo', point: 'nadir',
+  op: { th: 'บริษัท ไทยคม จำกัด (มหาชน)', en: 'Thaicom PCL' },
+  origin: { th: 'ไทยคม ย่อมาจาก Thai Communications', en: '“Thaicom” is short for Thai Communications' },
+  desc: {
+    th: 'ดาวเทียมสื่อสารไอพีสตาร์ ปล่อยเมื่อ 11 ส.ค. 2548 ด้วยจรวดอาริอาน 5 หนัก 6,486 กก. เป็นดาวเทียมสื่อสารเชิงพาณิชย์ที่หนักที่สุดในโลกตอนนั้น และเป็นดาวเทียมอินเทอร์เน็ตความจุสูงดวงแรก ๆ ของโลก เคยประจำที่ลองจิจูด 119.5° ตะวันออก ข้อมูลวงโคจรปลายปี 2569 แสดงว่าถูกยกขึ้นไปอยู่สูงกว่าวงโคจรค้างฟ้าราว 300 กม. ซึ่งเป็น “วงโคจรสุสาน” สำหรับดาวเทียมที่ปลดระวาง จึงค่อย ๆ เลื่อนไปทางตะวันตกวันละราว 4°',
+    en: 'The IPSTAR broadband satellite, launched on 11 August 2005 on an Ariane 5. At 6,486 kg it was the heaviest commercial communications satellite yet launched, and one of the first high-throughput internet satellites. It used to sit at 119.5° East; orbit data from late 2026 show it raised about 300 km above the geostationary belt — the “graveyard orbit” for retired satellites — so it now drifts west by about 4° a day.'
+  }
+},
+{
+  id: 'thaicom6', norad: 39500, grp: 'thai',
+  nm: { th: 'ไทยคม 6', en: 'Thaicom 6' }, full: { th: 'ดาวเทียมไทยคม 6', en: 'Thaicom 6' },
+  span: 22, spanEst: true, mass: 3325, launch: '2014-01-06', model: null, shape: 'geo', point: 'nadir',
+  op: { th: 'บริษัท ไทยคม จำกัด (มหาชน)', en: 'Thaicom PCL' },
+  desc: {
+    th: 'ดาวเทียมสื่อสารของไทยคม ปล่อยเมื่อ 6 ม.ค. 2557 ด้วยจรวดฟัลคอน 9 ของสเปซเอ็กซ์ ซึ่งเป็นภารกิจแรก ๆ ที่สเปซเอ็กซ์ส่งดาวเทียมขึ้นสู่วงโคจรค้างฟ้า ให้บริการโทรทัศน์และการสื่อสารในเอเชียและแอฟริกา ประจำที่ลองจิจูด 78.5° ตะวันออก',
+    en: 'A Thaicom communications satellite launched on 6 January 2014 on a SpaceX Falcon 9 — one of SpaceX’s first missions to geostationary orbit. It serves television and communications across Asia and Africa from 78.5° East.'
+  }
+},
+{
+  id: 'thaicom7', norad: 40141, grp: 'thai',
+  nm: { th: 'ไทยคม 7', en: 'Thaicom 7' }, full: { th: 'ไทยคม 7 (เอเชียแซต 6)', en: 'Thaicom 7 (AsiaSat 6)' },
+  span: 26, spanEst: true, mass: 3700, launch: '2014-09-07', model: 'ssl1300', shape: 'geo', point: 'nadir',
+  op: { th: 'เอเชียแซต · ไทยคม', en: 'AsiaSat · Thaicom' },
+  desc: {
+    th: 'ดาวเทียมดวงเดียวที่มีสองชื่อ คือ เอเชียแซต 6 กับไทยคม 7 ปล่อยเมื่อ 7 ก.ย. 2557 ด้วยจรวดฟัลคอน 9 ช่องสัญญาณย่าน C แบ่งกันใช้ระหว่างเอเชียแซตกับไทยคม ประจำที่ลองจิจูด 120° ตะวันออก สร้างบนโครง SSL 1300 แบบเดียวกับไทยคม 4',
+    en: 'One satellite with two names: AsiaSat 6 and Thaicom 7. Launched on 7 September 2014 on a Falcon 9, its C-band capacity is shared between AsiaSat and Thaicom. It sits at 120° East and is built on the same SSL 1300 platform as Thaicom 4.'
+  }
+},
+{
+  id: 'thaicom8', norad: 41552, grp: 'thai',
+  nm: { th: 'ไทยคม 8', en: 'Thaicom 8' }, full: { th: 'ดาวเทียมไทยคม 8', en: 'Thaicom 8' },
+  span: 22, spanEst: true, mass: 3100, launch: '2016-05-27', model: null, shape: 'geo', point: 'nadir',
+  op: { th: 'บริษัท ไทยคม จำกัด (มหาชน)', en: 'Thaicom PCL' },
+  desc: {
+    th: 'ดาวเทียมสื่อสารของไทยคม ปล่อยเมื่อ 27 พ.ค. 2559 ด้วยจรวดฟัลคอน 9 ซึ่งท่อนแรกของจรวดเที่ยวนั้นกลับลงจอดบนเรือโดรนกลางทะเลได้สำเร็จ ให้บริการโทรทัศน์ย่าน Ku ครอบคลุมไทย อินเดีย และแอฟริกา ประจำที่ลองจิจูด 78.5° ตะวันออก ร่วมตำแหน่งกับไทยคม 6',
+    en: 'A Thaicom communications satellite launched on 27 May 2016 on a Falcon 9 whose first stage then landed on a drone ship at sea. It provides Ku-band television over Thailand, India and Africa from 78.5° East, co-located with Thaicom 6.'
+  }
+}
+];
+
+/* ข้อมูลวงโคจรสำรอง (อบไว้) — เขียนทับด้วย node sat-snapshot.js เท่านั้น */
+const SAT_TLE = {"at":1796819707752,"src":"CelesTrak","tle":{
+  "20580":["1 20580U 90037B   26343.09162096  .00006860  00000+0  20448-3 0  9995","2 20580  28.4749 323.5450 0001773 292.4776  67.5633 15.32566167815419"],
+  "25544":["1 25544U 98067A   26342.93840586  .00007265  00000+0  13607-3 0  9999","2 25544  51.6296 155.2355 0007295 109.3959 250.7819 15.49794853598847"],
+  "25867":["1 25867U 99040B   26343.91280100  .00000607  00000+0  00000+0 0  9990","2 25867  58.5503 112.1841 7564901 308.4139   0.3952  0.37796061 17998"],
+  "25994":["1 25994U 99068A   26343.25658951  .00000342  00000+0  77014-4 0  9991","2 25994  97.9229  25.6571 0002558 137.7396 296.3412 14.62038433435172"],
+  "27424":["1 27424U 02022A   26343.24716491  .00000713  00000+0  15107-3 0  9994","2 27424  98.4519 316.2632 0001648  93.8763  31.4827 14.62312138308855"],
+  "28786":["1 28786U 05028A   26343.24626134 -.00000100  00000+0  00000+0 0  9992","2 28786   0.6947  83.6099 0001233 250.5534 201.4552  0.99119841 54007"],
+  "33053":["1 33053U 08029A   26342.94415142  .00003371  00000+0  11879-3 0  9992","2 33053  25.5831  70.3046 0007587 227.5066 132.4832 15.24763209 22382"],
+  "33396":["1 33396U 08049A   26343.33220338  .00000107  00000+0  70174-4 0  9997","2 33396  98.5353  34.7133 0001128  98.4470 261.6835 14.20153484942822"],
+  "37849":["1 37849U 11061A   26343.30247480  .00002037  00000+0  16669-3 0  9998","2 37849  98.8159 283.5856 0262163 234.8834 122.7548 14.77715477783313"],
+  "39084":["1 39084U 13008A   26343.27002016  .00000290  00000+0  74517-4 0  9990","2 39084  98.2121  51.1388 0001205  92.5314 267.6022 14.57106740723391"],
+  "39500":["1 39500U 14002A   26343.31012617 -.00000104  00000+0  00000+0 0  9997","2 39500   0.0666 127.9097 0001637 109.8951  30.3697  1.00271072 47214"],
+  "39574":["1 39574U 14009C   26343.25084457  .00010155  00000+0  21767-3 0  9992","2 39574  64.9712  81.5144 0010758 267.4096  92.5813 15.45162090724854"],
+  "40059":["1 40059U 14035A   26343.26208815  .00000360  00000+0  89954-4 0  9998","2 40059  98.2215 282.0287 0001491  83.5453 276.5915 14.57080119661542"],
+  "40141":["1 40141U 14052A   26343.26818815 -.00000345  00000+0  00000+0 0  9990","2 40141   0.0412  76.5560 0000360 165.5486  52.3789  1.00271009 44835"],
+  "40376":["1 40376U 15003A   26343.25906877  .00000362  00000+0  79055-4 0  9991","2 40376  98.1292 347.8990 0001383  82.6120 277.5239 14.63370501633228"],
+  "41240":["1 41240U 16002A   26343.30370847 -.00000075  00000+0 -49013-4 0  9994","2 41240  66.0399 117.6658 0007840 268.6547  91.3574 12.87625521509795"],
+  "41552":["1 41552U 16031A   26343.29947892 -.00000105  00000+0  00000+0 0  9991","2 41552   0.0706  49.6153 0002696 277.8387 296.9332  1.00271328 38475"],
+  "41884":["1 41884U 16078A   26342.80611818  .00036047  00000+0  34648-3 0  9994","2 41884  34.9522 177.2884 0006494  10.0241 350.0615 15.65475707556058"],
+  "41885":["1 41885U 16078B   26342.69873435  .00063342  00000+0  41831-3 0  9997","2 41885  34.9278 134.1550 0005099  65.7234 294.4027 15.74379393556397"],
+  "41886":["1 41886U 16078C   26342.72634362  .00123325  00000+0  46551-3 0  9998","2 41886  34.9353 119.0108 0005764  66.1410 293.9927 15.86342799556669"],
+  "41887":["1 41887U 16078D   26342.82688338  .00036898  00000+0  33888-3 0  9999","2 41887  34.9351 176.4753 0006485   7.9718 352.1111 15.66599891556024"],
+  "41888":["1 41888U 16078E   26343.14892279  .00044822  00000+0  33022-3 0  9993","2 41888  34.9386 147.6444 0006756  48.9774 311.1538 15.71881166556403"],
+  "41890":["1 41890U 16078G   26342.78748029  .00054538  00000+0  40806-3 0  9991","2 41890  34.9402 138.4011 0005347  63.8123 296.3155 15.71495162556374"],
+  "41891":["1 41891U 16078H   26343.14191259  .00042586  00000+0  31914-3 0  9990","2 41891  34.9359 137.9100 0005261  54.6161 305.5059 15.71499380556400"],
+  "43013":["1 43013U 17073A   26343.29901382  .00000063  00000+0  50849-4 0  9999","2 43013  98.7382 281.2253 0001810 102.0042 258.1337 14.19553815469316"],
+  "43613":["1 43613U 18070A   26343.24571180  .00002574  00000+0  93310-4 0  9996","2 43613  91.9925 338.1302 0004717 127.6797 232.4881 15.28293154459198"],
+  "46984":["1 46984U 20086A   26343.13170886 -.00000084  00000+0 -10083-3 0  9997","2 46984  66.0394 131.6861 0007714 270.2961  89.7171 12.80929714282731"],
+  "48274":["1 48274U 21035A   26343.01746562  .00020807  00000+0  25145-3 0  9991","2 48274  41.4711 339.4841 0007311  28.5759 331.5480 15.60191546320473"],
+  "49260":["1 49260U 21088A   26343.16707095  .00000315  00000+0  80003-4 0  9996","2 49260  98.2101  51.0405 0001073  99.3680 260.7639 14.57108495276489"],
+  "54234":["1 54234U 22150A   26343.25877355  .00000039  00000+0  39396-4 0  9993","2 54234  98.7245 279.2213 0002734  65.5836 294.5625 14.19562933211381"],
+  "54754":["1 54754U 22173A   26343.26548506  .00000045  00000+0  32221-4 0  9996","2 54754  77.6085 158.9704 0000484   2.2185 357.8969 14.00172076203659"],
+  "58016":["1 58016U 23155A   26343.29252299  .00000713  00000+0  97158-4 0  9998","2 58016  97.9027  51.8060 0001562  94.9477 265.1914 14.81682937171354"],
+  "58928":["1 58928U 24025A   26341.40192420  .00000409  00000+0  83929-4 0  9990","2 58928  98.1077 270.2358 0003217  76.5406 283.6156 14.65666442151309"],
+  "65053":["1 65053U 25163A   26343.10143440  .00000531  00000+0  17323-3 0  9998","2 65053  98.4057 168.2520 0001248  90.1051 270.0281 14.42503921 71604"],
+  "66514":["1 66514U 25264A   26343.13205948 -.00000063  00000+0 -10155-4 0  9997","2 66514  66.0394 131.8116 0007603 269.4837  90.5307 12.80931477 49579"]}};
 
 </script>
 <script>
@@ -5495,7 +5948,7 @@ const S = {
   focus: 'earth',
   orbits: true, labels: true, moons: true, belt: true, kuiper: true, oort: true,
   stars: true, galaxy: true, grid: false, trails: false,
-  asteroids: true, comets: true, dwarfs: true, craft: true, figures: true, deep: true, exo: true,
+  asteroids: true, comets: true, dwarfs: true, craft: true, sats: true, starlink: false, figures: true, deep: true, exo: true,
   shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: true, helio: true,
   enlarge: false,
   measureA: 'earth', measureB: 'mars'
@@ -6636,6 +7089,7 @@ function updatePositions(ms) {
   for (const id in ELEMENTS) planetPos(id, ms, REG[id].world);
   for (const s of SMALL) smallPos(s, ms, REG[s.id].world);
   for (const c of CRAFT) craftPos(c, ms, REG[c.id].world);   // หลังโลก เพราะลำที่อยู่ L2 อ้างจากโลก
+  satUpdate(ms);                                             // ดาวเทียมรอบโลก: อ้างจากตำแหน่งโลกเหมือนกัน
   for (const m of MOONS) {
     const rec = REG[m.id], p = REG[m.parent].world;
     if (m.ecl) lunarPos(ms, rec.world); else satellitePos(m, ms, rec.world);
@@ -6710,11 +7164,13 @@ function updateScene() {
       if (rec.isMoon && rec.parent) faceParent(rec);        // หันด้านเดิมเข้าหาดาวแม่
       else if (rotH) rec.spin.rotateY((2 * Math.PI * d / (rotH / 24)) % (2 * Math.PI));
     }
-    const shown = rec.craft ? craftShown(rec)
+    const shown = rec.sat ? satShown(rec)
+                : rec.craft ? craftShown(rec)
                 : rec.far ? farShown(rec)
                 : def.el ? smallShown(rec)
                 : (!rec.isMoon || S.moons);
-    if (rec.craft && shown) craftPose(rec);
+    if (rec.sat) { if (shown) satPose(rec); }
+    else if (rec.craft && shown) craftPose(rec);
     if (rec.far && shown) farPose(rec);
     if (rec.kerrSky) rec.mesh.visible = shown;         // ทรงกลมไม่ได้อยู่ใต้ holder ต้องซ่อนตามเอง
     if (rec.line) {
@@ -6729,6 +7185,7 @@ function updateScene() {
     rec.holder.visible = shown;
   }
   updateComets();
+  satScene();                       // เส้นวงโคจรดาวเทียม + ฝูงสตาร์ลิงก์
   updateShadows();
   toScene(worldOf('sun'), sunLight.position);
   // ไฟส่องยาน: แรงขึ้นเมื่อเข้าใกล้ ดับสนิทเมื่อถอยออกไปไกลกว่าราวหนึ่งกิโลเมตร
@@ -6873,6 +7330,729 @@ function updateComets() {
   }
 }
 
+/* ══ ดาวเทียมรอบโลก ══════════════════════════════════════════════════
+   รายชื่อ 35 ดวง + TLE ชุดสำรองอยู่ใน sats.js · สตาร์ลิงก์ทั้งฝูงอยู่ใน starlink.js (โหลดตอนเปิดชั้นนั้น)
+   · ตำแหน่ง: SGP4/SDP4 ของ satellite.js (สัญญาอนุญาต MIT · โหลดจาก CDN ตอนใช้ครั้งแรก) ให้พิกัด TEME
+     (เส้นศูนย์สูตรของวันนั้น) แล้วหมุนกลับเข้าสุริยวิถี J2000 ด้วยการหมุนควงชุดเดียวกับที่หมุนตัวโลก
+     (earthOrient) ดาวเทียมจึงลอยอยู่เหนือประเทศที่ถูกต้องบนผิวโลกในฉาก (คลาดไม่ถึงหนึ่งกิโลเมตร)
+   · TLE ล่าสุดถามผ่าน /api/tle (เซิร์ฟเวอร์ไปถาม CelesTrak ให้) ถามไม่ได้ก็ใช้ชุดที่อบไว้ใน sats.js
+   · TLE แม่นแค่ช่วงใกล้วันที่ของข้อมูล: ห่างเกิน 3 วันขึ้นว่า "โดยประมาณ" · ห่างเกิน 30 วัน
+     (วงโคจรสูง 365 วัน) หรือก่อนวันปล่อย → ไม่วาดเลย ดีกว่าวาดตำแหน่งที่แต่งขึ้นเอง
+   · ท่าของตัวดาวเทียม: +Z ของโมเดล = ด้านเครื่องมือ (หันลงโลก / ออกจากโลก / เข้าหาดวงอาทิตย์ ตาม def.point)
+     +Y = ทิศที่กำลังบินไป · โมเดลใช้หน่วยเมตรเหมือนยานอวกาศ (1 เมตร = 1e-6 หน่วยฉาก)                */
+const SAT_LIST = typeof SATS !== 'undefined' ? SATS : [];
+const SAT_LIB = 'https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js';
+// หน้าเว็บบน Vercel (และเครื่องที่ทดสอบ) ถาม /api ของตัวเอง · ที่อื่น (GitHub Pages / ไฟล์เดียวจบ) ถามของ Vercel
+const SAT_API = (() => {
+  const h = location.hostname;
+  return (h === 'localhost' || h === '127.0.0.1' || h === 'ratthai-kaona.vercel.app') ? '' : 'https://ratthai-kaona.vercel.app';
+})();
+const SAT_RE = 6378.135;                 // รัศมีโลกของ WGS-72 (ค่าที่ SGP4 ใช้)
+const SAT_MU = 398600.4418;              // GM ของโลก (กม.³/วินาที²)
+const SAT_HP = Math.PI / 2;              // HALF_PI ประกาศไว้ทีหลัง (ตรง GLTF_SRC) ใช้ตรงนี้ไม่ได้
+const SAT_GLTF = {                       // โมเดลของ NASA ต่อ def.model (ที่มา · สิ่งที่แก้ · วิธีหาค่า rot ดู models/README.md)
+  // rot หมุนไฟล์ให้ +Z = ด้านที่หันเข้าเป้าหมายตาม def.point (โลก · ฟ้า · ดวงอาทิตย์) และ +Y = ทิศเคลื่อนที่
+  // ตรวจทุกไฟล์จากภาพที่วาดในแกนนี้: เครื่องมือ/จานหันลงโลก · แผงปีกเดียวยื่นขวางทางโคจร · หน้าเซลล์หันฟ้าหรือหันดวงอาทิตย์
+  iss:       { file: 'models/sat-iss.glb',       rot: [0, -SAT_HP, 0] },          // โมดูลใต้โครงถัก · Kibo อยู่กราบซ้าย
+  hubble:    { file: 'models/sat-hubble.glb',    rot: [0, 0, 0] },                // ปีกพับให้ขนานตัวกล้องแล้ว (ดู README)
+  chandra:   { file: 'models/sat-chandra.glb',   rot: [-0.877337, SAT_HP, 0] },   // หน้าเซลล์หันดวงอาทิตย์ · ปากกล้องห่างดวงอาทิตย์ 50°
+  fermi:     { file: 'models/sat-fermi.glb',     rot: [SAT_HP, 0, 0] },           // กล่อง LAT หันฟ้า
+  terra:     { file: 'models/sat-terra.glb',     rot: [-SAT_HP, SAT_HP, 0] },
+  aqua:      { file: 'models/sat-aqua.glb',      rot: [0, 0, SAT_HP] },
+  landsat8:  { file: 'models/sat-landsat8.glb',  rot: [SAT_HP, Math.PI / 4, SAT_HP] },
+  landsat9:  { file: 'models/sat-landsat9.glb',  rot: [SAT_HP, 0, Math.PI] },
+  snpp:      { file: 'models/sat-snpp.glb',      rot: [0, SAT_HP, 0] },           // NOAA-20 ใช้ไฟล์นี้ด้วย
+  jason:     { file: 'models/sat-jason.glb',     rot: [SAT_HP, SAT_HP, 0] },      // โมเดล Jason-2 (บัส Proteus เดียวกับ Jason-3)
+  sentinel6: { file: 'models/sat-sentinel6.glb', rot: [-SAT_HP, -SAT_HP, 0] },
+  icesat2:   { file: 'models/sat-icesat2.glb',   rot: [SAT_HP, SAT_HP, 0] },
+  gpm:       { file: 'models/sat-gpm.glb',       rot: [-SAT_HP, -SAT_HP, 0] },
+  oco2:      { file: 'models/sat-oco2.glb',      rot: [SAT_HP, SAT_HP, 0] },
+  cygnss:    { file: 'models/sat-cygnss.glb',    rot: [0, 0, 0] },
+  ssl1300:   { file: 'models/sat-ssl1300.glb',   rot: [SAT_HP, 0, 0] }            // ไทยคม 4 · 7 (แพลตฟอร์ม SSL-1300) · แผงชี้เหนือ–ใต้
+};
+const satRecs = [];
+const SAT = { lib: null, p: null, failed: false, live: false, liveTried: false, retried: false };
+/* ครั้งแรกหลังเซิร์ฟเวอร์ตื่น /api/tle ต้องดึงรายการดาวเทียมทั้งหมดจาก CelesTrak (~2–3 MB ราว 15 วินาที)
+   จึงรอได้ถึง 45 วินาที (ฟังก์ชันบน Vercel ทำงานได้นานสุด 60) · ไม่ได้ก็ใช้ชุดที่ฝังไว้ไปก่อน แล้วลองใหม่อีกครั้งเดียว */
+const SAT_LIVE_MS = 45000, SAT_RETRY_MS = 30000;
+
+/* prepareData: เติมช่องที่ส่วนอื่นของแอปคาดหวังจากทุกวัตถุ */
+function satPrepare() {
+  for (const s of SAT_LIST) {
+    const G = SAT_GROUPS[s.grp];
+    ORDER.push(s.id);
+    s.kind = 'sat'; s.layer = 'sats';
+    s.radius = s.span / 2000;            // ครึ่งหนึ่งของขนาดตัว หน่วยกิโลเมตร (ระยะซูมเข้าใกล้สุด)
+    s.color = G.color;
+    s.glow = '#' + G.color.toString(16).padStart(6, '0');
+  }
+}
+
+function makeSat(def) {
+  const holder = new THREE.Group(), spin = new THREE.Group();
+  holder.add(spin);
+  const model = satModel(def.shape, def.span);
+  spin.add(model);
+  holder.visible = false;
+  scene.add(holder);
+  // เส้นวงโคจร: วงรีแบบออสคูเลต (คิดจากตำแหน่ง + ความเร็วตอนนั้น) ยึดกับใจกลางโลก
+  const seg = 160, geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((seg + 1) * 3), 3));
+  const sline = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: def.color, transparent: true, opacity: 0.3, depthWrite: false }));
+  sline.frustumCulled = false;
+  sline.visible = false;
+  scene.add(sline);
+  const rec = {
+    def, isMoon: false, craft: true, sat: true, holder, spin, mesh: model,
+    R: def.radius / KMU, world: V(), parent: null, axis: new THREE.Vector3(0, 0, 1),
+    sline, slineSeg: seg, slineMs: NaN,
+    satrec: null, ep: 0, per: 0, deep: false, src: '',
+    launchMs: Date.parse(def.launch + 'T00:00Z'),
+    ok: false, why: 'load', approx: false, hasRel: false,
+    rel: V(), vel: V(), teme: V()             // rel/vel = สุริยวิถีเทียบใจกลางโลก (กม., กม./วินาที) · teme = ผลดิบของ SGP4
+  };
+  satRecs.push(rec);
+  return rec;
+}
+
+/* ── โมเดลที่ปั้นด้วยโค้ด ─────────────────────────────────────────────
+   ใช้กับดวงที่ไม่มีโมเดลของ NASA และใช้ระหว่างรอไฟล์ของ NASA โหลด · ปั้นตามสัดส่วนคร่าว ๆ ของของจริง
+   แล้วย่อ/ขยายให้ด้านที่ยาวที่สุดเท่ากับ def.span                                                    */
+let SAT_MAT = null;
+function satMats() {
+  if (SAT_MAT) return SAT_MAT;
+  const std = (color, roughness, metalness, side) => new THREE.MeshStandardMaterial({ color, roughness, metalness, side: side || THREE.FrontSide });
+  return (SAT_MAT = {
+    white: std(0xe6eaf0, 0.8, 0.05),
+    foil: std(0xc9a961, 0.45, 0.85),
+    silver: std(0xb7bfca, 0.35, 0.8),
+    dark: std(0x2a2f38, 0.85, 0.2),
+    cell: std(0x1c2b4d, 0.32, 0.55, THREE.DoubleSide),
+    dish: std(0xeef1f4, 0.7, 0.1, THREE.DoubleSide),
+    mesh: std(0xd9b45a, 0.5, 0.85, THREE.DoubleSide)       // ตาข่ายทองของจานขนาดใหญ่ (SMAP / NISAR)
+  });
+}
+function satModel(shape, span) {
+  const M = satMats(), g = new THREE.Group(), HP = Math.PI / 2;
+  const put = (mesh, x, y, z, rx, ry, rz) => {
+    mesh.position.set(x, y, z);
+    if (rx) mesh.rotation.x = rx;
+    if (ry) mesh.rotation.y = ry;
+    if (rz) mesh.rotation.z = rz;
+    g.add(mesh);
+    return mesh;
+  };
+  const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  const cyl = (rt, rb, h, seg, m, open) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!open), m);
+  // แผงโซลาร์: กว้าง w ตามแกน X ยาว l ตามแกน Y (ผิวเซลล์หัน ±Z)
+  const panel = (w, l, x, y, z, rx) => put(box(w, l, 0.06, M.cell), x, y, z, rx);
+  // จาน: ปากจานหัน +Z (หมุนแกนทรงกระบอกจาก +Y ไป +Z)
+  const dish = (r, depth, x, y, z, m) => put(cyl(r, r * 0.18, depth, 24, m || M.dish, true), x, y, z, HP);
+
+  if (shape === 'station') {                       // แบบ ISS: โครงยาวขวางทิศบิน + แผงโซลาร์แปดปีก
+    put(box(100, 2.6, 2.6, M.silver), 0, 0, 0);
+    put(cyl(2.1, 2.1, 38, 16, M.white), 0, 7, 3.6);                 // โมดูลฝั่งสหรัฐฯ ยุโรป ญี่ปุ่น
+    put(cyl(2.2, 2.2, 22, 16, M.white), 0, 20, 3.6, 0, 0, HP);      // โคลัมบัส–ฮาร์โมนี–คิโบะ
+    put(cyl(2.0, 2.0, 33, 16, M.white), 0, -28.5, 3.6);             // ฝั่งรัสเซีย
+    panel(10, 3, 7.5, -36, 3.6); panel(10, 3, -7.5, -36, 3.6);
+    for (const x of [-49, -35, 35, 49]) {
+      panel(11.5, 34, x, 19, 0); panel(11.5, 34, x, -19, 0);
+      put(cyl(0.5, 0.5, 4, 8, M.silver), x, 0, 0);
+    }
+    for (const x of [-22, 22]) put(box(3, 0.12, 22, M.white), x, 0, 13);   // แผงระบายความร้อน
+  } else if (shape === 'tiangong') {               // แบบเทียนกง: รูปตัว T
+    put(cyl(2.1, 2.1, 16.6, 16, M.white), 0, -3.3, 0);              // เทียนเหอ
+    put(new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), M.white), 0, 5.6, 0);
+    put(cyl(2.1, 2.1, 17.9, 16, M.white), -10.5, 5.6, 0, 0, 0, HP);  // เวิ่นเทียน
+    put(cyl(2.1, 2.1, 17.9, 16, M.white), 10.5, 5.6, 0, 0, 0, HP);   // เมิ่งเทียน
+    for (const x of [-17.5, 17.5]) { panel(4.2, 25, x, 19.6, 0); panel(4.2, 25, x, -8.4, 0); }
+    panel(9, 2.6, -7, -8, 0); panel(9, 2.6, 7, -8, 0);
+    put(cyl(1.4, 1.4, 9, 12, M.white), 0, -16, 0);                  // ยานเสินโจว/เทียนโจวที่จอดอยู่
+  } else if (shape === 'scope') {                  // กล้องโทรทรรศน์: ลำกล้องตามแกน X แผงโซลาร์หัน +Z (เข้าดวงอาทิตย์)
+    put(cyl(2.1, 2.1, 9.2, 24, M.silver), 1.9, 0, 0, 0, 0, HP);
+    put(cyl(2.2, 2.2, 4, 24, M.silver), -4.6, 0, 0, 0, 0, HP);
+    put(cyl(1.9, 1.9, 0.05, 24, M.dark), 6.52, 0, 0, 0, 0, HP);    // ปากลำกล้อง
+    panel(2.5, 4.1, -1.5, 4.25, 0); panel(2.5, 4.1, -1.5, -4.25, 0);
+    put(cyl(0.6, 0.1, 0.25, 16, M.dish, true), 0.5, 0, -2.9, -HP);
+  } else if (shape === 'smallsat') {               // ดาวเทียมจิ๋ว (CYGNSS)
+    put(box(0.52, 0.64, 0.28, M.foil), 0, 0, 0);
+    panel(0.55, 0.52, 0.55, 0, -0.1); panel(0.55, 0.52, -0.55, 0, -0.1);
+    put(box(0.36, 0.22, 0.02, M.white), 0, 0, 0.15);
+  } else if (shape === 'smap') {                   // SMAP: จานตาข่าย 6 ม. หมุนอยู่เหนือตัวดาวเทียม
+    put(box(1.6, 1.6, 2.0, M.foil), 0, 0, 0);
+    put(cyl(0.4, 0.25, 1.0, 12, M.white), 0, 0, -1.5, HP);
+    put(cyl(0.05, 0.05, 5.2, 6, M.white), 0, 1.2, -3.6, 0.5);
+    put(cyl(3.0, 0.4, 0.6, 32, M.mesh, true), 0, 2.4, -5.9, HP - 0.6);
+    panel(4.5, 1.8, -3.4, 0, 0);
+  } else if (shape === 'swot') {                   // SWOT: คานยาว 10 ม. ปลายสองข้างเป็นเสาอากาศเรดาร์ KaRIn
+    put(box(2.5, 3, 2.5, M.foil), 0, 0, 0);
+    put(box(10, 0.4, 0.4, M.white), 0, 0, 1.6);
+    put(box(0.6, 5, 0.3, M.silver), 5, 0, 1.85); put(box(0.6, 5, 0.3, M.silver), -5, 0, 1.85);
+    panel(4.6, 2.6, 3.9, 0, -1.7, 0.3); panel(4.6, 2.6, -3.9, 0, -1.7, 0.3);
+  } else if (shape === 'nisar') {                  // NISAR: จานตาข่าย 12 ม. ปลายคาน 9 ม.
+    put(box(2, 2, 3, M.foil), 0, 0, 0);
+    put(cyl(0.1, 0.1, 9, 8, M.white), 0, 5.5, -1.2);
+    put(cyl(6, 1, 1.5, 40, M.mesh, true), 0, 10.3, -1.2, Math.PI);
+    panel(4, 2.5, 3.6, 0, -0.5); panel(4, 2.5, -3.6, 0, -0.5);
+  } else if (shape === 'theos') {                  // ธีออส: ตัวหกเหลี่ยม กล้องถ่ายภาพหันลงโลก
+    put(cyl(1.0, 1.0, 2.2, 6, M.foil), 0, 0, 0, HP);
+    put(cyl(0.35, 0.35, 0.6, 16, M.dark), 0, 0, 1.4, HP);
+    panel(1.5, 1.2, 1.8, 0, -0.8); panel(1.5, 1.2, -1.8, 0, -0.8);
+  } else if (shape === 'geo') {                    // ดาวเทียมสื่อสารวงโคจรค้างฟ้า: ปีกยาวชี้เหนือ–ใต้ จานหันลงโลก
+    put(box(2.6, 2.4, 3.2, M.foil), 0, 0, 0);
+    for (const s of [-1, 1]) {
+      put(cyl(0.05, 0.05, 1.4, 6, M.white), s * 2.0, 0, 0, 0, 0, HP);
+      panel(9, 2.3, s * 7.2, 0, 0);
+      put(cyl(1.25, 0.25, 0.4, 28, M.dish, true), 0, s * 2.1, 1.1, HP + s * 0.35);
+    }
+    dish(0.5, 0.2, 0, 0, 1.75);
+  } else if (shape === 'bus2') {                   // ตัวกล่อง + ปีกโซลาร์สองข้าง
+    put(box(2.4, 2.4, 2.8, M.foil), 0, 0, 0);
+    panel(4.2, 1.6, 3.8, 0, -0.3); panel(4.2, 1.6, -3.8, 0, -0.3);
+    put(cyl(0.05, 0.05, 0.8, 6, M.white), 1.5, 0, -0.3, 0, 0, HP);
+    put(cyl(0.05, 0.05, 0.8, 6, M.white), -1.5, 0, -0.3, 0, 0, HP);
+    dish(0.6, 0.3, 0, 0, 1.6);
+  } else {                                         // 'bus': ตัวกล่อง + ปีกโซลาร์ข้างเดียว (ดาวเทียมสำรวจโลกส่วนใหญ่)
+    put(box(2.6, 4.4, 2.8, M.foil), 0, 0, 0);
+    put(box(2.0, 2.2, 1.0, M.white), 0, 0.8, 1.9);
+    put(cyl(0.4, 0.4, 0.8, 12, M.dark), 0.6, -1.3, 1.8, HP);
+    put(cyl(0.06, 0.06, 1.2, 6, M.white), -1.9, 0, -0.6, 0, 0, HP);
+    panel(8, 3.2, -6.5, 0, -0.6, 0.35);
+    put(cyl(0.45, 0.08, 0.2, 16, M.dish, true), 0.8, -2.4, -1.8, -HP);
+  }
+  // จัดกึ่งกลาง + ย่อ/ขยายให้ด้านที่ยาวที่สุด = span เมตร
+  const box3 = new THREE.Box3().setFromObject(g), size = new THREE.Vector3(), ctr = new THREE.Vector3();
+  box3.getSize(size); box3.getCenter(ctr);
+  g.position.copy(ctr).multiplyScalar(-1);
+  const out = new THREE.Group();
+  out.add(g);
+  out.scale.setScalar(span / (Math.max(size.x, size.y, size.z) || 1));
+  return out;
+}
+
+/* ── ตัวคำนวณ + ข้อมูลวงโคจร ─────────────────────────────────────────── */
+function satFetchJSON(url, ms) {
+  if (typeof fetch !== 'function') return Promise.resolve(null);
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ac ? setTimeout(() => ac.abort(), ms || 15000) : 0;
+  return fetch(url, ac ? { signal: ac.signal } : undefined)
+    .then(r => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then(j => { clearTimeout(timer); return j; });
+}
+
+/* โหลดตอนต้องใช้ครั้งแรก (เปิดหน้าโดยที่ชั้นดาวเทียมเปิดอยู่ · เปิดชั้น · เลือกดาวเทียม) */
+function satEnsure() {
+  if (SAT.p) return SAT.p;
+  return (SAT.p = (window.satellite ? Promise.resolve(true) : addScript(SAT_LIB)).then(ok => {
+    if (!ok || !window.satellite || !window.satellite.sgp4) { SAT.p = null; SAT.failed = true; return false; }
+    SAT.failed = false;
+    SAT.lib = window.satellite;
+    if (typeof SAT_TLE !== 'undefined') satApplyTle(SAT_TLE.tle, 'baked');
+    satRefreshInfo();
+    satFetchLive();
+    return true;
+  }));
+}
+/* ข้อมูลวงโคจรเพิ่งมาถึง: แผงข้อมูลของดาวเทียมที่เปิดอยู่ต้องวาดใหม่ (แถววงโคจร/ความสูง/คาบ) */
+function satRefreshInfo() {
+  const f = REG[trans.on ? trans.to : S.focus];
+  if (f && f.sat) renderInfo();
+}
+
+/* map = { "รหัส NORAD": [บรรทัด 1, บรรทัด 2] } · ใช้ชุดที่ epoch ใหม่กว่าเสมอ */
+function satApplyTle(map, src) {
+  let n = 0;
+  for (const rec of satRecs) {
+    const L2 = map && map[rec.def.norad];
+    if (!L2 || !L2[0] || !L2[1]) continue;
+    let sr = null;
+    try { sr = SAT.lib.twoline2satrec(L2[0], L2[1]); } catch (e) { sr = null; }
+    if (!sr || sr.error || !(sr.no > 0)) continue;
+    const ep = (sr.jdsatepoch - 2440587.5) * 86400000;
+    if (rec.satrec && ep < rec.ep) continue;
+    rec.satrec = sr; rec.ep = ep; rec.src = src;
+    rec.per = 2 * Math.PI / sr.no;               // นาที
+    rec.deep = rec.per >= 225;                   // SGP4 สลับไปใช้สูตรห้วงอวกาศลึก (SDP4) เอง
+    rec.slineMs = NaN;
+    n++;
+  }
+  return n;
+}
+
+function satFetchLive() {
+  if (SAT.liveTried || !satRecs.length) return;
+  SAT.liveTried = true;
+  satFetchJSON(SAT_API + '/api/tle?ids=' + satRecs.map(r => r.def.norad).join(','), SAT_LIVE_MS).then(j => {
+    if (!j || !j.tle) {
+      if (!SAT.retried) { SAT.retried = true; setTimeout(() => { SAT.liveTried = false; satFetchLive(); }, SAT_RETRY_MS); }
+      return;
+    }
+    if (!satApplyTle(j.tle, 'live')) return;     // ชุดที่ฝังไว้ใหม่กว่าอยู่แล้ว
+    SAT.live = true;
+    satRefreshInfo();
+  });
+}
+
+/* เมทริกซ์ TEME → สุริยวิถี J2000 (ทรานสโพสของการหมุนควง แล้วเอียงตามความเอียงของแกนโลก)
+   ตรงกับฟังก์ชัน put ใน earthOrient ทุกตัว · คิดใหม่วันละครั้งตาม precessMatrix */
+const _satM = new Float64Array(9);
+let _satMday = NaN;
+function satMatrix(ms) {
+  const P = precessMatrix(ms);
+  if (_satMday === _prec.day) return _satM;
+  _satMday = _prec.day;
+  const ce = Math.cos(OBLIQ), se = Math.sin(OBLIQ), m = _satM;
+  m[0] = P[0]; m[1] = P[3]; m[2] = P[6];
+  m[3] = ce * P[1] + se * P[2]; m[4] = ce * P[4] + se * P[5]; m[5] = ce * P[7] + se * P[8];
+  m[6] = -se * P[1] + ce * P[2]; m[7] = -se * P[4] + ce * P[5]; m[8] = -se * P[7] + ce * P[8];
+  return m;
+}
+function satRot(m, a, b, c, out) {
+  out.x = m[0] * a + m[1] * b + m[2] * c;
+  out.y = m[3] * a + m[4] * b + m[5] * c;
+  out.z = m[6] * a + m[7] * b + m[8] * c;
+  return out;
+}
+
+/* updatePositions: ทุกเฟรม หลังคิดตำแหน่งโลกแล้ว */
+function satUpdate(ms) {
+  if (!satRecs.length) return;
+  const E = REG.earth.world, m = satMatrix(ms), lib = SAT.lib;
+  for (const rec of satRecs) {
+    let why = !lib ? (SAT.failed ? 'nolib' : 'load') : !rec.satrec ? 'none' : ms < rec.launchMs ? 'pre' : '';
+    if (!why && Math.abs(ms - rec.ep) > (rec.deep ? 365 : 30) * 86400000) why = 'range';
+    if (!why) {
+      const pv = lib.sgp4(rec.satrec, (ms - rec.ep) / 60000);
+      const p = pv && pv.position, v = pv && pv.velocity;
+      if (!p || !v || !isFinite(p.x) || p.x * p.x + p.y * p.y + p.z * p.z < (SAT_RE + 80) * (SAT_RE + 80)) why = 'decay';
+      else {
+        rec.teme.x = p.x; rec.teme.y = p.y; rec.teme.z = p.z;
+        satRot(m, p.x, p.y, p.z, rec.rel);
+        satRot(m, v.x, v.y, v.z, rec.vel);
+        rec.hasRel = true;
+      }
+    }
+    rec.why = why;
+    rec.ok = !why;
+    rec.approx = rec.ok && Math.abs(ms - rec.ep) > 3 * 86400000;
+    if (!rec.hasRel) {                             // ยังไม่เคยมีตำแหน่ง: วางไว้ฝั่งกลางวันของโลกก่อน (ซ่อนอยู่)
+      const k = (SAT_RE + 420) / Math.max(1, Math.hypot(E.x, E.y, E.z));
+      rec.rel.x = -E.x * k; rec.rel.y = -E.y * k; rec.rel.z = -E.z * k;
+    }
+    rec.world.x = E.x + rec.rel.x; rec.world.y = E.y + rec.rel.y; rec.world.z = E.z + rec.rel.z;
+  }
+}
+
+/* โมเดลสามมิติ: เห็นเมื่อกล้องอยู่ใกล้พอที่ตัวดาวเทียมจะกว้างเกินราวสองพิกเซล (ไกลกว่านั้นป้ายชื่อทำหน้าที่แทน)
+   ดวงที่เจาะจงอยู่แสดงเสมอ แม้ปิดชั้นดาวเทียมไว้ */
+function satShown(rec) {
+  if (!rec.ok) return false;
+  if (!S.sats && rec.def.id !== (trans.on ? trans.to : S.focus)) return false;
+  eyeWorld(_eye);
+  return Math.hypot(rec.world.x - _eye.x, rec.world.y - _eye.y, rec.world.z - _eye.z) < rec.def.span * 0.6;
+}
+
+/* ท่าของดาวเทียม: +Z ชี้เป้า (โลก / ฟ้าเหนือหัว / ดวงอาทิตย์) และ +Y ชี้ไปทางที่บิน */
+const _spX = new THREE.Vector3(), _spY = new THREE.Vector3(), _spZ = new THREE.Vector3(), _spM = new THREE.Matrix4();
+function satPose(rec) {
+  rec.spin.scale.setScalar(1e-6);                  // 1 เมตร = 1e-6 หน่วยฉาก
+  const r = rec.rel, v = rec.vel, pt = rec.def.point;
+  if (pt === 'sun') _spZ.set(-rec.world.x, -rec.world.y, -rec.world.z);
+  else if (pt === 'zenith') _spZ.set(r.x, r.y, r.z);
+  else _spZ.set(-r.x, -r.y, -r.z);
+  _spZ.normalize();
+  _spY.set(v.x, v.y, v.z).addScaledVector(_spZ, -(v.x * _spZ.x + v.y * _spZ.y + v.z * _spZ.z));
+  if (_spY.lengthSq() < 1e-12) _spY.set(1, 0, 0).addScaledVector(_spZ, -_spZ.x);
+  _spY.normalize();
+  _spX.crossVectors(_spY, _spZ);
+  rec.spin.quaternion.setFromRotationMatrix(_spM.makeBasis(_spX, _spY, _spZ));
+}
+
+/* วงรีออสคูเลต: วงโคจรเคปเลอร์ที่ผ่านตำแหน่งและความเร็วตอนนี้พอดี (ดาวเทียมจึงอยู่บนเส้นเสมอ) */
+function satOrbitLine(rec) {
+  const r = rec.rel, v = rec.vel;
+  const rr = Math.hypot(r.x, r.y, r.z), vv = v.x * v.x + v.y * v.y + v.z * v.z;
+  const hx = r.y * v.z - r.z * v.y, hy = r.z * v.x - r.x * v.z, hz = r.x * v.y - r.y * v.x;
+  const h = Math.hypot(hx, hy, hz), rv = r.x * v.x + r.y * v.y + r.z * v.z;
+  const a = 1 / (2 / rr - vv / SAT_MU);
+  const k1 = vv - SAT_MU / rr;
+  const ex = (k1 * r.x - rv * v.x) / SAT_MU, ey = (k1 * r.y - rv * v.y) / SAT_MU, ez = (k1 * r.z - rv * v.z) / SAT_MU;
+  const e = Math.hypot(ex, ey, ez);
+  if (!(a > 0) || !(h > 0) || e >= 0.99) return false;
+  let px, py, pz;
+  if (e > 1e-7) { px = ex / e; py = ey / e; pz = ez / e; } else { px = r.x / rr; py = r.y / rr; pz = r.z / rr; }
+  const wx = hx / h, wy = hy / h, wz = hz / h;
+  const qx = wy * pz - wz * py, qy = wz * px - wx * pz, qz = wx * py - wy * px;
+  const b = a * Math.sqrt(1 - e * e), n = rec.slineSeg;
+  const arr = rec.sline.geometry.attributes.position.array;
+  for (let i = 0; i <= n; i++) {
+    const E = i / n * 2 * Math.PI, xp = a * (Math.cos(E) - e), yp = b * Math.sin(E);
+    arr[i * 3] = (xp * px + yp * qx) / KMU;
+    arr[i * 3 + 1] = (xp * py + yp * qy) / KMU;
+    arr[i * 3 + 2] = (xp * pz + yp * qz) / KMU;
+  }
+  rec.sline.geometry.attributes.position.needsUpdate = true;
+  rec.slineMs = S.time;
+  return true;
+}
+
+/* updateScene: เส้นวงโคจรของดาวเทียม + ฝูงสตาร์ลิงก์ */
+function satScene() {
+  if (!satRecs.length) return;
+  const fid = trans.on ? trans.to : S.focus;
+  const far = !!(REG[fid] && REG[fid].far);
+  const E = REG.earth.world;
+  eyeWorld(_eye);
+  const dE = Math.max(1, dist(_eye, E));
+  const fovK = innerHeight / (2 * Math.tan(camera.fov * DEG / 2));
+  for (const rec of satRecs) {
+    const L0 = rec.sline, isF = rec.def.id === fid;
+    let on = S.orbits && rec.ok && !far && (S.sats || isF);
+    // วงโคจรเล็กกว่าราว 25 พิกเซลบนจอ (มองจากไกลมาก) ไม่ต้องวาด
+    if (on) on = Math.hypot(rec.rel.x, rec.rel.y, rec.rel.z) / dE * fovK > 25;
+    // ดวงที่เจาะจงคิดเส้นใหม่ทุกเฟรม (ซูมเข้าใกล้แล้วเส้นต้องผ่านตัวดาวเทียมพอดี) ดวงอื่นคิดใหม่ทุก 1/90 รอบ
+    if (on && (isF || !(Math.abs(S.time - rec.slineMs) < rec.per * 60000 / 90))) on = satOrbitLine(rec);
+    if (on) {
+      toScene(E, L0.position);
+      let op = isF ? 0.7 : (rec.approx ? 0.12 : 0.2);
+      // เข้าไปดูตัวดาวเทียมใกล้ ๆ: เส้นค่อย ๆ จางไป ไม่ให้แทงทะลุโมเดลกลางจอ
+      if (isF) op *= step01(log10(rec.def.span * 2e-3), log10(rec.def.span * 3e-2), log10(Math.max(1e-9, camState.dist)));
+      L0.material.opacity = op;
+      on = op > 0.01;
+    }
+    L0.visible = on;
+  }
+  slUpdate(far, dE);
+}
+
+/* ── ป้ายชื่อดาวเทียม ─────────────────────────────────────────────────
+   เรียกหลังป้ายดาวทุกดวง: วางเฉพาะที่ที่ยังว่าง ยกเว้นทับ "จานดาว" ได้ (ดาวเทียมลอยอยู่หน้าโลก)
+   ซ่อนเมื่อลับหลังโลก และเมื่อมองจากไกลจนวงโคจรเล็กกว่าราว 30 พิกเซล (ไม่ให้ป้ายกองกันที่จุดโลก) */
+function satClaim(x, y, hw, hh) {
+  let j = 0;
+  for (let i = 0; i < labelBoxes.length; i += 4) {
+    if (j < labelDiscs.length && labelDiscs[j] === i) { j++; continue; }
+    if (Math.abs(labelBoxes[i] - x) < hw + labelBoxes[i + 2] &&
+        Math.abs(labelBoxes[i + 1] - y) < hh + labelBoxes[i + 3]) return false;
+  }
+  labelBoxes.push(x, y, hw, hh);
+  return true;
+}
+function satBehindEarth(w, ox, oy, oz, E) {
+  const dx = w.x - ox, dy = w.y - oy, dz = w.z - oz;
+  const cx = E.x - ox, cy = E.y - oy, cz = E.z - oz;
+  const t = (cx * dx + cy * dy + cz * dz) / (dx * dx + dy * dy + dz * dz);
+  if (!(t > 0 && t < 1)) return false;
+  const px = dx * t - cx, py = dy * t - cy, pz = dz * t - cz, R = EARTH_R * 0.995;
+  return px * px + py * py + pz * pz < R * R;
+}
+function satLabels(W, H, fid, fovK, hideAll) {
+  if (!satRecs.length) return;
+  const E = REG.earth.world;
+  // ตำแหน่งกล้องจริง (กม.) — applyCamera ทำงานไปแล้วในเฟรมนี้
+  const ox = origin.x + camera.position.x * KMU, oy = origin.y + camera.position.y * KMU, oz = origin.z + camera.position.z * KMU;
+  const dE = Math.max(1, Math.hypot(E.x - ox, E.y - oy, E.z - oz));
+  const fRec = REG[fid] && REG[fid].sat ? REG[fid] : null;
+  const one = (rec, isF) => {
+    const node = rec.label;
+    if (!node) return;
+    if (hideAll || !S.labels || !rec.ok || (!S.sats && !isF)) { node.hidden = true; return; }
+    toScene(rec.world, projV);
+    const camDist = projV.distanceTo(camera.position);
+    projV.project(camera);
+    if (projV.z > 1 || projV.x < -1.25 || projV.x > 1.25 || projV.y < -1.25 || projV.y > 1.25) { node.hidden = true; return; }
+    const sx = (projV.x * 0.5 + 0.5) * W, sy = (-projV.y * 0.5 + 0.5) * H;
+    const rpx = rec.R / Math.max(1e-12, camDist) * fovK;
+    const ly = sy - Math.max(9, rpx + 11);
+    const hw = labelWidth(rec.def.nm[S.lang], 6.2) / 2 + 4;
+    if (isF) labelBoxes.push(sx, ly, hw, 9);
+    else if (Math.hypot(rec.rel.x, rec.rel.y, rec.rel.z) / dE * fovK < 30 ||
+             satBehindEarth(rec.world, ox, oy, oz, E) || !satClaim(sx, ly, hw, 9)) { node.hidden = true; return; }
+    node.hidden = false;
+    node.style.left = sx.toFixed(1) + 'px';
+    node.style.top = ly.toFixed(1) + 'px';
+    node.classList.toggle('on', isF);
+    node.classList.toggle('dim', rec.approx && !isF);
+    rec.labelRing.style.display = rpx > 16 ? 'none' : '';
+  };
+  if (fRec) one(fRec, true);                       // ดวงที่เจาะจงจองที่ก่อน
+  for (const rec of satRecs) if (rec !== fRec) one(rec, false);
+}
+
+/* กล้องตอนบินไปหาดาวเทียม: อยู่ด้านหลังเยื้องขึ้นบน มองไปทางที่ดาวเทียมบิน โลกจึงเป็นฉากหลัง */
+function satCamGoal(rec) {
+  if (!rec.ok) return;
+  const r = rec.rel, v = rec.vel, rl = Math.hypot(r.x, r.y, r.z), vl = Math.hypot(v.x, v.y, v.z);
+  if (!(rl > 0 && vl > 0)) return;
+  const rx = r.x / rl, ry = r.y / rl, rz = r.z / rl, vx = v.x / vl, vy = v.y / vl, vz = v.z / vl;
+  const nx = ry * vz - rz * vy, ny = rz * vx - rx * vz, nz = rx * vy - ry * vx;
+  _cbV.set(0.45 * rx - 0.8 * vx + 0.4 * nx, 0.45 * ry - 0.8 * vy + 0.4 * ny, 0.45 * rz - 0.8 * vz + 0.4 * nz).normalize();
+  trans.az0 = camState.az;
+  trans.azGoal = Math.atan2(_cbV.dot(camB[1]), _cbV.dot(camB[0]));
+  trans.elGoal = clampEl(Math.asin(Math.max(-1, Math.min(1, _cbV.dot(camB[2])))));
+}
+
+/* ── แผงข้อมูลของดาวเทียม ───────────────────────────────────────────── */
+function satSunlit(rec) {
+  const E = REG.earth.world, el = Math.max(1, Math.hypot(E.x, E.y, E.z));
+  const sx = -E.x / el, sy = -E.y / el, sz = -E.z / el, p = rec.rel;
+  const ps = p.x * sx + p.y * sy + p.z * sz;
+  if (ps > 0) return true;
+  return p.x * p.x + p.y * p.y + p.z * p.z - ps * ps > EARTH_R * EARTH_R;   // เงาโลกแบบทรงกระบอก
+}
+function satAgo(ms) {
+  const t = L(), d = Math.abs(ms) / 86400000;
+  return d < 1 ? `${nf(d * 24, 1)} ${t.hr}` : `${nf(d, 1)} ${t.day}`;
+}
+function satWhyText(rec) {
+  const t = L();
+  if (rec.why === 'load') return t.satWhyLoad;
+  if (rec.why === 'nolib') return t.satWhyNoLib;
+  if (rec.why === 'pre') return t.satWhyPre;
+  if (rec.why === 'range') return t.satWhyRange.replace('{d}', `${nf(rec.deep ? 365 : 30)} ${t.day}`);
+  if (rec.why === 'decay') return t.satWhyDecay;
+  return t.satWhyNone;
+}
+function satOrbitType(rec) {
+  const t = L(), sr = rec.satrec, e = sr.ecco, inc = sr.inclo / DEG;
+  if (rec.per > 1400 && rec.per < 1500 && e < 0.01) return sr.a * SAT_RE - 42164 > 200 ? t.orbGrave : t.orbGEO;
+  if (e > 0.25) return t.orbHEO;
+  if (sr.alta * SAT_RE < 2000) return inc > 95 && inc < 102 ? t.orbSSO : t.orbLEO;
+  return t.orbMEO;
+}
+function satPeriodText(min) {
+  const t = L();
+  return min < 120 ? `${nf(min, 1)}<u>${t.min}</u>` : `${nf(min / 60, 2)}<u>${t.hr}</u>`;
+}
+
+function renderSatInfo(rec) {
+  const t = L(), def = rec.def, id = def.id, pane = $('#pane-info');
+  pane.innerHTML = '';
+  const head = el('div', 'sec');
+  const hd = el('div', 'obj-head');
+  const sw = el('div', 'obj-swatch');
+  sw.style.setProperty('--glow', def.glow);
+  const swImg = el('img');
+  swImg.src = renderModelThumb(id) || def._discURL; swImg.alt = '';
+  swImg.setAttribute('data-thumb-id', id);
+  swImg.style.cssText = 'width:100%;height:100%;display:block;object-fit:contain';
+  sw.appendChild(swImg);
+  const ti = el('div', 'obj-title');
+  ti.innerHTML = `<h2></h2><div class="kind"><em></em><span></span></div>`;
+  ti.querySelector('h2').textContent = def.nm[S.lang];
+  ti.querySelector('.kind em').style.background = def.glow;
+  ti.querySelector('.kind span').textContent = SAT_GROUPS[def.grp].nm[S.lang];
+  hd.append(sw, ti);
+  head.appendChild(hd);
+  const p = el('p', 'desc');
+  p.textContent = def.desc[S.lang];
+  head.appendChild(p);
+  pane.appendChild(head);
+
+  const live = el('div', 'sec');
+  live.innerHTML = `<h3>${t.secLive}</h3><dl class="readout live" id="liveOut"></dl>`;
+  pane.appendChild(live);
+
+  const rows = [[t.satFull, def.full[S.lang]], [t.satOp, def.op[S.lang]],
+    [t.launch, fmtDate(rec.launchMs)], [t.mass, fmtMass(def.mass)]];
+  if (!def.spanEst) rows.push([t.craftSpan, `${nf(def.span, def.span < 10 ? 2 : 1)}<u>${t.metre}</u>`]);
+  const sr = rec.satrec;
+  if (sr) {
+    rows.push([t.satOrbit, satOrbitType(rec)]);
+    rows.push([t.satAlt, `${nf(sr.altp * SAT_RE, 0)}–${nf(sr.alta * SAT_RE, 0)}<u>${t.km}</u>`]);
+    rows.push([t.period, satPeriodText(rec.per)]);
+    rows.push([t.satInc, `${nf(sr.inclo / DEG, 2)}<u>${t.deg}</u>`]);
+  }
+  rows.push([t.satNorad, String(def.norad)]);
+  if (sr) rows.push([t.satTle, `${fmtDate(rec.ep)}<u>${rec.src === 'live' ? t.satSrcLive : t.satSrcBaked}</u>`]);
+  rows.push([t.model, rec.usingGltf ? t.modelNasa : t.satModelMade]);
+  const phys = el('div', 'sec');
+  phys.innerHTML = `<h3>${t.secPhys}</h3><dl class="readout">` +
+    rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('') + `</dl>`;
+  if (def.origin) {
+    const note = el('div', 'note');
+    note.innerHTML = `<span></span><p></p>`;
+    note.querySelector('span').textContent = t.origin;
+    note.querySelector('p').textContent = def.origin[S.lang];
+    phys.appendChild(note);
+  }
+  pane.appendChild(phys);
+  updateLive();
+}
+
+/* ค่าตามเวลาที่แสดง (เรียกทุก 0.25 วินาที) */
+function satLive(box, rec) {
+  const t = L(), out = [];
+  if (!rec.ok) out.push([t.status, satWhyText(rec)]);
+  else {
+    let g = null;
+    try { g = SAT.lib.eciToGeodetic(rec.teme, SAT.lib.gstime(new Date(S.time))); } catch (e) { g = null; }
+    if (g && isFinite(g.height)) {
+      out.push([t.satAltNow, `${nf(g.height, 0)}<u>${t.km}</u>`]);
+      const la = g.latitude / DEG, lo = norm180(g.longitude / DEG);
+      out.push([t.satSub, `${nf(Math.abs(la), 2)}° ${la >= 0 ? t.satN : t.satS} · ${nf(Math.abs(lo), 2)}° ${lo >= 0 ? t.satE : t.satW}`]);
+    }
+    const v = rec.vel;
+    out.push([t.speed, `${nf(Math.hypot(v.x, v.y, v.z), 2)}<u>${t.kms}</u>`]);
+    out.push([t.satLight, satSunlit(rec) ? t.satSunlit : t.satShadow]);
+    out.push([t.satAcc, (rec.approx ? t.satAccApprox : t.satAccGood).replace('{d}', satAgo(S.time - rec.ep))]);
+  }
+  box.innerHTML = out.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+}
+
+/* ── ฝูงสตาร์ลิงก์: จุดละหนึ่งดวง ────────────────────────────────────────
+   หมื่นกว่าดวงคิดด้วย SGP4 เต็มทุกเฟรมไม่ไหว จึงคิดแบบย่อเอง: วงโคจรวงกลม + การส่ายของวงโคจร
+   จากโลกป่อง (J2, J4) + แรงต้านอากาศชุดเดียวกับ SGP4 (B*) — สตาร์ลิงก์โคจรเกือบเป็นวงกลม
+   (e ≈ 0.0001–0.0003) การตัดความรีทิ้งจึงคลาดแค่ระดับกิโลเมตร
+   ตรวจกับ SGP4 เต็มครบทุกดวงแล้ว: คลาดกลาง ๆ 10–13 กม. · 99% ไม่เกิน 28 กม. ภายใน ±14 วันจากวันที่ของข้อมูล
+   (ที่คลาดมากกว่านั้นมีราว 40 ดวง คือดวงที่ลดระดับต่ำกว่า ~300 กม. กำลังจะตกกลับสู่บรรยากาศ)
+   ข้อมูลต่อดวง 6 ค่า (ดู /api/tle): [นาทีจาก ref, ความเอียง, โหนดขึ้น, ω+M, การเคลื่อนที่เฉลี่ย, B*] */
+const SL_XKE = 60 / Math.sqrt(6378.135 * 6378.135 * 6378.135 / 398600.8), SL_J2 = 0.001082616, SL_J4 = -0.00000165597, SL_RE = 6378.135;
+const SL = { pts: null, n: 0, D: null, K: null, ref: 0, tLo: 0, tHi: 0, p: null, lastMs: NaN, src: '', retried: false };
+
+/* สัมประสิทธิ์ต่อดวง (คิดครั้งเดียวตอนโหลด) → K[o … o+11] — ตัดจาก sgp4init ของ Vallado เหลือเฉพาะ e = 0 */
+function slInit(inc, nk, bstar, K, o) {
+  const cosio = Math.cos(inc), c2 = cosio * cosio, c4 = c2 * c2;
+  const ak = Math.pow(SL_XKE / nk, 2 / 3), d1 = 0.75 * SL_J2 * (3 * c2 - 1);
+  let del = d1 / (ak * ak);
+  const adel = ak * (1 - del * del - del * (1 / 3 + 134 * del * del / 81));
+  del = d1 / (adel * adel);
+  const no = nk / (1 + del), ao = Math.pow(SL_XKE / no, 2 / 3), pinvsq = 1 / (ao * ao);
+  const con41 = 3 * c2 - 1, con42 = 1 - 5 * c2;
+  const t1 = 1.5 * SL_J2 * pinvsq * no, t2 = 0.5 * t1 * SL_J2 * pinvsq, t3 = -0.46875 * SL_J4 * pinvsq * pinvsq * no;
+  const mdot = no + 0.5 * t1 * con41 + 0.0625 * t2 * (13 - 78 * c2 + 137 * c4);
+  const argpdot = -0.5 * t1 * con42 + 0.0625 * t2 * (7 - 114 * c2 + 395 * c4) + t3 * (3 - 36 * c2 + 49 * c4);
+  const xhdot1 = -t1 * cosio, nodedot = xhdot1 + (0.5 * t2 * (4 - 19 * c2) + 2 * t3 * (3 - 7 * c2)) * cosio;
+  let sfour = 78 / SL_RE + 1, qz = Math.pow((120 - 78) / SL_RE, 4);
+  const perige = (ao - 1) * SL_RE;
+  if (perige < 156) {
+    let s = perige - 78;
+    if (perige < 98) s = 20;
+    qz = Math.pow((120 - s) / SL_RE, 4); sfour = s / SL_RE + 1;
+  }
+  const tsi = 1 / (ao - sfour), coef1 = qz * Math.pow(tsi, 4);
+  const cc1 = bstar * coef1 * no * (ao + 0.375 * SL_J2 * tsi * con41 * 8), nodecf = 3.5 * xhdot1 * cc1;
+  let d2 = 0, d3 = 0, d4 = 0, t3cof = 0, t4cof = 0, t5cof = 0;
+  if (ao >= 220 / SL_RE + 1) {
+    const c1s = cc1 * cc1;
+    d2 = 4 * ao * tsi * c1s;
+    const tp = d2 * tsi * cc1 / 3;
+    d3 = (17 * ao + sfour) * tp;
+    d4 = 0.5 * tp * ao * tsi * (221 * ao + 31 * sfour) * cc1;
+    t3cof = d2 + 2 * c1s;
+    t4cof = 0.25 * (3 * d3 + cc1 * (12 * d2 + 10 * c1s));
+    t5cof = 0.2 * (3 * d4 + 12 * cc1 * d3 + 6 * d2 * d2 + 15 * c1s * (2 * d2 + c1s));
+  }
+  K[o] = no; K[o + 1] = ao; K[o + 2] = mdot + argpdot; K[o + 3] = nodedot; K[o + 4] = cc1; K[o + 5] = nodecf;
+  K[o + 6] = d2; K[o + 7] = d3; K[o + 8] = d4; K[o + 9] = t3cof; K[o + 10] = t4cof; K[o + 11] = t5cof;
+}
+
+/* ใส่ฉากตั้งแต่ตอนสร้าง (ว่างไว้) ให้เชเดอร์ของจุดถูกคอมไพล์พร้อมฉากอื่น ไม่ไปกระตุกตอนเปิดชั้น */
+function slBuild() {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(3), 3));
+  SL.pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  SL.pts.frustumCulled = false;
+  SL.pts.visible = false;
+  scene.add(SL.pts);
+}
+
+function starlinkEnsure() {
+  if (SL.p) return SL.p;
+  const t = L();
+  toast(t.slLoading);
+  return (SL.p = satFetchJSON(SAT_API + '/api/tle?set=starlink', SAT_LIVE_MS)
+    .then(j => (j && j.d && j.n > 0) ? Object.assign(j, { src: 'live' })
+      : (slRetryLive(), addScript('starlink.js').then(() => (window.STARLINK ? Object.assign(window.STARLINK, { src: 'baked' }) : null))))
+    .then(j => {
+      if (!j) { SL.p = null; toast(L().slFail); return false; }
+      slLoad(j);
+      toast(L().slLoaded.replace('{n}', nf(SL.n)).replace('{d}', fmtDate(SL.ref + (SL.tLo + SL.tHi) / 2 * 60000)));
+      return true;
+    }));
+}
+
+/* ชุดสดของสตาร์ลิงก์ไม่มา: แสดงชุดที่ฝังไว้ไปก่อน แล้วลองใหม่อีกครั้งเดียว ได้เมื่อไรก็สลับเป็นชุดสด */
+function slRetryLive() {
+  if (SL.retried) return;
+  SL.retried = true;
+  setTimeout(() => {
+    satFetchJSON(SAT_API + '/api/tle?set=starlink', SAT_LIVE_MS).then(j => {
+      if (!j || !j.d || !(j.n > 0)) return;
+      slLoad(Object.assign(j, { src: 'live' }));
+      SL.p = Promise.resolve(true);
+    });
+  }, SAT_RETRY_MS);
+}
+
+function slLoad(j) {
+  const bin = atob(j.d), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const f = j.f || 6, n = Math.min(j.n, Math.floor(u8.length / 4 / f));
+  const raw = new Float32Array(u8.buffer, 0, n * f);
+  const D = new Float32Array(n * 6), K = new Float64Array(n * 12);
+  let lo = Infinity, hi = -Infinity, m = 0;
+  for (let i = 0; i < n; i++) {
+    const s = i * f;
+    if (!(raw[s + 4] > 0) || !isFinite(raw[s + 5])) continue;   // ข้อมูลเสีย
+    for (let k = 0; k < 6; k++) D[m * 6 + k] = raw[s + k];
+    slInit(raw[s + 1], raw[s + 4], raw[s + 5], K, m * 12);
+    if (raw[s] < lo) lo = raw[s];
+    if (raw[s] > hi) hi = raw[s];
+    m++;
+  }
+  Object.assign(SL, { D, K, n: m, ref: +j.ref, tLo: lo, tHi: hi, src: j.src, lastMs: NaN });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(m * 3), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(m * 3), 3));
+  SL.pts.geometry.dispose();
+  SL.pts.geometry = geo;
+}
+
+/* ทุกเฟรมที่เปิดชั้นอยู่: ~10,000 ดวง ใช้เวลาราว 1 มิลลิวินาที · เวลาหยุดอยู่ก็ไม่คิดซ้ำ */
+function slUpdate(far, dE) {
+  const P = SL.pts;
+  if (!P) return;
+  const WIN = 14 * 1440, tNow = (S.time - SL.ref) / 60000;
+  if (!S.starlink || !SL.n || far || dE > 3e6 || tNow < SL.tLo - WIN || tNow > SL.tHi + WIN) { P.visible = false; return; }
+  const E = REG.earth.world;
+  P.visible = true;
+  toScene(E, P.position);
+  if (S.time === SL.lastMs) return;
+  SL.lastMs = S.time;
+  const m = satMatrix(S.time), D = SL.D, K = SL.K;
+  const pos = P.geometry.attributes.position, col = P.geometry.attributes.color, pa = pos.array, ca = col.array;
+  const el0 = Math.max(1, Math.hypot(E.x, E.y, E.z)), sx = -E.x / el0, sy = -E.y / el0, sz = -E.z / el0;
+  const R2 = EARTH_R * EARTH_R, LOW = (SL_RE + 100) * (SL_RE + 100);
+  for (let i = 0; i < SL.n; i++) {
+    const o6 = i * 6, o = i * 12, i3 = i * 3;
+    const t = tNow - D[o6];
+    let x = 0, y = 0, z = 0;
+    if (t > -WIN && t < WIN) {
+      const t2 = t * t, t3 = t2 * t, t4 = t3 * t, cc1 = K[o + 4];
+      const tempa = 1 - cc1 * t - K[o + 6] * t2 - K[o + 7] * t3 - K[o + 8] * t4;
+      const u = D[o6 + 3] + K[o + 2] * t + K[o] * (1.5 * cc1 * t2 + K[o + 9] * t3 + t4 * (K[o + 10] + t * K[o + 11]));
+      const W = D[o6 + 2] + K[o + 3] * t + K[o + 5] * t2, r = K[o + 1] * tempa * tempa * SL_RE;
+      if (tempa > 0 && r * r > LOW) {
+        const inc = D[o6 + 1], cu = Math.cos(u), su = Math.sin(u), cW = Math.cos(W), sW = Math.sin(W);
+        const ci = Math.cos(inc), si = Math.sin(inc);
+        const a = r * (cW * cu - sW * su * ci), b = r * (sW * cu + cW * su * ci), c = r * su * si;
+        x = m[0] * a + m[1] * b + m[2] * c;
+        y = m[3] * a + m[4] * b + m[5] * c;
+        z = m[6] * a + m[7] * b + m[8] * c;
+      }
+    }
+    pa[i3] = x / KMU; pa[i3 + 1] = y / KMU; pa[i3 + 2] = z / KMU;
+    const ps = x * sx + y * sy + z * sz;
+    const lit = ps > 0 || x * x + y * y + z * z - ps * ps > R2;
+    ca[i3] = lit ? 0.8 : 0.2; ca[i3 + 1] = lit ? 0.88 : 0.25; ca[i3 + 2] = lit ? 1 : 0.34;
+  }
+  pos.needsUpdate = true;
+  col.needsUpdate = true;
+}
 /* ══ กล้อง ═══════════════════════════════════════════════════════════ */
 function focusRadius(id) {
   if (!REG[id] || !REG[id].def) return 1;
@@ -6891,6 +8071,7 @@ function setFocus(id, instant) {
   zoomAnim.on = false;                               // การบินไปหาเป้าคุมระยะเอง
   starSel = -1; exoSel = -1; deepSel = -1;
   if (REG[id] && REG[id].craft) requestCraftModel(id);
+  if (REG[id] && REG[id].sat) satEnsure();                // ตัวคำนวณวงโคจร (โหลดครั้งแรก)
   requestShapeModel(id);                               // รูปทรงจริงของวัตถุจิ๋ว
   if (REG[id] && REG[id].far) requestFarModel(id);      // โมเดลจริงโหลดตอนนี้
   if (id === S.focus && !trans.on) { camState.dist = defaultDist(id); return; }
@@ -6913,6 +8094,7 @@ function setFocus(id, instant) {
     trans.el0 = camState.el;
     trans.elGoal = kerrBh(id) ? BH_SIDE_EL : null;
     trans.azGoal = null;
+    if (REG[id] && REG[id].sat) satCamGoal(REG[id]);     // ดาวเทียม: กล้องไปอยู่ด้านหลังเยื้องบน เห็นโลกเป็นฉากหลัง
   }
   syncCrumb();
   renderInfo();
@@ -7399,7 +8581,7 @@ const labelRecs = [];
 function buildLabels() {
   for (const id of ORDER) {
     const rec = REG[id];
-    const node = el('button', 'lbl' + (rec.isMoon ? ' moon' : rec.def.craft ? ' craft' : rec.far ? ' bhn' : (rec.def.el ? ' small' : '')));
+    const node = el('button', 'lbl' + (rec.isMoon ? ' moon' : rec.def.craft ? ' craft' : rec.far ? ' bhn' : rec.sat ? ' sat' : (rec.def.el ? ' small' : '')));
     node.style.color = '#' + rec.def.color.toString(16).padStart(6, '0');
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
     node.querySelector('.nm').textContent = rec.def.nm[S.lang];
@@ -7422,6 +8604,7 @@ function updateLabels() {
   for (const rec of labelRecs) {
     const node = rec.label;
     if (rec.far) continue;                       // ป้ายหลุมดำ/ซากซูเปอร์โนวา จัดใน updateFarLabels
+    if (rec.sat) continue;                       // ป้ายดาวเทียม จัดใน satLabels หลังป้ายดาวทุกดวง
     if (!S.labels || (rec.isMoon && !S.moons)) { node.hidden = true; continue; }
     if (rec.def.el && !rec.holder.visible) { node.hidden = true; continue; }
     if ((wide || farFoc) && rec.def.id !== 'sun') { node.hidden = true; continue; }
@@ -7444,11 +8627,12 @@ function updateLabels() {
     node.style.left = lx.toFixed(1) + 'px';
     node.style.top = ly.toFixed(1) + 'px';
     labelBoxes.push(lx, ly, labelWidth(rec.def.nm[S.lang], 7.6) / 2 + 9, 11);
-    if (rpx > 14) labelBoxes.push(lx, (-projV.y * 0.5 + 0.5) * H, rpx, rpx);   // จานดาวบังดาวฤกษ์ข้างหลัง
+    if (rpx > 14) { labelDiscs.push(labelBoxes.length); labelBoxes.push(lx, (-projV.y * 0.5 + 0.5) * H, rpx, rpx); }   // จานดาวบังดาวฤกษ์ข้างหลัง
     node.classList.toggle('on', rec.def.id === focus);
     node.classList.toggle('dim', rpx < 0.7 && rec.def.id !== focus);
     rec.labelRing.style.display = rpx > 16 ? 'none' : '';
   }
+  satLabels(W, H, focus, fovK, wide || farFoc);
 }
 
 function pickAt(cx, cy) {
@@ -8085,7 +9269,8 @@ function fmtLum(x) {
    ทุกเฟรมล้างรายการกล่องครั้งเดียว แล้วให้แต่ละระบบ "จองที่" ตามลำดับความสำคัญ
    กล่องเก็บเป็น [x กลาง, y กลาง, ครึ่งกว้าง, ครึ่งสูง] เรียงต่อกันในอาร์เรย์เดียว       */
 const labelBoxes = [];
-function resetLabelBoxes() { labelBoxes.length = 0; }
+const labelDiscs = [];                // ตำแหน่ง (ในอาร์เรย์ข้างบน) ของกล่องที่เป็น "จานดาว" — ป้ายดาวเทียมวางทับได้ (ดู satClaim)
+function resetLabelBoxes() { labelBoxes.length = 0; labelDiscs.length = 0; }
 function labelWidth(txt, perChar) { return 18 + txt.length * perChar; }
 function claimLabel(x, y, w, h) {
   const hw = w / 2, hh = h / 2;
@@ -11092,8 +12277,9 @@ function fitCraftModel(obj, def, rot) {
 
 /* เรียกตอนที่ยานลำนี้กลายเป็นเป้าหมาย */
 function requestCraftModel(id) {
-  const src = GLTF_SRC[id];
   const rec = REG[id];
+  // ดาวเทียมอ้างไฟล์ผ่าน def.model จึงใช้ไฟล์ร่วมกันได้ (NOAA-20 ใช้ของ Suomi NPP · Sentinel-6 สองดวงใช้ไฟล์เดียว)
+  const src = GLTF_SRC[id] || (rec && rec.sat && rec.def.model ? SAT_GLTF[rec.def.model] : null);
   if (!src || !rec || rec.gltfDone) return;
   rec.gltfDone = true;                                     // ขอครั้งเดียวพอ
   ensureGltfLoader().then(loader => {
@@ -11485,7 +12671,7 @@ function syncCrumb() {
   }
   const rec = REG[trans.on ? trans.to : S.focus];
   const t = L();
-  const kind = rec.isMoon ? t.kind.moon : t.kind[rec.def.kind];
+  const kind = rec.isMoon ? t.kind.moon : rec.sat ? SAT_GROUPS[rec.def.grp].nm[S.lang] : t.kind[rec.def.kind];
   $('#crumb').innerHTML = `<i>▸</i><b></b><i>·</i><span></span>`;
   $('#crumb b').textContent = rec.def.nm[S.lang];
   $('#crumb span').textContent = kind;
@@ -11508,6 +12694,7 @@ function renderInfo() {
     deepSel = gotoRef.i; return renderDeepInfo();
   }
   if (frec && frec.far) return renderFarInfo(frec);
+  if (frec && frec.sat) return renderSatInfo(frec);
   const t = L();
   const id = trans.on ? trans.to : S.focus;
   const rec = REG[id], def = rec.def;
@@ -11654,6 +12841,7 @@ function updateLive() {
   const t = L();
   const id = trans.on ? trans.to : S.focus;
   const rec = REG[id], def = rec.def;
+  if (rec.sat) return satLive(box, rec);
   const w = rec.world, sun = worldOf('sun'), earth = worldOf('earth');
   const out = [];
   if (id !== 'sun') out.push([t.dSun, fmtKm(dist(w, sun))]);
@@ -11801,7 +12989,7 @@ function renderView() {
   const toggles = [
     ['orbits', t.vOrbits], ['labels', t.vLabels], ['moons', t.vMoons],
     ['belt', t.vBelt], ['kuiper', t.vKuiper], ['oort', t.vOort], ['helio', t.vHelio],
-    ['shadows', t.vShadows], ['craft', t.vCraft], ['asteroids', t.vAsteroids], ['comets', t.vComets], ['dwarfs', t.vDwarfs],
+    ['shadows', t.vShadows], ['craft', t.vCraft], ['sats', t.vSats], ['starlink', t.vStarlink], ['asteroids', t.vAsteroids], ['comets', t.vComets], ['dwarfs', t.vDwarfs],
     ['stars', t.vStars], ['figures', t.vFigures], ['exo', t.vExo], ['galaxy', t.vGalaxy], ['ism', t.vIsm], ['darkmatter', t.vDark], ['deep', t.vDeep], ['cosmic', t.vCosmic], ['cmb', t.vCmb], ['grid', t.vGrid], ['trails', t.vTrails]
   ];
   const show = el('div', 'sec');
@@ -11819,6 +13007,8 @@ function renderView() {
       if (key === 'orbits') $('#tglOrb').classList.toggle('on', S.orbits);
       if (key === 'labels') $('#tglLbl').classList.toggle('on', S.labels);
       if (key === 'trails' && !S.trails) clearTrails();
+      if (key === 'sats' && S.sats) satEnsure();
+      if (key === 'starlink' && S.starlink) starlinkEnsure();
     };
     lb.addEventListener('click', flip);
     sw.addEventListener('click', flip);
@@ -11842,6 +13032,10 @@ function renderView() {
   hn.style.fontSize = '11.5px';
   hn.textContent = t.helioNote;
   show.appendChild(hn);
+  const satn = el('p', 'desc');
+  satn.style.fontSize = '11.5px';
+  satn.textContent = t.satNote.replace('{n}', nf(SAT_LIST.length));
+  show.appendChild(satn);
   pane.appendChild(show);
 
   const size = el('div', 'sec');
@@ -12577,13 +13771,17 @@ function renderFind(filter) {
   const q = (filter || '').trim().toLowerCase();
   const match = id => {
     const d = REG[id].def;
-    return !q || d.nm.th.toLowerCase().includes(q) || d.nm.en.toLowerCase().includes(q) || id.includes(q);
+    return !q || d.nm.th.toLowerCase().includes(q) || d.nm.en.toLowerCase().includes(q) || id.includes(q) ||
+      !!(d.full && (d.full.th.toLowerCase().includes(q) || d.full.en.toLowerCase().includes(q) || String(d.norad) === q));
   };
   const groups = [
     [t.gPlanets, BODIES.filter(b => b.kind === 'planet').map(b => b.id)],
     [t.gOther, BODIES.filter(b => b.kind !== 'planet').map(b => b.id)],
     [t.gMoons, MOONS.map(m => m.id)],
     [t.gCraft, CRAFT.map(c => c.id)],
+    [t.gSatStation, SAT_LIST.filter(s => s.grp === 'station' || s.grp === 'scope').map(s => s.id)],
+    [t.gSatEarth, SAT_LIST.filter(s => s.grp === 'earth').map(s => s.id)],
+    [t.gSatThai, SAT_LIST.filter(s => s.grp === 'thai').map(s => s.id)],
     [t.gFar, FAR.map(f => f.id)],
     [t.gDwarfs, SMALL.filter(s => s.layer === 'dwarfs').map(s => s.id)],
     [t.gAsteroids, SMALL.filter(s => s.layer === 'asteroids').map(s => s.id)],
@@ -12748,7 +13946,7 @@ function renderFind(filter) {
       bName.textContent = d.nm[S.lang];
       const sKind = el('small');
       sKind.textContent = REG[id].isMoon
-        ? REG[REG[id].parent].def.nm[S.lang] : t.kind[d.kind];
+        ? REG[REG[id].parent].def.nm[S.lang] : REG[id].sat ? SAT_GROUPS[d.grp].nm[S.lang] : t.kind[d.kind];
       info.append(bName, sKind);
 
       const thumb = el('span', 'hit-thumb');
@@ -12829,9 +14027,9 @@ function toast(msg) {
    รูปแบบ  #/earth?t=2026-09-10T15:45Z&d=39500&a=0.900,0.420
    ค่าที่ยังเป็นค่าเริ่มต้นจะไม่ถูกเขียนลงลิงก์ ลิงก์จึงสั้นเท่าที่สั้นได้     */
 const LAYER_KEYS = ['orbits', 'labels', 'moons', 'belt', 'kuiper', 'oort', 'stars', 'galaxy', 'grid', 'trails',
-                    'asteroids', 'comets', 'dwarfs', 'craft', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter', 'helio'];
+                    'asteroids', 'comets', 'dwarfs', 'craft', 'sats', 'starlink', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter', 'helio'];
 const LAYER_DEF = { orbits: 1, labels: 1, moons: 1, belt: 1, kuiper: 1, oort: 1, stars: 1, galaxy: 1, grid: 0, trails: 0,
-                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, figures: 1, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 1, helio: 1 };
+                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, sats: 1, starlink: 0, figures: 1, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 1, helio: 1 };
 let hashDist = 0;
 let pendingGo = null;                 // เป้าที่ลิงก์สั่งให้ไปยืน
 let pendingSig = null;                // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่: id เรื่องเล่า หรือ id ยาน
@@ -14076,6 +15274,7 @@ function prepareData() {
     c.radius = c.span / 2000;                  // ครึ่งหนึ่งของขนาดตัวยาน หน่วยกิโลเมตร
     c.tilt = 0; c.axisNode = 0;
   }
+  satPrepare();                              // ดาวเทียมรอบโลก (sats.js)
   for (const s of SMALL) {
     ORDER.push(s.id);
     s.tilt = s.tilt || 0; s.axisNode = s.axisNode || 0;     // ดิดีมอสตั้งขั้วหมุนจริงไว้ใน data.js
@@ -14117,6 +15316,12 @@ function buildAll() {
     }
     trailLine(REG[c.id]);
   }
+  for (const s of SAT_LIST) {
+    REG[s.id] = makeSat(s);
+    s._disc = craftDisc(s.color, 96);
+    s._discURL = s._disc.toDataURL('image/png');
+  }
+  slBuild();                                   // จุดสตาร์ลิงก์ (ว่างไว้จนกว่าจะเปิดชั้น)
   for (const s of SMALL) {
     REG[s.id] = makeBody(s, false);
     s._disc = discPreview(s._tex, 96);
@@ -14149,6 +15354,7 @@ function buildAll() {
     for (const m of MOONS) { const u = renderModelThumb(m.id); if (u) m._discURL = u; }
     for (const s of SMALL) { const u = renderModelThumb(s.id); if (u) s._discURL = u; }
     for (const c of CRAFT) { const u = renderModelThumb(c.id); if (u) c._discURL = u; }
+    for (const s of SAT_LIST) { const u = renderModelThumb(s.id); if (u) s._discURL = u; }
   }, 100);
 }
 
@@ -14254,6 +15460,8 @@ async function boot() {
   applyLang();
   camState.dist = defaultDist(S.focus);
   setFocus(S.focus, true);
+  if (S.sats) satEnsure();          // ตัวคำนวณวงโคจรดาวเทียม (CDN) + TLE ล่าสุด — โหลดเบื้องหลัง ไม่ต้องรอ
+  if (S.starlink) starlinkEnsure();
   if (pendingGo) {                  // ลิงก์ที่แชร์มาจากที่ไกลบ้าน — ไปยืนที่เดิมทันที
     const n = pendingGo.kind === "s" ? STARS.length : pendingGo.kind === "x" ? EXO.length : deepSprites.length;
     if (pendingGo.i >= 0 && pendingGo.i < n) flyTo(pendingGo.kind, pendingGo.i, { instant: true });
