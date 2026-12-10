@@ -534,8 +534,11 @@
     backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
     box-shadow:0 16px 40px -10px rgba(0,0,0,.75),0 0 28px -6px rgba(0,229,255,.5);
     font-size:13px;font-weight:600;max-width:calc(100vw - 24px);
+    /* left:50% ทำให้กล่องหดเหลือครึ่งจอ (จอ 375px เหลือ 188px สูง 234px) — กำหนดกว้างตามเนื้อหา แล้วให้ max-width คุม */
+    width:max-content;box-sizing:border-box;
     opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
   }
+  @media (max-width:600px){ #gem-select-banner{border-radius:18px} }
   body.gem-select-mode #gem-select-banner{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
   #gem-select-banner button{
     border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;
@@ -1625,25 +1628,40 @@
   // ---------- PLAIN-THAI INSIGHT SYNTHESIZER ----------
   function sliceByRange(arr, n){ return (!n || n <= 0) ? arr : arr.slice(-n); }
 
+  // ---- กล่อง "✦ สรุปเข้าใจง่าย" -------------------------------------------------
+  // ⟦…⟧ = ส่วนที่เป็นตัวหนา: แปลทั้งท่อนด้วย MDI18N.t ก่อน (รูปแบบอยู่ใน "p" ของ i18n/en/stats.js)
+  // แล้วค่อยเปลี่ยน ⟦…⟧ เป็น <strong> — ถ้าใส่ <strong> ไว้ก่อน ระบบแปลจะแปลทีละท่อน
+  // หน้าอังกฤษเคยออกมาไทยปนอังกฤษ เช่น "ดุลการคลังล่าสุดdeficit 1.5% GDP"
+  // แปลทีละท่อน (ท่อนคั่นด้วย " · ") เพราะถ้าส่งทั้งย่อหน้า ระบบแปลจะแยกตามวงเล็บ/จุลภาคจนรูปแบบไม่เข้า
+  function insT(s){ return window.MDI18N ? MDI18N.t(s) : s; }
+  function insHTML(parts, tail){
+    var s = parts.map(function(p){ return insT(p); }).join(" · ") + (tail ? " — " + insT(tail) : "");
+    return esc(s).replace(/⟦([^⟧]*)⟧/g, "<strong>$1</strong>");
+  }
+  function insPlain(parts){ return parts.map(function(p){ return insT(p); }).join(" · ").replace(/[⟦⟧]/g, ""); }
+  // หน้านี้สลับภาษาบนหน้าเดิม (ไม่โหลดใหม่) → เขียนกล่องสรุปใหม่ด้วยภาษาปัจจุบันทุกครั้งที่สลับ
+  window.addEventListener("md-langchange", function(){
+    updateEconInsight(); updateBudgetInsight(); updateOpenInsight();
+  });
+
   function updateEconInsight(){
     var g = STATE.gdp, gr = STATE.growth, exp = STATE.exp, tax = STATE.tax;
     if(!g.length && !exp.length) return;
     var parts = [];
     if(g.length){
       var gl = g[g.length-1];
-      var s = "เศรษฐกิจไทย (GDP) ล่าสุดปี พ.ศ. " + (gl.year+543) + " อยู่ที่ <strong>" + (gl.value/1e12).toFixed(1) + " ล้านล้านบาท</strong>";
+      var s = "เศรษฐกิจไทย (GDP) ล่าสุดปี พ.ศ. " + (gl.year+543) + " อยู่ที่ ⟦" + (gl.value/1e12).toFixed(1) + " ล้านล้านบาท⟧";
       if(gr.length){ var gg = gr[gr.length-1]; s += " (เติบโต " + gg.value.toFixed(1) + "% ในปี " + (gg.year+543) + ")"; }
       parts.push(s);
     }
     if(exp.length && tax.length){
       var el = exp[exp.length-1], tl = tax[tax.length-1];
       var gap = (el.value - tl.value);
-      parts.push("ขณะที่รายจ่ายรัฐล่าสุดอยู่ที่ <strong>" + el.value.toFixed(1) + "% GDP</strong> เทียบกับรายได้ภาษี <strong>" + tl.value.toFixed(1) + "% GDP</strong> " +
+      parts.push("ขณะที่รายจ่ายรัฐล่าสุดอยู่ที่ ⟦" + el.value.toFixed(1) + "% GDP⟧ เทียบกับรายได้ภาษี ⟦" + tl.value.toFixed(1) + "% GDP⟧ " +
         (gap > 0 ? "(ส่วนต่างราว " + gap.toFixed(1) + "% GDP ซึ่งรัฐต้องชดเชยด้วยรายได้อื่นหรือการกู้)" : "(รายได้ภาษีครอบคลุมรายจ่ายหลักได้)"));
     }
-    var txt = parts.join(" · ") + " — กดแตะแท่งกราฟหรือลากเมาส์บนเส้นเพื่อดูรายละเอียดรายปีได้ทันที";
-    $("#ins-econ-text").innerHTML = txt;
-    $("#ins-econ-preview").textContent = parts[0] ? parts[0].replace(/<[^>]+>/g,"") : "ภาพรวมขนาดเศรษฐกิจและรายจ่าย-ภาษีไทย";
+    $("#ins-econ-text").innerHTML = insHTML(parts, "กดแตะแท่งกราฟหรือลากเมาส์บนเส้นเพื่อดูรายละเอียดรายปีได้ทันที");
+    $("#ins-econ-preview").textContent = parts[0] ? insPlain(parts.slice(0,1)) : insT("ภาพรวมขนาดเศรษฐกิจและรายจ่าย-ภาษีไทย");
   }
 
   function updateBudgetInsight(){
@@ -1652,29 +1670,30 @@
     var parts = [];
     if(debt.length){
       var dl = debt[debt.length-1];
-      parts.push("หนี้รัฐบาลกลางล่าสุดปี พ.ศ. " + (dl.year+543) + " อยู่ที่ <strong>" + dl.value.toFixed(1) + "% ของ GDP</strong>");
+      parts.push("หนี้รัฐบาลกลางล่าสุดปี พ.ศ. " + (dl.year+543) + " อยู่ที่ ⟦" + dl.value.toFixed(1) + "% ของ GDP⟧");
     }
     if(bal.length){
       var bl = bal[bal.length-1];
-      parts.push("ดุลการคลังล่าสุด<strong>" + (bl.value >= 0 ? "เกินดุล " : "ขาดดุล ") + Math.abs(bl.value).toFixed(1) + "% GDP</strong>");
+      parts.push("ดุลการคลังล่าสุด⟦" + (bl.value >= 0 ? "เกินดุล " : "ขาดดุล ") + Math.abs(bl.value).toFixed(1) + "% GDP⟧");
     }
     if(intp.length){
       var il = intp[intp.length-1];
-      parts.push("และต้องจ่ายดอกเบี้ยหนี้คิดเป็น <strong>" + il.value.toFixed(1) + "% ของรายได้รัฐ</strong> (ทุก 100 บาทที่รัฐเก็บได้ ราว " + il.value.toFixed(1) + " บาทต้องนำไปจ่ายดอกเบี้ย)");
+      parts.push("และต้องจ่ายดอกเบี้ยหนี้คิดเป็น ⟦" + il.value.toFixed(1) + "% ของรายได้รัฐ⟧ (ทุก 100 บาทที่รัฐเก็บได้ ราว " + il.value.toFixed(1) + " บาทต้องนำไปจ่ายดอกเบี้ย)");
     }
-    $("#ins-budget-text").innerHTML = parts.join(" · ");
-    $("#ins-budget-preview").textContent = parts.slice(0,2).join(" · ").replace(/<[^>]+>/g,"");
+    $("#ins-budget-text").innerHTML = insHTML(parts);
+    $("#ins-budget-preview").textContent = insPlain(parts.slice(0,2));
   }
 
   function updateOpenInsight(){
     if(STATE.dsCount == null && !STATE.orgs.length) return;
     var top = STATE.orgs[0];
     var parts = [];
-    if(STATE.dsCount != null) parts.push("ศูนย์กลางข้อมูลเปิดภาครัฐ (data.go.th) มีทั้งหมด <strong>" + fmtInt(STATE.dsCount) + " ชุดข้อมูล</strong>");
-    if(top) parts.push("หน่วยงานที่เผยแพร่มากที่สุดคือ <strong>" + esc(top.title || top.name) + "</strong> (" + fmtInt(top.package_count) + " ชุด)");
-    if(STATE.fresh7 != null) parts.push("มีชุดข้อมูลอัปเดตใน 7 วันล่าสุด <strong>" + STATE.fresh7 + " ชุด</strong>");
-    $("#ins-open-text").innerHTML = parts.join(" · ") + " — ทุกชุดข้อมูลคลิกลิงก์ไปดาวน์โหลดไฟล์ต้นทางได้ฟรี";
-    $("#ins-open-preview").textContent = parts.slice(0,2).join(" · ").replace(/<[^>]+>/g,"");
+    if(STATE.dsCount != null) parts.push("ศูนย์กลางข้อมูลเปิดภาครัฐ (data.go.th) มีทั้งหมด ⟦" + fmtInt(STATE.dsCount) + " ชุดข้อมูล⟧");
+    // ชื่อหน่วยงานแปลแยกก่อน (ถ้ามีในพจนานุกรม) — รูปแบบของประโยคเก็บชื่อไว้ตามที่ได้ ไม่บังคับให้แปลได้
+    if(top) parts.push("หน่วยงานที่เผยแพร่มากที่สุดคือ ⟦" + insT(String(top.title || top.name)).replace(/[⟦⟧]/g, "") + "⟧ (" + fmtInt(top.package_count) + " ชุด)");
+    if(STATE.fresh7 != null) parts.push("มีชุดข้อมูลอัปเดตใน 7 วันล่าสุด ⟦" + fmtInt(STATE.fresh7) + " ชุด⟧");
+    $("#ins-open-text").innerHTML = insHTML(parts, "ทุกชุดข้อมูลคลิกลิงก์ไปดาวน์โหลดไฟล์ต้นทางได้ฟรี");
+    $("#ins-open-preview").textContent = insPlain(parts.slice(0,2));
   }
 
   // ---------- RENDER ECON & BUDGET ----------
@@ -1811,7 +1830,10 @@
   function applyOpenDataBundle(bundle, fromCache){
     if(!bundle) return false;
     var count = typeof bundle.count === "number" ? bundle.count : null;
-    var orgs = Array.isArray(bundle.orgs) ? bundle.orgs : [];
+    // เรียงมาก→น้อยก่อนเก็บ — กล่องสรุปใช้ STATE.orgs[0] เป็น "หน่วยงานที่เผยแพร่มากที่สุด"
+    var orgs = (Array.isArray(bundle.orgs) ? bundle.orgs : [])
+      .filter(function(o){ return (o.package_count||0) > 0; })
+      .sort(function(a,b){ return (b.package_count||0)-(a.package_count||0); });
     var rawDs = Array.isArray(bundle.datasets) ? bundle.datasets : [];
     if(count == null && !orgs.length && !rawDs.length) return false;
 
@@ -1829,9 +1851,7 @@
       badge.innerHTML = fromCache ? '<span class="od-cache-tag">ข้อมูลแคชล่าสุด</span>' : '';
     }
 
-    var rows = orgs.filter(function(o){ return (o.package_count||0) > 0; })
-      .sort(function(a,b){ return (b.package_count||0)-(a.package_count||0); })
-      .slice(0,10);
+    var rows = orgs.slice(0,10);
     if(rows.length){
       var max = rows[0].package_count || 1;
       $("#orgs").innerHTML = rows.map(function(o,i){
@@ -1869,7 +1889,9 @@
 
     if(items.length){
       var now = Date.now();
-      var fresh7 = items.filter(function(x){ return x.date && (now-x.date.getTime())<7*86400000; }).length;
+      // จำนวนจริงทั้งพอร์ทัลจาก API — ถ้าไม่มี (แคชรุ่นเก่า) ค่อยนับจากรายการที่ดึงมา ซึ่งไม่มีทางเกิน 20
+      var fresh7 = typeof bundle.fresh7 === "number" ? bundle.fresh7
+        : items.filter(function(x){ return x.date && (now-x.date.getTime())<7*86400000; }).length;
       STATE.fresh7 = fresh7;
       setKpi("fresh", fresh7);
       renderDatasetList(items);
@@ -1903,19 +1925,28 @@
 
     // 2) สำรองผ่าน public CORS proxies
     function tryPublicProxies(){
-      var sorted = "https://data.go.th/api/3/action/package_search?rows=20&sort=metadata_modified desc";
-      var plain  = "https://data.go.th/api/3/action/package_search?rows=20";
-      var orgUrl = "https://data.go.th/api/3/action/organization_list?all_fields=true&include_dataset_count=true&limit=400";
+      var api    = "https://data.go.th/api/3/action/package_search?";
+      var sorted = api + "rows=20&sort=metadata_modified desc";
+      var plain  = api + "rows=20";
+      // อันดับหน่วยงานจาก facet (นับครบทุกหน่วยงาน — organization_list?limit=400 ได้แค่ 400 แรกตามตัวอักษร)
+      // + จำนวนที่อัปเดตใน 7 วันทั้งพอร์ทัล — แบบเดียวกับ api/_lib/opendata.js
+      var orgUrl = api + "rows=0&facet.field=" + encodeURIComponent('["organization"]') + "&facet.limit=12";
+      var f7Url  = api + "rows=0&fq=" + encodeURIComponent("metadata_modified:[NOW-7DAYS TO NOW]");
       return Promise.all([
         fetchJSON(sorted, false).catch(function(){ return fetchJSON(plain, false).catch(function(){ return null; }); }),
-        fetchJSON(orgUrl, false).catch(function(){ return null; })
+        fetchJSON(orgUrl, false).catch(function(){ return null; }),
+        fetchJSON(f7Url, false).catch(function(){ return null; })
       ]).then(function(r){
-        var pkg = r[0], org = r[1];
-        var count = (pkg && pkg.result && typeof pkg.result.count === "number") ? pkg.result.count : null;
+        var pkg = r[0], org = r[1], f7 = r[2];
+        var countOf = function(j){ return (j && j.result && typeof j.result.count === "number") ? j.result.count : null; };
+        var count = countOf(pkg) != null ? countOf(pkg) : countOf(org);
         var datasets = (pkg && pkg.result && Array.isArray(pkg.result.results)) ? pkg.result.results : [];
-        var orgs = (org && org.success && Array.isArray(org.result)) ? org.result : [];
+        var facet = org && org.result && org.result.search_facets && org.result.search_facets.organization;
+        var orgs = (facet && Array.isArray(facet.items) ? facet.items : []).map(function(o){
+          return { title: o.display_name || o.name, name: o.name, package_count: Number(o.count) || 0 };
+        });
         if(count == null && !datasets.length && !orgs.length) throw new Error("proxy empty");
-        return { ok: true, fetchedAt: new Date().toISOString(), count: count, orgs: orgs, datasets: datasets };
+        return { ok: true, fetchedAt: new Date().toISOString(), count: count, orgs: orgs, datasets: datasets, fresh7: countOf(f7) };
       });
     }
 

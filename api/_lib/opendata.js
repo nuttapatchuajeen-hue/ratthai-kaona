@@ -3,7 +3,11 @@
  *
  * ต้นทาง: https://data.go.th/api/3/action/ (ไม่มี CORS header สำหรับเบราว์เซอร์โดยตรง)
  *   - package_search?rows=20&sort=metadata_modified desc → จำนวนชุดข้อมูลทั้งหมด + 20 ชุดข้อมูลอัปเดตล่าสุด
- *   - organization_list?all_fields=true&include_dataset_count=true&limit=400 → อันดับหน่วยงานที่เผยแพร่มากที่สุด
+ *   - package_search?rows=0&facet.field=["organization"] → อันดับหน่วยงานที่เผยแพร่มากที่สุด (นับครบทุกหน่วยงาน)
+ *     เดิมใช้ organization_list?limit=400 ซึ่งได้แค่ 400 หน่วยงานแรกตามตัวอักษร (data.go.th มีเกิน 1,000 หน่วยงาน)
+ *     อันดับ 1 จึงผิด: ได้ กรมกิจการเด็กและเยาวชน 408 ชุด แทน กรุงเทพมหานคร 1,390 ชุด (ตรวจ 10 ธ.ค. 2569)
+ *   - package_search?rows=0&fq=metadata_modified:[NOW-7DAYS TO NOW] → จำนวนชุดข้อมูลที่อัปเดตใน 7 วัน (นับทั้งพอร์ทัล
+ *     ไม่ใช่นับจาก 20 รายการล่าสุด ซึ่งจะไม่มีทางเกิน 20)
  *
  * แคชในหน่วยความจำ 10 นาที + คืนข้อมูลเก่าเมื่อต้นทางช้า/ล่มชั่วคราว
  */
@@ -39,20 +43,26 @@ function getJSON(url, ms) {
 }
 
 async function fetchFresh() {
-  const pkgSorted = 'https://data.go.th/api/3/action/package_search?rows=20&sort=metadata_modified%20desc';
-  const pkgPlain  = 'https://data.go.th/api/3/action/package_search?rows=20';
-  const orgUrl    = 'https://data.go.th/api/3/action/organization_list?all_fields=true&include_dataset_count=true&limit=400';
+  const API = 'https://data.go.th/api/3/action/package_search?';
+  const pkgSorted = API + 'rows=20&sort=metadata_modified%20desc';
+  const pkgPlain  = API + 'rows=20';
+  const orgFacet  = API + 'rows=0&facet.field=%5B%22organization%22%5D&facet.limit=12';
+  const fresh7Url = API + 'rows=0&fq=metadata_modified:%5BNOW-7DAYS%20TO%20NOW%5D';
 
-  const [pkgRes, orgRes] = await Promise.allSettled([
+  const [pkgRes, orgRes, f7Res] = await Promise.allSettled([
     getJSON(pkgSorted, 14000).catch(() => getJSON(pkgPlain, 14000)),
-    getJSON(orgUrl, 16000)
+    getJSON(orgFacet, 16000),
+    getJSON(fresh7Url, 14000)
   ]);
 
   const pkgJson = pkgRes.status === 'fulfilled' ? pkgRes.value : null;
   const orgJson = orgRes.status === 'fulfilled' ? orgRes.value : null;
+  const f7Json  = f7Res.status === 'fulfilled' ? f7Res.value : null;
 
-  const count = (pkgJson && pkgJson.result && typeof pkgJson.result.count === 'number')
-    ? pkgJson.result.count : null;
+  const countOf = (j) => (j && j.result && typeof j.result.count === 'number') ? j.result.count : null;
+  // คำขออันดับหน่วยงานก็ได้จำนวนชุดข้อมูลทั้งหมดมาด้วย → ใช้แทนเมื่อคำขอรายการล่าสุดล้ม
+  const count = countOf(pkgJson) != null ? countOf(pkgJson) : countOf(orgJson);
+  const fresh7 = countOf(f7Json);
 
   const rawList = (pkgJson && pkgJson.result && Array.isArray(pkgJson.result.results))
     ? pkgJson.result.results : [];
@@ -67,17 +77,18 @@ async function fetchFresh() {
     )).slice(0, 4)
   })).filter((x) => x.title);
 
-  const rawOrgs = (orgJson && orgJson.success && Array.isArray(orgJson.result))
-    ? orgJson.result : [];
+  const facet = orgJson && orgJson.success && orgJson.result && orgJson.result.search_facets
+    && orgJson.result.search_facets.organization;
+  const rawOrgs = (facet && Array.isArray(facet.items)) ? facet.items : [];
 
   const orgs = rawOrgs
-    .filter((o) => (o.package_count || 0) > 0)
-    .sort((a, b) => (b.package_count || 0) - (a.package_count || 0))
+    .filter((o) => (o.count || 0) > 0)
+    .sort((a, b) => (b.count || 0) - (a.count || 0))
     .slice(0, 12)
     .map((o) => ({
-      title: String(o.title || o.display_name || o.name || '—'),
+      title: String(o.display_name || o.name || '—'),
       name: String(o.name || ''),
-      package_count: Number(o.package_count) || 0
+      package_count: Number(o.count) || 0
     }));
 
   if (count == null && !datasets.length && !orgs.length) {
@@ -90,7 +101,8 @@ async function fetchFresh() {
     fetchedAt: new Date().toISOString(),
     count,
     orgs,
-    datasets
+    datasets,
+    fresh7
   };
 }
 
