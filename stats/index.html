@@ -1118,7 +1118,8 @@
   var REMOTE_API = "https://ratthai-kaona.vercel.app";
   var OD_CACHE_KEY = "md-stats-opendata-v1";
 
-  // ---- พร็อกซี CORS สาธารณะ (สำรองเมื่อ /api/opendata ไม่ตอบสนอง) ----
+  // ---- พร็อกซี CORS สาธารณะ — สำรองให้ World Bank เมื่อเรียกตรงไม่ได้ ----
+  // (data.go.th เลิกใช้ทางนี้แล้ว 10 ธ.ค. 2569: corsproxy.io ต้องมีคีย์ ตัวอื่นตอบ 52x — ดู ckanJsonp)
   var XML_PROXIES = [
     function(u){ return { url: "https://api.allorigins.win/get?url=" + encodeURIComponent(u), unwrap: true }; },
     function(u){ return { url: "https://corsproxy.io/?url=" + encodeURIComponent(u), unwrap: false }; },
@@ -1908,11 +1909,105 @@
     return true;
   }
 
+  // ---- data.go.th แบบ JSONP ตรงจากเบราว์เซอร์ผู้ชม (10 ธ.ค. 2569) ----
+  // data.go.th (หลัง Cloudflare) ตอบ 403 "Access Denied" ให้เซิร์ฟเวอร์ Vercel ของเรา (AWS สิงคโปร์) และไม่ส่ง CORS
+  // แต่ตอบเบราว์เซอร์ในไทยตามปกติ และ CKAN รองรับ JSONP (&callback=ชื่อ → ตอบเป็นสคริปต์ ชื่อ({...});)
+  // สคริปต์ของ data.go.th วิ่งในกรอบซ่อน sandbox="allow-scripts" → origin ว่าง แตะ DOM คุกกี้ หรือ localStorage ของหน้านี้ไม่ได้
+  // ส่งกลับมาได้แค่ข้อความ JSON ทาง postMessage แล้วหน้านี้ JSON.parse และแปลงชนิดเองใน bundleFromCkan()
+  // คืน [json|null, ...] ตามลำดับ urls — คำขอที่ล้ม (403/409/เครือข่าย) ได้ null · ทั้งชุดเกินเวลา → reject
+  function ckanJsonp(urls, ms){
+    return new Promise(function(resolve, reject){
+      var id = "od" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      // ชื่อ callback ใหม่ทุกครั้ง → URL ไม่ซ้ำ ไม่ได้คำตอบเก่าจากแคช (data.go.th ส่ง max-age=300 และตอบ error ถ้าใส่ _=)
+      var cbs = urls.map(function(u, i){ return id + "_" + i; });
+      var frame = document.createElement("iframe");
+      var done = false, timer = null;
+      function finish(err, out){
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener("message", onMsg);
+        if(frame.parentNode) frame.parentNode.removeChild(frame);
+        if(err) reject(err); else resolve(out);
+      }
+      function onMsg(e){
+        if(e.source !== frame.contentWindow || !e.data || e.data.id !== id || !Array.isArray(e.data.out)) return;
+        finish(null, urls.map(function(u, i){
+          var s = e.data.out[i];
+          if(typeof s !== "string") return null;
+          try{ return JSON.parse(s); }catch(err){ return null; }
+        }));
+      }
+      var doc = '<!DOCTYPE html><meta charset="utf-8"><script>' +
+        'var out=[],left=' + urls.length + ';' +
+        'function fin(){if(--left===0)parent.postMessage({id:"' + id + '",out:out},"*");}' +
+        cbs.map(function(cb, i){ return 'function ' + cb + '(j){try{out[' + i + ']=JSON.stringify(j);}catch(e){}}'; }).join('') +
+        '<\/script>' +
+        urls.map(function(u, i){
+          return '<script src="' + esc(u + '&callback=' + cbs[i]) + '" onload="fin()" onerror="fin()"><\/script>';
+        }).join('');
+      window.addEventListener("message", onMsg);
+      timer = setTimeout(function(){ finish(new Error("data.go.th timeout")); }, ms || 12000);
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.setAttribute("aria-hidden", "true");
+      frame.setAttribute("tabindex", "-1");
+      frame.title = "data.go.th";
+      frame.style.cssText = "position:absolute;left:-9999px;width:0;height:0;border:0;visibility:hidden";
+      frame.srcdoc = doc;
+      document.body.appendChild(frame);
+    });
+  }
+
+  // รวมคำตอบ CKAN 3 คำขอ (รายการล่าสุด / facet หน่วยงาน / จำนวน 7 วัน) เป็นชุดเดียวกับที่ /api/opendata ส่ง
+  // ข้อมูลมาจากภายนอก → แปลงชนิดทุกช่อง (String/Number) และเก็บเฉพาะช่องที่หน้านี้ใช้ (แคชใน localStorage จึงเล็ก)
+  function bundleFromCkan(pkg, org, f7){
+    var res = function(j){ return (j && j.success === true && j.result) ? j.result : null; };
+    var countOf = function(j){ var r = res(j); return (r && typeof r.count === "number") ? r.count : null; };
+    var count = countOf(pkg) != null ? countOf(pkg) : countOf(org);
+    var raw = (res(pkg) && Array.isArray(res(pkg).results)) ? res(pkg).results : [];
+    var datasets = raw.map(function(d){
+      d = d || {};
+      var fmts = [];
+      (Array.isArray(d.resources) ? d.resources : []).forEach(function(x){
+        var f = String((x && x.format) || "").toUpperCase().trim();
+        if(f && fmts.indexOf(f) < 0) fmts.push(f);
+      });
+      var when = d.metadata_modified || d.metadata_created;
+      return {
+        title: String(d.title || d.name || "").trim(),
+        name: String(d.name || ""),
+        org: String((d.organization && (d.organization.title || d.organization.name)) || "หน่วยงานรัฐ"),
+        modified: when ? String(when) : null,
+        formats: fmts.slice(0, 4)
+      };
+    }).filter(function(x){ return x.title; });
+    var facet = res(org) && res(org).search_facets && res(org).search_facets.organization;
+    var orgs = (facet && Array.isArray(facet.items) ? facet.items : []).map(function(o){
+      o = o || {};
+      return { title: String(o.display_name || o.name || "—"), name: String(o.name || ""), package_count: Number(o.count) || 0 };
+    });
+    if(count == null && !datasets.length && !orgs.length) throw new Error("data.go.th empty");
+    return { ok: true, source: "data.go.th (browser)", fetchedAt: new Date().toISOString(),
+      count: count, orgs: orgs, datasets: datasets, fresh7: countOf(f7) };
+  }
+
   function loadOpenData(force){
     setStatus("load","กำลังดึงข้อมูล…");
     $("#btnRefresh").classList.add("spinning");
 
-    // 1) ลองเรียก /api/opendata ของระบบเราเองก่อน (เสถียรสุด ไม่ติด CORS)
+    // 1) ดึงตรงจาก data.go.th ด้วยเบราว์เซอร์ของผู้ชมเอง (JSONP ในกรอบ sandbox — ดูหมายเหตุที่ ckanJsonp)
+    function tryBrowserDirect(){
+      var api = "https://data.go.th/api/3/action/package_search?";
+      return ckanJsonp([
+        api + "rows=20&sort=" + encodeURIComponent("metadata_modified desc"),
+        // อันดับหน่วยงานจาก facet (นับครบทุกหน่วยงาน — organization_list?limit=400 ได้แค่ 400 แรกตามตัวอักษร)
+        api + "rows=0&facet.field=" + encodeURIComponent('["organization"]') + "&facet.limit=12",
+        // จำนวนที่อัปเดตใน 7 วันทั้งพอร์ทัล — แบบเดียวกับ api/_lib/opendata.js
+        api + "rows=0&fq=" + encodeURIComponent("metadata_modified:[NOW-7DAYS TO NOW]")
+      ], 12000).then(function(r){ return bundleFromCkan(r[0], r[1], r[2]); });
+    }
+
+    // 2) สำรอง: /api/opendata ของเรา — ตอนนี้ data.go.th ตอบ 403 ให้เซิร์ฟเวอร์ Vercel (กลับมาใช้ได้ถ้าเขาเลิกกัน)
     var apiUrls = openDataApiUrls(force);
     var idx = 0;
     function tryOwnApi(){
@@ -1923,35 +2018,8 @@
         .catch(function(){ return tryOwnApi(); });
     }
 
-    // 2) สำรองผ่าน public CORS proxies
-    function tryPublicProxies(){
-      var api    = "https://data.go.th/api/3/action/package_search?";
-      var sorted = api + "rows=20&sort=metadata_modified desc";
-      var plain  = api + "rows=20";
-      // อันดับหน่วยงานจาก facet (นับครบทุกหน่วยงาน — organization_list?limit=400 ได้แค่ 400 แรกตามตัวอักษร)
-      // + จำนวนที่อัปเดตใน 7 วันทั้งพอร์ทัล — แบบเดียวกับ api/_lib/opendata.js
-      var orgUrl = api + "rows=0&facet.field=" + encodeURIComponent('["organization"]') + "&facet.limit=12";
-      var f7Url  = api + "rows=0&fq=" + encodeURIComponent("metadata_modified:[NOW-7DAYS TO NOW]");
-      return Promise.all([
-        fetchJSON(sorted, false).catch(function(){ return fetchJSON(plain, false).catch(function(){ return null; }); }),
-        fetchJSON(orgUrl, false).catch(function(){ return null; }),
-        fetchJSON(f7Url, false).catch(function(){ return null; })
-      ]).then(function(r){
-        var pkg = r[0], org = r[1], f7 = r[2];
-        var countOf = function(j){ return (j && j.result && typeof j.result.count === "number") ? j.result.count : null; };
-        var count = countOf(pkg) != null ? countOf(pkg) : countOf(org);
-        var datasets = (pkg && pkg.result && Array.isArray(pkg.result.results)) ? pkg.result.results : [];
-        var facet = org && org.result && org.result.search_facets && org.result.search_facets.organization;
-        var orgs = (facet && Array.isArray(facet.items) ? facet.items : []).map(function(o){
-          return { title: o.display_name || o.name, name: o.name, package_count: Number(o.count) || 0 };
-        });
-        if(count == null && !datasets.length && !orgs.length) throw new Error("proxy empty");
-        return { ok: true, fetchedAt: new Date().toISOString(), count: count, orgs: orgs, datasets: datasets, fresh7: countOf(f7) };
-      });
-    }
-
-    tryOwnApi()
-      .catch(tryPublicProxies)
+    tryBrowserDirect()
+      .catch(function(){ return tryOwnApi(); })
       .then(function(bundle){
         try{ localStorage.setItem(OD_CACHE_KEY, JSON.stringify(bundle)); }catch(e){}
         applyOpenDataBundle(bundle, false);
@@ -1963,7 +2031,7 @@
         if(cached && applyOpenDataBundle(cached, true)) return;
         // 4) แสดงการ์ดออฟไลน์แบบสุภาพและชัดเจน
         STATE.odLoaded = false;
-        renderOpenDataOffline("#orgs", "เครือข่ายหรือพร็อกซีสาธารณะอาจไม่ว่างในขณะนี้");
+        renderOpenDataOffline("#orgs", "data.go.th อาจไม่รับการเชื่อมต่อจากเครือข่ายนี้ หรือไม่ว่างในขณะนี้");
         renderOpenDataOffline("#datasets", "สามารถคลิกเปิดดูชุดข้อมูลล่าสุดที่ต้นทาง data.go.th ได้โดยตรง");
         $("#cloud").innerHTML = '<div class="state-msg">คำเด่นจะแสดงเมื่อดึงรายการจาก data.go.th สำเร็จ</div>';
         renderTicker([]);
