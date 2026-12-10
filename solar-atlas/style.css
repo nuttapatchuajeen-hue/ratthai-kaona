@@ -140,96 +140,124 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .tbtn.on{color:var(--amber); border-color:var(--amber-2); background:rgba(255,180,84,.1)}
 .tbtn svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.6}
 
-/* ── แผงซ้าย ───────────────────────────────────────────────────────── */
-#rail{position:fixed; left:12px; top:56px; bottom:108px; width:326px; z-index:25;
-  display:flex; flex-direction:column; transition:transform .3s cubic-bezier(.4,0,.2,1)}
-#rail.closed{transform:translateX(calc(-100% - 14px))}
-.tabs{display:flex; gap:1px; background:var(--line); border:1px solid var(--line); border-bottom:0;
-  border-radius:var(--r) var(--r) 0 0; overflow:hidden; flex:none}
-.tabs button{flex:1; height:34px; background:var(--panel); font-family:var(--mono); font-size:10px;
-  letter-spacing:.1em; text-transform:uppercase; color:var(--muted); transition:.15s; backdrop-filter:blur(14px)}
-.tabs button:hover{color:var(--ink-2)}
-.tabs button.on{color:var(--amber); background:var(--panel-2); box-shadow:inset 0 -2px 0 var(--amber)}
-.panes{flex:1; min-height:0; overflow-y:auto; background:var(--panel); backdrop-filter:blur(14px);
-  border:1px solid var(--line); border-radius:0 0 var(--r) var(--r); box-shadow:var(--shadow);
-  scrollbar-width:thin; scrollbar-color:var(--line-2) transparent}
-.panes::-webkit-scrollbar{width:8px}
+/* ── แผงซ้าย (Hybrid Style B: กรอบกระจกแสงบาง + แท็บด้านบนไม่ล้ำฉาก + ย่อเหลือแคปซูล) ── */
+#rail{position:fixed; left:12px; top:56px; bottom:16px; width:344px; z-index:25;
+  display:flex; flex-direction:column; border-radius:10px;
+  border:1px solid rgba(var(--hud-rgb),.24);
+  box-shadow:0 0 28px rgba(var(--hud-rgb),.08), var(--shadow);
+  transition:transform .32s cubic-bezier(.4,0,.2,1), opacity .26s ease, border-color .35s, box-shadow .35s}
+#rail.closed{transform:translateX(calc(-100% - 22px)); pointer-events:none}
+.rail-head{display:flex; align-items:center; gap:6px; padding:7px 8px; flex:none;
+  background:rgba(11,17,28,.94); backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(var(--hud-rgb),.18); border-radius:9px 9px 0 0;
+  transition:border-color .35s}
+.tabs{display:flex; flex:1; min-width:0; gap:3px}
+.tabs button{flex:1; min-width:0; height:28px; padding:0 5px;
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  border-radius:999px; border:1px solid transparent; background:transparent;
+  font-family:var(--ui); font-size:11.5px; font-weight:400; color:var(--ink-2);
+  white-space:nowrap; transition:color .15s, background .15s, border-color .2s, box-shadow .2s}
+.tab-ico{display:block; width:13px; height:13px; flex:none; stroke:currentColor; fill:none;
+  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.88}
+.tabs button:hover{color:var(--ink); background:rgba(255,255,255,.06)}
+.tabs button.on{color:color-mix(in srgb, rgb(var(--hud-rgb)) 80%, #fff); font-weight:500;
+  background:rgba(var(--hud-rgb),.14); border-color:rgba(var(--hud-rgb),.44);
+  box-shadow:inset 0 0 8px rgba(var(--hud-rgb),.16), 0 0 10px rgba(var(--hud-rgb),.14)}
+.tabs button.on .tab-ico{opacity:1}
+#railToggle{flex:none; width:28px; height:28px; border-radius:50%;
+  border:1px solid rgba(var(--hud-rgb),.28); background:rgba(255,255,255,.04);
+  color:var(--ink-2); display:flex; align-items:center; justify-content:center;
+  transition:color .15s, background .15s, border-color .2s, box-shadow .2s}
+#railToggle:hover{color:rgb(var(--hud-rgb)); border-color:rgba(var(--hud-rgb),.7);
+  background:rgba(var(--hud-rgb),.14); box-shadow:0 0 12px rgba(var(--hud-rgb),.34)}
+#railToggle svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.9;
+  stroke-linecap:round; stroke-linejoin:round; transition:transform .25s ease}
+#railToggle .rt-mob{display:none}
+.panes{flex:1; min-height:0; overflow-y:auto; background:rgba(8,13,22,.88); backdrop-filter:blur(16px);
+  border-radius:0 0 9px 9px; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent}
+.panes::-webkit-scrollbar{width:7px}
 .panes::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:8px}
-.pane{padding:16px}
-.sec{padding:14px 0; border-top:1px solid var(--line)}
+.pane{padding:15px 16px}
+.sec{padding:13px 0; border-top:1px solid var(--line)}
 .sec:first-child{border-top:0; padding-top:0}
 .sec:last-child{padding-bottom:0}
 .sec > h3{margin:0 0 10px; font-family:var(--mono); font-size:9.5px; letter-spacing:.18em;
   text-transform:uppercase; color:var(--muted); font-weight:500}
-#railToggle{position:absolute; left:calc(100% + 6px); top:0; width:22px; height:34px; border:1px solid var(--line);
-  border-radius:var(--r); background:var(--panel); color:var(--muted); font-size:13px; backdrop-filter:blur(14px);
-  display:flex; align-items:center; justify-content:center; transition:.15s}
-#railToggle:hover{color:var(--amber); border-color:var(--amber-2)}
-#railToggle svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .25s ease; transform:rotate(90deg)}
-#rail.closed #railToggle svg{transform:rotate(-90deg)}
 
-/* ── เส้นแสงโค้งรอบแผงซ้าย + ปุ่มขวา (จอคอม) ─────────────────────────────
-   สีตามสถานะเวลาเหมือนโดมแถบเวลา: <html data-tc="live|fwd|rev|pause"> (syncConsole ตั้งให้) → --hud-rgb
-   ดาวหางวิ่งตามเส้นช้ากว่าบนโดม (--hud-spd × 2.4) ทิศตามเวลา · หยุด = หาย · มือถือไม่มี (แผงเป็นแผ่นล่าง) */
+/* แคปซูลลอยมุมซ้ายบนตอนย่อแผง (จอคอม): กดเพื่อขยายแผงกลับมา */
+#railPill{position:fixed; left:12px; top:56px; z-index:26;
+  height:34px; max-width:220px; padding:0 11px 0 12px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(9,14,23,.86); backdrop-filter:blur(14px);
+  border:1px solid rgba(var(--hud-rgb),.42); color:var(--ink);
+  box-shadow:0 0 16px rgba(var(--hud-rgb),.18), 0 6px 20px rgba(0,0,0,.55);
+  font-size:13px; font-weight:500; white-space:nowrap;
+  opacity:0; pointer-events:none; transform:translateX(-14px);
+  transition:opacity .25s ease, transform .26s cubic-bezier(.4,0,.2,1), border-color .15s, box-shadow .2s}
+#rail.closed + #railPill{opacity:1; pointer-events:auto; transform:translateX(0)}
+#railPill:hover{border-color:rgba(var(--hud-rgb),.8);
+  box-shadow:0 0 22px rgba(var(--hud-rgb),.34), 0 6px 20px rgba(0,0,0,.6)}
+#railPill .rp-dot{width:8px; height:8px; border-radius:50%; flex:none;
+  background:var(--amber); box-shadow:0 0 8px currentColor}
+#railPill .rp-nm{overflow:hidden; text-overflow:ellipsis}
+#railPill .rp-ico{width:13px; height:13px; flex:none; stroke:rgb(var(--hud-rgb)); fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .18s ease}
+#railPill:hover .rp-ico{transform:translateX(2px)}
+
+/* ── เส้นแสงโค้งบางรอบแผงซ้าย + ปุ่มขวา (จอคอม) ─────────────────────────
+   สีตามสถานะเวลาเหมือนโดมแถบเวลา: <html data-tc="live|fwd|rev|pause"> → --hud-rgb
+   ปรับให้บางคมไม่แย่งซีนดาว และซ่อนอัตโนมัติเมื่อพับเก็บแผงซ้ายหรือแถบขวา */
 :root{--hud-rgb:84,224,182; --hud-spd:6.5s}
 :root[data-tc=fwd]{--hud-rgb:255,180,84}
 :root[data-tc=rev]{--hud-rgb:180,146,255}
 :root[data-tc=pause]{--hud-rgb:150,164,184}
 .hud-glow{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none; z-index:-1;
-  transition:opacity .35s}
+  transition:opacity .3s ease, visibility .3s ease}
 .hud-glow .g0{stop-color:color-mix(in srgb, rgb(var(--hud-rgb)) 72%, #fff); stop-opacity:0}
 .hud-glow .g1{stop-color:color-mix(in srgb, rgb(var(--hud-rgb)) 72%, #fff); stop-opacity:1}
-.hud-halo{fill:none; stroke-width:8; stroke-linecap:round; opacity:.5; filter:url(#hudBloom)}
-.hud-line{fill:none; stroke-width:1.3; stroke-linecap:round; opacity:.85}
-:root[data-tc=pause] .hud-halo{opacity:.22}
-:root[data-tc=pause] .hud-line{opacity:.5}
-.hud-comet{position:absolute; left:0; top:0; z-index:-1; width:60px; height:2.5px; border-radius:2px; pointer-events:none;
+.hud-halo{fill:none; stroke-width:5.5; stroke-linecap:round; opacity:.34; filter:url(#hudBloom)}
+.hud-line{fill:none; stroke-width:1.15; stroke-linecap:round; opacity:.78}
+:root[data-tc=pause] .hud-halo{opacity:.16}
+:root[data-tc=pause] .hud-line{opacity:.42}
+.hud-comet{position:absolute; left:0; top:0; z-index:-1; width:52px; height:2px; border-radius:2px; pointer-events:none;
   offset-anchor:90% 50%; offset-rotate:auto; offset-distance:0%; opacity:0;
   background:linear-gradient(90deg, rgba(var(--hud-rgb),0), rgba(var(--hud-rgb),.4) 52%, rgba(255,255,255,.85) 88%, rgba(255,255,255,0));
-  filter:drop-shadow(0 0 3px rgba(var(--hud-rgb),.9));
-  animation:hudComet calc(var(--hud-spd) * 2.4) linear infinite}
-.hud-comet::after{content:""; position:absolute; right:3px; top:50%; width:4px; height:4px; margin-top:-2px; border-radius:50%;
-  background:#fff; box-shadow:0 0 5px 1px #fff, 0 0 10px 3px rgba(var(--hud-rgb),.85)}
+  filter:drop-shadow(0 0 3px rgba(var(--hud-rgb),.85));
+  animation:hudComet calc(var(--hud-spd) * 2.4) linear infinite;
+  transition:opacity .25s ease}
+.hud-comet::after{content:""; position:absolute; right:3px; top:50%; width:3.5px; height:3.5px; margin-top:-1.75px; border-radius:50%;
+  background:#fff; box-shadow:0 0 4px 1px #fff, 0 0 8px 2px rgba(var(--hud-rgb),.8)}
 :root[data-tc=rev] .hud-comet{animation-direction:reverse; offset-rotate:reverse}
 :root[data-tc=pause] .hud-comet{animation-play-state:paused; visibility:hidden}
 #rrailComet{animation-delay:-1.7s}
-@keyframes hudComet{0%{offset-distance:0%; opacity:0} 6%{opacity:.9} 52%{opacity:.9} 58%{offset-distance:100%; opacity:0} 100%{offset-distance:100%; opacity:0}}
-#rail.closed .hud-glow, #rail.closed .hud-comet{opacity:0; visibility:hidden}
+@keyframes hudComet{0%{offset-distance:0%; opacity:0} 6%{opacity:.85} 52%{opacity:.85} 58%{offset-distance:100%; opacity:0} 100%{offset-distance:100%; opacity:0}}
+#rail.closed .hud-glow, #rail.closed .hud-comet,
+#rrail.closed .hud-glow, #rrail.closed .hud-comet{opacity:0; visibility:hidden}
 @media (max-width:900px){ .hud-glow, .hud-comet{display:none} }
 @media (prefers-reduced-motion:reduce){ .hud-comet{display:none} }
 
-/* ── แท็บแผงซ้ายบนจอคอม = ปุ่มกลมไอคอนตามโค้ง ")" ข้างขวาของแผง (แบบเดียวกับปุ่มขวาจอ #rrail) ─────────
-   แนวปุ่มกึ่งกลางแนวตั้งของแผง · วงกลมผ่านศูนย์กลางปุ่ม (พิกัดของ .tabs): ศูนย์กลาง (−109.5, 77) r 140
-   → ปุ่ม 1,4 ที่ x 17 · ปุ่ม 2,3 ป่องออก 12 px (--ax) · เส้นแสง #tabGlow = วงเดียวกัน r 168 ปลายสองข้างแตะขอบแผงพอดี
-   ชื่อแท็บ (.tab-lbl) เป็นป้ายลอยขวาปุ่มตอนชี้/โฟกัส · ย่อแผงแล้วแท็บซ่อน (เหลือปุ่ม "›" เหมือนเดิม)
-   ปุ่มย่อแผง "‹" เป็นปุ่มกลมชุดเดียวกันที่มุมขวาบน · มือถือไม่เข้ากฎนี้ (แท็บยังเป็นแถบตัวหนังสือบนแผ่นล่าง) */
-.tab-ico{display:none}
+/* โหมด Zen (ซ่อน HUD ทั้งหมดชั่วคราว — กด H หรือปุ่มมุมขวาบน) */
+#zenRestore{position:fixed; right:12px; top:10px; z-index:35;
+  height:30px; padding:0 12px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(9,14,23,.72); backdrop-filter:blur(12px);
+  border:1px solid rgba(var(--hud-rgb),.36); color:var(--ink);
+  font-size:12px; opacity:0; pointer-events:none; transform:translateY(-6px);
+  transition:opacity .25s ease, transform .25s ease, border-color .15s}
+#zenRestore svg{width:14px; height:14px; stroke:rgb(var(--hud-rgb)); fill:none; stroke-width:1.7}
+body.zen #zenRestore{opacity:.52; pointer-events:auto; transform:translateY(0)}
+body.zen #zenRestore:hover{opacity:1; border-color:rgba(var(--hud-rgb),.8)}
+body.zen #topbar, body.zen #rail, body.zen #railPill, body.zen #console,
+body.zen #rrail, body.zen #layersPop, body.zen #scaleBar, body.zen #hint,
+body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
+  opacity:0 !important; pointer-events:none !important; visibility:hidden !important}
+
+/* เครื่องเล่นเพลงเว็บแม่ (#cyber-bgm-slot): ถ้าผู้ใช้ยังไม่ลากไปวางเอง ให้เริ่มที่มุมขวาบนใต้แถบหัว จะได้ไม่ทับแผงซ้าย */
 @media (min-width:901px){
-  .tabs{position:absolute; left:calc(100% + 8px); top:50%; transform:translateY(-50%); z-index:1;
-    flex-direction:column; gap:6px; background:none; border:0; border-radius:0; overflow:visible;
-    transition:opacity .2s, visibility .2s}
-  #rail.closed .tabs{opacity:0; visibility:hidden; pointer-events:none}
-  .tabs button{position:relative; flex:none; width:34px; height:34px; padding:0; display:flex; align-items:center; justify-content:center;
-    border-radius:50%; background:rgba(9,14,23,.74); border:1px solid rgba(160,190,230,.2); color:var(--ink-2);
-    box-shadow:0 2px 10px rgba(0,0,0,.55); transform:translateX(var(--ax,0px));
-    transition:color .15s, background .15s, border-color .2s, box-shadow .25s}
-  .tabs button:nth-of-type(2), .tabs button:nth-of-type(3){--ax:12px}
-  .tab-ico{display:block; width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
-  .tabs button:hover{color:rgb(var(--hud-rgb)); background:rgba(13,19,30,.92); border-color:rgba(var(--hud-rgb),.6);
-    box-shadow:0 0 14px rgba(var(--hud-rgb),.42), 0 2px 10px rgba(0,0,0,.55)}
-  .tabs button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.12); border-color:rgba(var(--hud-rgb),.55);
-    box-shadow:inset 0 0 10px rgba(var(--hud-rgb),.25), 0 0 12px rgba(var(--hud-rgb),.32), 0 2px 10px rgba(0,0,0,.55)}
-  .tab-lbl{position:absolute; left:calc(100% + 10px); top:50%; transform:translate(-4px,-50%); white-space:nowrap;
-    padding:4px 10px; border-radius:999px; background:rgba(9,14,23,.92); border:1px solid rgba(var(--hud-rgb),.45);
-    color:var(--ink); box-shadow:0 0 12px rgba(var(--hud-rgb),.22); opacity:0; pointer-events:none;
-    transition:opacity .15s, transform .15s}
-  .tabs button:hover .tab-lbl, .tabs button:focus-visible .tab-lbl{opacity:1; transform:translate(0,-50%)}
-  .tabs #tabComet{offset-path:path('M-3.1 -53A168 168 0 0 1 -3.1 207'); animation-delay:-3.1s}
-  .panes{border-radius:var(--r)}
-  #railToggle{left:calc(100% + 10px); top:2px; width:30px; height:30px; border-radius:50%;
-    background:rgba(9,14,23,.74); border-color:rgba(160,190,230,.2); box-shadow:0 2px 10px rgba(0,0,0,.55)}
-  #railToggle:hover{color:rgb(var(--hud-rgb)); border-color:rgba(var(--hud-rgb),.6);
-    box-shadow:0 0 14px rgba(var(--hud-rgb),.42), 0 2px 10px rgba(0,0,0,.55)}
+  #cyber-bgm-slot:not([style*="top"]):not([style*="left"]){
+    left:auto !important; right:14px !important; top:54px !important; bottom:auto !important;
+    align-items:flex-end !important;
+  }
 }
 
 .obj-head{display:flex; gap:12px; align-items:center}
@@ -243,6 +271,12 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .obj-title .kind em{width:7px; height:7px; border-radius:50%; background:var(--glow,#888); font-style:normal}
 .obj-title .kind span{font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2)}
 .desc{margin:13px 0 0; color:var(--ink-2); font-size:13.5px; font-weight:300}
+.desc.clamped{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.desc-more{display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  width:100%; height:28px; margin-top:9px; border-radius:6px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(var(--hud-rgb),.18);
+  color:var(--ink-2); font-size:12px; font-weight:400; transition:.15s}
+.desc-more:hover{background:rgba(var(--hud-rgb),.12); border-color:rgba(var(--hud-rgb),.45); color:var(--ink)}
 
 .readout{display:grid; grid-template-columns:1fr auto; gap:7px 12px; align-items:baseline; margin:0}
 .readout dt{font-size:12.5px; color:var(--muted); font-weight:300}
@@ -300,11 +334,11 @@ button{background:none; border:0; cursor:pointer; padding:0}
   background:radial-gradient(50% 55% at 50% 58%, rgba(3,5,10,.58), rgba(3,5,10,.24) 60%, rgba(3,5,10,0))}
 #console button, #console input{pointer-events:auto}
 .clock{cursor:pointer; user-select:none}
-/* จอคอมแคบ (901–1240px): เว้นมุมขวาล่างให้แถบมาตราส่วน (#scaleBar กว้าง 168 + ขอบ 14 = 182)
-   แผงซ้ายเปิดอยู่: กลางจอจะทับแผง → ย้ายไปกลางช่องว่างระหว่างแผง (326 + ขอบ 12 = 338) กับแถบมาตราส่วน เว้นข้างละ 14 */
-@media (min-width:901px) and (max-width:1240px){
-  #console{width:min(560px,calc(100vw - 380px)); transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1)}
-  #rail:not(.closed) ~ #console{left:calc(50% + 78px); width:min(560px,calc(100vw - 548px))}
+/* จอคอมแคบ (901–1320px): เว้นพื้นที่ให้แผงซ้าย (344 + 12 = 356) กับแถบมาตราส่วนมุมขวาล่าง (182)
+   แผงซ้ายเปิดอยู่ → เลื่อนคอนโซลเวลาไปกึ่งกลางช่องว่างระหว่างแผงซ้ายกับแถบมาตราส่วน */
+@media (min-width:901px) and (max-width:1320px){
+  #console{width:min(540px,calc(100vw - 380px)); transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1)}
+  #rail:not(.closed) ~ #console:not(.minimized){left:calc(50% + 86px); width:min(540px,calc(100vw - 566px))}
 }
 
 /* กล่องโดม = แถวบน + แถวล่าง · ชั้นเส้น (.tc-arc) ซ้อนทับทั้งกล่อง
@@ -426,10 +460,15 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #console .ghost:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.6)}
 #console #jump{background:rgba(9,14,23,.55); border-color:rgba(160,190,230,.2); backdrop-filter:blur(8px)}
 
-/* แถวล่าง: จุดสด (กด = กลับเวลาปัจจุบัน) · ปุ่มลิ้นชัก · เขตเวลา (กด = สลับ UTC) — ขาโดมจบกลางแถวนี้ */
+/* แถวล่าง: จุดสด · ปุ่มลิ้นชัก + ปุ่มย่อโดม · เขตเวลา — ขาโดมจบกลางแถวนี้ */
 .tc-foot{position:relative; z-index:1; display:grid; grid-template-columns:var(--tc-side) minmax(0,1fr) var(--tc-side);
   align-items:center; margin-top:4px}
+.tc-foot-mid{justify-self:center; display:inline-flex; align-items:center; gap:2px}
 #consoleToggle{justify-self:center}
+#consoleMin{width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  color:var(--muted); border:1px solid transparent; transition:color .15s, background .15s, border-color .15s}
+#consoleMin:hover{color:var(--tc); background:rgba(var(--tc-rgb),.12); border-color:rgba(var(--tc-rgb),.38)}
+#consoleMin svg{width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .live-dot{justify-self:start; display:inline-flex; align-items:center; gap:6px; height:22px; font-family:var(--mono); font-size:9.5px;
   letter-spacing:.2em; text-transform:uppercase; color:var(--muted); white-space:nowrap; text-shadow:0 1px 6px #000; transition:color .15s}
 .live-dot i{width:7px; height:7px; border-radius:50%; border:1.5px solid currentColor; font-style:normal; flex:none}
@@ -446,11 +485,33 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .tz-tag{justify-self:end; height:20px; padding:0 8px; border-radius:20px; font-family:var(--mono); font-size:9.5px; letter-spacing:.1em;
   color:var(--ink-2); background:rgba(9,14,23,.45); border:1px solid rgba(160,190,230,.18); white-space:nowrap; transition:.15s}
 .tz-tag:hover{color:var(--tc); border-color:rgba(var(--tc-rgb),.55)}
+
+/* โหมดย่อแถบเวลาทั้งโดม (.minimized) → เหลือแคปซูลบางด้านล่างกลางจอ */
+.tc-mini{display:none; align-items:center; justify-content:center; gap:9px; height:32px; padding:0 12px;
+  border-radius:999px; background:rgba(9,14,23,.84); backdrop-filter:blur(14px);
+  border:1px solid rgba(var(--tc-rgb),.38); box-shadow:0 0 16px rgba(var(--tc-rgb),.14), 0 6px 20px rgba(0,0,0,.55);
+  pointer-events:auto; white-space:nowrap}
+#console.minimized{width:auto; bottom:10px}
+#console.minimized::before, #console.minimized .tc-dome, #console.minimized .tc-drawer, #console.minimized .tc-transport{display:none !important}
+#console.minimized .tc-mini{display:inline-flex}
+.tc-mini-sep{color:var(--line-2); font-size:11px}
+.tc-mini-txt{font-size:11.5px; color:var(--ink-2); letter-spacing:.05em}
+#consoleExpand{display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 6px 0 8px;
+  border-left:1px solid var(--line); color:var(--ink); font-family:var(--mono); font-size:9.5px;
+  letter-spacing:.14em; text-transform:uppercase; transition:color .15s}
+#consoleExpand:hover{color:var(--tc)}
+#consoleExpand svg{width:11px; height:11px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 /* กล่องโดมแคบ (มือถือ · คอม 901–1240 ที่เปิดแผงซ้าย): คอลัมน์ข้างแคบลง ตัวเลขเล็กลง โดมจึงยังมีที่ให้อัตราเวลา */
 @container (max-width:470px){
-  .tc-head, .tc-foot{--tc-side:94px}
-  .tc-date, .tc-time{font-size:11px; letter-spacing:.06em}
-  .tc-rate b{font-size:20px}
+  .tc-head, .tc-foot{--tc-side:88px}
+  .tc-date, .tc-time{font-size:11px; letter-spacing:.04em}
+  .tc-rate b{font-size:19px}
+}
+@container (max-width:390px){
+  .tc-head, .tc-foot{--tc-side:78px}
+  .tc-date, .tc-time{font-size:10px; letter-spacing:.02em}
+  .tc-rate b{font-size:17px}
+  #consoleToggle{font-size:8.5px; letter-spacing:.1em; padding:0 4px}
 }
 .ghost{height:25px; padding:0 10px; border:1px solid var(--line); border-radius:var(--r); color:var(--ink-2);
   font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; transition:.15s; flex:none}
@@ -474,29 +535,55 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .sb-val span{font-family:var(--ui); font-size:11.5px; color:var(--ink-2)}
 #scaleBar .viewdist{text-shadow:0 1px 6px #000}
 
-/* ── แถบเครื่องมือขวา ──────────────────────────────────────────────── */
-#rrail{position:fixed; right:12px; top:50%; transform:translateY(-50%); z-index:25; display:flex;
-  flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
-#rrail button{width:34px; height:32px; display:flex; align-items:center; justify-content:center;
-  background:var(--panel); color:var(--ink-2); backdrop-filter:blur(14px); transition:.15s}
-#rrail button:hover{color:var(--amber); background:var(--panel-2)}
-#rrail button.on{color:var(--amber); background:rgba(255,180,84,.13); box-shadow:inset 2px 0 0 var(--amber)}
-#rrail svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round}
-/* จอคอม: ปุ่มกลมแยกเม็ด เรียงตามโค้ง "(" — กลางเว้าเข้าซ้ายมากสุด (วงกลม r 248.6 ผ่านศูนย์กลางปุ่ม ห่างกัน 40 px)
-   ปุ่มที่เปิดอยู่ (.on) = วงแหวนเรืองแสงสีตามสถานะเวลา · เส้นแสงโค้ง #rrailGlow อยู่ด้านนอกห่างปุ่ม ~12 px */
+/* ── แถบเครื่องมือขวา (Hybrid Style B: โค้งแสงบางชิดขอบขวาล่าง + ปุ่มพับเก็บ #rrailToggle) ── */
+#rrail{position:fixed; right:14px; bottom:84px; z-index:25; display:flex;
+  flex-direction:column; align-items:center; gap:6px}
+.rrail-items{display:flex; flex-direction:column; align-items:center; gap:4px;
+  max-height:340px; opacity:1; transform:translateY(0);
+  transition:max-height .28s cubic-bezier(.4,0,.2,1), opacity .22s ease, transform .25s ease}
+#rrail.closed .rrail-items{max-height:0; opacity:0; transform:translateY(10px) scale(.88);
+  pointer-events:none; overflow:hidden; margin-bottom:-6px}
+#rrail button{width:32px; height:32px; display:flex; align-items:center; justify-content:center;
+  border-radius:50%; background:rgba(9,14,23,.8); border:1px solid rgba(160,190,230,.22);
+  color:var(--ink-2); backdrop-filter:blur(12px); box-shadow:0 2px 10px rgba(0,0,0,.5);
+  transition:color .15s, background .15s, border-color .2s, box-shadow .22s, transform .2s}
+#rrail svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+#rrail button:hover{color:rgb(var(--hud-rgb)); background:rgba(13,19,30,.94); border-color:rgba(var(--hud-rgb),.65);
+  box-shadow:0 0 14px rgba(var(--hud-rgb),.38), 0 2px 10px rgba(0,0,0,.55)}
+#rrail button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.13); border-color:rgba(var(--hud-rgb),.55);
+  box-shadow:inset 0 0 8px rgba(var(--hud-rgb),.2), 0 0 10px rgba(var(--hud-rgb),.26), 0 2px 10px rgba(0,0,0,.5)}
+#rrailToggle{width:34px; height:34px; background:rgba(9,14,23,.88);
+  border-color:rgba(var(--hud-rgb),.44); color:rgb(var(--hud-rgb));
+  box-shadow:0 0 14px rgba(var(--hud-rgb),.2), 0 3px 12px rgba(0,0,0,.55)}
+#rrail.closed #rrailToggle{color:var(--ink-2); border-color:rgba(var(--hud-rgb),.32);
+  box-shadow:0 0 10px rgba(var(--hud-rgb),.14), 0 3px 12px rgba(0,0,0,.55)}
+#rrail.closed #rrailToggle:hover{color:rgb(var(--hud-rgb)); border-color:rgba(var(--hud-rgb),.75);
+  box-shadow:0 0 16px rgba(var(--hud-rgb),.4), 0 3px 12px rgba(0,0,0,.55)}
 @media (min-width:901px){
-  #rrail{gap:6px; background:none; border:0; border-radius:0; overflow:visible}
-  #rrail button{width:34px; height:34px; border-radius:50%; background:rgba(9,14,23,.74); border:1px solid rgba(160,190,230,.2);
-    box-shadow:0 2px 10px rgba(0,0,0,.55); transform:translateX(var(--ax,0px));
-    transition:color .15s, background .15s, border-color .2s, box-shadow .25s}
-  #rrail button:nth-of-type(2), #rrail button:nth-of-type(5){--ax:-14px}
-  #rrail button:nth-of-type(3), #rrail button:nth-of-type(4){--ax:-20px}
-  #rrail button:hover{color:rgb(var(--hud-rgb)); background:rgba(13,19,30,.92); border-color:rgba(var(--hud-rgb),.6);
-    box-shadow:0 0 14px rgba(var(--hud-rgb),.42), 0 2px 10px rgba(0,0,0,.55)}
-  #rrail button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.12); border-color:rgba(var(--hud-rgb),.55);
-    box-shadow:inset 0 0 10px rgba(var(--hud-rgb),.25), 0 0 12px rgba(var(--hud-rgb),.32), 0 2px 10px rgba(0,0,0,.55)}
-  #rrail #rrailComet{offset-path:path('M45.5 -75A276.6 276.6 0 0 0 45.5 309')}
+  .rrail-items button{transform:translateX(var(--ax,0px))}
+  .rrail-items button:nth-of-type(2), .rrail-items button:nth-of-type(7){--ax:-4px}
+  .rrail-items button:nth-of-type(3), .rrail-items button:nth-of-type(6){--ax:-6px}
+  .rrail-items button:nth-of-type(4), .rrail-items button:nth-of-type(5){--ax:-8px}
+  #rrail #rrailComet{offset-path:path('M44 -8A1080 1080 0 0 0 44 330')}
 }
+
+/* ลิ้นชักชั้นข้อมูลด่วนข้างแถบขวา (แบบ Layers ของ NASA Eyes) */
+#layersPop{position:fixed; right:60px; bottom:84px; z-index:26; width:212px;
+  border-radius:10px; padding:8px 11px 10px;
+  background:linear-gradient(180deg, rgba(13,20,33,.95), rgba(8,13,22,.88));
+  backdrop-filter:blur(16px); border:1px solid rgba(var(--hud-rgb),.34);
+  box-shadow:0 0 24px rgba(var(--hud-rgb),.12), var(--shadow)}
+.lp-head{width:100%; display:flex; align-items:center; justify-content:space-between;
+  padding:2px 0 8px; margin-bottom:4px; border-bottom:1px solid rgba(var(--hud-rgb),.18);
+  color:var(--ink); font-size:12.5px; font-weight:500; transition:color .15s}
+.lp-head:hover{color:rgb(var(--hud-rgb))}
+.lp-head svg{width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.lp-list{display:flex; flex-direction:column}
+.lp-row{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:5px 0; border-top:1px solid rgba(122,152,192,.08)}
+.lp-row:first-child{border-top:0}
+.lp-row label{flex:1; font-size:12.5px; font-weight:300; color:var(--ink-2); cursor:pointer; transition:color .15s}
+.lp-row:hover label{color:var(--ink)}
 
 /* ── แผ่นซ้อน ──────────────────────────────────────────────────────── */
 .overlay{position:fixed; inset:0; z-index:40; background:rgba(3,5,9,.66); backdrop-filter:blur(3px);
@@ -566,26 +653,23 @@ button{background:none; border:0; cursor:pointer; padding:0}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important; transition-duration:.01ms !important}}
 
 @media (max-width:900px){
-  #rail{left:0; right:0; top:auto; bottom:0; width:100%; max-height:54vh; padding-bottom:env(safe-area-inset-bottom,0px)}
-  #rail.closed{transform:translateY(calc(100% - 34px - env(safe-area-inset-bottom,0px)))}
-  .tabs{border-radius:0; padding-right:44px}
-  .panes{border-radius:0; border-bottom:0}
-  #railToggle{
-    left:auto; right:0; top:0; width:44px; height:34px;
-    border:0; border-left:1px solid var(--line); border-top:1px solid var(--line);
-    border-radius:0; background:var(--panel); color:var(--ink-2);
-    backdrop-filter:blur(14px); z-index:5; transform:none;
-    display:flex; align-items:center; justify-content:center;
-    transition:background .15s, color .15s;
-  }
-  #railToggle:hover, #railToggle:active{color:var(--amber); background:var(--panel-2)}
-  #railToggle svg{transform:rotate(0deg)}
-  #rail.closed #railToggle svg{transform:rotate(180deg)}
+  #rail{left:0; right:0; top:auto; bottom:0; width:100%; max-height:54vh; border-radius:12px 12px 0 0;
+    border-left:0; border-right:0; border-bottom:0; padding-bottom:env(safe-area-inset-bottom,0px)}
+  #rail.closed{transform:translateY(calc(100% - 42px - env(safe-area-inset-bottom,0px))); pointer-events:auto}
+  #railPill{display:none !important}
+  .rail-head{padding:6px 8px; border-radius:11px 11px 0 0}
+  .tab-ico{display:none}
+  .tabs button{font-size:11px; height:30px}
+  .panes{border-radius:0}
+  #railToggle .rt-desk{display:none}
+  #railToggle .rt-mob{display:block; transform:rotate(0deg)}
+  #rail.closed #railToggle .rt-mob{transform:rotate(180deg)}
   /* แถบเวลาบนมือถืออยู่ใต้แถบหัว → ลิ้นชักกางลงล่าง (ปุ่ม ⏪⏯⏩ ย้ายเข้าไปอยู่ในลิ้นชัก) */
-  #console{bottom:auto; top:52px; width:min(560px,calc(100vw - 16px))}
+  #console{bottom:auto; top:52px; width:min(560px,calc(100vw - 20px)); padding:0 4px}
+  #console.minimized{bottom:auto; top:52px}
   #console::before{top:-10px; bottom:-16px}
   .tc-head{padding-top:32px}
-  .tc-rate b{font-size:20px}
+  .tc-rate b{font-size:19px}
   .tc-knob{width:24px; height:24px}
   .tc-transport{order:4; position:static; display:none !important; justify-content:center; margin-top:8px;
     opacity:1 !important; visibility:visible !important; transform:none !important}
@@ -594,19 +678,34 @@ button{background:none; border:0; cursor:pointer; padding:0}
   #console.open .tc-drawer{padding:8px 6px 2px}
   #consoleToggle svg{transform:rotate(180deg)}
   #console.open #consoleToggle svg{transform:rotate(0deg)}
-  #rrail{top:auto; bottom:calc(54vh + 12px); transform:none; flex-direction:row; transition:bottom .3s cubic-bezier(.4,0,.2,1)}
-  #rail.closed ~ #rrail{bottom:calc(34px + 12px + env(safe-area-inset-bottom,0px))}
-  /* แถบมาตราส่วน: ทางซ้ายของแถวปุ่มซูม ฐานเสมอกัน (แถวปุ่ม 6×34 + เส้นคั่น 5 + ขอบ 2 = 211 · ขวา 12 · ช่องไฟ 10)
-     ชิดขวาทั้งก้อน ถ้าจอแคบจนล้น ส่วนเกินจะล้นไปทางซ้าย ไม่ทับปุ่ม · ระยะมองแยกเป็นสองบรรทัดให้ก้อนแคบลง */
-  #scaleBar{right:233px; bottom:calc(54vh + 12px); width:auto; max-width:calc(100vw - 241px); align-items:flex-end;
+  #consoleMin svg{transform:rotate(180deg)}
+  #consoleExpand svg{transform:rotate(180deg)}
+  #rrail{right:10px; top:auto; bottom:calc(54vh + 10px); flex-direction:row; gap:4px;
     transition:bottom .3s cubic-bezier(.4,0,.2,1)}
-  #rail.closed ~ #scaleBar{bottom:calc(34px + 12px + env(safe-area-inset-bottom,0px))}
-  #scaleBar::before{left:-14px; right:-10px}
-  #scaleBar .viewdist{flex-direction:column; align-items:flex-end; gap:0}
+  #rrail button{width:29px; height:29px}
+  #rrailToggle{width:31px; height:31px}
+  #rrail svg{width:14px; height:14px}
+  .rrail-items{flex-direction:row; max-height:none; max-width:268px; gap:3px;
+    transition:max-width .26s cubic-bezier(.4,0,.2,1), opacity .2s ease, transform .22s ease}
+  #rrail.closed .rrail-items{max-height:none; max-width:0; transform:translateX(8px) scale(.9); margin-bottom:0; margin-right:-4px}
+  #rail.closed ~ #rrail{bottom:calc(42px + 10px + env(safe-area-inset-bottom,0px))}
+  #layersPop{right:10px; bottom:calc(54vh + 48px); transition:bottom .3s cubic-bezier(.4,0,.2,1)}
+  #rail.closed ~ #layersPop{bottom:calc(42px + 48px + env(safe-area-inset-bottom,0px))}
+  /* แถบมาตราส่วน: ยกพ้นปุ่มเพลงมุมซ้ายล่างเมื่อพับแผงล่างบนมือถือ */
+  #scaleBar{left:10px; right:auto; bottom:calc(54vh + 10px); width:auto; max-width:calc(100vw - 64px); align-items:flex-start;
+    transition:bottom .3s cubic-bezier(.4,0,.2,1)}
+  #rail.closed ~ #scaleBar{bottom:calc(42px + 26px + env(safe-area-inset-bottom,0px))}
+  #scaleBar::before{left:-10px; right:-14px}
+  #scaleBar .viewdist{flex-direction:column; align-items:flex-start; gap:0}
   .sb-val b{font-size:12px}
   #hint{display:none}
+  #topbar{gap:8px; padding:0 8px}
+  .brand b{font-size:13.5px}
   .brand .sub{display:none}
-  .crumb{font-size:10px}
+  .crumb{font-size:10px; gap:5px}
+  .top-actions{gap:2px}
+  .tbtn{padding:0 7px; gap:4px}
+  .tbtn span{display:none}
 }
 
 /* ── บันทึกย่อใต้ตารางข้อมูล (ที่มาของชื่อ) ─────────────────────────── */

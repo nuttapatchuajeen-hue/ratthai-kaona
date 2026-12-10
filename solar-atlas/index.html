@@ -38,6 +38,9 @@
     <button class="tbtn" id="btnShot" title="บันทึกภาพหน้าจอเป็นไฟล์ PNG (P)">
       <svg viewBox="0 0 20 20"><path d="M2.6 6.6h3.2l1.3-2h5.8l1.3 2h3.2v9.8H2.6z"/><circle cx="10" cy="11.5" r="3.1"/></svg>
     </button>
+    <button class="tbtn" id="btnZen" title="ซ่อน/แสดง UI ทั้งหมด (H)">
+      <svg viewBox="0 0 20 20"><path d="M2.5 10s3-5 7.5-5 7.5 5 7.5 5-3 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.2"/></svg>
+    </button>
     <button class="tbtn" id="btnLang" title="สลับภาษา">EN</button>
     <button class="tbtn" id="btnAbout" title="เกี่ยวกับ / ลิขสิทธิ์">
       <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.5M10 6.4v.1"/></svg>
@@ -45,45 +48,39 @@
   </div>
 </header>
 
+<button id="zenRestore" type="button" title="แสดง UI กลับมา (H)" aria-label="แสดง UI กลับมา">
+  <svg viewBox="0 0 20 20"><path d="M2.5 10s3-5 7.5-5 7.5 5 7.5 5-3 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.2"/></svg>
+  <span id="zenRestoreLbl">แสดง UI</span>
+</button>
+
 <aside id="rail">
-  <!-- เส้นแสงโค้งบนแผง (จอคอม): ไต่จากขอบซ้าย โค้งข้ามหัวแผง ไปจบชิดปุ่มย่อแผง · สีตามสถานะเวลา (--hud-rgb)
-       รูปเส้นคำนวณใน app.js (layoutRailGlow) ตามขนาดแผง · อยู่หลังแผง (z-index −1) ไม่บังตัวหนังสือ
-       ฟิลเตอร์ #hudBloom ใช้ร่วมกับเส้นแสงข้างแท็บและปุ่มขวาจอ -->
+  <!-- เส้นแสงโค้งบางบนหัวแผง (จอคอม): สีตามสถานะเวลา (--hud-rgb) คำนวณใน app.js (layoutRailGlow) -->
   <svg id="railGlow" class="hud-glow" aria-hidden="true">
     <defs>
-      <linearGradient id="rgTop" gradientUnits="userSpaceOnUse" x1="-10" y1="150" x2="340" y2="-3">
-        <stop class="g0" offset="0"/><stop class="g1" offset=".1"/><stop class="g1" offset=".9"/><stop class="g0" offset="1"/>
+      <linearGradient id="rgTop" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="344" y2="0">
+        <stop class="g0" offset="0"/><stop class="g1" offset=".15"/><stop class="g1" offset=".85"/><stop class="g0" offset="1"/>
       </linearGradient>
       <filter id="hudBloom" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1600" height="3000">
-        <feGaussianBlur stdDeviation="5"/>
+        <feGaussianBlur stdDeviation="4"/>
       </filter>
     </defs>
     <path class="hud-halo" id="rgHaloTop" stroke="url(#rgTop)"/>
     <path class="hud-line" id="rgLineTop" stroke="url(#rgTop)"/>
   </svg>
   <i class="hud-comet" id="railComet" aria-hidden="true"></i>
-  <!-- แท็บ: มือถือ = แถบตัวหนังสือบนแผ่นล่างเหมือนเดิม (ไอคอนซ่อน)
-       จอคอม = ปุ่มกลมไอคอนเรียงตามโค้ง ")" ข้างขวาของแผง แบบเดียวกับปุ่มขวาจอ · ชื่อแท็บ (.tab-lbl) ขึ้นเป็นป้ายตอนชี้
-       ภาษาเปลี่ยนแค่ .tab-lbl (app.js) ไอคอนไม่หาย · เส้นแสง #tabGlow = วงกลมวงเดียวกับแนวปุ่ม ห่างออกไป 28 px -->
-  <div class="tabs" role="tablist">
-    <button role="tab" class="on" data-tab="info"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.3v.2"/></svg><span class="tab-lbl">ข้อมูล</span></button>
-    <button role="tab" data-tab="tools"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.5h13M3.5 13.5h13"/><circle cx="7.5" cy="6.5" r="2"/><circle cx="12.5" cy="13.5" r="2"/></svg><span class="tab-lbl">เครื่องมือ</span></button>
-    <button role="tab" data-tab="view"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="6" width="10.5" height="8" rx="1.6"/><path d="M13 9l4.5-2.3v6.6L13 11"/></svg><span class="tab-lbl">มุมมอง</span></button>
-    <button role="tab" data-tab="sky"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3l1.5 4.5 4.5 1.5-4.5 1.5L8.5 15 7 10.5 2.5 9 7 7.5z"/><path d="M15 12.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span class="tab-lbl">ท้องฟ้า</span></button>
-    <svg class="hud-glow" id="tabGlow" aria-hidden="true">
-      <defs>
-        <linearGradient id="tgGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-53" y2="207">
-          <stop class="g0" offset="0"/><stop class="g1" offset=".3"/><stop class="g1" offset=".7"/><stop class="g0" offset="1"/>
-        </linearGradient>
-      </defs>
-      <path class="hud-halo" stroke="url(#tgGrad)" d="M-3.1 -53A168 168 0 0 1 -3.1 207"/>
-      <path class="hud-line" stroke="url(#tgGrad)" d="M-3.1 -53A168 168 0 0 1 -3.1 207"/>
-    </svg>
-    <i class="hud-comet" id="tabComet" aria-hidden="true"></i>
+  <!-- หัวแผงแบบ Hybrid: แท็บ 4 หมวดเรียงในแถวบนไม่ยื่นเข้าฉาก 3 มิติ + ปุ่มย่อ « มุมขวาบน -->
+  <div class="rail-head">
+    <div class="tabs" role="tablist">
+      <button role="tab" class="on" data-tab="info"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.3v.2"/></svg><span class="tab-lbl">ข้อมูล</span></button>
+      <button role="tab" data-tab="tools"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.5h13M3.5 13.5h13"/><circle cx="7.5" cy="6.5" r="2"/><circle cx="12.5" cy="13.5" r="2"/></svg><span class="tab-lbl">เครื่องมือ</span></button>
+      <button role="tab" data-tab="view"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="6" width="10.5" height="8" rx="1.6"/><path d="M13 9l4.5-2.3v6.6L13 11"/></svg><span class="tab-lbl">มุมมอง</span></button>
+      <button role="tab" data-tab="sky"><svg class="tab-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3l1.5 4.5 4.5 1.5-4.5 1.5L8.5 15 7 10.5 2.5 9 7 7.5z"/><path d="M15 12.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span class="tab-lbl">ท้องฟ้า</span></button>
+    </div>
+    <button id="railToggle" title="ย่อ/ขยายแผง" aria-label="ย่อ/ขยายแผง">
+      <svg class="rt-desk" viewBox="0 0 16 16"><path d="M10.5 3.5 6 8l4.5 4.5M6.5 3.5 2 8l4.5 4.5"/></svg>
+      <svg class="rt-mob" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
   </div>
-  <button id="railToggle" title="ย่อ/ขยายแผง" aria-label="ย่อ/ขยายแผง">
-    <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
-  </button>
   <div class="panes">
     <section class="pane" id="pane-info"></section>
     <section class="pane" id="pane-tools" hidden></section>
@@ -92,6 +89,13 @@
     <section class="pane" id="pane-sig" hidden></section>
   </div>
 </aside>
+
+<!-- แคปซูลลอยตอนย่อแผงซ้าย (จอคอม): แสดงจุดสี + ชื่อวัตถุที่เจาะจงอยู่ + ปุ่มขยาย » -->
+<button id="railPill" type="button" title="ขยายแผงข้อมูล" aria-label="ขยายแผงข้อมูล">
+  <i class="rp-dot" id="railPillDot"></i>
+  <span class="rp-nm" id="railPillNm">โลก</span>
+  <svg class="rp-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5 10 8l-4.5 4.5M9.5 3.5 14 8l-4.5 4.5"/></svg>
+</button>
 
 <!-- แถบเวลาแบบ HUD ลอย: ไม่มีกล่อง · "โดม" โค้งคร่อมตัวเลขอัตราเวลา ขาสองข้างลงมาจบที่แถวล่าง
      ลูกแก้ววิ่งบนช่วงบนของโดม (ค่า −9…+9) · ลากด้วยเมาส์/นิ้วผ่านเส้นใส .tc-hit · #scrub ซ่อนไว้ให้คีย์บอร์ด/โปรแกรมอ่านจอ
@@ -148,9 +152,22 @@
     </div>
     <div class="tc-foot">
       <button class="live-dot" id="liveDot" title="กลับไปเวลาปัจจุบัน (N)"><i></i><span>สด</span></button>
-      <button id="consoleToggle" aria-expanded="false" aria-controls="tcDrawer"><span id="tcLbl">ตัวควบคุมเวลา</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
+      <div class="tc-foot-mid">
+        <button id="consoleToggle" aria-expanded="false" aria-controls="tcDrawer"><span id="tcLbl">ตัวควบคุมเวลา</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
+        <button id="consoleMin" type="button" title="ย่อแถบเวลา" aria-label="ย่อแถบเวลา"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+      </div>
       <button class="clock tz-tag" id="cTz">—</button>
     </div>
+  </div>
+  <!-- แถบเวลาย่อแบบบาง (แสดงตอนพับโดม .minimized) -->
+  <div class="tc-mini" id="tcMini">
+    <button class="live-dot" id="miniLiveDot" type="button" title="กลับไปเวลาปัจจุบัน (N)"><i></i><span id="miniLiveLbl">สด</span></button>
+    <span class="tc-mini-sep" aria-hidden="true">·</span>
+    <span class="tc-mini-txt num" id="tcMiniTxt">—</span>
+    <button id="consoleExpand" type="button" title="ขยายแถบเวลา" aria-label="ขยายแถบเวลา">
+      <span id="tcExpLbl">ตัวควบคุมเวลา</span>
+      <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
+    </button>
   </div>
 </div>
 
@@ -163,24 +180,39 @@
 </div>
 
 <div id="rrail">
-  <button id="zin" title="ซูมเข้า"><svg viewBox="0 0 20 20"><path d="M10 5.5v9M5.5 10h9"/></svg></button>
-  <button id="zout" title="ซูมออก"><svg viewBox="0 0 20 20"><path d="M5.5 10h9"/></svg></button>
-  <button id="topView" title="มองจากขั้วเหนือ"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7.5" ry="7.5"/><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/></svg></button>
-  <button id="tglLbl" class="on" title="ชื่อวัตถุ"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h9M3 14h11"/></svg></button>
-  <button id="tglOrb" class="on" title="เส้นวงโคจร"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="8" ry="4.4"/><circle cx="10" cy="10" r="1.6" fill="currentColor" stroke="none"/></svg></button>
-  <button id="full" title="เต็มจอ"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg></button>
-  <!-- จอคอม: ปุ่มเรียงตามโค้ง "(" (เลื่อนด้วย --ax ใน style.css) + เส้นแสงโค้งวงเดียวกันอยู่ด้านนอก
-       วงกลมศูนย์กลาง (244.6, 117) · ศูนย์กลางปุ่ม r 248.6 · เส้นแสง r 276.6 ปลายสองข้างชนขอบจอ -->
+  <div class="rrail-items" id="rrailItems">
+    <button id="btnLayers" type="button" title="ชั้นข้อมูลด่วน"><svg viewBox="0 0 20 20"><path d="M10 3.2 2.8 7 10 10.8 17.2 7 10 3.2z"/><path d="M2.8 10.3 10 14.1l7.2-3.8"/><path d="M2.8 13.6 10 17.4l7.2-3.8"/></svg></button>
+    <button id="zin" title="ซูมเข้า"><svg viewBox="0 0 20 20"><path d="M10 5.5v9M5.5 10h9"/></svg></button>
+    <button id="zout" title="ซูมออก"><svg viewBox="0 0 20 20"><path d="M5.5 10h9"/></svg></button>
+    <button id="topView" title="มองจากขั้วเหนือ"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7.5" ry="7.5"/><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/></svg></button>
+    <button id="tglLbl" class="on" title="ชื่อวัตถุ"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h9M3 14h11"/></svg></button>
+    <button id="tglOrb" class="on" title="เส้นวงโคจร"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="8" ry="4.4"/><circle cx="10" cy="10" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+    <button id="btnLight" type="button" title="โหมดแสง: ธรรมชาติ (คลิกเพื่อสลับ)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" stroke="none"/></svg></button>
+    <button id="full" title="เต็มจอ"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg></button>
+  </div>
+  <button id="rrailToggle" type="button" aria-expanded="true" title="ย่อ/ขยายแถบเครื่องมือขวา" aria-label="ย่อ/ขยายแถบเครื่องมือขวา">
+    <svg viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/><circle cx="7" cy="6" r="1.8" fill="currentColor"/><circle cx="13" cy="10" r="1.8" fill="currentColor"/><circle cx="8.5" cy="14" r="1.8" fill="currentColor"/></svg>
+  </button>
+  <!-- เส้นแสงโค้งบางข้างปุ่มขวา (จอคอม): กระชับชิดขอบจอ ซ่อนอัตโนมัติเมื่อพับเก็บ #rrail.closed -->
   <svg class="hud-glow" id="rrailGlow" aria-hidden="true">
     <defs>
-      <linearGradient id="rrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-75" y2="309">
-        <stop class="g0" offset="0"/><stop class="g1" offset=".3"/><stop class="g1" offset=".7"/><stop class="g0" offset="1"/>
+      <linearGradient id="rrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-8" y2="330">
+        <stop class="g0" offset="0"/><stop class="g1" offset=".2"/><stop class="g1" offset=".8"/><stop class="g0" offset="1"/>
       </linearGradient>
     </defs>
-    <path class="hud-halo" stroke="url(#rrGrad)" d="M45.5 -75A276.6 276.6 0 0 0 45.5 309"/>
-    <path class="hud-line" stroke="url(#rrGrad)" d="M45.5 -75A276.6 276.6 0 0 0 45.5 309"/>
+    <path class="hud-halo" stroke="url(#rrGrad)" d="M44 -8A1080 1080 0 0 0 44 330"/>
+    <path class="hud-line" stroke="url(#rrGrad)" d="M44 -8A1080 1080 0 0 0 44 330"/>
   </svg>
   <i class="hud-comet" id="rrailComet" aria-hidden="true"></i>
+</div>
+
+<!-- ลิ้นชักชั้นข้อมูลด่วน (เปิดจากปุ่ม Layers บนแถบขวา แบบ NASA Eyes) -->
+<div id="layersPop" hidden>
+  <button class="lp-head" id="layersPopClose" type="button">
+    <span id="layersPopTitle">ชั้นข้อมูล</span>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+  </button>
+  <div class="lp-list" id="layersPopList"></div>
 </div>
 
 <p id="hint">ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชื่อวัตถุเพื่อเจาะจง</p>
