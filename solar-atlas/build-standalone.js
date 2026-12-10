@@ -11,9 +11,11 @@ const path = require('path');
 const dir = __dirname;
 const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
 
-function once(hay, needle, what) {
-  const n = hay.split(needle).length - 1;
+function replaceOnce(hay, re, replacement, what) {
+  const m = hay.match(re);
+  const n = m ? m.length : 0;
   if (n !== 1) throw new Error(`ต้องพบ "${what}" หนึ่งครั้ง แต่พบ ${n} ครั้ง`);
+  return hay.replace(re, () => replacement);
 }
 
 let html = read('index.html');
@@ -23,14 +25,16 @@ const siteOnly = /[ \t]*<!-- md:site-only:start[\s\S]*?md:site-only:end -->\r?\n
 const cut = (html.match(siteOnly) || []).length;
 html = html.replace(siteOnly, '');
 
-const cssTag = '<link rel="stylesheet" href="style.css">';
-once(html, cssTag, cssTag);
-html = html.replace(cssTag, '<style>\n' + read('style.css') + '\n</style>');
+html = replaceOnce(
+  html,
+  /<link rel="stylesheet" href="style\.css(?:\?[^"]*)?">/g,
+  '<style>\n' + read('style.css') + '\n</style>',
+  'style.css'
+);
 
 for (const f of ['data.js', 'sats.js', 'stars.js', 'constellations.js', 'deep.js', 'exo.js', 'earth-land.js', 'textures.js', 'app.js']) {
-  const tag = `<script src="${f}"></script>`;
-  once(html, tag, tag);
-  html = html.replace(tag, '<script>\n' + read(f) + '\n</script>');
+  const re = new RegExp(`<script src="${f.replace('.', '\\.')}(?:\\?[^"]*)?"><\\/script>`, 'g');
+  html = replaceOnce(html, re, '<script>\n' + read(f) + '\n</script>', f);
 }
 
 fs.writeFileSync(path.join(dir, 'standalone.html'), html);
