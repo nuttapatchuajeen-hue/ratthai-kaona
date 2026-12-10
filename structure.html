@@ -672,6 +672,8 @@ body::before {
 @media (min-width: 641px) {
   #hub-back-btn { bottom: 16px !important; }
   #sb-footer { padding-bottom: 62px; }
+  body.sb-collapsed #coords { left: 176px; }
+  body #cyber-bgm-slot { bottom: 68px !important; }
 }
 
 /* ═══════════════════════════════════════
@@ -752,7 +754,7 @@ canvas:active { cursor: grabbing; }
    INFO PANEL
 ═══════════════════════════════════════ */
 #info-panel {
-  position: absolute; top: 18px; right: 18px;
+  position: absolute; top: calc(var(--header-h) + 18px); right: 18px;
   width: var(--panel-w);
   background: var(--bg2);
   border: 1px solid var(--border2);
@@ -1360,7 +1362,7 @@ body.sb-collapsed #sb-toggle .tog-ar { transform: rotate(180deg); }
 #leg-toggle {
   left: 50%; transform: translateX(-50%);
   bottom: 72px;
-  height: 19px; padding: 0 14px; gap: 7px;
+  height: 24px; padding: 0 14px; gap: 7px; line-height: 1;
   border-bottom: none; border-radius: 9px 9px 0 0;
   font-size: 12.5px; letter-spacing: .03em;
 }
@@ -1391,9 +1393,12 @@ body.leg-collapsed #legend-bar { transform: translateY(100%); }
 #grid-overlay.show { display: flex; }
 
 .grid-topbar {
-  padding: 14px 20px 10px; flex-shrink: 0;
+  padding: 66px 20px 10px; flex-shrink: 0;
   border-bottom: 1px solid var(--border2);
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .grid-topbar { padding-top: 56px; }
 }
 .grid-topbar-title {
   font-size: 13px; font-weight: 700;
@@ -1647,13 +1652,14 @@ body.leg-collapsed #legend-bar { transform: translateY(100%); }
   font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.25;
 }
 .grid-card-role { font-size: 12.5px; color: var(--gold); font-weight: 600; margin-top: 3px; line-height: 1.4; }
-.grid-card-footer { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+.grid-card-footer { display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 .grid-card-party {
   font-size: 12px; padding: 1px 7px; border-radius: 10px;
-  font-family: 'IBM Plex Mono', monospace; border: 1px solid; flex-shrink: 0;
+  font-family: 'IBM Plex Mono', monospace; border: 1px solid; flex-shrink: 1;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .grid-card-min-btn {
-  margin-left: auto; font-size: 12px;
+  margin-left: auto; font-size: 12px; flex-shrink: 0;
   padding: 2px 7px; border-radius: 5px;
   border: 1px solid var(--border2); background: var(--bg3);
   color: var(--text-dim); cursor: pointer; transition: all .14s;
@@ -1696,8 +1702,11 @@ body.leg-collapsed #legend-bar { transform: translateY(100%); }
 
 /* ─── Top bar ─── */
 #corrupt-topbar {
-  padding: 14px 20px 0;
+  padding: 66px 20px 0;
   flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  #corrupt-topbar { padding-top: 56px; }
 }
 .corrupt-title {
   font-size: 13px; font-weight: 700; color: var(--red);
@@ -2066,7 +2075,7 @@ body.leg-collapsed #legend-bar { transform: translateY(100%); }
    CABINET PANEL (มุมขวา)
 ═══════════════════════════════════════ */
 #cab-panel {
-  position: absolute; top: 18px; right: 18px;
+  position: absolute; top: calc(var(--header-h) + 18px); right: 18px;
   width: var(--panel-w);
   background: var(--bg2);
   border: 1px solid var(--border2);
@@ -2475,7 +2484,7 @@ body {
 <style>
   /* structure: the BB-8 toggle lives INSIDE the header (just left of the ครม. button) — small + in-flow,
      not a floating overlay. position:static side-steps the header's backdrop-filter containing block. */
-  #header .bb8-toggle{ position:static; --toggle-size:6px; flex:0 0 auto; }
+  #header .bb8-toggle{ position:static; --toggle-size:5px; flex:0 0 auto; margin-top:4px; }
 
   /* ===== มือถือ ≤640px — จัดปุ่มไม่ให้ทับกัน (ตรวจ UI มือถือ 30 ก.ย. 2569) =====
      บล็อกนี้อยู่หลังกฎหลักทั้งหมด → ชนะด้วยลำดับ ใส่ !important เฉพาะที่ต้องทับกฎ !important เดิม */
@@ -5317,8 +5326,8 @@ function draw() {
       ctx.stroke();
       ctx.setLineDash([]);
       // Label inside top-left corner
-      const lblFs = Math.min(11, 11 / scale);
-      ctx.font = `bold ${lblFs}px Sarabun, sans-serif`;
+      const indLblFs = Math.min(11, 11 / scale);
+      ctx.font = `bold ${indLblFs}px Sarabun, sans-serif`;
       ctx.fillStyle   = dark ? 'rgba(248,113,113,0.90)' : 'rgba(192,57,43,0.85)';
       ctx.textAlign   = 'left';
       ctx.textBaseline = 'top';
@@ -5558,12 +5567,11 @@ function draw() {
     ];
     const isDk = isDark();
 
-    // วาด label แต่ละ ring ที่มุมขวาบนของ canvas คงที่
-    const padRight = 16;
-    const padTop   = 16;
+    // วาด label แต่ละ ring ที่มุมซ้ายบนของ canvas (ไม่ชน #fx-toolbar และ #cab-panel ด้านขวา)
+    const padLeft  = 24;
+    const padTop   = 18;
     const lineH    = 22;
     const dotR     = 4.5;
-    const labelX   = W - padRight;
 
     ringGuides.forEach((rg, i) => {
       const col = LABEL_COLORS[i] || '#aaa';
@@ -5571,7 +5579,7 @@ function draw() {
 
       // dot
       ctx.beginPath();
-      ctx.arc(labelX - 86, sy, dotR, 0, Math.PI * 2);
+      ctx.arc(padLeft + dotR, sy, dotR, 0, Math.PI * 2);
       ctx.fillStyle = col;
       ctx.fill();
 
@@ -5582,7 +5590,7 @@ function draw() {
       ctx.fillStyle = isDk ? 'rgba(255,255,255,0.85)' : 'rgba(10,10,60,0.75)';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(rg.label, labelX - 77, sy);
+      ctx.fillText(rg.label, padLeft + dotR * 2 + 6, sy);
       ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     });
   }
@@ -6569,7 +6577,9 @@ function syncFxToolbar(){
     const b = el.getBoundingClientRect();
     if(b.width && b.top < main.top + 90) leftLimit = Math.min(leftLimit, b.left - 12);
   });
-  tb.style.right = Math.max(12, Math.round(main.right - leftLimit)) + 'px';
+  const desiredRight = Math.max(12, Math.round(main.right - leftLimit));
+  const maxRight = Math.max(12, Math.floor(main.width - tb.offsetWidth - 12));
+  tb.style.right = Math.min(desiredRight, maxRight) + 'px';
 }
 
 // ── แถบลอย: 5 มุมมองในที่เดียว ──
@@ -6738,6 +6748,7 @@ function setCabState(state) {
   // header restores the panel (fixes "ย่อสุดแล้วกดกลับมาไม่ได้").
   const hdr = document.querySelector('.cab-header');
   if (hdr) hdr.title = state === 'mini' ? 'คลิกเพื่อขยายแผงคณะรัฐมนตรี' : '';
+  if (typeof syncFxToolbar === 'function') requestAnimationFrame(syncFxToolbar);
 }
 
 
@@ -6749,8 +6760,26 @@ function setCabState(state) {
   const cabEl = document.getElementById('cab-panel');
   const cabHdr = document.querySelector('.cab-header');
 
-  // Init position from CSS (top:18px, right:18px already set)
-  cabEl.style.top = '18px';
+  function getCabMinTop() {
+    const mainEl = document.getElementById('main');
+    if (mainEl) {
+      const top = Math.round(mainEl.getBoundingClientRect().top) + 14;
+      if (top >= 56) return top;
+    }
+    return 72;
+  }
+
+  // Init position below header & notice bar (never overlap top header)
+  function alignSidePanelsTop() {
+    const minTop = getCabMinTop();
+    const curTop = parseInt(cabEl.style.top, 10);
+    if (isNaN(curTop) || curTop < minTop) cabEl.style.top = minTop + 'px';
+    const infoEl = document.getElementById('info-panel');
+    if (infoEl && window.innerWidth > 640) infoEl.style.top = minTop + 'px';
+  }
+  alignSidePanelsTop();
+  window.addEventListener('resize', alignSidePanelsTop);
+  requestAnimationFrame(alignSidePanelsTop);
 
   // On mobile the panel is a bottom sheet (position:fixed; bottom:0; top:auto !important),
   // so dragging via `top` is ignored by CSS — use translateY instead, swipe-down to dismiss.
@@ -6764,7 +6793,7 @@ function setCabState(state) {
     if (target && target.id === 'cab-toggle') return false; // ignore toggle btn
     dragging = true; startY = y; sheet = isSheet(); moved = false;
     if (sheet) { startTY = curTY(); cabEl.style.transition = 'none'; }
-    else { startTop = parseInt(cabEl.style.top) || 18; }
+    else { startTop = parseInt(cabEl.style.top) || getCabMinTop(); }
     return true;
   }
   function dragMove(y) {
@@ -6774,7 +6803,8 @@ function setCabState(state) {
     if (sheet) {
       cabEl.style.transform = 'translateY(' + Math.max(0, startTY + dy) + 'px)'; // downward only
     } else {
-      cabEl.style.top = Math.max(8, Math.min(window.innerHeight - 60, startTop + dy)) + 'px';
+      cabEl.style.top = Math.max(getCabMinTop(), Math.min(window.innerHeight - 60, startTop + dy)) + 'px';
+      if (typeof syncFxToolbar === 'function') syncFxToolbar();
     }
   }
   function dragEnd() {
