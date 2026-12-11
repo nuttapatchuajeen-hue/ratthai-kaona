@@ -143,7 +143,7 @@ body::before {
   grid-template-rows: var(--header-h) auto 1fr;
   grid-template-columns: var(--sidebar-w) 1fr;
   width: 100vw; height: 100vh;
-  z-index: 1;
+  z-index: auto;
 }
 
 /* ═══ MOBILE RESPONSIVE ═══ */
@@ -700,7 +700,7 @@ canvas:active { cursor: grabbing; }
 /* ตัวกรองเขตพื้นที่ (Territory) */
 #terr-menu {
   /* ยกสูงพ้นปุ่มลอย ผู้ช่วย AI (สูง 48px + ขอบล่าง 20px) ที่อยู่มุมเดียวกัน */
-  position: absolute; bottom: 80px; right: 62px; z-index: 30;
+  position: absolute; bottom: 108px; right: 60px; z-index: 115;
   max-width: calc(100vw - 90px);
   background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius);
   padding: 6px; display: flex; flex-direction: column; gap: 2px;
@@ -721,40 +721,109 @@ canvas:active { cursor: grabbing; }
   color: var(--text-dim); padding: 4px 10px 6px;
 }
 
-/* Zoom controls */
+/* Zoom controls — รวมเป็นแถบเดียวให้เรียบร้อย อยู่เหนือ #cab-panel/#info-panel เสมอ */
 #zoom-ctrl {
-  position: absolute; bottom: 20px; right: 20px;
-  display: flex; flex-direction: column; gap: 4px; z-index: 20;
+  position: absolute; bottom: 108px; right: 14px;
+  display: flex; flex-direction: column; gap: 2px; z-index: 105;
+  padding: 4px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.22);
 }
 .zbtn {
-  width: 32px; height: 32px;
-  background: var(--bg2); border: 1px solid var(--border2);
-  border-radius: var(--radius); color: var(--text-mid);
-  font-size: 17px; cursor: pointer;
+  width: 30px; height: 30px;
+  background: transparent; border: 1px solid transparent;
+  border-radius: 8px; color: var(--text-mid);
+  font-size: 16px; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   transition: all .14s; line-height: 1;
 }
 .zbtn:hover { border-color: var(--gold-dim); color: var(--gold); background: var(--gold-glow); }
+.zbtn.active { color: var(--gold); background: var(--gold-glow); border-color: rgba(201,168,76,.35); }
+.z-sep { height: 1px; background: var(--border); margin: 2px 4px; }
+
+/* แคปซูลสรุปสายกำกับ 1 บรรทัด (ปุ่มจริง คลิกเปิด/เลื่อนไปดูใน #info-panel ได้) */
+#rel-pill {
+  position: absolute; left: 20px; top: 182px; z-index: 25;
+  display: none; align-items: center; gap: 8px;
+  max-width: min(calc(100% - 40px), 420px);
+  padding: 5px 13px; border-radius: 999px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  color: var(--text); font-family: 'Sarabun', sans-serif;
+  font-size: 12px; font-weight: 600; line-height: 1.3;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  transition: border-color .15s, background .15s, transform .15s;
+}
+#rel-pill.show { display: inline-flex; }
+#rel-pill:hover { border-color: var(--gold-dim); background: var(--bg3); transform: translateY(-1px); }
+#rel-pill .rp-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+#rel-pill .rp-txt { overflow: hidden; text-overflow: ellipsis; }
+#rel-pill .rp-cta { color: var(--gold); font-weight: 600; flex: 0 0 auto; }
+
+/* คำแนะนำจางๆ ใต้ผัง (สไตล์ machineryofgovernment.uk) — ไม่ขวางการคลิก */
+#canvas-hint {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: 102px; z-index: 12;
+  pointer-events: none; user-select: none;
+  font-size: 12px; color: var(--text-dim); opacity: .78;
+  white-space: nowrap; letter-spacing: .02em;
+  text-shadow: 0 1px 6px var(--canvas-bg);
+  transition: opacity .25s, bottom .26s cubic-bezier(.4,0,.2,1);
+}
+#canvas-hint.dim { opacity: 0; }
+@media (max-width: 640px) {
+  #canvas-hint { font-size: 11px; }
+  #canvas-hint .ch-desk { display: none; }
+}
+@media (min-width: 641px) {
+  #canvas-hint .ch-mob { display: none; }
+}
+
+/* Modal วิธีใช้ (? Help) */
+#help-backdrop {
+  position: fixed; inset: 0; z-index: 950;
+  background: rgba(6,10,16,.58); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; padding: 18px;
+}
+#help-backdrop.open { display: flex; }
+#help-modal {
+  width: min(560px, 100%); max-height: 84vh; overflow-y: auto;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.45);
+  color: var(--text); padding: 20px 22px;
+}
+.hm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.hm-title { font-size: 16px; font-weight: 700; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+.hm-close { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text-mid); cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.hm-close:hover { color: var(--gold); border-color: var(--gold-dim); }
+.hm-sec { margin-bottom: 14px; }
+.hm-sec:last-child { margin-bottom: 0; }
+.hm-sec h4 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: .02em; }
+.hm-list { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--text-mid); line-height: 1.5; }
+.hm-list b { color: var(--text); font-weight: 600; }
+.hm-kbd { display: inline-block; padding: 0 6px; border-radius: 5px; border: 1px solid var(--border2); background: var(--bg3); font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--gold); }
 
 /* กดโหนดนายกฯ (กลางผัง) = เปิดมุมมอง "สั่งการได้โดยตรง" — ไม่มีปุ่มแยกแล้ว (ลดความซับซ้อน) */
 
 /* Coords bar */
 #coords {
   position: absolute; bottom: 20px; left: 20px;
-  font-size: 12.5px; font-family: 'IBM Plex Mono', monospace;
-  color: var(--text-dim);
+  font-size: 12px; font-family: 'IBM Plex Mono', monospace;
+  color: var(--text-dim); opacity: .72;
   background: var(--bg2); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 5px 10px;
-  display: flex; gap: 12px; z-index: 20;
-  transition: background .3s;
+  border-radius: 999px; padding: 4px 11px;
+  display: flex; gap: 10px; z-index: 20;
+  transition: background .3s, opacity .2s;
 }
+#coords:hover { opacity: 1; }
 #coords label { color: var(--gold-dim); }
 
 /* ═══════════════════════════════════════
    INFO PANEL
 ═══════════════════════════════════════ */
 #info-panel {
-  position: absolute; top: calc(var(--header-h) + 18px); right: 18px;
+  position: absolute; top: calc(var(--header-h) + 18px); right: 64px;
   width: var(--panel-w);
   background: var(--bg2);
   border: 1px solid var(--border2);
@@ -779,86 +848,105 @@ canvas:active { cursor: grabbing; }
 }
 
 .ip-header {
-  padding: 14px 16px;
+  padding: 13px 16px 12px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg3);
+  background: var(--bg2);
   position: relative;
   transition: background .3s;
 }
 .ip-header::before {
   content: '';
-  position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, var(--gold-dim), var(--gold), var(--gold-dim), transparent);
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--ip-accent, var(--gold)), color-mix(in srgb, var(--ip-accent, var(--gold)) 35%, transparent) 68%, transparent);
+}
+.ip-top-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px;
+}
+.ip-top-actions {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
 }
 
 .ip-handle { display: none; }   /* desktop: ไม่มีแถบจับ (ใช้ปุ่ม ✕ ตามเดิม); มือถือเปิดเป็น block */
 
 #info-close {
-  position: absolute; top: 12px; right: 12px;
-  width: 22px; height: 22px;
-  background: var(--bg2); border: 1px solid var(--border2);
-  border-radius: 6px; color: var(--text-dim);
+  position: static;
+  width: 26px; height: 26px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--text-dim);
   cursor: pointer; font-size: 13px;
   display: flex; align-items: center; justify-content: center;
-  transition: all .14s;
+  transition: all .14s; flex-shrink: 0;
 }
 #info-close:hover { color: var(--text); background: var(--border); }
 
 #info-badge {
-  display: inline-flex; align-items: center;
-  padding: 2px 9px; border-radius: 20px;
-  font-size: 12px; font-weight: 600; letter-spacing: .5px;
-  margin-bottom: 8px;
-  font-family: 'IBM Plex Mono', monospace;
-}
-#info-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.4; padding-right: 26px; }
-#info-abbr  { font-size: 12.5px; color: var(--text-dim); font-family: 'IBM Plex Mono', monospace; margin-top: 3px; }
-
-/* ปุ่มฟังเสียงบรรยายกระทรวง (เล่นไฟล์ audio/ministries/min-XX.mp3) */
-#info-audio {
   display: inline-flex; align-items: center; gap: 6px;
-  margin-top: 10px; padding: 5px 12px;
-  background: var(--gold-glow); border: 1px solid var(--gold-dim);
-  border-radius: 20px; color: var(--gold);
-  font-family: 'Sarabun', sans-serif; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .3px;
+  margin-bottom: 0;
+  font-family: 'Sarabun', sans-serif;
+}
+#info-title { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.3; letter-spacing: -0.01em; }
+#info-abbr  { font-size: 12px; color: var(--text-dim); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+
+/* ปุ่มฟังเสียงบรรยายกระทรวง — กะทัดรัดอยู่มุมขวาแถวเดียวกับ badge (Editorial Clean) */
+#info-audio {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 0; padding: 4px 10px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 999px; color: var(--text-mid);
+  font-family: 'Sarabun', sans-serif; font-size: 11.5px; font-weight: 600;
   cursor: pointer; transition: background .15s, border-color .15s, color .15s, opacity .15s;
+  white-space: nowrap;
 }
 #info-audio[hidden] { display: none; }
-#info-audio:hover { background: var(--gold-dim); color: var(--center-txt); }
-#info-audio.playing { background: var(--gold); border-color: var(--gold); color: var(--center-txt); }
-#info-audio.missing { opacity: .6; cursor: default; }
+#info-audio:hover { border-color: var(--text-dim); color: var(--text); }
+#info-audio.playing { background: var(--text); border-color: var(--text); color: var(--bg); }
+#info-audio.missing { opacity: .55; cursor: default; }
 #info-audio:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: 2px; }
 
 .ip-body {
-  padding: 12px 16px; max-height: 380px; overflow-y: auto;
+  padding: 13px 16px; max-height: 410px; overflow-y: auto;
 }
 .ip-body::-webkit-scrollbar { width: 3px; }
 .ip-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
 
-/* ═══ แถบแท็บในแผงรายละเอียด ═══ */
+/* ═══ แถบแท็บในแผงรายละเอียด — ซ่อน scrollbar แนวนอน (ยังปัดเลื่อนได้) ═══ */
 .ip-tabs {
-  display: flex; gap: 2px; padding: 0 4px;
-  background: var(--bg3); border-bottom: 1px solid var(--border);
+  display: flex; gap: 2px; padding: 0 10px;
+  background: var(--bg2); border-bottom: 1px solid var(--border);
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gold-dim) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
   cursor: grab;
   user-select: none;
 }
-.ip-tabs::-webkit-scrollbar { height: 3px; }
-.ip-tabs::-webkit-scrollbar-track { background: transparent; }
-.ip-tabs::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
-.ip-tabs::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+.ip-tabs::-webkit-scrollbar { display: none; }
 .ip-tab {
   flex: 0 0 auto; position: relative;
-  padding: 8px 6px; border: none; background: none;
+  padding: 9px 8px; border: none; background: none;
   color: var(--text-dim); cursor: pointer; white-space: nowrap;
-  font-family: 'Sarabun', sans-serif; font-size: 11.5px; font-weight: 600;
+  font-family: 'Sarabun', sans-serif; font-size: 12px; font-weight: 500;
   border-bottom: 2px solid transparent; transition: color .15s, border-color .15s;
 }
 .ip-tab:hover { color: var(--text); }
+.ip-tab.active { color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
+
+/* 2-Card KPI summary row (Style 2 Editorial Clean) */
+#info-kpi-row {
+  display: none; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-bottom: 10px;
+}
+#info-kpi-row.show { display: grid; }
+.ik-card {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 11px;
+}
+.ik-lbl { font-size: 11px; color: var(--text-dim); }
+.ik-val { font-size: 14.5px; font-weight: 700; color: var(--text); margin-top: 2px; }
 .ip-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
 .ip-tab[hidden] { display: none; }
 .ip-tab-badge {
@@ -1187,11 +1275,15 @@ canvas:active { cursor: grabbing; }
 #src-modal .sm-close:hover { border-color: var(--gold-dim); color: var(--gold); }
 
 .info-row {
-  display: flex; gap: 8px; padding: 6px 0;
-  border-bottom: 1px solid var(--border); font-size: 12px;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 9px 11px; margin-bottom: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px; font-size: 12.5px; line-height: 1.5;
 }
-.info-row:last-child { border-bottom: none; }
-.info-label { color: var(--text-dim); min-width: 68px; flex-shrink: 0; }
+.info-row.compact-inline {
+  flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
+}
+.info-label { color: var(--text-dim); font-size: 11px; font-weight: 600; }
 .minister-row {
   display: flex; align-items: flex-start; gap: 8px;
   padding: 7px 16px 6px; border-bottom: 1px solid var(--border);
@@ -1222,13 +1314,29 @@ canvas:active { cursor: grabbing; }
   font-family: 'IBM Plex Mono', monospace; margin-bottom: 7px;
 }
 .org-chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 3px 8px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px;
   background: var(--bg3); border: 1px solid var(--border);
-  border-radius: 5px; font-size: 12.5px; color: var(--text-mid);
+  border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--text);
   cursor: pointer; transition: all .12s; margin: 2px;
 }
-.org-chip:hover { border-color: var(--border2); color: var(--text); background: var(--border); }
+.org-chip:hover { border-color: var(--border2); background: var(--border); }
+
+/* กล่อง "ความสัมพันธ์เชิงอำนาจ / ถูกกำกับตรวจสอบโดย" ใน #info-panel (ย้ายมาจากแคนวาสไม่ให้บังผัง) */
+#info-rel-box {
+  margin-top: 12px; padding: 10px 12px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px;
+}
+#info-rel-box .ir-head {
+  font-size: 12px; font-weight: 700; color: var(--text);
+  margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+}
+#info-rel-box .ir-scope { font-size: 12px; color: var(--text-mid); margin-bottom: 6px; line-height: 1.45; }
+#info-rel-box .ir-sub { font-size: 11px; color: var(--text-dim); margin: 6px 0 4px; font-weight: 600; }
+#info-rel-box .ir-row { font-size: 12px; line-height: 1.5; margin-bottom: 4px; display: flex; gap: 6px; align-items: flex-start; }
+#info-rel-box .ir-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; margin-top: 5px; }
+#info-rel-box .ir-src { font-size: 11px; font-style: italic; color: var(--text-dim); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 
 
 /* ── Cabinet 3-state collapse ── */
@@ -1272,14 +1380,17 @@ canvas:active { cursor: grabbing; }
 #legend-bar {
   position: absolute;
   bottom: 0; left: 0; right: 0;
-  min-height: 72px;
+  height: 66px; min-height: 66px; max-height: 66px;
   background: var(--bg2);
   border-top: 1px solid var(--border);
-  display: flex; align-items: stretch; flex-wrap: wrap;
+  display: flex; align-items: stretch; flex-wrap: nowrap;
   z-index: 30;
-  overflow: hidden;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin;
   transition: background .3s, border-color .3s, transform .26s cubic-bezier(.4,0,.2,1);
 }
+#legend-bar::-webkit-scrollbar { height: 4px; }
+#legend-bar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
 #legend-bar::before {
   content: '';
   position: absolute; top: 0; left: 0; right: 0; height: 1px;
@@ -1288,19 +1399,19 @@ canvas:active { cursor: grabbing; }
 }
 .leg-section {
   display: flex; flex-direction: column; justify-content: center;
-  padding: 8px 18px;
+  padding: 6px 16px;
   border-right: 1px solid var(--border);
-  min-width: 0;
+  flex: 0 0 auto;
 }
-.leg-section:last-child { border-right: none; flex: 1; }
+.leg-section:last-child { border-right: none; }
 .leg-section-title {
-  font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
-  text-transform: uppercase;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 1.1px;
+  text-transform: uppercase; white-space: nowrap;
   color: var(--gold); font-family: 'IBM Plex Mono', monospace;
-  margin-bottom: 7px;
+  margin-bottom: 5px;
 }
 .leg-items {
-  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  display: flex; flex-wrap: nowrap; gap: 14px; align-items: center;
 }
 .leg-item {
   display: flex; align-items: center; gap: 6px;
@@ -2076,7 +2187,7 @@ body.leg-collapsed #legend-bar { transform: translateY(100%); }
    CABINET PANEL (มุมขวา)
 ═══════════════════════════════════════ */
 #cab-panel {
-  position: absolute; top: calc(var(--header-h) + 18px); right: 18px;
+  position: absolute; top: calc(var(--header-h) + 18px); right: 64px;
   width: var(--panel-w);
   background: var(--bg2);
   border: 1px solid var(--border2);
@@ -2602,6 +2713,7 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
       </label>
 
       <button id="btn-cabinet" title="แสดง/ซ่อน คณะรัฐมนตรี" onclick="toggleCabinet()"><svg class="mdico"><use href="#i-crown"></use></svg> ครม.</button>
+      <button class="action-btn" id="btn-help" type="button" title="วิธีใช้งานและคำอธิบายผัง (?)" onclick="openHelpModal()">?</button>
       <button class="action-btn" id="btn-export" title="บันทึกภาพแผนภาพเป็นไฟล์ PNG (มุมมองปัจจุบัน)"><svg class="mdico"><use href="#i-camera"></use></svg></button>
       <button class="action-btn" id="btn-reset" title="รีเซตมุมมอง">⟳</button>
       <button id="btn-sitenav" title="เมนูหน้าอื่นๆ ของ รัฐไทยก้าวหน้า" aria-expanded="false" aria-controls="sitenav-menu" onclick="toggleSiteNav(event)">▤<span class="snv-txt"> เมนู</span></button>
@@ -2736,13 +2848,25 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     </div>
 
     <div id="zoom-ctrl">
-      <button class="zbtn" id="zin">+</button>
-      <button class="zbtn" id="zout">−</button>
-      <button class="zbtn" id="zfit" style="font-size:12px" title="Fit">⊡</button>
+      <button class="zbtn" id="zin" title="ซูมเข้า">+</button>
+      <button class="zbtn" id="zout" title="ซูมออก">−</button>
+      <button class="zbtn" id="zfit" style="font-size:12px" title="จัดผังพอดีจอ">⊡</button>
+      <div class="z-sep" aria-hidden="true"></div>
       <button class="zbtn active" id="zarrow" style="font-size:14px" title="ทิศทางความสัมพันธ์ (ลูกศร)"><svg class="mdico"><use href="#i-chevron-right"></use></svg></button>
+      <button class="zbtn" id="zedge" type="button" style="font-size:14px" title="สไตล์เส้นเชื่อมโยง: เส้นโค้งสีกระทรวง (คลิกสลับเป็นเส้นตรงคมแบบ UK)">↗</button>
       <button class="zbtn" id="zterr" style="font-size:15px" title="กรองตามเขตพื้นที่รับผิดชอบ"><svg class="mdico"><use href="#i-globe"></use></svg></button>
     </div>
     <div id="terr-menu" hidden></div>
+    <button id="rel-pill" type="button" title="คลิกเพื่อเปิดรายละเอียดสายกำกับ/ตรวจสอบในแผงข้อมูลด้านขวา">
+      <span class="rp-dot" id="rp-dot"></span>
+      <span class="rp-txt" id="rp-txt"></span>
+      <span class="rp-cta">ดูทั้งหมด ↗</span>
+    </button>
+
+    <div id="canvas-hint" aria-hidden="true">
+      <span class="ch-desk">ชี้เพื่อดูข้อมูล · คลิกเพื่อเจาะลึก · เลื่อนลูกกลิ้งเพื่อซูม · ลากเพื่อเลื่อนผัง</span>
+      <span class="ch-mob">แตะโหนดเพื่อดูข้อมูล · จีบนิ้วเพื่อซูม</span>
+    </div>
 
     <div id="coords">
       <span><label>zoom </label><span id="cz">100%</span></span>
@@ -2989,11 +3113,15 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
 <div id="info-panel">
   <div class="ip-header">
     <div class="ip-handle" aria-hidden="true"></div>
-    <button id="info-close">✕</button>
-    <div id="info-badge"></div>
+    <div class="ip-top-row">
+      <div id="info-badge"></div>
+      <div class="ip-top-actions">
+        <button id="info-audio" type="button" hidden aria-label="ฟังเสียงบรรยายกระทรวงนี้"><svg class="mdico"><use href="#i-volume-2"></use></svg> ฟังเสียง</button>
+        <button id="info-close">✕</button>
+      </div>
+    </div>
     <div id="info-title"></div>
     <div id="info-abbr"></div>
-    <button id="info-audio" type="button" hidden aria-label="ฟังเสียงบรรยายกระทรวงนี้"><svg class="mdico"><use href="#i-volume-2"></use></svg> ฟังเสียง</button>
   </div>
   <!-- แถบแท็บ — ถอดโครงจาก machineryofgovernment.uk (Info / Powers / Budget / Staff / Visual Charts) -->
   <div class="ip-tabs" id="ip-tabs" role="tablist">
@@ -3006,17 +3134,19 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
 
   <div class="ip-body">
     <div class="ip-pane" id="pane-info">
-      <div class="info-row"><span class="info-label">ประเภท</span><span class="info-val" id="info-cat"></span></div>
-      <div class="info-row"><span class="info-label">ภารกิจ</span><span class="info-val" id="info-mission"></span></div>
-      <div class="info-row"><span class="info-label">ผู้บริหาร</span><span class="info-val" id="info-exec"></span></div>
-      <div class="info-row" id="info-minister-row" style="display:none"><span class="info-label">รัฐมนตรี</span><div class="info-val" id="info-minister"></div></div>
-      <div class="info-row" id="info-web">
-        <span class="info-label">เว็บไซต์</span><span class="info-val"></span>
+      <div id="info-kpi-row"></div>
+      <div class="info-row compact-inline" id="info-cat-row"><span class="info-label">ประเภท</span><span class="info-val" id="info-cat" style="text-align:right"></span></div>
+      <div class="info-row"><span class="info-label">ภารกิจหลัก</span><span class="info-val" id="info-mission"></span></div>
+      <div class="info-row" id="info-exec-row"><span class="info-label">ผู้บริหาร</span><span class="info-val" id="info-exec"></span></div>
+      <div class="info-row" id="info-minister-row" style="display:none"><span class="info-label">รัฐมนตรีเจ้ากระทรวง</span><div class="info-val" id="info-minister"></div></div>
+      <div class="info-row compact-inline" id="info-web">
+        <span class="info-label">เว็บไซต์</span><span class="info-val" style="text-align:right"></span>
       </div>
       <div id="info-orgs-list" style="display:none">
         <h5 id="info-orgs-count"></h5>
         <div id="info-orgs-chips"></div>
       </div>
+      <div id="info-rel-box" style="display:none"></div>
     </div>
 
     <div class="ip-pane" id="pane-law"    hidden></div>
@@ -3226,6 +3356,7 @@ let rotAnimRAF = null;    // id ของ requestAnimationFrame ระหว่�
 let panelShiftX = 0;      // ระยะเลื่อนกล้องซ้ายที่ใส่ไว้กันโหนด 3 นาฬิกาชนแผงข้อมูลขวา
 let ministryRingKey = 0;  // ringKey ของวงกระทรวง (ให้เส้นกลีบ sector หมุนตาม)
 let showArrows = true;     // directional arrowheads on relationship edges
+let ukEdges = (function(){ try { return localStorage.getItem('md-struct-edge-style') !== 'curved'; } catch(e){ return true; } })(); // สลับสไตล์เส้น: true=เส้นตรงหมึกคมแบบ UK (ค่าเริ่มต้น) · false=โค้งสีกระทรวง
 
 // ── เลนส์ "นายกฯ สั่งตรง" : หน่วยงานที่หัวหน้า "ขึ้นตรงต่อนายกรัฐมนตรี" (สั่งได้ไม่ผ่านรัฐมนตรี) ──
 // key = ministryID|org.no  (อ้างอิง พ.ร.บ.ปรับปรุงกระทรวง ทบวง กรม ฯ + หน่วยที่ตั้งเพิ่มภายหลัง)
@@ -3432,10 +3563,11 @@ let activeTerr = null;   // null = ทั่วประเทศ (ไม่ก�
 const REL_SOURCE = 'อ้างอิงอำนาจตาม รธน. 2560 · พ.ร.บ.ระเบียบบริหารราชการแผ่นดิน · กฎหมายจัดตั้งแต่ละองค์กร';
 // คืน key 'ministryID|no' ของโหนด org (ใช้จับคู่ความสัมพันธ์)
 function relKey(n){ return (n && n.type==='org' && n.data) ? (n.ministryID + '|' + n.data.no) : null; }
-// โหนดที่ไม่โยงเส้นถึงนายกฯ (วาดเส้นประ · ไม่รวมใน connectedSet ของนายกฯ):
+// โหนดที่ไม่โยงเส้นบังคับบัญชาถึงนายกฯ (วาดขอบเส้นประ · ไม่รวมใน connectedSet ของนายกฯ):
 //   id 24 = ศาล/องค์กรอิสระ/อัยการ/รัฐสภา (นอกบังคับบัญชาฝ่ายบริหาร)
-//   id 23 = ส่วนราชการไม่สังกัดกระทรวง (ไม่สังกัดสำนักนายกฯ/กระทรวง/ทบวง)
-function notPM(n){ return !!(n && (n.standalone || n.ministryID === '24' || n.ministryID === '23')); }
+//   id 25 = หน่วยงานอื่นของรัฐที่เป็นอิสระ (เช่น สขค., สภาเกษตรกรแห่งชาติ)
+//   หมายเหตุ: id 23 (ส่วนราชการไม่สังกัดกระทรวง เช่น สตช., ปปง., ป.ป.ท., สำนักพุทธฯ) ขึ้นตรงต่อนายกรัฐมนตรีตามกฎหมาย → โยงตรงถึงนายกฯ
+function notPM(n){ return !!(n && (n.standalone || n.ministryID === '24' || n.ministryID === '25')); }
 // ตัดบรรทัดข้อความตามความกว้าง (ใช้ ctx ปัจจุบัน — ตั้ง font ก่อนเรียก); ไทยยาวเกินบรรทัดจะตัดทีละอักษร
 // ── เนื้อหาป้ายอธิบายความสัมพันธ์ (ใช้ร่วมกันทั้งผังรวมและผังกลุ่ม) ──
 // รองรับ mode 'out' (เป็นผู้กำกับ) · 'in' (เป็นผู้ถูกกำกับ) · 'both' (เป็นทั้งสองอย่าง)
@@ -3508,6 +3640,108 @@ function relPanelContent(relInfo, maxW, padX, isDk, _nm){
   return { accent: accent, title: title, lines: lines, source: source, IND: IND };
 }
 
+// แคปซูลปุ่มจริงบนหน้าจอ (คลิกแล้วเปิด #info-panel + เลื่อนไปที่กล่อง "ถูกกำกับ/ตรวจสอบโดย" ทันที)
+let _relPillFocus = null;
+function drawRelPill(relInfo, py) {
+  const pill = document.getElementById('rel-pill');
+  if(!pill) return;
+  if(!relInfo) {
+    _relPillFocus = null;
+    pill.classList.remove('show');
+    return;
+  }
+  _relPillFocus = relInfo.focus;
+  const _nm = n0 => n0.type==='ministry' ? n0.label.replace('กระทรวง','') : (n0.data && (n0.data.abbr || n0.data.name)) || n0.label;
+  const hasOut = !!relInfo.def && (relInfo.mode === 'out' || relInfo.mode === 'both');
+  const inCnt  = (relInfo.incoming && relInfo.incoming.length) || 0;
+  const outCnt = hasOut ? relInfo.edges.filter(e => e.from === relInfo.focus).length : 0;
+  const t = hasOut ? (REL_TYPES[relInfo.def.type] || { color:'#94a3b8' }) : { color:'#c9a84c' };
+  const parts = [_nm(relInfo.focus)];
+  if(hasOut) parts.push(relInfo.def.verb + (outCnt ? ' (' + outCnt + ')' : ''));
+  if(inCnt)  parts.push('ถูกกำกับ/ตรวจ ' + inCnt + ' หน่วย');
+  document.getElementById('rp-dot').style.background = t.color || '#94a3b8';
+  document.getElementById('rp-txt').textContent = parts.join(' · ');
+  pill.style.top = py + 'px';
+  pill.classList.add('show');
+}
+(function(){
+  const pill = document.getElementById('rel-pill');
+  if(!pill) return;
+  pill.onclick = function(e) {
+    e.stopPropagation();
+    const target = _relPillFocus || selectedNode;
+    if(!target) return;
+    if(selectedNode !== target) showPanel(target);
+    // สลับมาแท็บ "ข้อมูล" แล้วเลื่อนไปที่กล่องสายกำกับให้เห็นทันที
+    const infoTabBtn = document.querySelector('#ip-tabs .ip-tab[data-tab="info"]');
+    if(infoTabBtn) infoTabBtn.click();
+    const relBox = document.getElementById('info-rel-box');
+    if(relBox && relBox.style.display !== 'none') {
+      relBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      relBox.style.borderColor = 'var(--gold)';
+      setTimeout(() => { relBox.style.borderColor = ''; }, 1200);
+    }
+  };
+})();
+
+// แสดงรายละเอียด "ความสัมพันธ์เชิงอำนาจ / ถูกกำกับตรวจสอบโดย" ครบถ้วนใน #info-panel (เลื่อนอ่านได้ ไม่บังผัง)
+function renderInfoRelBox(node) {
+  const box = document.getElementById('info-rel-box');
+  if(!box) return;
+  if(!node || node.type === 'minister') { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const ministryMap = {}, byKey = {};
+  nodes.forEach(n => {
+    if(n.type === 'ministry') ministryMap[n.ministryID] = n;
+    const k = relKey(n); if(k) byKey[k] = n;
+  });
+  const mins = nodes.filter(n => n.type==='ministry' && !notPM(n));
+  const resolve = to => {
+    if(to==='MIN') return mins;
+    if(to==='PM')  return nodes[0] ? [nodes[0]] : [];
+    if(to==='SOE') return nodes.filter(n => n.type==='org' && n.catID==='02');
+    if(Array.isArray(to)) return to.map(k => k[0]==='M' ? ministryMap[k.slice(1)] : byKey[k]).filter(Boolean);
+    return [];
+  };
+  const fk = relKey(node);
+  const def = fk ? RELATIONS[fk] : null;
+  const tnodes = def ? resolve(def.to) : [];
+  const incoming = [];
+  Object.keys(RELATIONS).forEach(k => {
+    if(k === fk) return;
+    const d = RELATIONS[k], hub = byKey[k];
+    if(hub && hub !== node && resolve(d.to).includes(node)) incoming.push({ hub, def:d });
+  });
+  if(!def && !incoming.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const _nm = n0 => n0.type==='ministry' ? n0.label.replace('กระทรวง','') : (n0.data && (n0.data.abbr || n0.data.name)) || n0.label;
+  let html = '';
+  if(def) {
+    const t = REL_TYPES[def.type] || { color:'#94a3b8' };
+    const cnt = tnodes.length, to = def.to;
+    const scope = to === 'MIN' ? 'มีอำนาจกำกับเหนือ 20 กระทรวง (ครอบคลุมทุกส่วนราชการ)'
+      : to === 'SOE' ? ('กำกับ-ถือหุ้นรัฐวิสาหกิจ ' + cnt + ' แห่ง')
+      : to === 'PM'  ? 'ควบคุม-ตรวจสอบฝ่ายบริหาร (คณะรัฐมนตรี/นายกรัฐมนตรี)'
+      : (cnt ? ('เกี่ยวข้อง ' + cnt + ' หน่วยงาน: ' + tnodes.map(_nm).join(' · ')) : 'กำกับภาคเอกชน');
+    html += `<div class="ir-head"><span class="ir-dot" style="background:${t.color};margin-top:0"></span>${_nm(node)} — ${def.verb}</div>`;
+    html += `<div class="ir-scope">${scope}</div>`;
+  } else {
+    html += `<div class="ir-head">ถูกกำกับ / ตรวจสอบโดย (${incoming.length} หน่วย)</div>`;
+  }
+  if(incoming.length) {
+    if(def) html += `<div class="ir-sub">และหน่วยนี้ถูกกำกับ/ตรวจสอบโดย (${incoming.length} หน่วย)</div>`;
+    const groups = {};
+    incoming.forEach(it => { (groups[it.def.type] = groups[it.def.type] || []).push(_nm(it.hub)); });
+    Object.keys(REL_TYPES).forEach(ty => {
+      if(!groups[ty]) return;
+      const rt = REL_TYPES[ty];
+      html += `<div class="ir-row"><span class="ir-dot" style="background:${rt.color}"></span><span><b style="color:${rt.color}">${rt.label}:</b> ${groups[ty].join(' · ')}</span></div>`;
+    });
+  }
+  const srcTxt = (def && def.law) ? def.law : REL_SOURCE;
+  html += `<div class="ir-src">${srcTxt}</div>`;
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+
 function wrapText(text, maxW){
   const words = String(text).split(' '), lines = []; let cur = '';
   const fit = s => ctx.measureText(s).width <= maxW;
@@ -3534,8 +3768,8 @@ function drawArrowHead(fx, fy, tx, ty, color, size, inset) {
   const tipX = tx - ux * ins;                    // pull tip back to node edge
   const tipY = ty - uy * ins;
   const px = -uy, py = ux;                        // perpendicular
-  const back = size * 1.7;                        // length of the head
-  const half = size * 0.95;                       // half-width of the head
+  const back = size * (ukEdges ? 1.9 : 1.7);      // length of the head
+  const half = size * (ukEdges ? 0.68 : 0.95);    // half-width of the head (เรียวคมขึ้นในโหมด UK)
   ctx.beginPath();
   ctx.moveTo(tipX, tipY);
   ctx.lineTo(tipX - ux * back + px * half, tipY - uy * back + py * half);
@@ -3603,7 +3837,8 @@ function resize() {
   // มือถือ (≤640px): เว้นแถวปุ่มลอย "กลับหน้าหลัก" + ผู้ช่วย AI (bottom 72px สูง ~48px) ไม่ให้ทับปุ่มซูมล่าง ๆ
   // ใช้เป็น "พื้นขั้นต่ำ" 128px (72 + 48 + 8) ไม่ใช่บวกเพิ่ม — ตอนพับแถบคำอธิบาย (legH=0) ปุ่มซูมต้องไม่ตกลงไปอยู่ใต้ปุ่ม AI
   // (#terr-menu bottom:188px ใน CSS อิงตำแหน่งนี้)
-  const fabFloor = window.matchMedia('(max-width:640px)').matches ? 128 : 0;
+  // เว้นระยะล่างให้พ้นปุ่มลอยผู้ช่วย AI (#mdai-fab-slot) ทั้งบนเดสก์ท็อปและมือถือ — กันปุ่มซูม/สลับเส้นโดนบังจนกดไม่ได้
+  const fabFloor = window.matchMedia('(max-width:640px)').matches ? 128 : 108;
   ['zoom-ctrl','coords'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.setProperty('bottom', (id === 'zoom-ctrl' ? Math.max(legH + 16, fabFloor) : legH + 16) + 'px', 'important');
@@ -3648,19 +3883,18 @@ function buildRadialLayout() {
   const STANDALONE_MINS = MINISTRIES.filter(m => STANDALONE_IDS.has(m.id));
   const N = RING_MINS.length;
 
-  // Ministry ring: compute radius so labels don't overlap
-  // Each ministry rect needs ~46px arc length
-  const R_min = Math.max((N * 46) / (2 * Math.PI), 120); // ~169px for N=23
+  // Ministry ring: compute radius so labels & inner minister ring have generous breathing room
+  const R_min = Math.max((N * 50) / (2 * Math.PI), 155); // ~185px for N=23
 
-  // Outer rings: spaced proportionally outward
-  const step = R_min * 0.63;
+  // Outer rings: spaced proportionally outward with wider room for dense rings (ส่วนราชการ / อุดมศึกษา)
+  const step = R_min * 0.68;
   const RING_DEFS = [
-    { cats:['01'],                  r: R_min + step*1.0, label:'ส่วนราชการ',      color:'rgba(62,207,110,0.09)'   },
-    { cats:['02'],                  r: R_min + step*1.75, label:'รัฐวิสาหกิจ',    color:'rgba(79,163,247,0.09)'   },
-    { cats:['03','04'],             r: R_min + step*2.45, label:'องค์การมหาชน',  color:'rgba(167,139,250,0.09)'  },
-    { cats:['05','06','07','08'],   r: R_min + step*3.05, label:'องค์กรอิสระ/ศาล', color:'rgba(248,113,113,0.08)' },
-    { cats:['09'],                  r: R_min + step*3.58, label:'อุดมศึกษา',      color:'rgba(245,158,66,0.08)'   },
-    { cats:['10','13'],             r: R_min + step*4.05, label:'วิชาชีพ/อื่นๆ',  color:'rgba(251,191,36,0.07)'   },
+    { cats:['01'],                  r: R_min + step*1.18, label:'ส่วนราชการ',      color:'rgba(62,207,110,0.09)'   },
+    { cats:['02'],                  r: R_min + step*1.88, label:'รัฐวิสาหกิจ',    color:'rgba(79,163,247,0.09)'   },
+    { cats:['03','04'],             r: R_min + step*2.52, label:'องค์การมหาชน',  color:'rgba(167,139,250,0.09)'  },
+    { cats:['05','06','07','08'],   r: R_min + step*3.10, label:'องค์กรอิสระ/ศาล', color:'rgba(248,113,113,0.08)' },
+    { cats:['09'],                  r: R_min + step*3.68, label:'อุดมศึกษา',      color:'rgba(245,158,66,0.08)'   },
+    { cats:['10','13'],             r: R_min + step*4.18, label:'วิชาชีพ/อื่นๆ',  color:'rgba(251,191,36,0.07)'   },
   ];
   const CAT_RING_MAP = {};
   RING_DEFS.forEach(rd => rd.cats.forEach(c => CAT_RING_MAP[c] = rd.r));
@@ -3670,11 +3904,11 @@ function buildRadialLayout() {
 
   const sectorAngle = (2*Math.PI) / N;
 
-  // เก็บโหนด "ส่วนราชการ" (catID 01 = วงเขียว) ไว้จัดเป็น "วงเต็ม" รอบเดียวหลังลูป
-  // (แทนการกระจายตามกลีบกระทรวง ซึ่งทำให้วงเขียวเป็นหยัก ๆ ไม่เต็มวง)
+  // เก็บโหนด "ส่วนราชการ" (catID 01 = วงเขียว) และ "รัฐมนตรี" ไว้จัดเป็นวงเต็ม 360° สม่ำเสมอไม่แหว่ง
   const greenOrgs = [];
+  const ministerQueue = [];
 
-  nodes.push({ type:'center', x:cx, y:cy, r:20, label:'นายกรัฐมนตรี', data:null, isMinistry:false });
+  nodes.push({ type:'center', x:cx, y:cy, r:13, label:'นายกรัฐมนตรี', data:null, isMinistry:false });
 
   RING_MINS.forEach((min, i) => {
     const sectorMid = (2*Math.PI*i/N) - Math.PI/2;
@@ -3684,25 +3918,15 @@ function buildRadialLayout() {
     const col = MIN_COLORS[origIdx]||'#e67e22';
 
     nodes.push({
-      type:'ministry', x:mx, y:my, r:14,
+      type:'ministry', x:mx, y:my, r:10.5,
       label:min.name, data:min, isMinistry:true,
       ministryID:min.id, angle:sectorMid, color:col
     });
 
-    // คนบริหาร: รัฐมนตรีหลักของกระทรวง วางบนแกนระหว่างนายกฯ↔กระทรวง = วงแหวน ครม. รอบนายกฯ
+    // เก็บรัฐมนตรีหลักไว้จัดกระจายเต็มวง 360° ด้านล่าง (ไม่แหว่งตรงกระทรวงที่ไม่มี รมต.)
     const _cab = CABINET[min.id];
     if(_cab && _cab.length){
-      const _m0 = _cab[0], _mr = R_min * 0.52;
-      nodes.push({
-        type:'minister',
-        x: cx + _mr*Math.cos(sectorMid),
-        y: cy + _mr*Math.sin(sectorMid),
-        r: 7, label:_m0.name, role:_m0.role, party:_m0.party,
-        color: PARTY_COLORS[_m0.party] || '#8a97aa',
-        isDeputy: /รองนายกรัฐมนตรี/.test(_m0.role),
-        ministryID: min.id, angle: sectorMid,
-        data: { isMinister:true, ministryId:min.id, list:_cab }
-      });
+      ministerQueue.push({ min, cab: _cab });
     }
 
     const byCat = {};
@@ -3732,7 +3956,7 @@ function buildRadialLayout() {
           type:'org',
           x: cx + ringR * Math.cos(angle),
           y: cy + ringR * Math.sin(angle),
-          r: 5.5, label:org.name,
+          r: 5.0, label:org.name,
           color: getColor(org.catID),
           data:org, isMinistry:false,
           ministryID:min.id,
@@ -3740,6 +3964,24 @@ function buildRadialLayout() {
           catID:org.catID, angle
         });
       });
+    });
+  });
+
+  // ── วงรัฐมนตรี (ครม.) — กระจายครบ 360° สม่ำเสมอ สมมาตรรอบนายกฯ ไม่แหว่ง ──
+  const Nm = ministerQueue.length;
+  const R_minister = R_min * 0.56;
+  ministerQueue.forEach((item, k) => {
+    const _m0 = item.cab[0];
+    const angle = (2*Math.PI * k / Nm) - Math.PI/2;
+    nodes.push({
+      type:'minister',
+      x: cx + R_minister * Math.cos(angle),
+      y: cy + R_minister * Math.sin(angle),
+      r: 6.2, label:_m0.name, role:_m0.role, party:_m0.party,
+      color: PARTY_COLORS[_m0.party] || '#8a97aa',
+      isDeputy: /รองนายกรัฐมนตรี/.test(_m0.role),
+      ministryID: item.min.id, angle,
+      data: { isMinister:true, ministryId:item.min.id, list:item.cab }
     });
   });
 
@@ -3754,7 +3996,7 @@ function buildRadialLayout() {
       type:'org',
       x: cx + greenRingR * Math.cos(angle),
       y: cy + greenRingR * Math.sin(angle),
-      r: 4.4, label:g.org.name,
+      r: 3.8, label:g.org.name,
       color: getColor(g.org.catID),
       data:g.org, isMinistry:false,
       ministryID:g.ministryID,
@@ -4633,52 +4875,8 @@ function drawGravity(){
   });
   ctx.restore();
 
-  // ── 6) ป้ายอธิบาย "ความสัมพันธ์เชิงอำนาจ" (screen space — เว้นระยะหลบแถบปุ่มมุมมองด้านบน) ──
-  if(relInfo) {
-    const isDk = isDark();
-    const padX = 14, padY = 11;
-    const maxW = Math.min(W - 28, 580);
-    const _nm = n0 => n0.type==='ministry' ? n0.label.replace('กระทรวง','') : (n0.data && (n0.data.abbr || n0.data.name)) || n0.label;
-    ctx.font = '12.5px Sarabun, sans-serif';
-    const _pc = relPanelContent(relInfo, maxW, padX, isDk, _nm);
-    const accent = _pc.accent, title = _pc.title, lines = _pc.lines, relSrc = _pc.source, IND = _pc.IND;
-    ctx.font = 'bold 14px Sarabun, sans-serif';
-    let boxW = ctx.measureText(title.text).width + (title.icon ? IND : 0);
-    ctx.font = '12.5px Sarabun, sans-serif';
-    lines.forEach(l => boxW = Math.max(boxW, ctx.measureText(l.text).width + (l.indent || 0)));
-    ctx.font = 'italic 10.5px Sarabun, sans-serif';
-    boxW = Math.max(boxW, ctx.measureText(relSrc.text).width + (relSrc.icon ? IND : 0));
-    boxW = Math.min(maxW, boxW + padX*2);
-    const boxH = padY*2 + 20 + lines.length*17 + 17;
-    const bx = (W - boxW)/2, by = 58;   // เว้นพื้นที่หลบแถบปุ่ม #fx-toolbar ไม่ให้ทับกัน
-    ctx.save();
-    ctx.beginPath();
-    if(ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 12); else ctx.rect(bx, by, boxW, boxH);
-    ctx.fillStyle = isDk ? 'rgba(16,20,30,0.93)' : 'rgba(255,255,255,0.96)';
-    ctx.fill();
-    ctx.strokeStyle = _rgba(accent, 0.9); ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.clip();
-    ctx.fillStyle = accent; ctx.fillRect(bx, by, 5, boxH);
-    ctx.restore();
-    let ty = by + padY + 2;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = 'bold 14px Sarabun, sans-serif';
-    ctx.fillStyle = isDk ? '#f3f6fb' : '#15202e';
-    let tx = bx + padX;
-    if(title.icon){ drawCanvasIcon(title.icon, accent, tx, ty + 1, 14); tx += IND; }
-    ctx.fillText(title.text, tx, ty); ty += 20;
-    ctx.font = '12.5px Sarabun, sans-serif';
-    lines.forEach(l => {
-      if(l.icon) drawCanvasIcon(l.icon, l.color, bx + padX, ty + 0.5, 13);
-      ctx.fillStyle = l.color; ctx.fillText(l.text, bx + padX + (l.indent || 0), ty); ty += 17;
-    });
-    ty += 2;
-    ctx.font = 'italic 10.5px Sarabun, sans-serif';
-    const _srcCol = isDk ? 'rgba(148,163,184,0.9)' : 'rgba(100,116,139,0.9)';
-    let sx = bx + padX;
-    if(relSrc.icon){ drawCanvasIcon(relSrc.icon, _srcCol, sx, ty, 12); sx += IND; }
-    ctx.fillStyle = _srcCol; ctx.fillText(relSrc.text, sx, ty);
-  }
+  // ── 6) แคปซูลสรุปความสัมพันธ์เชิงอำนาจ 1 บรรทัดมุมซ้ายบน (ปุ่มจริง คลิกเปิดใน #info-panel ได้) ──
+  drawRelPill(relInfo, 36);
 
   // ── 7) หมายเหตุมุมบนซ้าย ──
   ctx.save();
@@ -4806,10 +5004,10 @@ function spineToNode(node){
   animateRingsTo(targets, odx, () => zoomToNode(node));
 }
 // ยกเลิกการเลือก → ทุกวงหมุนกลับฐาน + คืนกล้อง
-function spineReset(){
+function spineReset(onDone){
   let odx = 0;
   if(panelShiftX !== 0){ odx = -panelShiftX; panelShiftX = 0; }
-  animateRingsTo(new Map(), odx);
+  animateRingsTo(new Map(), odx, onDone);
 }
 function updateNodeBase(n){
   const c = nodes[0]; if(!c || n===c || n.standalone || n.baseR === undefined) return;
@@ -4855,7 +5053,7 @@ function refreshThemeCache(){
 // กรม/ส่วนราชการ (catID 01) = สี่เหลี่ยม · ที่เหลือ (รัฐวิสาหกิจ/มหาชน/อิสระ/อุดมฯ/วิชาชีพ/อื่นๆ) = ข้าวหลามตัด
 function orgShape(catID){ return String(catID) === '01' ? 'square' : 'diamond'; }
 
-// node sprite cache (supersampled radial-gradient shape), keyed by colour|shape
+// node sprite cache (crisp flat editorial fill + darker border — machineryofgovernment.uk style), keyed by colour|shape
 let _spriteCache = {};
 function orgSprite(color, shape){
   shape = shape || 'circle';
@@ -4864,18 +5062,15 @@ function orgSprite(color, shape){
   const SZ = 44, cv = document.createElement('canvas');
   cv.width = cv.height = SZ;
   const g = cv.getContext('2d'), m = SZ/2, R = SZ/2 - 4;
-  const grd = g.createRadialGradient(m - R*0.32, m - R*0.32, R*0.1, m, m, R);
-  grd.addColorStop(0,   _lighten(color, 0.55));
-  grd.addColorStop(0.5, color);
-  grd.addColorStop(1,   _darken(color, 0.22));
-  g.fillStyle = grd;
-  g.lineWidth = 1.3; g.strokeStyle = _rgba(_lighten(color, 0.3), 0.8);
+  g.fillStyle = color;
+  g.lineWidth = 2.6;
+  g.strokeStyle = _darken(color, 0.32);
   g.beginPath();
   if(shape === 'square'){
-    const s = R * 0.84, rr = 2.6, x0 = m - s, w = s * 2;
+    const s = R * 0.84, rr = 3.2, x0 = m - s, w = s * 2;
     if(g.roundRect) g.roundRect(x0, x0, w, w, rr); else g.rect(x0, x0, w, w);
   } else if(shape === 'diamond'){
-    const d = R * 1.02;
+    const d = R * 0.98;
     g.moveTo(m, m - d); g.lineTo(m + d, m); g.lineTo(m, m + d); g.lineTo(m - d, m); g.closePath();
   } else {
     g.arc(m, m, R, 0, Math.PI*2);
@@ -4943,9 +5138,12 @@ function flyTo(ox, oy, s, dur){
 }
 
 // บินเข้ากรอบพิกัดโลก (สูตร FILL/max เหมือนหน้า ส.ส.)
+// เดสก์ท็อป: ถ้า #info-panel เปิดอยู่ทางขวา → จัดกึ่งกลางในพื้นที่ว่างฝั่งซ้าย (ไม่ให้แผงทับโหนดที่เพิ่งคลิก)
 function flyToBox(minX, minY, maxX, maxY, dur){
   const isMob = window.innerWidth <= 640;
-  const vw = W, vh = H;                       // W/H = ขนาดผืนผ้าใบจริง (resize() หักแถบ legend ให้แล้ว)
+  const panelOpen = !isMob && typeof panel !== 'undefined' && panel && panel.classList.contains('show');
+  const pw = panelOpen ? ((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-w')) || 345) + 74) : 0;
+  const vw = Math.max(240, W - pw), vh = H;   // W/H = ขนาดผืนผ้าใบจริง (resize() หักแถบ legend ให้แล้ว)
   const bw = Math.max(maxX - minX, 1), bh = Math.max(maxY - minY, 1);
   const FILL = isMob ? 0.62 : 0.72;
   const s = Math.max(0.12, Math.min(6, FILL / Math.max(bw/vw, bh/vh)));
@@ -5001,7 +5199,7 @@ function draw() {
   ctx.fillStyle = bg;
   ctx.fillRect(0,0,W,H);
 
-  if(currentView === 'focus'){   drawFocus();   return; }   // มุมมองเจาะจง = ตัวเรนเดอร์แยก
+  if(currentView === 'focus'){   drawRelPill(null); drawFocus();   return; }   // มุมมองเจาะจง = ตัวเรนเดอร์แยก
   if(currentView === 'gravity'){ drawGravity(); return; }   // ผังกลุ่ม = ตัวเรนเดอร์แยก
 
   ctx.save();
@@ -5012,75 +5210,25 @@ function draw() {
   const cx = nodes[0]?.x ?? W/2;
   const cy = nodes[0]?.y ?? H/2;
 
-  // ── Center bloom — soft golden depth glow behind นายกฯ (dark only; light = airy white เหมือน reference) ──
-  if(currentView === 'radial' && ringGuides.length && dark){
-    const bloomR = (ringGuides[0].r || 180) * 1.15;
-    const bgrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, bloomR);
-    const gold = _theme.gold || '#c9a84c';
-    bgrd.addColorStop(0,    _rgba(gold, dark ? 0.18 : 0.12));
-    bgrd.addColorStop(0.45, _rgba(gold, dark ? 0.06 : 0.04));
-    bgrd.addColorStop(1,    _rgba(gold, 0));
-    ctx.fillStyle = bgrd;
-    ctx.fillRect(cx - bloomR, cy - bloomR, bloomR*2, bloomR*2);
-  }
+  // พื้นหลังสะอาดเกลี้ยงสไตล์ editorial (ตัดแถบสีทึบ/เส้นประ/เส้นแบ่งพาย/แสงฟุ้งตรงกลางออก ให้พื้นที่ว่างขับตัวโหนดเด่นขึ้น)
 
-  // ── Concentric ring guides (radial mode only) ──
-  if(currentView === 'radial' && ringGuides.length) {
-    ringGuides.forEach((rg, idx) => {
-      // วงกลมประ (วาดใน world space ตามปกติ)
-      // soft category-tinted lane (sits under the dashed guide)
-      if(rg.catColor){
-        ctx.beginPath();
-        ctx.arc(cx, cy, rg.r, 0, Math.PI*2);
-        ctx.strokeStyle = rg.catColor;
-        ctx.lineWidth = 16 / scale;
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.arc(cx, cy, rg.r, 0, Math.PI*2);
-      ctx.strokeStyle = dark
-        ? `rgba(255,255,255,${idx===0?0.06:0.035})`
-        : `rgba(0,0,0,${idx===0?0.07:0.04})`;
-      ctx.lineWidth = 1 / scale;
-      ctx.setLineDash([4/scale, 8/scale]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // (label ย้ายไปวาดใน screen space หลัง ctx.restore แล้ว)
-    });
-  }
-
-  // ── แถบสีแบ่งกลุ่ม "สถาบันอุดมศึกษา" ตามกระทรวง (โค้งสีกระทรวงที่ขอบนอกของวง + ช่องว่าง = เส้นแบ่ง) ──
+  // ── แถบสีแบ่งกลุ่ม "สถาบันอุดมศึกษา" ตามกระทรวง (โค้งบางๆ ที่ขอบนอกของวง) ──
   if(currentView === 'radial' && uniGroups.length){
-    const bandR = uniRingR + 8;
+    const bandR = uniRingR + 7;
     const uRot = ringRot.get(Math.round(uniRingR)) || 0;
     ctx.lineCap = 'butt';
     uniGroups.forEach(g => {
       ctx.beginPath();
       ctx.arc(cx, cy, bandR, g.a0 + uRot, g.a1 + uRot);
-      ctx.strokeStyle = _rgba(g.color, dark ? 0.62 : 0.72);
-      ctx.lineWidth = 4.5 / scale;
+      ctx.strokeStyle = _rgba(g.color, dark ? 0.45 : 0.52);
+      ctx.lineWidth = 2.8 / scale;
       ctx.stroke();
     });
   }
 
-  // ── Sector dividers (faint wedges) ──
-  if(currentView === 'radial' && ringGuides.length) {
-    const N = nodes.filter(n => n.type==='ministry' && !n.standalone).length;  // = จำนวนกระทรวงบนวง (รวม id 24 แล้ว)
-    const outerR = ringGuides[ringGuides.length-1].r;
-    for(let i=0; i<N; i++) {
-      const a = (2*Math.PI*i/N) - Math.PI/2 - Math.PI/N + (ringRot.get(ministryRingKey) || 0);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + outerR*1.04*Math.cos(a), cy + outerR*1.04*Math.sin(a));
-      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
-      ctx.lineWidth = 1/scale;
-      ctx.stroke();
-    }
-  }
-
-  // เส้นพื้นหลังเทากลาง ๆ จาง ๆ เหมือน machineryofgovernment.uk (สีเด่นเฉพาะตอนเลือก)
-  const edgeOrg = dark ? 'rgba(140,150,165,0.16)'  : 'rgba(118,126,140,0.16)';
-  const edgeMin = dark ? 'rgba(150,160,175,0.32)'  : 'rgba(100,110,125,0.26)';
+  // เส้นพื้นหลังเทาจางนุ่ม ไม่จับตัวเป็นปื้นขุ่น (เด่นคมเฉพาะตอนชี้/เลือก)
+  const edgeOrg = dark ? 'rgba(148,163,184,0.085)' : 'rgba(100,116,139,0.10)';
+  const edgeMin = dark ? 'rgba(148,163,184,0.15)'  : 'rgba(100,116,139,0.14)';
 
   // ── Compute selection-related sets ──
   const ministryMap = {};
@@ -5123,6 +5271,14 @@ function draw() {
     } else if(focusNode.type==='center') {
       // all ministries (ไม่รวม id 24 ที่ไม่อยู่ในบังคับบัญชาฝ่ายบริหาร)
       nodes.forEach(n => { if(n.type==='ministry' && !notPM(n)) connectedSet.add(n); });
+      if(ukEdges) {
+        // โหมดเส้นตรงคมแบบ UK: โชว์ใยครบ นายกฯ → รัฐมนตรี → กระทรวง + หน่วยงานขึ้นตรง
+        pmEdgeNodes = [];
+        nodes.forEach(n => {
+          if(n.type==='minister') connectedSet.add(n);
+          if(isPmDirect(n) && activeFilters.has(n.catID||'01')) { connectedSet.add(n); pmEdgeNodes.push(n); }
+        });
+      }
     }
   }
   // ── ความสัมพันธ์เชิงอำนาจ: เลื่อน/กดโหนด → เส้นตรงว่าใครกำกับ/ตรวจสอบใคร (machineryofgovernment.uk style) ──
@@ -5181,6 +5337,11 @@ function draw() {
   }
   function isHighlighted(n) { return connectedSet && connectedSet.has(n); }
 
+  // สีเส้นโหมด UK (หมึกเข้มบางคม ปล่อยให้สีโหนดเด่น · เส้นพื้นหลังจางนุ่มไม่เป็นปื้น)
+  const ukInk    = dark ? 'rgba(226,232,240,0.72)' : 'rgba(30,41,59,0.74)';
+  const ukArrow  = dark ? 'rgba(241,245,249,0.92)' : 'rgba(15,23,42,0.88)';
+  const ukBgEdge = dark ? 'rgba(148,163,184,0.075)' : 'rgba(100,116,139,0.09)';
+
   // ── org → ministry edges ──
   ctx.lineWidth = 0.4;
   nodes.forEach(n => {
@@ -5193,30 +5354,38 @@ function draw() {
       const edgeConnected = connectedSet && connectedSet.has(n) && mn && connectedSet.has(mn);
       if(connectedSet && !edgeConnected) return; // dim → skip drawing
       ctx.beginPath();
-      if(edgeConnected) {
+      if(ukEdges) {
+        ctx.strokeStyle = edgeConnected ? ukInk : ukBgEdge;
+        ctx.lineWidth   = (edgeConnected ? 1.05 : 0.65) * edgeUnit();
+      } else if(edgeConnected) {
         ctx.strokeStyle = mn.color+'dd';
         ctx.lineWidth = 1.9 * edgeUnit();     // ~1.9px on screen, หนาขึ้นเมื่อซูมเกิน cap
       } else {
         // เหมือน machineryofgovernment.uk: เส้นพื้นหลังเป็นเทาจาง ๆ สม่ำเสมอ (สีจะเด่นเฉพาะตอนเลือก)
         ctx.strokeStyle = edgeOrg;
-        ctx.lineWidth = 0.95 * edgeUnit();    // crisp hairline, never sub-pixel
+        ctx.lineWidth = 0.72 * edgeUnit();    // crisp hairline, never sub-pixel
       }
-      // curved bump toward the centre (standalone clusters orbit a local hub → keep straight)
+      // curved bump toward the centre (standalone clusters or ukEdges → straight)
       let _afx, _afy;
-      if (n.standalone) {
-        ctx.moveTo(n.x, n.y); ctx.lineTo(tx, ty);
+      if (n.standalone || ukEdges) {
+        ctx.moveTo(tx, ty); ctx.lineTo(n.x, n.y);
         _afx = tx; _afy = ty;
       } else {
         const _q = radialBump(tx, ty, n.x, n.y, cx, cy);   // ministry → org, curved
         _afx = _q.x; _afy = _q.y;
       }
+      // โหมด UK: ส่วนราชการ/กรม (01) = เส้นทึบ, หน่วยงานในกำกับ/รสก./มหาชน/อุดมฯ = เส้นประถี่ (เหมือน Home Office ในภาพอ้างอิง)
+      const _isDashedUk = ukEdges && edgeConnected && String(n.catID || '01') !== '01';
+      if (_isDashedUk) { const _du = edgeUnit(); ctx.setLineDash([2.8*_du, 2.4*_du]); }
       ctx.stroke();
+      if (_isDashedUk) ctx.setLineDash([]);
       // directional arrowhead at the org end — tangent follows the curve
       if (showArrows) {
         const _au   = edgeUnit();
-        const aSize = (edgeConnected ? 3.4 : 2.3) * _au;
-        const aCol  = edgeConnected ? (mn.color + 'ee') : edgeOrg;   // ปกติเทา, เลือกแล้วเป็นสีกระทรวง
-        drawArrowHead(_afx, _afy, n.x, n.y, aCol, aSize, nodeEdgeDist(n, _afx, _afy) + 2.5*_au);
+        const aSize = ukEdges ? ((edgeConnected ? 2.8 : 1.9) * _au) : ((edgeConnected ? 3.4 : 2.3) * _au);
+        const aCol  = ukEdges ? (edgeConnected ? ukArrow : ukBgEdge) : (edgeConnected ? (mn.color + 'ee') : edgeOrg);
+        const aIns  = nodeEdgeDist(n, _afx, _afy) + (ukEdges ? 1.4 : 2.5) * _au;
+        drawArrowHead(_afx, _afy, n.x, n.y, aCol, aSize, aIns);
       }
     }
   });
@@ -5229,16 +5398,20 @@ function draw() {
       const c = nodes[0];
       const edgeConnected = connectedSet && connectedSet.has(n) && connectedSet.has(c);
       if(connectedSet && !edgeConnected) return;
-      // เลือกแล้ว = gold→สีกระทรวง · ปกติ = เทาจาง ๆ เหมือน machineryofgovernment.uk
-      if(edgeConnected){
+      if(ukEdges) {
+        ctx.strokeStyle = edgeConnected ? ukInk : ukBgEdge;
+        ctx.lineWidth   = (edgeConnected ? 1.15 : 0.85) * edgeUnit();
+      } else if(edgeConnected){
+        // เลือกแล้ว = gold→สีกระทรวง · ปกติ = เทาจาง ๆ เหมือน machineryofgovernment.uk
         const _sg = ctx.createLinearGradient(c.x, c.y, n.x, n.y);
         _sg.addColorStop(0, _rgba(_theme.gold||'#c9a84c', 0.85));
         _sg.addColorStop(1, (n.color||'#e67e22') + 'ee');
         ctx.strokeStyle = _sg;
+        ctx.lineWidth = 2.6 * edgeUnit();
       } else {
         ctx.strokeStyle = edgeMin;
+        ctx.lineWidth = 1.4 * edgeUnit();
       }
-      ctx.lineWidth = (edgeConnected ? 2.6 : 1.4) * edgeUnit();
       const _mnst = ministerMap[n.ministryID]; // ข้อต่อคนบริหาร
       if(_mnst){
         // ลูกโซ่: นายกฯ →(ลูกศร) รัฐมนตรี →(ลูกศร) กระทรวง
@@ -5246,18 +5419,19 @@ function draw() {
         ctx.beginPath(); ctx.moveTo(_mnst.x, _mnst.y); ctx.lineTo(n.x, n.y); ctx.stroke();
         if(showArrows){
           const _au = edgeUnit();
-          const aw = (edgeConnected ? 3.8 : 3.0) * _au;
-          const aMid = edgeConnected ? _rgba(_mnst.color||'#888', 0.95) : edgeMin;
-          const aEnd = edgeConnected ? ((n.color||'#e67e22') + 'ee')      : edgeMin;
-          drawArrowHead(c.x, c.y, _mnst.x, _mnst.y, aMid, aw, nodeEdgeDist(_mnst, c.x, c.y) + 2.6*_au);
-          drawArrowHead(_mnst.x, _mnst.y, n.x, n.y, aEnd, aw, nodeEdgeDist(n, _mnst.x, _mnst.y) + 3.5*_au);
+          const aw = ukEdges ? ((edgeConnected ? 3.0 : 2.1) * _au) : ((edgeConnected ? 3.8 : 3.0) * _au);
+          const aMid = ukEdges ? (edgeConnected ? ukArrow : ukBgEdge) : (edgeConnected ? _rgba(_mnst.color||'#888', 0.95) : edgeMin);
+          const aEnd = ukEdges ? (edgeConnected ? ukArrow : ukBgEdge) : (edgeConnected ? ((n.color||'#e67e22') + 'ee')      : edgeMin);
+          drawArrowHead(c.x, c.y, _mnst.x, _mnst.y, aMid, aw, nodeEdgeDist(_mnst, c.x, c.y) + (ukEdges ? 1.5 : 2.6)*_au);
+          drawArrowHead(_mnst.x, _mnst.y, n.x, n.y, aEnd, aw, nodeEdgeDist(n, _mnst.x, _mnst.y) + (ukEdges ? 1.8 : 3.5)*_au);
         }
       } else {
         ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(c.x, c.y); ctx.stroke();
         if (showArrows) {
-          const aCol = edgeConnected ? ((n.color||'#e67e22') + 'ee') : edgeMin;
+          const aCol = ukEdges ? (edgeConnected ? ukArrow : ukBgEdge) : (edgeConnected ? ((n.color||'#e67e22') + 'ee') : edgeMin);
           const _au = edgeUnit();
-          drawArrowHead(c.x, c.y, n.x, n.y, aCol, (edgeConnected ? 4.2 : 3.4) * _au, nodeEdgeDist(n, c.x, c.y) + 3.5*_au);
+          const aw = ukEdges ? ((edgeConnected ? 3.1 : 2.2) * _au) : ((edgeConnected ? 4.2 : 3.4) * _au);
+          drawArrowHead(c.x, c.y, n.x, n.y, aCol, aw, nodeEdgeDist(n, c.x, c.y) + (ukEdges ? 1.8 : 3.5)*_au);
         }
       }
     }
@@ -5269,14 +5443,22 @@ function draw() {
     const goldc = _theme.gold || '#c9a84c';
     pmEdgeNodes.forEach(n => {
       ctx.beginPath();
-      const _pg = ctx.createLinearGradient(c.x, c.y, n.x, n.y);
-      _pg.addColorStop(0, _rgba(goldc, 0.95));
-      _pg.addColorStop(1, _rgba(goldc, 0.5));
-      ctx.strokeStyle = _pg;
-      ctx.lineWidth = 1.9 * edgeUnit();
+      if(ukEdges) {
+        ctx.strokeStyle = ukInk;
+        ctx.lineWidth   = 1.1 * edgeUnit();
+      } else {
+        const _pg = ctx.createLinearGradient(c.x, c.y, n.x, n.y);
+        _pg.addColorStop(0, _rgba(goldc, 0.95));
+        _pg.addColorStop(1, _rgba(goldc, 0.5));
+        ctx.strokeStyle = _pg;
+        ctx.lineWidth = 1.9 * edgeUnit();
+      }
       ctx.moveTo(c.x, c.y); ctx.lineTo(n.x, n.y);
       ctx.stroke();
-      if(showArrows) { const _au = edgeUnit(); drawArrowHead(c.x, c.y, n.x, n.y, _rgba(goldc, 0.95), 3.4*_au, nodeEdgeDist(n, c.x, c.y) + 2.5*_au); }
+      if(showArrows) {
+        const _au = edgeUnit();
+        drawArrowHead(c.x, c.y, n.x, n.y, ukEdges ? ukArrow : _rgba(goldc, 0.95), (ukEdges ? 2.9 : 3.4)*_au, nodeEdgeDist(n, c.x, c.y) + (ukEdges ? 1.6 : 2.5)*_au);
+      }
     });
   }
 
@@ -5291,12 +5473,20 @@ function draw() {
       ctx.beginPath();
       ctx.moveTo(e.from.x, e.from.y);
       ctx.lineTo(e.to.x, e.to.y);
-      ctx.strokeStyle = _rgba(col, 0.75);
-      ctx.lineWidth = 2.0 * _au;
-      if(_t.dash) ctx.setLineDash([7*_au, 5*_au]);
+      if(ukEdges) {
+        ctx.strokeStyle = ukInk;
+        ctx.lineWidth = 1.0 * _au;
+        ctx.setLineDash([2.8*_au, 2.4*_au]);
+      } else {
+        ctx.strokeStyle = _rgba(col, 0.75);
+        ctx.lineWidth = 2.0 * _au;
+        if(_t.dash) ctx.setLineDash([7*_au, 5*_au]);
+      }
       ctx.stroke();
       ctx.setLineDash([]);
-      if(showArrows && !_t.noArrow) { drawArrowHead(e.from.x, e.from.y, e.to.x, e.to.y, _rgba(col, 0.95), 3.0*_au, nodeEdgeDist(e.to, e.from.x, e.from.y) + 3*_au); }
+      if(showArrows && !_t.noArrow) {
+        drawArrowHead(e.from.x, e.from.y, e.to.x, e.to.y, ukEdges ? ukArrow : _rgba(col, 0.95), (ukEdges ? 2.8 : 3.0)*_au, nodeEdgeDist(e.to, e.from.x, e.from.y) + (ukEdges ? 1.6 : 3)*_au);
+      }
     });
     ctx.restore();
   }
@@ -5358,51 +5548,50 @@ function draw() {
     ctx.globalAlpha = faded ? 0.1 : 1.0;
 
     if(n.type==='center') {
+      // นายกรัฐมนตรี — แปดเหลี่ยมคมสีเรียบ (Flat editorial style เหมือน machineryofgovernment.uk)
       const cf = _theme.cf || getComputedStyle(document.documentElement).getPropertyValue('--center-fill').trim();
       const cs = _theme.cs || getComputedStyle(document.documentElement).getPropertyValue('--center-str').trim();
-      const ct = _theme.ct || getComputedStyle(document.documentElement).getPropertyValue('--center-txt').trim();
       if(hover || selected) {
-        ctx.beginPath(); ctx.arc(n.x,n.y,r+6,0,Math.PI*2);
-        ctx.fillStyle='rgba(201,168,76,0.18)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(n.x,n.y,r+5,0,Math.PI*2);
+        ctx.strokeStyle = _rgba(cf, 0.55); ctx.lineWidth = 1.8; ctx.stroke();
       }
-      ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2);
-      const _cg = ctx.createRadialGradient(n.x-r*0.35, n.y-r*0.35, r*0.1, n.x, n.y, r);
-      _cg.addColorStop(0, _lighten(cf, 0.5)); _cg.addColorStop(1, cf);
-      ctx.fillStyle=_cg; ctx.fill();
-      ctx.strokeStyle = selected ? '#fff' : cs; ctx.lineWidth = selected ? 3 : 1.8; ctx.stroke();
-      ctx.beginPath(); ctx.arc(n.x,n.y,r*0.6,0,Math.PI*2);
-      ctx.strokeStyle=cs+'66'; ctx.lineWidth=0.8; ctx.stroke();
-      if(scale > 0.4) {
-        ctx.font=`bold ${lblFs(9)}px Sarabun,sans-serif`;
-        ctx.shadowColor='rgba(0,0,0,0.9)'; ctx.shadowBlur=4/scale;
-        ctx.fillStyle=ct; ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText('นายกฯ',n.x,n.y);
+      ctx.beginPath();
+      for(let s=0; s<8; s++){
+        const ang = (Math.PI/4)*s + Math.PI/8;
+        const px = n.x + r * Math.cos(ang), py = n.y + r * Math.sin(ang);
+        if(s===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = cf; ctx.fill();
+      ctx.strokeStyle = selected ? '#fff' : _darken(cf, 0.35);
+      ctx.lineWidth = selected ? 2.2 : 1.5; ctx.stroke();
+      if((hover || selected) && scale > 0.25) {
+        ctx.font=`bold ${lblFs(11)}px Sarabun,sans-serif`;
+        ctx.shadowColor = dark ? 'rgba(0,0,0,0.92)' : 'rgba(255,255,255,0.92)'; ctx.shadowBlur=4/scale;
+        ctx.fillStyle = dark ? '#eef0f6' : '#161922'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+        ctx.fillText('นายกรัฐมนตรี', n.x, n.y - r - 5);
         ctx.shadowBlur=0; ctx.shadowColor='transparent';
       }
 
     } else if(n.type==='ministry') {
-      // กระทรวง = สี่เหลี่ยม (ชั้น DEPARTMENTS) · ชื่อโชว์ตอน hover/เลือก เท่านั้น (เหมือน machineryofgovernment.uk)
+      // กระทรวง = สี่เหลี่ยมสีเรียบคม + ขอบเข้ม (Flat editorial style · ชื่อโชว์ตอน hover/เลือก)
       const mc = n.color||'#e67e22';
-      const hs = r*0.92;                       // ครึ่งด้านของสี่เหลี่ยม
+      const hs = r*0.92;
       ctx.beginPath();
-      if(ctx.roundRect) ctx.roundRect(n.x-hs, n.y-hs, hs*2, hs*2, 3.5);
+      if(ctx.roundRect) ctx.roundRect(n.x-hs, n.y-hs, hs*2, hs*2, 2.6);
       else ctx.rect(n.x-hs, n.y-hs, hs*2, hs*2);
-      const _mg = ctx.createLinearGradient(n.x, n.y-hs, n.x, n.y+hs);
-      _mg.addColorStop(0, _lighten(mc, (hover||selected) ? 0.5 : 0.34));
-      _mg.addColorStop(1, (hover||selected) ? mc : _rgba(mc, 0.9));
-      ctx.fillStyle = _mg;
+      ctx.fillStyle = mc;
       ctx.fill();
-      ctx.strokeStyle = selected ? '#fff' : mc;
-      ctx.lineWidth = selected ? 2.5 : (hover ? 2 : 1.2);
-      if(notPM(n)) { ctx.setLineDash([4/scale, 2/scale]); ctx.lineWidth = hover ? 1.8 : 1.2; }  // id 24 = เส้นประ บอกว่าไม่ขึ้นกับนายกฯ
+      ctx.strokeStyle = selected ? '#fff' : _darken(mc, 0.34);
+      ctx.lineWidth = selected ? 2.2 : (hover ? 1.8 : 1.3);
+      if(notPM(n)) { ctx.setLineDash([3/scale, 2/scale]); ctx.lineWidth = hover ? 1.8 : 1.3; }
       ctx.stroke();
       if(notPM(n)) ctx.setLineDash([]);
-      // Selection / hover glow ring
       if(selected || hover) {
         ctx.beginPath();
-        if(ctx.roundRect) ctx.roundRect(n.x-hs-4, n.y-hs-4, hs*2+8, hs*2+8, 6);
-        else ctx.rect(n.x-hs-4, n.y-hs-4, hs*2+8, hs*2+8);
-        ctx.strokeStyle = selected ? mc+'88' : mc+'55'; ctx.lineWidth=1.5; ctx.stroke();
+        if(ctx.roundRect) ctx.roundRect(n.x-hs-3.5, n.y-hs-3.5, hs*2+7, hs*2+7, 5);
+        else ctx.rect(n.x-hs-3.5, n.y-hs-3.5, hs*2+7, hs*2+7);
+        ctx.strokeStyle = selected ? mc+'99' : mc+'66'; ctx.lineWidth=1.5; ctx.stroke();
       }
       // ป้ายชื่อ — โชว์เฉพาะตอน hover / เลือก (วางเหนือโหนด)
       if((hover || selected) && scale > 0.22) {
@@ -5420,15 +5609,14 @@ function draw() {
       }
 
     } else if(n.type==='minister') {
-      // คนบริหาร — วงกลมสีพรรค + ขอบขาว (รองนายกฯ = วงแหวนทอง) · ชื่อโชว์ตอน hover/เลือก/กดนายกฯ
+      // คนบริหาร — วงกลมสีเรียบคม + ขอบเข้ม (รองนายกฯ = วงแหวนทองบางคม)
       const _lensOn = pmLens && currentView==='radial';
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI*2);
-      const _pg = ctx.createRadialGradient(n.x-r*0.35, n.y-r*0.35, r*0.1, n.x, n.y, r);
-      _pg.addColorStop(0, _lighten(n.color, 0.45)); _pg.addColorStop(1, n.color);
-      ctx.fillStyle = _pg; ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = (hover||selected||_lensOn) ? 2 : 1.3; ctx.stroke();
-      if(n.isDeputy){ ctx.beginPath(); ctx.arc(n.x, n.y, r+2.6, 0, Math.PI*2); ctx.strokeStyle = _rgba(_theme.gold||'#c9a84c', 0.9); ctx.lineWidth = 1.6; ctx.stroke(); }
-      if(hover||selected||_lensOn){ ctx.beginPath(); ctx.arc(n.x, n.y, r+4.5, 0, Math.PI*2); ctx.strokeStyle = _rgba(n.color, (hover||selected)?0.5:0.78); ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.fillStyle = n.color; ctx.fill();
+      ctx.strokeStyle = (hover||selected) ? '#fff' : _darken(n.color, 0.34);
+      ctx.lineWidth = (hover||selected||_lensOn) ? 1.8 : 1.25; ctx.stroke();
+      if(n.isDeputy){ ctx.beginPath(); ctx.arc(n.x, n.y, r+2.3, 0, Math.PI*2); ctx.strokeStyle = _rgba(_theme.gold||'#c9a84c', 0.85); ctx.lineWidth = 1.3; ctx.stroke(); }
+      if(hover||selected||_lensOn){ ctx.beginPath(); ctx.arc(n.x, n.y, r+4, 0, Math.PI*2); ctx.strokeStyle = _rgba(n.color, (hover||selected)?0.55:0.75); ctx.lineWidth = 1.6; ctx.stroke(); }
       if((hover||selected) && scale > 0.25){
         ctx.font = 'bold ' + lblFs(11) + 'px Sarabun, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -5507,53 +5695,8 @@ function draw() {
   // Store connectedSet state for UI reference
   window._lastConnectedSet = connectedSet;
 
-  // ── ป้ายอธิบาย "ความสัมพันธ์เชิงอำนาจ" (screen space) — โชว์เมื่อ hover/กดโหนด ──
-  if(relInfo) {
-    const isDk = isDark();
-    const padX = 14, padY = 11;
-    const maxW = Math.min(W - 28, 580);
-    const _nm = n0 => n0.type==='ministry' ? n0.label.replace('กระทรวง','') : (n0.data && (n0.data.abbr || n0.data.name)) || n0.label;
-    ctx.font = '12.5px Sarabun, sans-serif';
-    const _pc = relPanelContent(relInfo, maxW, padX, isDk, _nm);
-    const accent = _pc.accent, title = _pc.title, lines = _pc.lines, relSrc = _pc.source, IND = _pc.IND;
-    // วัดขนาดกล่อง
-    ctx.font = 'bold 14px Sarabun, sans-serif';
-    let boxW = ctx.measureText(title.text).width + (title.icon ? IND : 0);
-    ctx.font = '12.5px Sarabun, sans-serif';
-    lines.forEach(l => boxW = Math.max(boxW, ctx.measureText(l.text).width + (l.indent || 0)));
-    ctx.font = 'italic 10.5px Sarabun, sans-serif';
-    boxW = Math.max(boxW, ctx.measureText(relSrc.text).width + (relSrc.icon ? IND : 0));
-    boxW = Math.min(maxW, boxW + padX*2);
-    const boxH = padY*2 + 20 + lines.length*17 + 17;
-    const bx = (W - boxW)/2, by = 58;
-    ctx.save();
-    ctx.beginPath();
-    if(ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 12); else ctx.rect(bx, by, boxW, boxH);
-    ctx.fillStyle = isDk ? 'rgba(16,20,30,0.93)' : 'rgba(255,255,255,0.96)';
-    ctx.fill();
-    ctx.strokeStyle = _rgba(accent, 0.9); ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.clip();
-    ctx.fillStyle = accent; ctx.fillRect(bx, by, 5, boxH);
-    ctx.restore();
-    let ty = by + padY + 2;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = 'bold 14px Sarabun, sans-serif';
-    ctx.fillStyle = isDk ? '#f3f6fb' : '#15202e';
-    let tx = bx + padX;
-    if(title.icon){ drawCanvasIcon(title.icon, accent, tx, ty + 1, 14); tx += IND; }
-    ctx.fillText(title.text, tx, ty); ty += 20;
-    ctx.font = '12.5px Sarabun, sans-serif';
-    lines.forEach(l => {
-      if(l.icon) drawCanvasIcon(l.icon, l.color, bx + padX, ty + 0.5, 13);
-      ctx.fillStyle = l.color; ctx.fillText(l.text, bx + padX + (l.indent || 0), ty); ty += 17;
-    });
-    ty += 2;
-    ctx.font = 'italic 10.5px Sarabun, sans-serif';
-    const _srcCol = isDk ? 'rgba(148,163,184,0.9)' : 'rgba(100,116,139,0.9)';
-    let sx = bx + padX;
-    if(relSrc.icon){ drawCanvasIcon(relSrc.icon, _srcCol, sx, ty, 12); sx += IND; }
-    ctx.fillStyle = _srcCol; ctx.fillText(relSrc.text, sx, ty);
-  }
+  // ── แคปซูลสรุปความสัมพันธ์เชิงอำนาจ 1 บรรทัดใต้ป้ายวงแหวนฝั่งซ้าย (ปุ่มจริง คลิกเปิดใน #info-panel ได้) ──
+  drawRelPill(relInfo, (currentView === 'radial' && ringGuides.length) ? (18 + ringGuides.length * 22 + 10) : 18);
 
   // ── Ring labels — screen space (อยู่นิ่ง ไม่เลื่อนตามกราฟ) ──
   if(currentView === 'radial' && ringGuides.length && nodes[0]) {
@@ -5900,8 +6043,52 @@ const MINISTRY_MISSIONS = {
   '25': 'หน่วยงานของรัฐรูปแบบอื่นที่ไม่ใช่ส่วนราชการ รัฐวิสาหกิจ หรือองค์การมหาชน จัดตั้งตามกฎหมายเฉพาะเพื่อปฏิบัติภารกิจของรัฐอย่างเป็นอิสระ',
 };
 
+// ปรับองค์ประกอบ Style 2 (Editorial Clean): แถบสีด้านบน + การ์ด KPI 2 ช่อง + ซ่อนแถวซ้ำ
+function syncEditorialPanel(node) {
+  const kpiEl = document.getElementById('info-kpi-row');
+  const execRow = document.getElementById('info-exec-row');
+  const catRow  = document.getElementById('info-cat-row');
+  if(!panel) return;
+  let acc = '#c9a84c';
+  if(node.isMinistry) acc = node.color || '#e67e22';
+  else if(node.type === 'minister') acc = node.color || '#8a97aa';
+  else if(node.data && node.data.catID) acc = BADGE_COLORS[String(node.data.catID)] || '#8a97aa';
+  panel.style.setProperty('--ip-accent', acc);
+
+  if(kpiEl) {
+    if(node.isMinistry && node.data) {
+      const mid = node.data.id;
+      const b = (typeof BUDGET_2569 !== 'undefined' && BUDGET_2569.min) ? BUDGET_2569.min[mid] : null;
+      const _ex = new Set((node.data.orgs || []).map(o => o.name));
+      const _uk = nodes.filter(n => n.isUni && n.ministryID === mid && !_ex.has(n.label)).length;
+      const totalOrgs = (node.data.orgs ? node.data.orgs.length : 0) + _uk;
+      kpiEl.innerHTML =
+        `<div class="ik-card"><div class="ik-lbl">งบประมาณปี ${(typeof DATA_ASOF!=='undefined'&&DATA_ASOF.budgetYear)||2569}</div><div class="ik-val">${b ? fmtBudgetShort(b) : '—'}</div></div>` +
+        `<div class="ik-card"><div class="ik-lbl">หน่วยงานในสังกัด</div><div class="ik-val">${totalOrgs} หน่วยงาน</div></div>`;
+      kpiEl.classList.add('show');
+    } else if(node.type === 'center') {
+      const totB = (typeof BUDGET_2569 !== 'undefined' && BUDGET_2569.total) ? fmtBudgetShort(BUDGET_2569.total) : '—';
+      const minCnt = MINISTRIES.filter(m => m.name.startsWith('กระทรวง') || m.name === 'สำนักนายกรัฐมนตรี').length;
+      kpiEl.innerHTML =
+        `<div class="ik-card"><div class="ik-lbl">งบประมาณทั้งประเทศ</div><div class="ik-val">${totB}</div></div>` +
+        `<div class="ik-card"><div class="ik-lbl">โครงสร้างฝ่ายบริหาร</div><div class="ik-val">${minCnt} กระทรวง</div></div>`;
+      kpiEl.classList.add('show');
+    } else {
+      kpiEl.innerHTML = '';
+      kpiEl.classList.remove('show');
+    }
+  }
+  // ซ่อนแถว "ประเภท" และ "ผู้บริหาร" ที่ซ้ำซ้อนเมื่อแสดงกระทรวง (มี badge + การ์ดรัฐมนตรีอยู่แล้ว)
+  const hasMinRow = node.isMinistry && node.data && (CABINET[node.data.id] || []).length > 0;
+  if(execRow) execRow.style.display = hasMinRow ? 'none' : '';
+  if(catRow)  catRow.style.display  = (node.isMinistry || node.type === 'center') ? 'none' : '';
+}
+
 function showPanel(node) {
   selectedNode = node;
+  const _ch = document.getElementById('canvas-hint'); if(_ch) _ch.classList.add('dim');
+  renderInfoRelBox(node);
+  syncEditorialPanel(node);
   setHashForNode(node);   // อัปเดต URL #… ให้แชร์/back ได้ (ดู PERMALINK ท้ายไฟล์)
   // ปุ่มฟังเสียง: ซ่อนไว้ก่อน (เฉพาะกระทรวงถึงจะโชว์) + หยุดเสียงเมื่อสลับไปโหนดอื่น
   var _ab = document.getElementById('info-audio'); if(_ab) _ab.hidden = true;
@@ -5961,6 +6148,7 @@ function showPanel(node) {
       </div>`;
     // Reset cabinet panel highlight
     document.querySelectorAll('.cab-row').forEach(r=>r.classList.remove('active'));
+    if(window.innerWidth > 640 && currentView === 'radial') zoomToNode(node, 520);
     return;
   }
   if(node.type === 'minister') {
@@ -6027,7 +6215,7 @@ function showPanel(node) {
       const col=getColor(o.catID);
       chip.innerHTML=`<span style="width:5px;height:5px;border-radius:50%;background:${col};display:inline-block"></span>${o.abbr&&o.abbr!=='-'&&o.abbr!='N/A'?o.abbr:o.name.substring(0,10)}`;
       chip.title=o.name;
-      chip.onclick=()=>{ const on=nodes.find(n=>n.data&&n.data.no===o.no); if(on) showPanel(on); };
+      chip.onclick=()=>{ const on=nodes.find(n=>n.data&&n.data.no===o.no); if(on){ showPanel(on); if(currentView==='radial') spineToNode(on); else zoomToNode(on); } };
       chips.appendChild(chip);
     });
     // + วิทยาลัย/มหาวิทยาลัยในสังกัด (จากโหนด UNIS) — รวมเข้าชิปด้วย เว้นชื่อที่ซ้ำกับ org เดิม
@@ -6039,7 +6227,7 @@ function showPanel(node) {
       const short = un.label.length>20 ? un.label.slice(0,20)+'…' : un.label;
       chip.innerHTML=`<span style="width:5px;height:5px;border-radius:50%;background:${col};display:inline-block"></span>${short}`;
       chip.title = un.label + (un.data && un.data.abbr ? ' · จ.'+un.data.abbr : '');
-      chip.onclick=()=>showPanel(un);
+      chip.onclick=()=>{ showPanel(un); if(currentView==='radial') spineToNode(un); else zoomToNode(un); };
       chips.appendChild(chip);
     });
     document.getElementById('info-orgs-count').textContent=`หน่วยงานในสังกัด (${d.orgs.length + _uniKids.length})`;
@@ -6065,10 +6253,13 @@ function closeInfoPanel(){
   panel.classList.remove('show', 'visible', 'sheet-full');
   panel.style.removeProperty('--ip-drag');
   selectedNode=null; pmLens=false;
+  const _ch = document.getElementById('canvas-hint'); if(_ch) _ch.classList.remove('dim');
   clearHash();   // ปิดแผง → ล้าง #… ออกจาก URL
   stopInfoAudio();   // ปิดแผง → หยุดเสียงบรรยาย
   var _ab2 = document.getElementById('info-audio'); if(_ab2) _ab2.hidden = true;
-  spineReset();   // หมุนทุกวงกลับฐาน + คืนกล้อง (แทน draw() เดิม)
+  spineReset(() => {
+    if(currentView === 'radial' || currentView === 'gravity') flyFitCurrent(420);
+  });   // หมุนทุกวงกลับฐาน + คืนกล้องเข้ากึ่งกลางจออย่างนุ่มนวล
   if(cabVisible && currentView !== 'focus') document.getElementById('cab-panel').classList.remove('hidden');
 }
 document.getElementById('info-close').onclick=closeInfoPanel;
@@ -6665,6 +6856,23 @@ document.getElementById('zarrow').onclick=function(){
   this.style.opacity = showArrows ? '1' : '.45';
   draw();
 };
+(function(){
+  const btn = document.getElementById('zedge');
+  if(!btn) return;
+  function syncEdgeBtn(){
+    btn.classList.toggle('active', ukEdges);
+    btn.title = ukEdges
+      ? 'สไตล์เส้นเชื่อมโยง: เส้นตรงหมึกคมแบบ UK (คลิกสลับกลับเส้นโค้งสีกระทรวง)'
+      : 'สไตล์เส้นเชื่อมโยง: เส้นโค้งสีกระทรวง (คลิกสลับเป็นเส้นตรงหมึกคมแบบ UK)';
+  }
+  syncEdgeBtn();
+  btn.onclick = function(){
+    ukEdges = !ukEdges;
+    try { localStorage.setItem('md-struct-edge-style', ukEdges ? 'uk' : 'curved'); } catch(e){}
+    syncEdgeBtn();
+    draw();
+  };
+})();
 
 
 // ═══════════════════════════════════════
@@ -8291,9 +8499,32 @@ let panelTogT = null;
 function syncLegToggleBtn() {
   const btn = document.getElementById('leg-toggle');
   const leg = document.getElementById('legend-bar');
+  const hint = document.getElementById('canvas-hint');
   if (!btn || !leg) return;
-  btn.style.bottom = document.body.classList.contains('leg-collapsed') ? '0px' : leg.offsetHeight + 'px';
+  const baseH = document.body.classList.contains('leg-collapsed') ? 0 : leg.offsetHeight;
+  btn.style.bottom = baseH + 'px';
+  if (hint) hint.style.bottom = (baseH + 30) + 'px';
 }
+
+// ── วิธีใช้ (? Help Modal) ──
+function openHelpModal() {
+  const bd = document.getElementById('help-backdrop');
+  if (bd) bd.classList.add('open');
+}
+function closeHelpModal() {
+  const bd = document.getElementById('help-backdrop');
+  if (bd) bd.classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    const bd = document.getElementById('help-backdrop');
+    if (bd && bd.classList.contains('open')) { closeHelpModal(); return; }
+  }
+  if (e.key === '?' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement && document.activeElement.tagName) || '')) {
+    const bd = document.getElementById('help-backdrop');
+    if (bd) bd.classList.toggle('open');
+  }
+});
 
 function applyPanelState(which, collapsed, save) {
   const cfg = PANEL_TOG[which];
@@ -8311,12 +8542,17 @@ function togglePanel(which) {
   panelTogT = setTimeout(resize, 300);
 }
 
-// คืนค่าที่เคยพับไว้ ก่อน resize() ครั้งแรก
-['sb','leg'].forEach(w => {
-  let v = null;
-  try { v = localStorage.getItem(PANEL_TOG[w].key); } catch(e) {}
-  if (v === '1') applyPanelState(w, true, false);
-});
+// คืนค่าที่เคยพับไว้ ก่อน resize() ครั้งแรก (ปิด transition ชั่วคราวเพื่อให้ #main ได้ความกว้างจริงทันที ไม่ค้างแคนวาสแคบกว่าจอ)
+(function(){
+  const appEl = document.getElementById('app');
+  if (appEl) appEl.style.transition = 'none';
+  ['sb','leg'].forEach(w => {
+    let v = null;
+    try { v = localStorage.getItem(PANEL_TOG[w].key); } catch(e) {}
+    if (v === '1') applyPanelState(w, true, false);
+  });
+  if (appEl) { void appEl.offsetWidth; appEl.style.transition = ''; }
+})();
 
 // ═══════════════════════════════════════════════════════════
 //  EXPORT PNG — บันทึกภาพมุมมองปัจจุบันเป็นไฟล์ (ปุ่ม 📷)
@@ -8444,6 +8680,19 @@ function toggleInfoAudio(){   // กดปุ่ม: ไฟล์เดิม→
 
 // ── INIT ──
 window.addEventListener('resize',resize);
+if (typeof ResizeObserver !== 'undefined') {
+  let _mainRoT = null;
+  const _mainEl = document.getElementById('main');
+  if (_mainEl) {
+    new ResizeObserver(() => {
+      const legEl = document.getElementById('legend-bar');
+      const legH = document.body.classList.contains('leg-collapsed') ? 0 : (legEl ? legEl.offsetHeight : 72);
+      if (_mainEl.clientWidth === W && Math.max(0, _mainEl.clientHeight - legH) === H) return;
+      clearTimeout(_mainRoT);
+      _mainRoT = setTimeout(resize, 80);
+    }).observe(_mainEl);
+  }
+}
 refreshThemeCache();   // prime colour cache before the first paint
 resize();
 buildCabPanel();
@@ -8465,6 +8714,50 @@ function initHeaderCountUp() {
 initHeaderCountUp();
 </script>
 <div id="mob-overlay" onclick="toggleMobSidebar()"></div>
+<!-- ══════ HELP MODAL (? วิธีใช้) ══════ -->
+<div id="help-backdrop" role="dialog" aria-modal="true" aria-labelledby="hm-title-txt" onclick="if(event.target===this)closeHelpModal()">
+  <div id="help-modal">
+    <div class="hm-head">
+      <div class="hm-title" id="hm-title-txt">? วิธีใช้งานแผนผังโครงสร้างรัฐไทย</div>
+      <button type="button" class="hm-close" onclick="closeHelpModal()" aria-label="ปิดหน้าต่างวิธีใช้">✕</button>
+    </div>
+    <div class="hm-sec">
+      <h4>การสำรวจแผนผัง</h4>
+      <ul class="hm-list">
+        <li><b>ชี้ที่โหนด</b> เพื่อไฮไลต์หน่วยงานที่เชื่อมโยงและสายบังคับบัญชา</li>
+        <li><b>คลิกที่โหนด</b> เพื่อเปิดแผงรายละเอียด (ภารกิจ · กฎหมาย · งบประมาณ · บุคลากร) พร้อมขยับผังหลบแผงอัตโนมัติ</li>
+        <li><b>คลิกโหนดนายกรัฐมนตรีตรงกลาง</b> เพื่อดูหน่วยงานที่ขึ้นตรงและภาพรวมคณะรัฐมนตรี</li>
+        <li><b>ลากพื้นหลัง</b> เพื่อเลื่อนผัง · <b>เลื่อนลูกกลิ้งเมาส์</b> หรือกด <span class="hm-kbd">+</span> / <span class="hm-kbd">−</span> เพื่อซูม · กด <span class="hm-kbd">⊡</span> เพื่อจัดผังพอดีจอ</li>
+      </ul>
+    </div>
+    <div class="hm-sec">
+      <h4>มุมมองทั้ง 5 แบบ (แถบด้านบนของผัง)</h4>
+      <ul class="hm-list">
+        <li><b>◎ ผังรวม</b> — วงแหวนแสดงทุกกระทรวงและหน่วยงานรอบนายกรัฐมนตรี</li>
+        <li><b>⊡ ผังเจาะจง</b> — กางเฉพาะสายบังคับบัญชาของหน่วยงานที่เลือกอยู่</li>
+        <li><b>⊝ ผังกลุ่ม</b> — จัดกลุ่มหน่วยงานลูกให้อยู่ภายในกล่องของแต่ละกระทรวง</li>
+        <li><b>⊞ ครม.</b> — กระดานคณะรัฐมนตรีแยกตามตำแหน่งและพรรคการเมือง</li>
+        <li><b>⚠ ทุจริต</b> — ศูนย์ข้อมูลธรรมาภิบาลและสถานการณ์คอร์รัปชัน</li>
+      </ul>
+    </div>
+    <div class="hm-sec">
+      <h4>ความหมายรูปทรงโหนด</h4>
+      <ul class="hm-list">
+        <li><b>วงกลม (●)</b> — ผู้บริหารระดับสูง / คณะรัฐมนตรี</li>
+        <li><b>สี่เหลี่ยม (■)</b> — กระทรวง / ส่วนราชการระดับกรม</li>
+        <li><b>ข้าวหลามตัด (◆)</b> — รัฐวิสาหกิจ องค์การมหาชน องค์กรอิสระ และหน่วยงานในกำกับ</li>
+      </ul>
+    </div>
+    <div class="hm-sec">
+      <h4>ทิปส์เพิ่มเติม</h4>
+      <ul class="hm-list">
+        <li>กดปุ่ม <b>‹</b> ขอบซ้าย หรือ <b>▾ คำอธิบายสัญลักษณ์</b> ด้านล่าง เพื่อพับแถบและขยายพื้นที่ดูผังเต็มจอ</li>
+        <li>คลิกปุ่ม <b>📷</b> มุมขวาบน เพื่อบันทึกภาพมุมมองปัจจุบันเป็นไฟล์ PNG</li>
+        <li>กด <span class="hm-kbd">?</span> เพื่อเปิด/ปิดหน้าต่างนี้ · กด <span class="hm-kbd">Esc</span> เพื่อปิด</li>
+      </ul>
+    </div>
+  </div>
+</div>
 <!-- ตั้งพิกัดเมาส์ --x/--y/--xp บน :root ให้สปอตไลต์การ์ด ครม. (ไฟล์เดียวกับที่ hub ใช้) -->
 <!-- ผังเจาะจง (focus) เรนเดอร์ด้วย Cytoscape — วิวอื่นยังใช้แคนวาสเดิม -->
 <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>

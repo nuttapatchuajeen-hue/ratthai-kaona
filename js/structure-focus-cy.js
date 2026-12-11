@@ -83,6 +83,40 @@
     return null;
   }
 
+  /* ย่อชื่อสำหรับแสดงในโหนดให้คมอ่านง่ายไม่ชนกัน (ชื่อเต็มยังแสดงครบในป้ายลอยตอนชี้) */
+  function shortFocusLabel(raw, desc) {
+    var s = String(raw || '—').trim();
+    if (!desc) return s;
+    if (desc.k === 'ministry') {
+      var mapM = {
+        'สำนักนายกรัฐมนตรี': 'สำนักนายกฯ',
+        'กระทรวงการอุดมศึกษา วิทยาศาสตร์ วิจัยและนวัตกรรม': 'อว.',
+        'กระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม': 'ทรัพยากรฯ',
+        'กระทรวงการพัฒนาสังคมและความมั่นคงของมนุษย์': 'พม.',
+        'กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม': 'ดีอี',
+        'กระทรวงการท่องเที่ยวและกีฬา': 'ท่องเที่ยวฯ',
+        'ส่วนราชการไม่สังกัดกระทรวง': 'ไม่สังกัดกระทรวง',
+        'หน่วยงานอื่นของรัฐ': 'หน่วยอื่นของรัฐ'
+      };
+      if (mapM[s]) return mapM[s];
+      return s.replace(/^กระทรวงการ/, '').replace(/^กระทรวง/, '');
+    }
+    if (desc.k === 'org') {
+      var mapO = {
+        'สำนักงานเลขาธิการสภาผู้แทนราษฎร': 'สภาผู้แทนฯ',
+        'สำนักงานเลขาธิการวุฒิสภา': 'วุฒิสภา',
+        'สำนักงานศาลรัฐธรรมนูญ': 'ศาลรัฐธรรมนูญ',
+        'สำนักงานศาลยุติธรรม': 'ศาลยุติธรรม',
+        'สำนักงานศาลปกครอง': 'ศาลปกครอง',
+        'สำนักงานผู้ตรวจการแผ่นดิน': 'ผู้ตรวจการฯ',
+        'สำนักงานอัยการสูงสุด': 'อัยการสูงสุด'
+      };
+      if (mapO[s]) return mapO[s];
+      return s.replace(/^สำนักงานเลขาธิการ/, '').replace(/^สำนักงาน\s*/, '');
+    }
+    return s;
+  }
+
   /* ═══════ 2. แปลง descriptor ของหน้าเดิม → element ของ Cytoscape ═══════
      ใช้ fxMakeNode() ของ structure.html เป็นแหล่งความจริงเดียว เพื่อให้
      showPanel()/renderDetailTabs() ทำงานได้เหมือนเดิมทุกประการ            */
@@ -113,9 +147,10 @@
     if (kind === 'focus') size = Math.round(size * 1.34);
     if (kind === 'far')   size = Math.round(size * 0.82);
 
+    var fullLbl = n.label || '—';
     return {
       data: {
-        id: id, label: n.label || '—', sub: sub,
+        id: id, label: shortFocusLabel(fullLbl, desc), fullLabel: fullLbl, sub: sub,
         shape: shape, stroke: stroke, fill: fillOf(stroke),
         size: size, kind: kind || 'normal',
         pmDirect: (typeof isPmDirect === 'function' && isPmDirect(n)) ? 1 : 0
@@ -185,7 +220,7 @@
       });
       if (ov.length) {
         els.push({ data: { id: 'grp-ov', label: 'องค์กรตรวจสอบฝ่ายบริหาร', isGroup: 1, ovGroup: 1 } });
-        var OC = 3, OW = SZ.org + 34, OH = SZ.org + 26;
+        var OC = 3, OW = SZ.org + 56, OH = SZ.org + 34;
         var orows = Math.ceil(ov.length / OC);
         /* ขอบขวาของกล่องนี้ห่างจากขอบซ้ายกล่อง ครม. ~230px */
         var ox0 = -((OC - 1) * OW) - 230;
@@ -241,6 +276,12 @@
       var hasOv = els.some(function (e) { return e.data.id === 'grp-ov'; });
       l1 = MINISTRIES.filter(function (m) { return !(hasOv && m.id === OVERSIGHT_MID); })
                      .map(function (m) { return { k: 'ministry', mid: m.id }; });
+      /* เรียงกระทรวงฝั่งขวาตามพิกัด y ของรัฐมนตรีในกล่อง ครม. เพื่อลดเส้นไขว้กัน */
+      l1.sort(function (a, b) {
+        var pa = pos[fxKeyOfDesc({ k: 'minister', mid: a.mid })] || { y: 9999, x: 0 };
+        var pb = pos[fxKeyOfDesc({ k: 'minister', mid: b.mid })] || { y: 9999, x: 0 };
+        return (pa.y - pb.y) || (pb.x - pa.x);
+      });
     }
     else if (d.k === 'minister') { l1 = [{ k: 'ministry', mid: d.mid }]; l2 = fxOrgsOf(d.mid); }
     else if (d.k === 'ministry') { l1 = fxOrgsOf(d.mid); v1 = 'ในสังกัด'; }
@@ -343,12 +384,13 @@
     return [
       { selector: 'node', style: {
         'shape': 'data(shape)', 'width': 'data(size)', 'height': 'data(size)',
-        'background-color': 'data(fill)', 'border-color': 'data(stroke)', 'border-width': 2.4,
+        'background-color': 'data(fill)', 'border-color': 'data(stroke)', 'border-width': 2.2,
         'label': 'data(label)', 'color': txt,
-        'font-family': 'Sarabun, sans-serif', 'font-size': 11, 'font-weight': 500,
+        'font-family': 'Sarabun, sans-serif', 'font-size': 11.5, 'font-weight': 600,
+        'text-outline-color': dark ? '#0a0e16' : '#ffffff', 'text-outline-width': 1.6, 'text-outline-opacity': 0.85,
         'text-valign': 'center', 'text-halign': 'center',
-        'text-wrap': 'wrap', 'text-max-width': 'mapData(size, 50, 152, 46px, 126px)',
-        'line-height': 1.22,
+        'text-wrap': 'wrap', 'text-max-width': 'mapData(size, 50, 152, 54px, 128px)',
+        'line-height': 1.18,
         /* ซูมออกมากจนตัวอักษรเล็กกว่า 7px → ซ่อนป้าย (กันตัวหนังสือเละ) เหมือน MoG
            ชื่อเต็มดูได้จากป้ายลอยตอนชี้ */
         'min-zoomed-font-size': 7,
@@ -448,7 +490,7 @@
     var tip = document.getElementById('cyfx-tip');
     if (!tip) return;
     tip.innerHTML = '';
-    var b = document.createElement('b'); b.textContent = node.data('label') || '';
+    var b = document.createElement('b'); b.textContent = node.data('fullLabel') || node.data('label') || '';
     var i = document.createElement('i'); i.textContent = node.data('sub') || '';
     tip.appendChild(b); tip.appendChild(i);
     tip.style.display = 'block';
@@ -518,12 +560,14 @@
     var p = document.getElementById('info-panel');
     if (!p || !p.classList.contains('show')) return 0;
     var r = p.getBoundingClientRect();
-    return (r.width && r.right > (host.getBoundingClientRect().right - 40)) ? r.width + 24 : 0;
+    return (r.width && r.right > (host.getBoundingClientRect().right - 100)) ? r.width + 72 : 0;
   }
   function fitGraph(animate) {
     if (!cy) return;
     var pw = panelW();
-    cy.animate({ fit: { eles: cy.elements(), padding: 60 } },
+    var legCollapsed = document.body.classList.contains('leg-collapsed');
+    var pad = legCollapsed ? 86 : 108;   // เผื่อระยะบน-ล่างไม่ให้ชน #fx-toolbar และแถบคำอธิบายล่าง
+    cy.animate({ fit: { eles: cy.elements(), padding: pad } },
                { duration: animate ? ANIM : 0, easing: 'ease-out-cubic',
                  complete: function () {
                    if (!pw) return;
