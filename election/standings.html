@@ -73,8 +73,8 @@ mdSyncToggle();
     <div class="statrow">
       <!-- ตัวเลขในไทล์ตั้งจาก DATA.meta ตอนรันไทม์ (เปลี่ยนตามปีที่เลือก) -->
       <div class="tile"><div class="v num" data-count="500" data-meta="totalSeats">0</div><div class="l">ที่นั่งทั้งหมด</div></div>
-      <div class="tile"><div class="v num" data-count="400" data-meta="zone">0</div><div class="l">แบบแบ่งเขต</div></div>
-      <div class="tile"><div class="v num" data-count="100" data-meta="list">0</div><div class="l">แบบบัญชีรายชื่อ</div></div>
+      <div class="tile"><div class="v num" data-count="400" data-meta="zone">0</div><div class="l">แบบแบ่งเขต</div><div class="ratio"><i data-ratio="zone"></i></div></div>
+      <div class="tile"><div class="v num" data-count="100" data-meta="list">0</div><div class="l">แบบบัญชีรายชื่อ</div><div class="ratio"><i data-ratio="list"></i></div></div>
       <div class="tile alt"><div class="v num" data-count="22" data-meta="parties">0</div><div class="l">พรรคการเมือง</div></div>
     </div>
     <div class="sec-head">
@@ -83,7 +83,7 @@ mdSyncToggle();
     </div>
     <div class="panelbox">
       <div class="bars" id="bars"></div>
-      <div class="legend-split"><span><i></i> แบบแบ่งเขต</span><span><i class="l2"></i> แบบบัญชีรายชื่อ</span></div>
+      <div class="legend-split"><span data-hl="zone"><i></i> แบบแบ่งเขต</span><span data-hl="list"><i class="l2"></i> แบบบัญชีรายชื่อ</span></div>
       <div class="minor" id="minor"></div>
     </div>
     <div class="sec-head">
@@ -130,19 +130,141 @@ mdSyncToggle();
     const target=+el.dataset.count,t0=performance.now();
     (function step(t){const p=Math.min(1,(t-t0)/1000),e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e).toLocaleString('en-US');if(p<1)requestAnimationFrame(step);})(t0);
   });
+  // แถบสัดส่วนเล็กๆ ใต้ตัวเลขแบ่งเขต / บัญชีรายชื่อใน Editorial Strip
+  const totalSeats=(D.meta&&D.meta.totalSeats)||500;
+  document.querySelectorAll('[data-ratio]').forEach(bar=>{
+    const key=bar.dataset.ratio, v=(D.meta&&D.meta[key]!=null)?D.meta[key]:(key==='zone'?400:100);
+    const pct=totalSeats>0?Math.max(0,Math.min(100,v/totalSeats*100)):0;
+    requestAnimationFrame(()=>setTimeout(()=>{bar.style.width=pct.toFixed(1)+'%';},120));
+  });
+  const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const countUp=(el,target,dur=850)=>{
+    if(reduceMotion||!target){el.textContent=target.toLocaleString('en-US');return;}
+    const t0=performance.now();
+    (function step(t){
+      const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
+      el.textContent=Math.round(target*e).toLocaleString('en-US');
+      if(p<1)requestAnimationFrame(step);
+    })(t0);
+  };
   const totals=Object.entries(D.seatTotals).sort((a,b)=>b[1]-a[1]), max=totals[0][1];
   const barsEl=document.getElementById('bars');
-  totals.filter(([c,n])=>n>=10).forEach(([code,n],i)=>{
-    const sb=D.seatByType[code],col=colorOf(code),row=document.createElement('div');row.className='barrow';
+  if(!reduceMotion)barsEl.classList.add('anim-wait');
+  const major=totals.filter(([c,n])=>n>=10);
+  major.forEach(([code,n],i)=>{
+    const sb=D.seatByType[code],col=colorOf(code),row=document.createElement('div');
+    const zw=sb.zone/max*100, lw=sb.list/max*100, tw=zw+lw;
+    row.className='barrow'+(i===0?' top1':'');
+    row.style.setProperty('--pc',col);
+    row.style.setProperty('--sh-d',(1.2+i*0.26).toFixed(2)+'s');
+    row.tabIndex=0;
     row.innerHTML=`<div class="rk">${i+1}</div><div class="pn"><span class="sw" style="background:${col}"></span><span>${shortOf(code)}</span></div>
-      <div class="track"><div class="seg" style="width:0;background:${col}" data-w="${sb.zone/max*100}"></div><div class="seg list" style="width:0;background:${col}" data-w="${sb.list/max*100}"></div></div>
-      <div class="ct">${n}<small>เขต ${sb.zone} · บัญชี ${sb.list}</small></div>`;
+      <div class="track"><div class="seg zone" style="width:${reduceMotion?zw+'%':'0'};background:${col}" data-w="${zw}" title="แบบแบ่งเขต ${sb.zone} ที่นั่ง"></div><div class="seg list" style="width:${reduceMotion?lw+'%':'0'};background:${col}" data-w="${lw}" title="แบบบัญชีรายชื่อ ${sb.list} ที่นั่ง"></div><span class="sheen" style="width:${reduceMotion?tw+'%':'0'}" data-w="${tw}"></span></div>
+      <div class="ct"><span class="ct-tot" data-to="${n}">${reduceMotion?n:0}</span><small><span class="ct-z">เขต <span class="n-z" data-to="${sb.zone}">${reduceMotion?sb.zone:0}</span></span> · <span class="ct-l">บัญชี <span class="n-l" data-to="${sb.list}">${reduceMotion?sb.list:0}</span></span></small></div>`;
+    // ไฮไลต์แยกส่วนแบ่งเขต / บัญชีรายชื่อเมื่อชี้แท่ง
+    const zSeg=row.querySelector('.seg.zone'), lSeg=row.querySelector('.seg.list');
+    zSeg.addEventListener('mouseenter',()=>row.classList.add('focus-zone'));
+    zSeg.addEventListener('mouseleave',()=>row.classList.remove('focus-zone'));
+    lSeg.addEventListener('mouseenter',()=>row.classList.add('focus-list'));
+    lSeg.addEventListener('mouseleave',()=>row.classList.remove('focus-list'));
+    // แตะ/คลิกเพื่อโฟกัสแถว (ใช้ได้ทั้งมือถือและเดสก์ท็อป)
+    const toggleActive=()=>{
+      const was=row.classList.contains('is-active');
+      barsEl.querySelectorAll('.barrow.is-active').forEach(r=>r.classList.remove('is-active'));
+      if(!was){row.classList.add('is-active');barsEl.classList.add('has-active');}
+      else{barsEl.classList.remove('has-active');}
+    };
+    row.addEventListener('click',e=>{e.stopPropagation();toggleActive();});
+    row.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleActive();}
+    });
     barsEl.appendChild(row);
   });
-  requestAnimationFrame(()=>barsEl.querySelectorAll('.seg').forEach(s=>setTimeout(()=>s.style.width=s.dataset.w+'%',80)));
+  // ชี้หรือกดคำอธิบาย "แบบแบ่งเขต / แบบบัญชีรายชื่อ" เพื่อโฟกัสทั้งกราฟ
+  let lockedHl=null;
+  const clearHighlights=()=>{
+    barsEl.classList.remove('has-active','hl-zone','hl-list');
+    barsEl.querySelectorAll('.barrow.is-active').forEach(r=>r.classList.remove('is-active'));
+    lockedHl=null;
+    document.querySelectorAll('.legend-split [data-hl]').forEach(x=>x.classList.remove('on'));
+  };
+  document.addEventListener('click',clearHighlights);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')clearHighlights();});
+  document.querySelectorAll('.legend-split [data-hl]').forEach(sp=>{
+    const mode=sp.dataset.hl;
+    const setHl=on=>{
+      barsEl.classList.toggle('hl-zone',on&&mode==='zone');
+      barsEl.classList.toggle('hl-list',on&&mode==='list');
+    };
+    sp.addEventListener('mouseenter',()=>{if(!lockedHl)setHl(true);});
+    sp.addEventListener('mouseleave',()=>{if(!lockedHl)setHl(false);});
+    sp.addEventListener('click',e=>{
+      e.stopPropagation();
+      const same=lockedHl===mode;
+      lockedHl=same?null:mode;
+      document.querySelectorAll('.legend-split [data-hl]').forEach(x=>x.classList.toggle('on',x.dataset.hl===lockedHl));
+      barsEl.classList.toggle('hl-zone',lockedHl==='zone');
+      barsEl.classList.toggle('hl-list',lockedHl==='list');
+    });
+  });
+
   const minorEl=document.getElementById('minor');
+  if(!reduceMotion)minorEl.classList.add('anim-wait');
   totals.filter(([c,n])=>n<10).forEach(([code,n])=>{const d=document.createElement('span');d.className='mp';
     d.innerHTML=`<span class="sw" style="background:${colorOf(code)}"></span>${shortOf(code)} <b>${n}</b>`;minorEl.appendChild(d);});
+
+  // เริ่มแอนิเมชันแบบ Stagger หลังหน้าโหลด (preloader) จางออก และกราฟอยู่ในจอ
+  let played=false;
+  function playBars(){
+    if(played||reduceMotion)return;
+    played=true;
+    const rows=barsEl.querySelectorAll('.barrow');
+    rows.forEach((row,i)=>{
+      const delay=40+i*85;
+      setTimeout(()=>{
+        row.classList.add('in');
+        const zSeg=row.querySelector('.seg.zone');
+        const lSeg=row.querySelector('.seg.list');
+        const sheen=row.querySelector('.sheen');
+        requestAnimationFrame(()=>{
+          if(zSeg)zSeg.style.width=zSeg.dataset.w+'%';
+          if(sheen)sheen.style.width=sheen.dataset.w+'%';
+          setTimeout(()=>{if(lSeg)lSeg.style.width=lSeg.dataset.w+'%';},190);
+        });
+        const tot=row.querySelector('.ct-tot'), nz=row.querySelector('.n-z'), nl=row.querySelector('.n-l');
+        if(tot)countUp(tot,+tot.dataset.to,920);
+        if(nz)countUp(nz,+nz.dataset.to,820);
+        if(nl)setTimeout(()=>countUp(nl,+nl.dataset.to,720),170);
+      },delay);
+    });
+    const baseMinor=100+rows.length*85;
+    minorEl.querySelectorAll('.mp').forEach((mp,i)=>{
+      setTimeout(()=>mp.classList.add('in'),baseMinor+i*35);
+    });
+  }
+  function armObserver(){
+    if('IntersectionObserver' in window){
+      const io=new IntersectionObserver(entries=>{
+        if(entries.some(e=>e.isIntersecting)){io.disconnect();playBars();}
+      },{threshold:0.12});
+      io.observe(barsEl);
+      setTimeout(()=>{if(!played&&barsEl.getBoundingClientRect().top<window.innerHeight)playBars();},350);
+    }else{
+      playBars();
+    }
+  }
+  if(!reduceMotion){
+    const pre=document.getElementById('md-preloader');
+    if(pre&&!pre.classList.contains('md-hide')){
+      let armed=false;
+      const go=()=>{if(armed)return;armed=true;if(mo)mo.disconnect();armObserver();};
+      const mo=new MutationObserver(()=>{if(!document.getElementById('md-preloader')||pre.classList.contains('md-hide'))go();});
+      mo.observe(pre,{attributes:true,attributeFilter:['class']});
+      setTimeout(go,2600);
+    }else{
+      armObserver();
+    }
+  }
 })();
 </script>
 <style>

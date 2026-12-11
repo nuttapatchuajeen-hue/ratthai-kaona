@@ -19,8 +19,8 @@ const S = {
   focus: 'earth',
   orbits: true, labels: true, moons: true, belt: true, kuiper: true, oort: true,
   stars: true, galaxy: true, grid: false, trails: false,
-  asteroids: true, comets: true, dwarfs: true, craft: true, sats: true, starlink: false, figures: true, deep: true, exo: true,
-  shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: true, helio: true,
+  asteroids: true, comets: true, dwarfs: true, craft: true, sats: true, starlink: false, figures: false, deep: true, exo: true,
+  shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: false, helio: false,
   enlarge: false,
   lightMode: 0,                      // 0 = ธรรมชาติ (Natural) · 1 = สว่างทั่ว (Flood) · 2 = เงาจริง (Shadow)
   measureA: 'earth', measureB: 'mars'
@@ -3645,10 +3645,12 @@ function ladderDist(k) {
   }
 }
 function gotoScale(k) {
+  const prevD = camState.dist;
   zoomAnim.on = false; viewWish = null;
   if (k >= 2 && S.focus !== 'sun' && !trans.on) setFocus('sun');
   const d = ladderDist(k);
   if (trans.on) trans.d1 = d; else camState.dist = d;
+  if (Math.abs(log10(Math.max(1, d) / Math.max(1, prevD))) > 1.15) triggerWarpPulse(0.65);
   if (k === 2 || k === 3) camState.el = Math.max(camState.el, 0.42);
   // ขั้นกาแล็กซี: หันกล้องไปทางขั้วเหนือของทางช้างเผือก จะได้เห็นแขนกังหันเต็มใบ
   if (k === 6) { camState.az = Math.PI; camState.el = 0.90; }
@@ -8396,11 +8398,17 @@ function renderView() {
 
   const cam = el('div', 'sec');
   cam.innerHTML = `<h3>${t.vCam}</h3><div class="seg" id="camSeg">
-    <button data-c="near">${t.camNear}</button>
+    <button data-c="near" class="on">${t.camNear}</button>
     <button data-c="top">${t.camTop}</button>
     <button data-c="edge">${t.camEdge}</button></div>`;
   pane.appendChild(cam);
-  cam.querySelectorAll('#camSeg button').forEach(b => b.addEventListener('click', () => camPreset(b.dataset.c)));
+  const camSeg = cam.querySelector('#camSeg');
+  camSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    camSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    syncSegPill(camSeg);
+    camPreset(b.dataset.c);
+  }));
+  attachSegPill(camSeg);
 
   const toggles = [
     ['orbits', t.vOrbits], ['labels', t.vLabels], ['moons', t.vMoons],
@@ -8460,11 +8468,14 @@ function renderView() {
       <button data-e="1" class="${S.enlarge ? 'on' : ''}">${t.sizeBig}</button></div>
     <p class="desc" style="font-size:12.5px">${t.sizeNote}</p>`;
   pane.appendChild(size);
-  size.querySelectorAll('#szSeg button').forEach(b => b.addEventListener('click', () => {
+  const szSeg = size.querySelector('#szSeg');
+  szSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     S.enlarge = b.dataset.e === '1';
-    size.querySelectorAll('#szSeg button').forEach(x => x.classList.toggle('on', x === b));
+    szSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    syncSegPill(szSeg);
     camState.dist = Math.max(camState.dist, focusRadius(S.focus) * 1.3);
   }));
+  attachSegPill(szSeg);
 }
 
 function camPreset(kind) {
@@ -9442,6 +9453,7 @@ function applyLang() {
   updateRrailToggle();
   updateConsoleToggle();
   applyLightMode();
+  requestAnimationFrame(syncTabPill);
 }
 
 /* ── กล่องแจ้งเตือนชั่วคราว ─────────────────────────────────────────── */
@@ -9464,7 +9476,7 @@ function toast(msg) {
 const LAYER_KEYS = ['orbits', 'labels', 'moons', 'belt', 'kuiper', 'oort', 'stars', 'galaxy', 'grid', 'trails',
                     'asteroids', 'comets', 'dwarfs', 'craft', 'sats', 'starlink', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter', 'helio'];
 const LAYER_DEF = { orbits: 1, labels: 1, moons: 1, belt: 1, kuiper: 1, oort: 1, stars: 1, galaxy: 1, grid: 0, trails: 0,
-                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, sats: 1, starlink: 0, figures: 1, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 1, helio: 1 };
+                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, sats: 1, starlink: 0, figures: 0, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 0, helio: 0 };
 let hashDist = 0;
 let pendingGo = null;                 // เป้าที่ลิงก์สั่งให้ไปยืน
 let pendingSig = null;                // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่: id เรื่องเล่า หรือ id ยาน
@@ -9725,6 +9737,7 @@ function setLayersPop(open) {
   pop.hidden = !open;
   btn.classList.toggle('on', open);
   btn.setAttribute('aria-expanded', String(open));
+  if (open) holoReveal($('#layersPopList'));
 }
 
 function updateConsoleToggle() {
@@ -9759,14 +9772,22 @@ function initUI() {
     if (b.dataset.tab === 'sky' && !$('#skyList')) renderSky();
     r.classList.remove('closed');
     updateRailToggle();
+    syncTabPill();
+    holoReveal($('#pane-' + b.dataset.tab));
   }));
 
   const rToggle = $('#railToggle');
   if (rToggle) {
     rToggle.addEventListener('click', () => {
       const r = $('#rail');
+      const willOpen = r.classList.contains('closed');
       r.classList.toggle('closed');
       updateRailToggle();
+      if (willOpen) {
+        syncTabPill();
+        const act = document.querySelector('.tabs button.on');
+        if (act) holoReveal($('#pane-' + act.dataset.tab));
+      }
     });
   }
   const rPill = $('#railPill');
@@ -9774,8 +9795,12 @@ function initUI() {
     rPill.addEventListener('click', () => {
       $('#rail').classList.remove('closed');
       updateRailToggle();
+      syncTabPill();
+      const act = document.querySelector('.tabs button.on');
+      if (act) holoReveal($('#pane-' + act.dataset.tab));
     });
   }
+  initWowMotion();
 
   // ปัดขึ้น/ลงบนแถบหัวแผงเพื่อกาง/ย่อแผงบนมือถือ
   let touchStartY = 0;
@@ -9860,6 +9885,7 @@ function initUI() {
   updateRrailToggle();
   updateConsoleToggle();
   applyLightMode();
+  requestAnimationFrame(syncTabPill);
   addEventListener('resize', updateRailToggle);
   $('#play').addEventListener('click', () => { S.playing = !S.playing; syncConsole(); });
   $('#slower').addEventListener('click', () => setRate(S.sign * S.rateIdx - 1));
@@ -10272,6 +10298,7 @@ function showSigTab() {
   $('#rail').classList.remove('closed');
   updateRailToggle();
   syncSigPane();
+  syncTabPill();
   const ps = $('.panes');
   if (ps) ps.scrollTop = 0;
 }
@@ -11169,6 +11196,7 @@ function loop(now) {
   if (hostSky) hostSky.visible = false;        // เปิดใหม่เฉพาะเฟรมที่หลุมดำนอกกาแล็กซีโผล่อยู่
   updateScene();
   updateTrails();
+  updateWarpFx(dt);
   applyCamera();
   resetLabelBoxes();
   updateLabels();
@@ -11294,6 +11322,201 @@ async function boot() {
   setTimeout(() => { refineTextures(); }, 900);
   setTimeout(() => { preloadAllShapes(); }, 600);
   setTimeout(() => { const h = $('#hint'); if (h) h.style.opacity = '0'; }, 9000);
+}
+
+/* ── อนิเมชันการขยับแบบว้าว (Liquid Pill · Elastic Switch · Hologram · Spotlight · Warp) ── */
+let _tabPill = null;
+function syncTabPill() {
+  const tabs = $('.tabs');
+  if (!tabs || !_tabPill) return;
+  const on = tabs.querySelector('button.on');
+  if (!on || on.offsetWidth === 0) return;
+  _tabPill.style.width = on.offsetWidth + 'px';
+  _tabPill.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+
+function syncSegPill(seg) {
+  if (!seg) return;
+  const pill = seg.querySelector('.seg-pill'), on = seg.querySelector('button.on');
+  if (!pill) return;
+  if (!on || on.offsetWidth === 0) { pill.style.opacity = '0'; return; }
+  pill.style.opacity = '1';
+  pill.style.width = on.offsetWidth + 'px';
+  pill.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+
+function attachSegPill(seg) {
+  if (!seg) return;
+  seg.classList.add('has-pill');
+  if (!seg.querySelector('.seg-pill')) {
+    const p = el('span', 'seg-pill');
+    p.setAttribute('aria-hidden', 'true');
+    seg.prepend(p);
+  }
+  requestAnimationFrame(() => syncSegPill(seg));
+}
+
+function holoReveal(root) {
+  if (!root || lessMotion()) return;
+  const kids = Array.from(root.children).filter(n => !n.hidden);
+  kids.forEach((n, i) => {
+    n.classList.remove('holo-in');
+    n.style.setProperty('--hi', Math.min(i, 10));
+    void n.offsetWidth;
+    n.classList.add('holo-in');
+  });
+  root.querySelectorAll('.seg.has-pill').forEach(s => requestAnimationFrame(() => syncSegPill(s)));
+}
+
+const WARP = {
+  cv: null, ctx: null, w: 0, h: 0, val: 0, pulse: 0, fovNow: 48, active: false,
+  stars: Array.from({ length: 130 }, () => ({
+    a: Math.random() * Math.PI * 2,
+    r: 0.16 + Math.random() * 0.78,
+    sp: 0.65 + Math.random() * 1.1,
+    len: 0.55 + Math.random() * 0.9,
+    t: Math.random()
+  }))
+};
+
+function triggerWarpPulse(strength) {
+  if (lessMotion()) return;
+  WARP.pulse = Math.max(WARP.pulse, strength || 0.65);
+}
+
+function resizeWarpFx() {
+  if (!WARP.cv) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  WARP.w = innerWidth; WARP.h = innerHeight;
+  WARP.cv.width = Math.max(1, Math.floor(WARP.w * dpr));
+  WARP.cv.height = Math.max(1, Math.floor(WARP.h * dpr));
+  if (WARP.ctx) WARP.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function updateWarpFx(dt) {
+  const red = lessMotion();
+  let target = 0;
+  if (!red) {
+    if (trans.on && trans.dur >= 0.45) {
+      const bell = Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, trans.t))), 1.3);
+      const scaleK = trans.peak > 0 ? 1.0 : Math.min(0.85, 0.35 + trans.dur * 0.24);
+      target = Math.max(target, bell * scaleK);
+    }
+    if (WARP.pulse > 0.005) {
+      target = Math.max(target, WARP.pulse);
+      WARP.pulse *= Math.exp(-dt * 4.2);
+    } else {
+      WARP.pulse = 0;
+    }
+  } else {
+    WARP.pulse = 0;
+  }
+  WARP.val += (target - WARP.val) * Math.min(1, dt * 11);
+  if (WARP.val < 0.002 && target === 0) WARP.val = 0;
+
+  // ปรับมุมมองกล้อง (FOV kick) เล็กน้อยระหว่างวาร์ป แล้วคืนค่า 48° นุ่ม ๆ
+  const fovGoal = 48 + WARP.val * 10.5;
+  if (Math.abs(fovGoal - WARP.fovNow) > 0.015 || (WARP.val === 0 && WARP.fovNow !== 48)) {
+    WARP.fovNow = fovGoal;
+    camera.fov = skyCam.fov = galCam.fov = starCam.fov = deepCam.fov = fovGoal;
+    skyCam.updateProjectionMatrix();
+  }
+
+  // วาดเส้นแสงวาร์ปบนผืนผ้าใบเฉพาะตอนที่กำลังบินจริง (ตอนนิ่งกิน 0%)
+  if (!WARP.ctx) return;
+  if (WARP.val <= 0.008) {
+    if (WARP.active) { WARP.ctx.clearRect(0, 0, WARP.w, WARP.h); WARP.active = false; }
+    return;
+  }
+  WARP.active = true;
+  const g = WARP.ctx, w = WARP.w, h = WARP.h, cx = w * 0.5, cy = h * 0.5;
+  const maxR = Math.hypot(cx, cy);
+  const hud = getComputedStyle(document.documentElement).getPropertyValue('--hud-rgb').trim() || '84,224,182';
+  g.clearRect(0, 0, w, h);
+
+  // เงาแสงขอบจอบาง ๆ ระหว่างเร่งความเร็ว
+  const vig = g.createRadialGradient(cx, cy, maxR * 0.42, cx, cy, maxR);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, `rgba(${hud},${(WARP.val * 0.14).toFixed(3)})`);
+  g.fillStyle = vig;
+  g.fillRect(0, 0, w, h);
+
+  // เส้นแสงดาวพุ่งออกจากจุดศูนย์กลาง
+  g.lineCap = 'round';
+  for (const s of WARP.stars) {
+    s.r += dt * (0.55 + WARP.val * 2.4) * s.sp;
+    if (s.r > 1.15) { s.r = 0.12 + Math.random() * 0.25; s.a = Math.random() * Math.PI * 2; }
+    const ca = Math.cos(s.a), sa = Math.sin(s.a);
+    const r1 = s.r * maxR;
+    const r0 = Math.max(maxR * 0.1, r1 - (26 + WARP.val * 125) * s.len * s.r);
+    const alpha = Math.min(0.82, WARP.val * (s.r - 0.1) * 1.15);
+    if (alpha <= 0.01) continue;
+    g.strokeStyle = s.t < 0.35 ? `rgba(${hud},${alpha.toFixed(3)})` : `rgba(235,245,255,${alpha.toFixed(3)})`;
+    g.lineWidth = 0.8 + s.r * 1.5;
+    g.beginPath();
+    g.moveTo(cx + ca * r0, cy + sa * r0);
+    g.lineTo(cx + ca * r1, cy + sa * r1);
+    g.stroke();
+  }
+}
+
+function initWowMotion() {
+  // 1. Liquid Pill บนแถบแท็บด้านบน
+  const tabs = $('.tabs');
+  if (tabs && !tabs.querySelector('.tab-pill')) {
+    tabs.classList.add('has-pill');
+    _tabPill = el('span', 'tab-pill');
+    _tabPill.setAttribute('aria-hidden', 'true');
+    tabs.prepend(_tabPill);
+    requestAnimationFrame(syncTabPill);
+    addEventListener('resize', () => {
+      syncTabPill();
+      document.querySelectorAll('.seg.has-pill').forEach(syncSegPill);
+      resizeWarpFx();
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTabPill);
+  }
+
+  // 2. คลื่นแสง (Ripple) เมื่อกดเปิดสวิตช์ .sw ทุกตัวในหน้า
+  document.addEventListener('click', e => {
+    if (lessMotion()) return;
+    const row = e.target.closest('.row, .lp-row');
+    const sw = e.target.closest('.sw') || (row && row.querySelector('.sw'));
+    if (!sw) return;
+    requestAnimationFrame(() => {
+      if (!sw.classList.contains('on')) return;
+      const ring = el('i', 'sw-ring');
+      ring.setAttribute('aria-hidden', 'true');
+      sw.appendChild(ring);
+      setTimeout(() => ring.remove(), 500);
+    });
+  });
+
+  // 3. แสงสะท้อนกระจกตามเมาส์ (Cursor Spotlight) บน #rail และ #layersPop
+  for (const sel of ['#rail', '#layersPop']) {
+    const box = $(sel);
+    if (!box || box.querySelector(':scope > .glass-spot')) continue;
+    const spot = el('div', 'glass-spot');
+    spot.setAttribute('aria-hidden', 'true');
+    box.appendChild(spot);
+    box.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const r = box.getBoundingClientRect();
+      box.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
+      box.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+    }, { passive: true });
+  }
+
+  // 4. ผืนผ้าใบเส้นแสงวาร์ปข้ามดาว (#warpFx)
+  const stage = $('#stage');
+  if (stage && !$('#warpFx')) {
+    WARP.cv = el('canvas');
+    WARP.cv.id = 'warpFx';
+    WARP.cv.setAttribute('aria-hidden', 'true');
+    stage.appendChild(WARP.cv);
+    WARP.ctx = WARP.cv.getContext('2d');
+    resizeWarpFx();
+  }
 }
 
 if (typeof THREE === 'undefined') {

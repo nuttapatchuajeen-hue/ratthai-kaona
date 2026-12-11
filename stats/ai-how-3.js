@@ -49,7 +49,7 @@
     ".aih-base{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}",
     ".aih-basecard{border:1px solid var(--rule);border-radius:12px;padding:12px;background:var(--paper-2);display:flex;flex-direction:column;gap:8px}",
     ".aih-basecard .q{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;white-space:pre-wrap;color:var(--ink);background:var(--paper-3);border-radius:8px;padding:8px}",
-    ".aih-basecard .a{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;white-space:pre-wrap;color:var(--ink);border-left:3px solid var(--red);padding:4px 0 4px 10px}",
+    ".aih-basecard .a{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;white-space:pre-wrap;color:var(--ink);border-top:2px solid var(--red);padding:8px 0 4px}",
     ".aih-basecard .cm{font-size:12.5px;color:var(--red);font-weight:700}",
     ".aih-basecard .nx{display:flex;flex-wrap:wrap;gap:4px}",
     ".aih-basecard .nx span{font-size:11.5px;padding:2px 7px;border-radius:999px;background:var(--paper-3);border:1px solid var(--rule);color:var(--ink-2);white-space:pre}",

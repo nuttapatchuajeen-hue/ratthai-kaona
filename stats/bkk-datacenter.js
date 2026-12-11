@@ -9,7 +9,7 @@
 (function() {
   "use strict";
 
-  var map = null, uiReady = false, visible = true, view = "list", currentId = null;
+  var map = null, uiReady = false, visible = false, view = "list", currentId = null;
 
   function $(s, r) { return (r || document).querySelector(s); }
   function ico(n) { return '<svg class="mdico"><use href="#i-' + n + '"></use></svg>'; }
@@ -45,14 +45,14 @@
       ".dcx-item b{display:block;font-size:13px;color:var(--text-main);margin-bottom:3px}",
       ".dcx-item span{font-size:11px;color:var(--text-muted)}",
       ".dcx-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;color:#fff}",
-      ".dcx-fact{border:1px solid var(--card-border);border-radius:11px;padding:12px 13px;margin-bottom:9px}",
+      ".dcx-fact{border:0;border-top:1px solid var(--card-border);border-bottom:1px solid var(--card-border);border-radius:0;padding:12px 13px;margin-bottom:9px}",
       ".dcx-fact .t{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;color:var(--text-muted);",
       "  text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}",
       ".dcx-fact .h{font-size:19px;font-weight:800;color:var(--text-main);letter-spacing:-.02em;margin-bottom:6px}",
       ".dcx-fact .b{font-size:12px;line-height:1.65;color:var(--text-muted)}",
       ".dcx-fact .s{margin-top:7px;padding-top:7px;border-top:1px dashed var(--card-border);font-size:11px;color:var(--text-sub)}",
-      ".dcx-fact.warn{border-left:4px solid #F59E0B}.dcx-fact.bad{border-left:4px solid #EF4444}",
-      ".dcx-fact.ok{border-left:4px solid #10B981}",
+      ".dcx-fact.warn{border-top:2px solid #F59E0B}.dcx-fact.bad{border-top:2px solid #EF4444}",
+      ".dcx-fact.ok{border-top:2px solid #10B981}",
       ".dcx-bar{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11.5px;color:var(--text-muted)}",
       ".dcx-bar i{width:62px;flex:none;font-style:normal;text-align:right}",
       ".dcx-bar u{flex:1;height:9px;border-radius:5px;background:var(--accent-soft);text-decoration:none;overflow:hidden;display:block}",
@@ -172,7 +172,7 @@
     if (menu && !$("#btnDataCentersToggle")) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "menu-btn active";
+      btn.className = "menu-btn";
       btn.id = "btnDataCentersToggle";
       btn.title = "เปิด/ปิดชั้นศูนย์ข้อมูล";
       btn.innerHTML = '<span>' + ico("layers") + '</span><span class="label-text"> ศูนย์ข้อมูล</span>';

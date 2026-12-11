@@ -36,7 +36,7 @@
   var TRAIL_N = 90;            // จำนวนจุดเส้นทางที่ผ่านมาต่อลำ (ทุก 2 วินาที ≈ 3 นาที)
 
   var H = null, T = null, D = null, AC = null, map = null;
-  var visible = true, liveOn = true, loading = null, failed = false, uiBuilt = false;
+  var visible = false, liveOn = true, loading = null, failed = false, uiBuilt = false;
   var group = null, model = null, lastError = null;
   var baseHidden = false, savedVis = {};
   var hoverKey = null, selKey = null, hoverMesh = null, selMesh = null, selHit = null;
@@ -1813,7 +1813,9 @@
     H = window.BKK_3D;
     if (!H) { console.warn("bkk-airport3d: ต้องโหลด bkk-3d-host.js ก่อน"); return; }
     H.attach(m);
-    if (lsGet(LS_KEY) === "0") visible = false;
+    var savedVis = lsGet(LS_KEY);
+    if (savedVis === "1") visible = true;
+    else if (savedVis === "0") visible = false;
     if (lsGet(LS_LIVE) === "0") liveOn = false;
     baseHidden = false;
     buildUI();

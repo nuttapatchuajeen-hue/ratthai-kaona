@@ -83,10 +83,11 @@
   transform: translateX(0);
 }
 
-/* การ์ดการเลือกตั้ง */
-.tlcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--wc,var(--orange));
-  border-radius:15px;box-shadow:var(--shadow);padding:14px 17px}
-.tlcard:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)!important}
+/* การ์ดการเลือกตั้ง — สไตล์ Editorial เส้นคั่นบนแทนแถบหนาด้านซ้าย */
+.tlcard{background:color-mix(in srgb,var(--card) 78%,transparent);border:0;
+  border-top:2px solid var(--wc,var(--green));border-bottom:1px solid var(--line);
+  border-radius:0;box-shadow:none;padding:15px 16px}
+.tlcard:hover{background:color-mix(in srgb,var(--card) 96%,transparent)}
 .tlcard .ch{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:9px}
 .tlcard .ch .dt{font-family:'Kanit';font-weight:600;font-size:.98rem}
 .tlcard .ch .sys{font-size:.76rem;color:var(--muted)}
@@ -198,6 +199,7 @@ html[data-theme="dark"] .anpbtn{color:#081019}
   .tlrow.left .yr, .tlrow.right .yr{position:static;width:auto;text-align:left;margin-bottom:6px}
 }
 </style>
+<link rel="stylesheet" href="timeline-fx.css">
 </head>
 <body>
 <!-- theme toggle (shared across all md sites · จำค่าไว้ที่ localStorage 'md-theme') -->
@@ -282,13 +284,7 @@ mdSyncToggle();
       <div><span class="kick">The Timeline</span><h1 data-i18n-whole>ไทม์ไลน์<span class="o">การเลือกตั้ง</span></h1></div>
       <p>เรียงตามเวลา · แต่ละการ์ดสรุปพรรค นายกฯ และบริบทการเมือง</p>
     </div>
-    <div class="tl-tools">
-      <button class="sortbtn" id="sortbtn" type="button" aria-label="สลับลำดับการเรียง">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
-        <span id="sortlabel">เก่า → ใหม่</span>
-      </button>
-      <span class="tl-count" id="tlcount"></span>
-    </div>
+    <div class="tl-toolbar" id="tl-toolbar"></div>
     <div class="tl" id="tl"></div>
   </div>
 
@@ -306,163 +302,7 @@ mdSyncToggle();
 </div>
 
 <script src="timeline-data.js"></script>
-<script>
-(function () {
-  var TL = window.TL || [], PC = window.TL_PARTY || {};
-  var colOf = function (n) { return PC[n] || '#B9AFA4'; };
-  var elections = TL.filter(function (o) { return !o.type; });
-
-  /* ---- สถิติ ---- */
-  var nDash = elections.filter(function (o) { return o.dash; }).length;
-  var nCoup = TL.filter(function (o) { return o.type === 'event'; }).length;
-  countUp(document.getElementById('st-count'), elections.length);
-  countUp(document.getElementById('st-coup'), nCoup);
-  countUp(document.getElementById('st-dash'), nDash);
-  function countUp(el, target) {
-    if (!el) return; var t0 = performance.now();
-    (function step(t) {
-      var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(target * e); if (p < 1) requestAnimationFrame(step);
-    })(t0);
-    // กันค่าค้าง 0 กรณี rAF ถูกพัก (แท็บไม่โฟกัส/หน้าถูกซ่อนตอนโหลด/reduced-motion)
-    setTimeout(function () { el.textContent = target; }, 1000);
-  }
-
-  /* ---- แถบภาพรวมข้ามยุค ---- */
-  var maxWin = 0;
-  elections.forEach(function (o) { var w = o.parties[0] ? o.parties[0][1] : o.seats; if (o.tag !== 'void' && w > maxWin) maxWin = w; });
-  var ov = document.getElementById('ovscroll');
-  elections.forEach(function (o) {
-    var b = document.createElement('button'); b.className = 'ovcol' + (o.tag === 'void' ? ' void' : '');
-    b.title = 'เลือกตั้ง ' + o.be + (o.win ? ' · ' + o.win + ' ' + o.parties[0][1] + ' ที่นั่ง' : '');
-    var val = o.tag === 'void' ? 30 : (o.parties[0] ? o.parties[0][1] : o.seats);
-    var h = 24 + Math.round(val / maxWin * 76);
-    var c = o.tag === 'void' ? 'var(--line-2)' : (o.win ? colOf(o.win) : '#94A3AE');
-    b.innerHTML = '<div class="obar" style="height:' + h + 'px;background:' + c + '"></div><span class="oy">' + o.be + '</span>';
-    b.addEventListener('click', function () {
-      var card = document.getElementById('tl-' + o.s);
-      if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.style.transition = 'box-shadow .2s'; card.style.boxShadow = '0 0 0 3px var(--orange)';
-        setTimeout(function () { card.style.boxShadow = ''; }, 1300); }
-    });
-    ov.appendChild(b);
-  });
-  // จอแคบแถบนี้ล้นแนวนอน → เปิดมาให้เห็นปีล่าสุด (ขวาสุด) ก่อน ไม่ใช่ปีเก่าสุด · จอกว้างไม่ล้น = ไม่มีผล
-  function ovToEnd() {
-    var sb = ov.style.scrollBehavior; ov.style.scrollBehavior = 'auto';   // กระโดดทันที ไม่ไหลช้า ๆ (.ovscroll ตั้ง smooth ไว้)
-    ov.scrollLeft = ov.scrollWidth; ov.style.scrollBehavior = sb;
-  }
-  ovToEnd();
-  window.addEventListener('load', function () { if (ov.scrollLeft < 1) ovToEnd(); });
-  document.getElementById('ovlgd').innerHTML =
-    '<span><i style="background:#27AAE1"></i>ประชาธิปัตย์</span>'
-    + '<span><i style="background:#E30613"></i>ไทยรักไทย/เพื่อไทย</span>'
-    + '<span><i style="background:#FF6A13"></i>ก้าวไกล/ประชาชน</span>'
-    + '<span><i style="background:#E90080"></i>ชาติไทย</span>'
-    + '<span><i style="background:#0E2F6B"></i>ภูมิใจไทย</span>'
-    + '<span><i style="background:#94A3AE"></i>ไม่มีพรรค/อิสระ</span>';
-
-  /* ---- ไทม์ไลน์ ---- */
-  var host = document.getElementById('tl');
-  var asc = true;
-  var observer = null;
-
-  function initObserver() {
-    if (observer) observer.disconnect();
-    if (!('IntersectionObserver' in window)) {
-      document.querySelectorAll('.tlrow').forEach(function(r){ r.classList.add('is-visible'); });
-      return;
-    }
-    observer = new IntersectionObserver(function(entries) {
-      entries.forEach(function(entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-        } else {
-          entry.target.classList.remove('is-visible');
-        }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.tlrow').forEach(function(r) { observer.observe(r); });
-  }
-
-  function render() {
-    var list = asc ? TL.slice() : TL.slice().reverse();
-    host.innerHTML = '';
-    list.forEach(function (o, idx) {
-      var row = o.type === 'event' ? evRow(o) : elRow(o);
-      row.classList.add(idx % 2 === 0 ? 'left' : 'right');
-      host.appendChild(row);
-    });
-    document.getElementById('tlcount').textContent = elections.length + ' การเลือกตั้ง · ' + nCoup + ' เหตุการณ์';
-    setTimeout(initObserver, 50);
-  }
-
-  function elRow(o) {
-    var wc = o.tag === 'void' ? 'var(--line-2)' : (o.win ? colOf(o.win) : '#94A3AE');
-    var row = document.createElement('div'); row.className = 'tlrow';
-    var seatsTotal = o.seats || 1, shown = 0, segs = '', lgd = '';
-    (o.parties || []).forEach(function (p) {
-      var c = colOf(p[0]); shown += p[1];
-      segs += '<div class="seg" style="width:' + (p[1] / seatsTotal * 100) + '%;background:' + c + '" title="' + p[0] + ' ' + p[1] + '"></div>';
-      lgd += '<span><i style="background:' + c + '"></i>' + p[0] + ' <b>' + p[1] + '</b></span>';
-    });
-    var rest = seatsTotal - shown;
-    if (rest > 0 && o.parties && o.parties.length) {
-      segs += '<div class="seg" style="width:' + (rest / seatsTotal * 100) + '%;background:#B9AFA4" title="อื่น ๆ ' + rest + '"></div>';
-      lgd += '<span><i style="background:#B9AFA4"></i>อื่น ๆ <b>' + rest + '</b></span>';
-    }
-    var winBlock = o.tag === 'void'
-      ? '<div class="winline"><span class="voidbadge"><svg class="mdico"><use href="#i-triangle-alert"></use></svg> การเลือกตั้งเป็นโมฆะ</span></div>'
-      : (o.win
-        ? '<div class="winline"><span class="sw" style="background:' + wc + '"></span>'
-          + '<span class="wl">ที่นั่งมากสุด</span><span class="wn">' + o.win + '</span>'
-          + '<span class="ws">' + o.parties[0][1] + '<em> ที่นั่ง</em></span></div>'
-        : '<div class="winline"><span class="sw" style="background:#94A3AE"></span><span class="wn">ยังไม่มีพรรคการเมือง</span>'
-          + '<span class="wl">— ผู้สมัครลงอิสระ</span></div>');
-    var bar = o.parties && o.parties.length ? '<div class="pbar">' + segs + '</div><div class="plgd">' + lgd + '</div>' : '';
-    var pm = o.pm ? '<div class="pmline"><span class="pl">นายกฯ ที่ได้:</span>'
-      + '<span class="sw" style="background:' + (o.pmp ? colOf(o.pmp) : '#94A3AE') + '"></span>'
-      + '<span class="pn">' + o.pm + '</span></div>' : '';
-    var dash = o.dash ? '<div class="dashrow">'
-      + dbtn('index.html', 'รายเขต/แผนที่', o.dash, 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z')
-      + dbtn('partylist.html', 'บัญชีรายชื่อ', o.dash, 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01')
-      + dbtn('standings.html', 'คะแนนพรรค', o.dash, 'M3 3v18h18M7 13v4M12 9v8M17 11v6')
-      + dbtn('parliament.html', 'รัฐสภา', o.dash, 'M4 19a8 8 0 0 1 16 0')
-      + '</div>' : '';
-    row.innerHTML =
-      '<div class="yr"><b>' + o.be + '</b><small>ค.ศ. ' + o.ce + '</small></div>'
-      + '<div class="node" style="--nc:' + wc + '"></div>'
-      + '<div class="tlcard' + (o.tag === 'void' ? ' void' : '') + '" id="tl-' + o.s + '" style="--wc:' + wc + '">'
-      + '<div class="ch"><span class="dt">' + o.date + '</span><span class="sys">' + o.sys + (o.extra ? ' · ' + o.extra : '') + '</span>'
-      + (o.turnout && o.turnout !== '—' ? '<span class="turn">มาใช้สิทธิ <b>' + o.turnout + '%</b></span>' : '') + '</div>'
-      + winBlock + bar + pm
-      + '<div class="tlnote">' + o.note + '</div>' + dash
-      + '</div>';
-    return row;
-  }
-  function dbtn(page, label, y, d) {
-    return '<a class="dashbtn" href="' + page + '?y=' + y + '">'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="' + d + '"/></svg>' + label + '</a>';
-  }
-
-  function evRow(o) {
-    var row = document.createElement('div'); row.className = 'tlrow ev';
-    var isUp = o.icon === '<svg class="mdico"><use href="#i-hand"></use></svg>';
-    var ec = isUp ? '#2f9e6f' : '#b25a5a';
-    row.innerHTML =
-      '<div class="yr"><b style="font-size:.98rem;color:var(--muted)">พ.ศ. ' + (o.ce + 543) + '</b></div>'
-      + '<div class="node" style="--evc:' + ec + '"></div>'
-      + '<div class="evcard"><span class="eic">' + o.icon + '</span><div>'
-      + '<div class="et">' + o.title + '</div><div class="ed">' + o.desc + '</div>'
-      + '<div class="eyr">' + o.date + '</div></div></div>';
-    return row;
-  }
-
-  render();
-  var sb = document.getElementById('sortbtn'), sl = document.getElementById('sortlabel');
-  sb.addEventListener('click', function () { asc = !asc; sl.textContent = asc ? 'เก่า → ใหม่' : 'ใหม่ → เก่า'; render(); });
-})();
-</script>
+<script src="timeline-fx.js"></script>
 
 <!-- ===== แนวโน้ม & วิเคราะห์ · กราฟเส้น SVG + ไล่ปีแบบ OWID ===== -->
 <script>

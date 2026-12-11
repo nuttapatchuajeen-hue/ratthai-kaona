@@ -1,0 +1,1212 @@
+/* ===== timeline-fx.css — ลูกเล่นครบชุดสำหรับหน้าไทม์ไลน์ประวัติการเลือกตั้ง ===== */
+
+/* ---------- 5. Ambient Era Glow (พื้นหลังเปลี่ยนสีนุ่มนวลตามยุค/พรรคที่กำลังอ่าน) ---------- */
+.tl-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity .85s ease;
+}
+.tl-ambient.is-on {
+  opacity: 1;
+}
+.tl-ambient::before,
+.tl-ambient::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(110px);
+  will-change: background, transform;
+  transition: background 1.15s cubic-bezier(.22, 1, .36, 1), transform 1.4s ease;
+}
+.tl-ambient::before {
+  width: 560px;
+  height: 560px;
+  top: -120px;
+  left: -140px;
+  background: var(--tl-amb, #5E7488);
+  opacity: .11;
+}
+.tl-ambient::after {
+  width: 620px;
+  height: 620px;
+  bottom: -180px;
+  right: -140px;
+  background: var(--tl-amb-2, #0089A9);
+  opacity: .10;
+}
+html[data-theme="dark"] .tl-ambient::before { opacity: .18; }
+html[data-theme="dark"] .tl-ambient::after { opacity: .15; }
+
+.subpage { position: relative; z-index: 1; }
+
+/* ---------- 4. Toolbar: ค้นหา + ตัวกรองยุค/ประเภท/พรรค + ปุ่มทัวร์ & เรียง ---------- */
+.tl-toolbar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  margin: 4px 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.tl-trow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.tl-search {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+.tl-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color .15s;
+}
+.tl-search input {
+  width: 100%;
+  font-family: 'Sarabun', sans-serif;
+  font-size: .9rem;
+  color: var(--ink);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 8px 34px 8px 36px;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.tl-search input:focus {
+  border-color: var(--green);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px rgba(0, 137, 169, .14);
+}
+html[data-theme="dark"] .tl-search input:focus {
+  background: var(--card);
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, .14);
+}
+.tl-search input:focus + .tl-sclr ~ svg,
+.tl-search:focus-within svg {
+  color: var(--green);
+}
+.tl-sclr {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--line);
+  color: var(--ink-2);
+  font-size: .85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  place-items: center;
+  transition: .14s;
+}
+.tl-sclr.show { display: grid; }
+.tl-sclr:hover { background: var(--orange); color: #fff; }
+
+.tl-sel {
+  font-family: 'Kanit', sans-serif;
+  font-size: .82rem;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 8px 11px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+}
+.tl-sel:hover, .tl-sel:focus { border-color: var(--orange); }
+html[data-theme="dark"] .tl-sel { background: var(--wash); color: var(--ink); }
+
+.tl-tourbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .85rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--green), var(--orange-deep));
+  border: 0;
+  border-radius: 11px;
+  padding: 8px 15px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -8px rgba(0, 137, 169, .55);
+  transition: transform .15s, filter .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.tl-tourbtn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.tl-tourbtn.is-on {
+  background: linear-gradient(135deg, #d9534f, #b23b3b);
+  box-shadow: 0 6px 18px -8px rgba(178, 59, 59, .55);
+}
+html[data-theme="dark"] .tl-tourbtn { color: #061018; }
+html[data-theme="dark"] .tl-tourbtn.is-on { color: #fff; }
+.tl-tourbtn svg { width: 14px; height: 14px; }
+
+.tl-cmp-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: .82rem;
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+  border: 1px solid var(--orange-line);
+  border-radius: 11px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: .14s;
+  white-space: nowrap;
+}
+.tl-cmp-preset:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+html[data-theme="dark"] .tl-cmp-preset:hover { color: #081019; }
+
+.tl-eras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tl-erapill {
+  font-family: 'Kanit', sans-serif;
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: all .16s;
+  white-space: nowrap;
+}
+.tl-erapill:hover { border-color: var(--orange); color: var(--orange-deep); }
+.tl-erapill.is-on {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+html[data-theme="dark"] .tl-erapill.is-on {
+  background: var(--orange);
+  color: #081019;
+  border-color: var(--orange);
+}
+.tl-reset {
+  margin-left: auto;
+  font-family: 'Kanit', sans-serif;
+  font-size: .76rem;
+  color: var(--orange-deep);
+  background: transparent;
+  border: 1px dashed var(--orange-line);
+  border-radius: 999px;
+  padding: 4px 11px;
+  cursor: pointer;
+  display: none;
+  transition: .14s;
+}
+.tl-reset.show { display: inline-flex; align-items: center; gap: 4px; }
+.tl-reset:hover { background: var(--orange-soft); }
+
+.tl-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: .8rem;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.tl-amb-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .75rem;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 8px;
+  transition: color .15s, background .15s;
+}
+.tl-amb-toggle:hover { color: var(--ink); background: var(--wash); }
+.tl-amb-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tl-amb, var(--green));
+  box-shadow: 0 0 8px var(--tl-amb, var(--green));
+  transition: background .4s, box-shadow .4s, opacity .2s;
+}
+.tl-amb-toggle.is-off .tl-amb-dot { opacity: .25; box-shadow: none; }
+
+/* ---------- 1. เส้นไทม์ไลน์เรืองแสงตาม Scroll + จุดปีเต้น + ตัวคั่นยุค ---------- */
+.tl::before { display: none; } /* แทนที่ด้วย .tl-rail-bg และ .tl-rail-fill ที่ควบคุมด้วย JS */
+
+.tl-rail-bg,
+.tl-rail-fill {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  border-radius: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.tl-rail-bg {
+  bottom: 0;
+  background: var(--line);
+  opacity: .85;
+}
+.tl-rail-fill {
+  height: 0;
+  background: linear-gradient(180deg, var(--green) 0%, var(--tl-rail-c, var(--orange)) 100%);
+  box-shadow: 0 0 12px var(--tl-rail-c, rgba(0, 137, 169, .55));
+  transition: background .6s ease, box-shadow .6s ease;
+  z-index: 1;
+}
+.tl-rail-spark {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  border: 2.5px solid var(--tl-rail-c, var(--green));
+  box-shadow: 0 0 12px 3px var(--tl-rail-c, var(--green));
+  opacity: 0;
+  transition: opacity .25s ease, border-color .5s ease, box-shadow .5s ease;
+}
+.tl-rail-fill.has-progress .tl-rail-spark { opacity: 1; }
+
+/* ตัวคั่นยุคบนแกนกลาง */
+.tl-era-sep {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 26px;
+}
+.tl-era-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 5px 15px;
+  box-shadow: var(--shadow);
+}
+html[data-theme="dark"] .tl-era-chip {
+  background: #0d1a26;
+  border-color: var(--line-2);
+}
+.tl-era-chip .era-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ec, var(--green));
+  box-shadow: 0 0 8px var(--ec, var(--green));
+}
+.tl-era-chip small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+/* จุดปีและตัวเลขปีตอน Active (เต้นเรืองแสง) */
+.tlrow .node {
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease, background .3s ease;
+}
+.tlrow.is-active .node,
+.tlrow.ev.is-active .node {
+  transform: scale(1.32);
+  background: var(--nc, var(--evc, var(--orange)));
+  border-color: var(--paper);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 18px 3px var(--nc, var(--evc, var(--orange)));
+}
+.tlrow.is-active .node::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--nc, var(--evc, var(--orange)));
+  animation: tlNodePulse 1.8s cubic-bezier(0, 0, .2, 1) infinite;
+  pointer-events: none;
+}
+@keyframes tlNodePulse {
+  0% { transform: scale(.85); opacity: .9; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+.tlrow .yr b {
+  transition: color .28s ease, transform .28s ease;
+}
+.tlrow.is-active .yr b {
+  color: var(--nc, var(--orange-deep));
+  transform: scale(1.08);
+}
+
+/* ---------- 1B. Side Floating Quick-Jump Scrubber (Desktop >= 1180px) ---------- */
+.tl-scrubber {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%) translateX(20px);
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .32s ease, transform .32s cubic-bezier(.22, 1, .36, 1);
+}
+html[data-theme="dark"] .tl-scrubber {
+  background: rgba(13, 24, 34, .82);
+  border-color: var(--line-2);
+}
+.tl-scrubber.is-shown {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+.tl-sc-yr {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: .74rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--orange-soft);
+  min-width: 44px;
+  text-align: center;
+}
+.tl-sc-bar {
+  width: 3px;
+  height: 46px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+.tl-sc-bar i {
+  display: block;
+  width: 100%;
+  height: 0%;
+  background: var(--tl-rail-c, var(--green));
+  border-radius: 3px;
+  transition: background .4s;
+}
+.tl-sc-dots {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+}
+.tl-sc-dot {
+  position: relative;
+  width: 26px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.tl-sc-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-2);
+  transition: transform .18s, background .18s, box-shadow .18s;
+}
+.tl-sc-dot:hover::before,
+.tl-sc-dot.is-on::before {
+  transform: scale(1.45);
+  background: var(--dc, var(--green));
+  box-shadow: 0 0 8px var(--dc, var(--green));
+}
+.tl-sc-dot .sc-tip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'Kanit', sans-serif;
+  font-size: .72rem;
+  white-space: nowrap;
+  padding: 4px 9px;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s, transform .16s;
+  box-shadow: var(--shadow);
+}
+html[data-theme="dark"] .tl-sc-dot .sc-tip {
+  background: #142636;
+  color: #e6f2fa;
+  border: 1px solid var(--line-2);
+}
+.tl-sc-dot:hover .sc-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+.tl-sc-nav {
+  width: 28px;
+  height: 26px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink-2);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: .72rem;
+  transition: .14s;
+}
+.tl-sc-nav:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+@media (max-width: 1179px) {
+  .tl-scrubber { display: none !important; }
+}
+
+/* ---------- 2. การ์ด 3D Tilt + Cursor Spotlight + แถบที่นั่งอนิเมชัน + Hover ไฮไลต์ ---------- */
+.tlrow .tlcard {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+/* แสง Spotlight ที่วิ่งตามเมาส์ (ใช้สีของพรรคที่ชนะ --wc) */
+.tlcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--wc, #5E7488) 18%, transparent),
+    transparent 65%);
+  opacity: 0;
+  transition: opacity .28s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+html[data-theme="dark"] .tlcard::before {
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--wc, #00E5FF) 24%, transparent),
+    transparent 65%);
+}
+.tlcard:hover::before { opacity: 1; }
+.tlcard > * { position: relative; z-index: 1; }
+
+/* แทนที่ hover transform เดิมเพื่อให้ 3D tilt คุมได้อย่างนุ่มนวล */
+.tlrow.is-visible .tlcard:hover {
+  box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--wc, var(--orange)) 42%, transparent);
+}
+.tlrow.is-active .tlcard {
+  border-color: color-mix(in srgb, var(--wc, var(--orange)) 45%, var(--line));
+}
+.tlrow.is-tour-focus .tlcard,
+.tlrow.is-tour-focus .evcard {
+  box-shadow: 0 0 0 2.5px var(--wc, var(--green)), 0 20px 52px -18px color-mix(in srgb, var(--wc, var(--green)) 45%, transparent) !important;
+}
+
+/* ลบ !important ของ hover เดิมใน timeline.html โดยให้ความสำคัญกับ JS tilt */
+.tlcard.is-tilting {
+  transition: box-shadow .16s ease, border-color .2s ease !important;
+}
+
+/* แถบสัดส่วนที่นั่ง (.pbar) ยืดตัวแบบ Stagger ตอนเลื่อนมาถึง */
+.pbar {
+  position: relative;
+  overflow: visible !important; /* ให้ tooltip ลอยพ้นขอบแถบได้ */
+  height: 18px;
+  border-radius: 6px;
+}
+.pbar-inner {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--wash);
+}
+.pbar .seg {
+  height: 100%;
+  min-width: 2px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: .85;
+  cursor: pointer;
+  transition: transform .68s cubic-bezier(.16, 1, .3, 1), opacity .18s ease, filter .18s ease;
+  transition-delay: var(--sd, 0ms);
+}
+.tlrow.is-visible .pbar .seg {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.pbar.has-hl .seg:not(.is-hl) {
+  opacity: .28;
+  filter: saturate(.5);
+}
+.pbar .seg.is-hl {
+  filter: brightness(1.14);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .65);
+}
+
+/* Tooltip ลอยบนแถบที่นั่ง */
+.pbar-tip {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'Kanit', sans-serif;
+  font-size: .73rem;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s ease, transform .15s ease;
+  z-index: 20;
+}
+html[data-theme="dark"] .pbar-tip {
+  background: #142738;
+  color: #edf6fc;
+  border: 1px solid var(--line-2);
+}
+.pbar-tip.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Legend ไฮไลต์เชื่อมกับแถบ */
+.plgd span {
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .15s, opacity .15s, color .15s;
+}
+.plgd.has-hl span:not(.is-hl) { opacity: .35; }
+.plgd span.is-hl {
+  background: var(--orange-soft);
+  color: var(--ink);
+}
+
+/* การ์ดเหตุการณ์ (รัฐประหาร / ประชาธิปไตย) — สไตล์ Editorial เส้นคั่นบน */
+.evcard {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-top: 2px solid var(--evc, #b25a5a);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.evcard.is-coup::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(178, 90, 90, .05) 10px, rgba(178, 90, 90, .05) 20px);
+  pointer-events: none;
+}
+.evcard.is-up::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 0% 50%, rgba(47, 158, 111, .12), transparent 65%);
+  pointer-events: none;
+}
+.evcard > * { position: relative; z-index: 1; }
+
+/* ---------- 3. รูปนายกฯ (PM Portrait) + โลโก้พรรค (Party Logo) ---------- */
+.winline {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.plogo-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .14);
+  border: 1.5px solid rgba(255, 255, 255, .28);
+}
+.plogo-badge.has-img {
+  background: #ffffff !important;
+  border-color: var(--line-2);
+  padding: 2px;
+}
+.plogo-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.plogo-badge .pab {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: .62rem;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+
+.pmline {
+  gap: 10px;
+  padding-top: 10px;
+}
+.pm-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  border: 2.5px solid var(--pmc, #94A3AE);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+  background: var(--wash);
+  display: grid;
+  place-items: center;
+  cursor: zoom-in;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s;
+}
+.pm-avatar:hover {
+  transform: scale(1.14);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .28), 0 0 0 3px color-mix(in srgb, var(--pmc, #94A3AE) 32%, transparent);
+}
+.pm-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+.pm-avatar.is-mono {
+  cursor: default;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--pmc, #5E7488) 82%, #000), var(--pmc, #5E7488));
+  color: #fff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: .92rem;
+}
+.pm-avatar.is-mono:hover { transform: none; }
+.pm-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+.pm-meta .pl { font-size: .72rem; color: var(--muted); }
+.pm-meta .pn { font-weight: 600; font-size: .88rem; color: var(--ink); }
+
+/* ปุ่ม "+ เทียบ" ในการ์ด */
+.card-cmp {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .74rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all .16s;
+  white-space: nowrap;
+}
+.card-cmp:hover {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--orange-soft);
+}
+.card-cmp.is-picked {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+  font-weight: 600;
+}
+html[data-theme="dark"] .card-cmp.is-picked { color: #05111a; }
+
+/* ป๊อปอัปซูมรูปนายกฯ (Lightbox) */
+.pm-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 12, 20, .72);
+  backdrop-filter: blur(8px);
+  display: none;
+  place-items: center;
+  padding: 20px;
+  animation: tlFadeIn .18s ease;
+}
+.pm-lightbox.open { display: grid; }
+.pm-lb-card {
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  padding: 18px;
+  max-width: 300px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+}
+.pm-lb-img {
+  width: 210px;
+  height: 240px;
+  object-fit: cover;
+  object-position: center 15%;
+  border-radius: 14px;
+  border: 3px solid var(--pmc, var(--orange));
+  margin: 0 auto 12px;
+  display: block;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
+}
+.pm-lb-name { font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 1.08rem; color: var(--ink); }
+.pm-lb-sub { font-size: .82rem; color: var(--muted); margin-top: 3px; }
+.pm-lb-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- 4B. Floating Compare Tray + Side-by-Side Comparison Modal ---------- */
+.tl-cmptray {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(120%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  padding: 9px 14px;
+  box-shadow: 0 18px 46px -12px rgba(0, 0, 0, .35);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+  max-width: calc(100vw - 28px);
+}
+html[data-theme="dark"] .tl-cmptray {
+  background: rgba(12, 24, 36, .92);
+  border-color: var(--line-2);
+}
+.tl-cmptray.show { transform: translateX(-50%) translateY(0); }
+.tl-cmptray.with-tour { bottom: 84px; }
+
+.cmp-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  padding: 5px 10px;
+}
+.cmp-slot i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.cmp-slot button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .9rem;
+  line-height: 1;
+  padding-left: 2px;
+}
+.cmp-slot button:hover { color: #d9534f; }
+.cmp-slot.empty {
+  color: var(--muted);
+  font-weight: 400;
+  border-style: dashed;
+}
+.cmp-vs { font-family: 'Kanit', sans-serif; font-weight: 800; font-size: .78rem; color: var(--muted); }
+.cmp-go {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .84rem;
+  color: #fff;
+  background: var(--green);
+  border: 0;
+  border-radius: 11px;
+  padding: 7px 15px;
+  cursor: pointer;
+  transition: .15s;
+}
+html[data-theme="dark"] .cmp-go { color: #05111a; }
+.cmp-go:disabled { opacity: .4; cursor: not-allowed; }
+.cmp-go:not(:disabled):hover { filter: brightness(1.08); transform: translateY(-1px); }
+.cmp-clear {
+  font-family: 'Kanit', sans-serif;
+  font-size: .78rem;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.cmp-clear:hover { color: var(--ink); }
+
+/* Comparison Modal */
+.tl-cmpmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(4, 12, 20, .74);
+  backdrop-filter: blur(10px);
+  display: none;
+  place-items: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+.tl-cmpmodal.open { display: grid; animation: tlFadeIn .2s ease; }
+@keyframes tlFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.cmp-box {
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  border-radius: 22px;
+  max-width: 860px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px 24px 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+  position: relative;
+}
+html[data-theme="dark"] .cmp-box { background: #0b1622; }
+.cmp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cmp-head h2 {
+  font-family: 'Kanit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmp-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: .14s;
+}
+.cmp-close:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+.cmp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.cmp-col {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--cc, var(--orange));
+  border-radius: 16px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cmp-yr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cmp-yr b { font-family: 'Kanit', sans-serif; font-size: 1.45rem; font-weight: 800; color: var(--ink); }
+.cmp-yr span { font-size: .78rem; color: var(--muted); }
+.cmp-metrics {
+  margin-top: 16px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cmp-mrow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.cmp-mlabel {
+  text-align: center;
+  font-family: 'Kanit', sans-serif;
+  font-size: .76rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cmp-mval {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cmp-mval.right { text-align: right; }
+.cmp-mval b {
+  font-family: 'Kanit', sans-serif;
+  font-size: .96rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-mtrack {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+  display: flex;
+}
+.cmp-mval.left .cmp-mtrack { justify-content: flex-end; }
+.cmp-mtrack i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width .55s cubic-bezier(.16, 1, .3, 1);
+}
+.cmp-delta {
+  text-align: center;
+  font-family: 'Kanit', sans-serif;
+  font-size: .74rem;
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+  border-radius: 999px;
+  padding: 2px 10px;
+  justify-self: center;
+}
+@media (max-width: 680px) {
+  .cmp-grid { grid-template-columns: 1fr; }
+  .cmp-box { padding: 16px; }
+}
+
+/* ---------- 5B. Auto-Tour Floating HUD Bar ---------- */
+.tl-tourhud {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(130%);
+  z-index: 75;
+  width: min(560px, calc(100vw - 28px));
+  background: rgba(255, 255, 255, .93);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  padding: 10px 14px 12px;
+  box-shadow: 0 18px 50px -10px rgba(0, 0, 0, .4);
+  transition: transform .32s cubic-bezier(.22, 1, .36, 1);
+}
+html[data-theme="dark"] .tl-tourhud {
+  background: rgba(11, 22, 34, .94);
+  border-color: var(--line-2);
+}
+.tl-tourhud.show { transform: translateX(-50%) translateY(0); }
+.th-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.th-badge {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: .8rem;
+  color: #fff;
+  background: var(--thc, var(--green));
+  padding: 3px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.th-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.th-title {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .88rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.th-sub {
+  font-size: .72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.th-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.th-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-family: 'Kanit', sans-serif;
+  font-size: .76rem;
+  font-weight: 600;
+  transition: .14s;
+}
+.th-btn:hover { background: var(--orange-soft); border-color: var(--orange); }
+.th-btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+html[data-theme="dark"] .th-btn.primary { color: #05111a; }
+.th-btn.spd { width: auto; padding: 0 8px; font-size: .72rem; }
+.th-prog {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  margin-top: 9px;
+  overflow: hidden;
+}
+.th-prog i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--green), var(--thc, var(--orange)));
+  border-radius: 4px;
+}
+
+/* Empty state เมื่อกรองแล้วไม่เจอข้อมูล */
+.tl-empty {
+  text-align: center;
+  padding: 46px 20px;
+  background: var(--card);
+  border: 1px dashed var(--line-2);
+  border-radius: 16px;
+  color: var(--muted);
+}
+.tl-empty b {
+  display: block;
+  font-family: 'Kanit', sans-serif;
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.tl-empty button {
+  margin-top: 12px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .84rem;
+  color: #fff;
+  background: var(--orange);
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+html[data-theme="dark"] .tl-empty button { color: #081019; }
+
+/* ---------- Responsive (Mobile) ---------- */
+@media (max-width: 768px) {
+  .tl-rail-bg, .tl-rail-fill { left: 14px; transform: none; }
+  .tl-era-sep { justify-content: flex-start; padding-left: 34px; }
+  .tl-cmptray { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .tl-tourhud { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .tl-cmptray.with-tour { bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
+  .tl-toolbar { padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlrow.is-active .node::after { animation: none; }
+  .tl-ambient::before, .tl-ambient::after { transition: none; }
+  .pbar .seg { transition: none; transform: scaleX(1); opacity: 1; }
+}

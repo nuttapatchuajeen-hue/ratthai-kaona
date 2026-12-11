@@ -312,7 +312,7 @@
     var lead = leaderOf(p);
     return '<div class="mini">'
       + (lead ? facePath(lead, 'mface') : logoHtml(p, 'md'))
-      + '<div class="mtext"><div class="mp" style="border-left:3px solid ' + p.color + ';padding-left:7px">' + p.short + '</div>'
+      + '<div class="mtext"><div class="mp"><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:' + p.color + ';margin-right:6px;vertical-align:1px"></span>' + p.short + '</div>'
       + (lead ? '<div class="ml">' + lead + '</div>' : '')
       + miniVotes(p) + '</div>'
       + '<div class="mn">' + p.total + '</div></div>';

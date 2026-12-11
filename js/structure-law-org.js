@@ -150,7 +150,7 @@
     '.lw-src a{font-size:12px;color:var(--blue);text-decoration:none}' +
     '.lw-src a:hover{text-decoration:underline}' +
     '.lw-quote{font-size:12.5px;line-height:1.68;color:var(--text);padding:11px 13px;' +
-      'border-radius:9px;background:var(--bg3);border-left:3px solid var(--gold-dim)}' +
+      'border-radius:0;background:var(--bg3);border-top:2px solid var(--gold-dim);border-bottom:1px solid var(--border)}' +
     '.lw-list{margin-top:2px}' +
     '.lw-li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;font-size:12.5px}' +
     '.lw-li+.lw-li{margin-top:2px}' +

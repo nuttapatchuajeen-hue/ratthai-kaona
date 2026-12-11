@@ -153,15 +153,15 @@ button{background:none; border:0; cursor:pointer; padding:0}
 
 /* ── แผงซ้าย (Hybrid Style B: กรอบกระจกแสงบาง + แท็บด้านบนไม่ล้ำฉาก + ย่อเหลือแคปซูล) ── */
 #rail{position:fixed; left:12px; top:56px; bottom:16px; width:344px; z-index:25;
-  display:flex; flex-direction:column; border-radius:10px;
-  border:1px solid rgba(var(--hud-rgb),.24);
-  box-shadow:0 0 28px rgba(var(--hud-rgb),.08), var(--shadow);
-  transition:transform .32s cubic-bezier(.4,0,.2,1), opacity .26s ease, border-color .35s, box-shadow .35s}
+  display:flex; flex-direction:column; border-radius:14px;
+  border:0; box-shadow:0 10px 30px rgba(0,0,0,.2);
+  transition:transform .32s cubic-bezier(.4,0,.2,1), opacity .26s ease, box-shadow .35s}
 #rail.closed{transform:translateX(calc(-100% - 22px)); pointer-events:none}
+#rail .hud-glow, #rail .hud-comet{display:none !important}
 .rail-head{display:flex; align-items:center; gap:6px; padding:7px 8px; flex:none;
-  background:rgba(11,17,28,.94); backdrop-filter:blur(16px);
-  border-bottom:1px solid rgba(var(--hud-rgb),.18); border-radius:9px 9px 0 0;
-  transition:border-color .35s}
+  background:rgba(8,14,26,.18);
+  backdrop-filter:blur(10px) saturate(135%); -webkit-backdrop-filter:blur(10px) saturate(135%);
+  border-bottom:0; border-radius:14px 14px 0 0}
 .tabs{display:flex; flex:1; min-width:0; gap:3px}
 .tabs button{flex:1; min-width:0; height:28px; padding:0 5px;
   display:inline-flex; align-items:center; justify-content:center; gap:4px;
@@ -184,12 +184,14 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #railToggle svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.9;
   stroke-linecap:round; stroke-linejoin:round; transition:transform .25s ease}
 #railToggle .rt-mob{display:none}
-.panes{flex:1; min-height:0; overflow-y:auto; background:rgba(8,13,22,.88); backdrop-filter:blur(16px);
-  border-radius:0 0 9px 9px; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent}
-.panes::-webkit-scrollbar{width:7px}
-.panes::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:8px}
-.pane{padding:15px 16px}
-.sec{padding:13px 0; border-top:1px solid var(--line)}
+.panes{flex:1; min-height:0; overflow-y:auto;
+  background:rgba(8,14,26,.16);
+  backdrop-filter:blur(10px) saturate(135%); -webkit-backdrop-filter:blur(10px) saturate(135%);
+  border-radius:0 0 14px 14px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.2) transparent}
+.panes::-webkit-scrollbar{width:6px}
+.panes::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18); border-radius:8px}
+.pane{padding:14px 16px; text-shadow:0 1px 4px rgba(0,0,0,.88)}
+.sec{padding:12px 0; border-top:0}
 .sec:first-child{border-top:0; padding-top:0}
 .sec:last-child{padding-bottom:0}
 .sec > h3{margin:0 0 10px; font-family:var(--mono); font-size:9.5px; letter-spacing:.18em;
@@ -199,9 +201,10 @@ button{background:none; border:0; cursor:pointer; padding:0}
 #railPill{position:fixed; left:12px; top:56px; z-index:26;
   height:34px; max-width:220px; padding:0 11px 0 12px; border-radius:999px;
   display:inline-flex; align-items:center; gap:8px;
-  background:rgba(9,14,23,.86); backdrop-filter:blur(14px);
-  border:1px solid rgba(var(--hud-rgb),.42); color:var(--ink);
-  box-shadow:0 0 16px rgba(var(--hud-rgb),.18), 0 6px 20px rgba(0,0,0,.55);
+  background:rgba(8,14,26,.22);
+  backdrop-filter:blur(10px) saturate(135%); -webkit-backdrop-filter:blur(10px) saturate(135%);
+  border:1px solid transparent; color:var(--ink);
+  box-shadow:0 6px 20px rgba(0,0,0,.24);
   font-size:13px; font-weight:500; white-space:nowrap;
   opacity:0; pointer-events:none; transform:translateX(-14px);
   transition:opacity .25s ease, transform .26s cubic-bezier(.4,0,.2,1), border-color .15s, box-shadow .2s}
@@ -226,8 +229,8 @@ button{background:none; border:0; cursor:pointer; padding:0}
   transition:opacity .3s ease, visibility .3s ease}
 .hud-glow .g0{stop-color:color-mix(in srgb, rgb(var(--hud-rgb)) 72%, #fff); stop-opacity:0}
 .hud-glow .g1{stop-color:color-mix(in srgb, rgb(var(--hud-rgb)) 72%, #fff); stop-opacity:1}
-.hud-halo{fill:none; stroke-width:5.5; stroke-linecap:round; opacity:.34; filter:url(#hudBloom)}
-.hud-line{fill:none; stroke-width:1.15; stroke-linecap:round; opacity:.78}
+.hud-halo{fill:none; stroke-width:5.5; stroke-linecap:round; opacity:.14; filter:url(#hudBloom)}
+.hud-line{fill:none; stroke-width:1.15; stroke-linecap:round; opacity:.28}
 :root[data-tc=pause] .hud-halo{opacity:.16}
 :root[data-tc=pause] .hud-line{opacity:.42}
 .hud-comet{position:absolute; left:0; top:0; z-index:-1; width:52px; height:2px; border-radius:2px; pointer-events:none;
@@ -297,21 +300,21 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
 .readout.live dd{color:var(--live)}
 
 .rows{display:flex; flex-direction:column}
-.row{display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid rgba(122,152,192,.09)}
+.row{display:flex; align-items:center; gap:10px; padding:6px 0; border-top:0}
 .row:first-child{border-top:0}
 .row label{flex:1; font-size:13px; font-weight:300; color:var(--ink-2); cursor:pointer}
-.sw{position:relative; width:34px; height:18px; border-radius:10px; border:1px solid var(--line-2);
-  background:rgba(255,255,255,.05); flex:none; transition:.18s}
+.sw{position:relative; width:34px; height:18px; border-radius:10px; border:1px solid rgba(180,205,235,.24);
+  background:rgba(255,255,255,.07); flex:none; transition:.18s}
 .sw::after{content:""; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%;
-  background:var(--muted); transition:.18s}
-.sw.on{border-color:var(--amber-2); background:rgba(255,180,84,.16)}
-.sw.on::after{transform:translateX(16px); background:var(--amber); box-shadow:0 0 8px var(--amber)}
+  background:rgba(165,186,210,.72); transition:.18s}
+.sw.on{border-color:rgba(var(--hud-rgb),.58); background:rgba(var(--hud-rgb),.18)}
+.sw.on::after{transform:translateX(16px); background:rgb(var(--hud-rgb)); box-shadow:0 0 8px rgba(var(--hud-rgb),.7)}
 
-.seg{display:flex; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
-.seg button{flex:1; height:30px; background:rgba(255,255,255,.02); font-family:var(--mono); font-size:9.5px;
-  letter-spacing:.1em; text-transform:uppercase; color:var(--muted); transition:.15s; padding:0 6px}
-.seg button:hover{color:var(--ink-2); background:rgba(255,255,255,.06)}
-.seg button.on{color:var(--amber-ink); background:var(--amber); font-weight:600}
+.seg{display:flex; gap:2px; background:rgba(255,255,255,.06); border:0; border-radius:8px; padding:2px; overflow:hidden}
+.seg button{flex:1; height:28px; background:transparent; border-radius:6px; font-family:var(--mono); font-size:9.5px;
+  letter-spacing:.1em; text-transform:uppercase; color:rgba(226,236,248,.82); transition:.15s; padding:0 6px}
+.seg button:hover{color:#fff; background:rgba(255,255,255,.08)}
+.seg button.on{color:color-mix(in srgb, rgb(var(--hud-rgb)) 84%, #fff); background:rgba(var(--hud-rgb),.22); font-weight:600}
 
 .chips{display:flex; flex-wrap:wrap; gap:6px}
 .chip{display:inline-flex; align-items:center; gap:6px; height:27px; padding:0 11px; border:1px solid var(--line);
@@ -555,15 +558,16 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
 #rrail.closed .rrail-items{max-height:0; opacity:0; transform:translateY(10px) scale(.88);
   pointer-events:none; overflow:hidden; margin-bottom:-6px}
 #rrail button{width:32px; height:32px; display:flex; align-items:center; justify-content:center;
-  border-radius:50%; background:rgba(9,14,23,.8); border:1px solid rgba(160,190,230,.22);
-  color:var(--ink-2); backdrop-filter:blur(12px); box-shadow:0 2px 10px rgba(0,0,0,.5);
+  border-radius:50%; background:rgba(8,14,26,.22); border:1px solid transparent;
+  color:var(--ink-2); backdrop-filter:blur(10px) saturate(135%); -webkit-backdrop-filter:blur(10px) saturate(135%);
+  box-shadow:0 2px 10px rgba(0,0,0,.22);
   transition:color .15s, background .15s, border-color .2s, box-shadow .22s, transform .2s}
 #rrail svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
-#rrail button:hover{color:rgb(var(--hud-rgb)); background:rgba(13,19,30,.94); border-color:rgba(var(--hud-rgb),.65);
-  box-shadow:0 0 14px rgba(var(--hud-rgb),.38), 0 2px 10px rgba(0,0,0,.55)}
-#rrail button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.13); border-color:rgba(var(--hud-rgb),.55);
-  box-shadow:inset 0 0 8px rgba(var(--hud-rgb),.2), 0 0 10px rgba(var(--hud-rgb),.26), 0 2px 10px rgba(0,0,0,.5)}
-#rrailToggle{width:34px; height:34px; background:rgba(9,14,23,.88);
+#rrail button:hover{color:rgb(var(--hud-rgb)); background:rgba(16,26,44,.48); border-color:rgba(var(--hud-rgb),.65);
+  box-shadow:0 0 14px rgba(var(--hud-rgb),.34), 0 2px 10px rgba(0,0,0,.4)}
+#rrail button.on{color:rgb(var(--hud-rgb)); background:rgba(var(--hud-rgb),.18); border-color:rgba(var(--hud-rgb),.55);
+  box-shadow:inset 0 0 8px rgba(var(--hud-rgb),.2), 0 0 10px rgba(var(--hud-rgb),.24), 0 2px 10px rgba(0,0,0,.38)}
+#rrailToggle{width:34px; height:34px; background:rgba(12,20,34,.34);
   border-color:rgba(var(--hud-rgb),.44); color:rgb(var(--hud-rgb));
   box-shadow:0 0 14px rgba(var(--hud-rgb),.2), 0 3px 12px rgba(0,0,0,.55)}
 #rrail.closed #rrailToggle{color:var(--ink-2); border-color:rgba(var(--hud-rgb),.32);
@@ -580,18 +584,18 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
 
 /* ลิ้นชักชั้นข้อมูลด่วนข้างแถบขวา (แบบ Layers ของ NASA Eyes) */
 #layersPop{position:fixed; right:60px; bottom:84px; z-index:26; width:212px;
-  border-radius:10px; padding:8px 11px 10px;
-  background:linear-gradient(180deg, rgba(13,20,33,.95), rgba(8,13,22,.88));
-  backdrop-filter:blur(16px); border:1px solid rgba(var(--hud-rgb),.34);
-  box-shadow:0 0 24px rgba(var(--hud-rgb),.12), var(--shadow)}
+  border-radius:14px; padding:8px 11px 10px;
+  background:rgba(8,14,26,.22);
+  backdrop-filter:blur(12px) saturate(135%); -webkit-backdrop-filter:blur(12px) saturate(135%);
+  border:0; box-shadow:0 12px 30px rgba(0,0,0,.24)}
 .lp-head{width:100%; display:flex; align-items:center; justify-content:space-between;
-  padding:2px 0 8px; margin-bottom:4px; border-bottom:1px solid rgba(var(--hud-rgb),.18);
+  padding:2px 0 8px; margin-bottom:4px; border-bottom:0;
   color:var(--ink); font-size:12.5px; font-weight:500; transition:color .15s}
 .lp-head:hover{color:rgb(var(--hud-rgb))}
 .lp-head svg{width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .lp-list{display:flex; flex-direction:column}
 .lp-row{display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:5px 0; border-top:1px solid rgba(122,152,192,.08)}
+  padding:5px 0; border-top:0}
 .lp-row:first-child{border-top:0}
 .lp-row label{flex:1; font-size:12.5px; font-weight:300; color:var(--ink-2); cursor:pointer; transition:color .15s}
 .lp-row:hover label{color:var(--ink)}
@@ -599,9 +603,12 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
 /* ── แผ่นซ้อน ──────────────────────────────────────────────────────── */
 .overlay{position:fixed; inset:0; z-index:40; background:rgba(3,5,9,.66); backdrop-filter:blur(3px);
   display:flex; align-items:flex-start; justify-content:center; padding:62px 16px 16px}
-.sheet{width:min(640px,100%); max-height:min(74vh,640px); overflow-y:auto; background:var(--panel-2);
-  border:1px solid var(--line-2); border-radius:var(--r); box-shadow:var(--shadow); backdrop-filter:blur(18px)}
-.sheet > header{position:sticky; top:0; background:var(--panel-2); padding:12px 14px; border-bottom:1px solid var(--line);
+.sheet{width:min(640px,100%); max-height:min(74vh,640px); overflow-y:auto;
+  background:rgba(10,16,28,.44);
+  border:0; border-radius:14px;
+  box-shadow:0 20px 52px rgba(0,0,0,.38);
+  backdrop-filter:blur(14px) saturate(135%); -webkit-backdrop-filter:blur(14px) saturate(135%)}
+.sheet > header{position:sticky; top:0; background:rgba(10,18,30,.56); backdrop-filter:blur(12px); padding:12px 14px; border-bottom:0;
   display:flex; align-items:center; gap:10px; z-index:1}
 .sheet > header h3{margin:0; font-size:14px; font-weight:500; flex:1}
 #q{flex:1; height:32px; background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:var(--r);
@@ -830,6 +837,65 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
 .sig-tag.hx i{width:10px; height:10px; border-radius:50%; border:1.5px solid currentColor; box-sizing:border-box; flex:none;
   box-shadow:0 0 6px currentColor}
 .sig-tag.hx span{font-family:var(--mono); font-size:9px; letter-spacing:.04em; color:var(--ink-2)}
+
+/* ── อนิเมชันการขยับแบบว้าว (Liquid Pill · Elastic Switch · Hologram · Spotlight · Warp) ── */
+#rail{transition:transform .46s cubic-bezier(.22,1.18,.36,1), opacity .3s ease, filter .34s ease, box-shadow .35s}
+@media (min-width:901px){
+  #rail.closed{transform:translateX(calc(-100% - 26px)) scale(.95); opacity:0; filter:blur(6px)}
+}
+#railPill{transition:opacity .28s ease, transform .4s cubic-bezier(.34,1.46,.5,1), box-shadow .24s}
+#railPill:hover{transform:translateY(-1px) scale(1.03)}
+
+/* 1. แถบแสงไหลแบบสปริง (Liquid Pill) สำหรับแท็บและปุ่มสลับ */
+.tabs{position:relative}
+.tabs .tab-pill{position:absolute; top:0; bottom:0; left:0; border-radius:999px; pointer-events:none; z-index:0;
+  background:rgba(var(--hud-rgb),.16); border:1px solid rgba(var(--hud-rgb),.44);
+  box-shadow:inset 0 0 8px rgba(var(--hud-rgb),.16), 0 0 12px rgba(var(--hud-rgb),.18);
+  transition:transform .42s cubic-bezier(.34,1.46,.5,1), width .42s cubic-bezier(.34,1.46,.5,1), opacity .2s}
+.tabs.has-pill button{position:relative; z-index:1}
+.tabs.has-pill button:active{transform:scale(.94)}
+.tabs.has-pill button.on{background:transparent; border-color:transparent; box-shadow:none}
+
+.seg{position:relative}
+.seg .seg-pill{position:absolute; top:2px; bottom:2px; left:0; border-radius:6px; pointer-events:none; z-index:0;
+  background:rgba(var(--hud-rgb),.22); box-shadow:0 0 12px rgba(var(--hud-rgb),.2);
+  transition:transform .38s cubic-bezier(.34,1.42,.52,1), width .38s cubic-bezier(.34,1.42,.52,1), opacity .2s}
+.seg.has-pill button{position:relative; z-index:1}
+.seg.has-pill button.on{background:transparent}
+
+/* 2. สวิตช์เด้งสปริง + คลื่นแสง (Elastic Switch & Ripple) */
+.row, .lp-row{border-radius:8px; padding-left:5px; padding-right:5px; margin-left:-5px; margin-right:-5px;
+  transition:background .18s ease, transform .18s cubic-bezier(.22,1.2,.36,1)}
+.row:hover, .lp-row:hover{background:rgba(255,255,255,.055); transform:translateX(3px)}
+.row:hover label{color:var(--ink)}
+.sw{transition:background .24s ease, border-color .24s ease, box-shadow .24s ease}
+.sw::after{transition:transform .36s cubic-bezier(.34,1.56,.5,1), width .15s ease, background .24s ease, box-shadow .24s ease}
+.sw:active::after{width:16px}
+.sw.on{box-shadow:0 0 12px rgba(var(--hud-rgb),.22)}
+.sw-ring{position:absolute; right:2px; top:50%; width:13px; height:13px; margin-top:-6.5px;
+  border-radius:50%; border:1.5px solid rgb(var(--hud-rgb)); pointer-events:none;
+  animation:swWave .48s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes swWave{0%{transform:scale(.8); opacity:.92} 100%{transform:scale(2.8); opacity:0}}
+
+/* 3. เปิดแผง/สลับแท็บแบบโฮโลแกรมเรียงชั้น (Staggered Hologram Reveal) */
+@keyframes holoIn{0%{opacity:0; transform:translateY(8px) scale(.985); filter:blur(3px)} 100%{opacity:1; transform:none; filter:blur(0)}}
+.holo-in{animation:holoIn .34s cubic-bezier(.22,1.15,.36,1) both; animation-delay:calc(var(--hi, 0) * 26ms)}
+@keyframes popHoloIn{0%{opacity:0; transform:translateY(10px) scale(.94); filter:blur(4px)} 100%{opacity:1; transform:none; filter:blur(0)}}
+#layersPop:not([hidden]){animation:popHoloIn .3s cubic-bezier(.22,1.24,.36,1) both}
+
+/* 4. แสงสะท้อนกระจกตามเมาส์ (Cursor Spotlight) */
+.glass-spot{position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:4;
+  opacity:0; transition:opacity .32s ease; mix-blend-mode:screen;
+  background:radial-gradient(190px circle at var(--mx, 50%) var(--my, 50%), rgba(var(--hud-rgb),.14), rgba(255,255,255,.035) 45%, transparent 72%)}
+#rail:hover > .glass-spot, #layersPop:hover > .glass-spot{opacity:1}
+
+/* 5. ผืนผ้าใบเส้นแสงวาร์ปข้ามดาว (Warp-Speed Jump) */
+#warpFx{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4}
+
+@media (prefers-reduced-motion:reduce){
+  .holo-in, #layersPop:not([hidden]), .sw-ring{animation:none !important}
+  .glass-spot, #warpFx{display:none !important}
+}
 
 </style>
 </head>
@@ -6079,8 +6145,8 @@ const S = {
   focus: 'earth',
   orbits: true, labels: true, moons: true, belt: true, kuiper: true, oort: true,
   stars: true, galaxy: true, grid: false, trails: false,
-  asteroids: true, comets: true, dwarfs: true, craft: true, sats: true, starlink: false, figures: true, deep: true, exo: true,
-  shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: true, helio: true,
+  asteroids: true, comets: true, dwarfs: true, craft: true, sats: true, starlink: false, figures: false, deep: true, exo: true,
+  shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: false, helio: false,
   enlarge: false,
   lightMode: 0,                      // 0 = ธรรมชาติ (Natural) · 1 = สว่างทั่ว (Flood) · 2 = เงาจริง (Shadow)
   measureA: 'earth', measureB: 'mars'
@@ -9705,10 +9771,12 @@ function ladderDist(k) {
   }
 }
 function gotoScale(k) {
+  const prevD = camState.dist;
   zoomAnim.on = false; viewWish = null;
   if (k >= 2 && S.focus !== 'sun' && !trans.on) setFocus('sun');
   const d = ladderDist(k);
   if (trans.on) trans.d1 = d; else camState.dist = d;
+  if (Math.abs(log10(Math.max(1, d) / Math.max(1, prevD))) > 1.15) triggerWarpPulse(0.65);
   if (k === 2 || k === 3) camState.el = Math.max(camState.el, 0.42);
   // ขั้นกาแล็กซี: หันกล้องไปทางขั้วเหนือของทางช้างเผือก จะได้เห็นแขนกังหันเต็มใบ
   if (k === 6) { camState.az = Math.PI; camState.el = 0.90; }
@@ -14456,11 +14524,17 @@ function renderView() {
 
   const cam = el('div', 'sec');
   cam.innerHTML = `<h3>${t.vCam}</h3><div class="seg" id="camSeg">
-    <button data-c="near">${t.camNear}</button>
+    <button data-c="near" class="on">${t.camNear}</button>
     <button data-c="top">${t.camTop}</button>
     <button data-c="edge">${t.camEdge}</button></div>`;
   pane.appendChild(cam);
-  cam.querySelectorAll('#camSeg button').forEach(b => b.addEventListener('click', () => camPreset(b.dataset.c)));
+  const camSeg = cam.querySelector('#camSeg');
+  camSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    camSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    syncSegPill(camSeg);
+    camPreset(b.dataset.c);
+  }));
+  attachSegPill(camSeg);
 
   const toggles = [
     ['orbits', t.vOrbits], ['labels', t.vLabels], ['moons', t.vMoons],
@@ -14520,11 +14594,14 @@ function renderView() {
       <button data-e="1" class="${S.enlarge ? 'on' : ''}">${t.sizeBig}</button></div>
     <p class="desc" style="font-size:12.5px">${t.sizeNote}</p>`;
   pane.appendChild(size);
-  size.querySelectorAll('#szSeg button').forEach(b => b.addEventListener('click', () => {
+  const szSeg = size.querySelector('#szSeg');
+  szSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     S.enlarge = b.dataset.e === '1';
-    size.querySelectorAll('#szSeg button').forEach(x => x.classList.toggle('on', x === b));
+    szSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    syncSegPill(szSeg);
     camState.dist = Math.max(camState.dist, focusRadius(S.focus) * 1.3);
   }));
+  attachSegPill(szSeg);
 }
 
 function camPreset(kind) {
@@ -15502,6 +15579,7 @@ function applyLang() {
   updateRrailToggle();
   updateConsoleToggle();
   applyLightMode();
+  requestAnimationFrame(syncTabPill);
 }
 
 /* ── กล่องแจ้งเตือนชั่วคราว ─────────────────────────────────────────── */
@@ -15524,7 +15602,7 @@ function toast(msg) {
 const LAYER_KEYS = ['orbits', 'labels', 'moons', 'belt', 'kuiper', 'oort', 'stars', 'galaxy', 'grid', 'trails',
                     'asteroids', 'comets', 'dwarfs', 'craft', 'sats', 'starlink', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter', 'helio'];
 const LAYER_DEF = { orbits: 1, labels: 1, moons: 1, belt: 1, kuiper: 1, oort: 1, stars: 1, galaxy: 1, grid: 0, trails: 0,
-                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, sats: 1, starlink: 0, figures: 1, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 1, helio: 1 };
+                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, sats: 1, starlink: 0, figures: 0, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 0, helio: 0 };
 let hashDist = 0;
 let pendingGo = null;                 // เป้าที่ลิงก์สั่งให้ไปยืน
 let pendingSig = null;                // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่: id เรื่องเล่า หรือ id ยาน
@@ -15785,6 +15863,7 @@ function setLayersPop(open) {
   pop.hidden = !open;
   btn.classList.toggle('on', open);
   btn.setAttribute('aria-expanded', String(open));
+  if (open) holoReveal($('#layersPopList'));
 }
 
 function updateConsoleToggle() {
@@ -15819,14 +15898,22 @@ function initUI() {
     if (b.dataset.tab === 'sky' && !$('#skyList')) renderSky();
     r.classList.remove('closed');
     updateRailToggle();
+    syncTabPill();
+    holoReveal($('#pane-' + b.dataset.tab));
   }));
 
   const rToggle = $('#railToggle');
   if (rToggle) {
     rToggle.addEventListener('click', () => {
       const r = $('#rail');
+      const willOpen = r.classList.contains('closed');
       r.classList.toggle('closed');
       updateRailToggle();
+      if (willOpen) {
+        syncTabPill();
+        const act = document.querySelector('.tabs button.on');
+        if (act) holoReveal($('#pane-' + act.dataset.tab));
+      }
     });
   }
   const rPill = $('#railPill');
@@ -15834,8 +15921,12 @@ function initUI() {
     rPill.addEventListener('click', () => {
       $('#rail').classList.remove('closed');
       updateRailToggle();
+      syncTabPill();
+      const act = document.querySelector('.tabs button.on');
+      if (act) holoReveal($('#pane-' + act.dataset.tab));
     });
   }
+  initWowMotion();
 
   // ปัดขึ้น/ลงบนแถบหัวแผงเพื่อกาง/ย่อแผงบนมือถือ
   let touchStartY = 0;
@@ -15920,6 +16011,7 @@ function initUI() {
   updateRrailToggle();
   updateConsoleToggle();
   applyLightMode();
+  requestAnimationFrame(syncTabPill);
   addEventListener('resize', updateRailToggle);
   $('#play').addEventListener('click', () => { S.playing = !S.playing; syncConsole(); });
   $('#slower').addEventListener('click', () => setRate(S.sign * S.rateIdx - 1));
@@ -16332,6 +16424,7 @@ function showSigTab() {
   $('#rail').classList.remove('closed');
   updateRailToggle();
   syncSigPane();
+  syncTabPill();
   const ps = $('.panes');
   if (ps) ps.scrollTop = 0;
 }
@@ -17229,6 +17322,7 @@ function loop(now) {
   if (hostSky) hostSky.visible = false;        // เปิดใหม่เฉพาะเฟรมที่หลุมดำนอกกาแล็กซีโผล่อยู่
   updateScene();
   updateTrails();
+  updateWarpFx(dt);
   applyCamera();
   resetLabelBoxes();
   updateLabels();
@@ -17354,6 +17448,201 @@ async function boot() {
   setTimeout(() => { refineTextures(); }, 900);
   setTimeout(() => { preloadAllShapes(); }, 600);
   setTimeout(() => { const h = $('#hint'); if (h) h.style.opacity = '0'; }, 9000);
+}
+
+/* ── อนิเมชันการขยับแบบว้าว (Liquid Pill · Elastic Switch · Hologram · Spotlight · Warp) ── */
+let _tabPill = null;
+function syncTabPill() {
+  const tabs = $('.tabs');
+  if (!tabs || !_tabPill) return;
+  const on = tabs.querySelector('button.on');
+  if (!on || on.offsetWidth === 0) return;
+  _tabPill.style.width = on.offsetWidth + 'px';
+  _tabPill.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+
+function syncSegPill(seg) {
+  if (!seg) return;
+  const pill = seg.querySelector('.seg-pill'), on = seg.querySelector('button.on');
+  if (!pill) return;
+  if (!on || on.offsetWidth === 0) { pill.style.opacity = '0'; return; }
+  pill.style.opacity = '1';
+  pill.style.width = on.offsetWidth + 'px';
+  pill.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+
+function attachSegPill(seg) {
+  if (!seg) return;
+  seg.classList.add('has-pill');
+  if (!seg.querySelector('.seg-pill')) {
+    const p = el('span', 'seg-pill');
+    p.setAttribute('aria-hidden', 'true');
+    seg.prepend(p);
+  }
+  requestAnimationFrame(() => syncSegPill(seg));
+}
+
+function holoReveal(root) {
+  if (!root || lessMotion()) return;
+  const kids = Array.from(root.children).filter(n => !n.hidden);
+  kids.forEach((n, i) => {
+    n.classList.remove('holo-in');
+    n.style.setProperty('--hi', Math.min(i, 10));
+    void n.offsetWidth;
+    n.classList.add('holo-in');
+  });
+  root.querySelectorAll('.seg.has-pill').forEach(s => requestAnimationFrame(() => syncSegPill(s)));
+}
+
+const WARP = {
+  cv: null, ctx: null, w: 0, h: 0, val: 0, pulse: 0, fovNow: 48, active: false,
+  stars: Array.from({ length: 130 }, () => ({
+    a: Math.random() * Math.PI * 2,
+    r: 0.16 + Math.random() * 0.78,
+    sp: 0.65 + Math.random() * 1.1,
+    len: 0.55 + Math.random() * 0.9,
+    t: Math.random()
+  }))
+};
+
+function triggerWarpPulse(strength) {
+  if (lessMotion()) return;
+  WARP.pulse = Math.max(WARP.pulse, strength || 0.65);
+}
+
+function resizeWarpFx() {
+  if (!WARP.cv) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  WARP.w = innerWidth; WARP.h = innerHeight;
+  WARP.cv.width = Math.max(1, Math.floor(WARP.w * dpr));
+  WARP.cv.height = Math.max(1, Math.floor(WARP.h * dpr));
+  if (WARP.ctx) WARP.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function updateWarpFx(dt) {
+  const red = lessMotion();
+  let target = 0;
+  if (!red) {
+    if (trans.on && trans.dur >= 0.45) {
+      const bell = Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, trans.t))), 1.3);
+      const scaleK = trans.peak > 0 ? 1.0 : Math.min(0.85, 0.35 + trans.dur * 0.24);
+      target = Math.max(target, bell * scaleK);
+    }
+    if (WARP.pulse > 0.005) {
+      target = Math.max(target, WARP.pulse);
+      WARP.pulse *= Math.exp(-dt * 4.2);
+    } else {
+      WARP.pulse = 0;
+    }
+  } else {
+    WARP.pulse = 0;
+  }
+  WARP.val += (target - WARP.val) * Math.min(1, dt * 11);
+  if (WARP.val < 0.002 && target === 0) WARP.val = 0;
+
+  // ปรับมุมมองกล้อง (FOV kick) เล็กน้อยระหว่างวาร์ป แล้วคืนค่า 48° นุ่ม ๆ
+  const fovGoal = 48 + WARP.val * 10.5;
+  if (Math.abs(fovGoal - WARP.fovNow) > 0.015 || (WARP.val === 0 && WARP.fovNow !== 48)) {
+    WARP.fovNow = fovGoal;
+    camera.fov = skyCam.fov = galCam.fov = starCam.fov = deepCam.fov = fovGoal;
+    skyCam.updateProjectionMatrix();
+  }
+
+  // วาดเส้นแสงวาร์ปบนผืนผ้าใบเฉพาะตอนที่กำลังบินจริง (ตอนนิ่งกิน 0%)
+  if (!WARP.ctx) return;
+  if (WARP.val <= 0.008) {
+    if (WARP.active) { WARP.ctx.clearRect(0, 0, WARP.w, WARP.h); WARP.active = false; }
+    return;
+  }
+  WARP.active = true;
+  const g = WARP.ctx, w = WARP.w, h = WARP.h, cx = w * 0.5, cy = h * 0.5;
+  const maxR = Math.hypot(cx, cy);
+  const hud = getComputedStyle(document.documentElement).getPropertyValue('--hud-rgb').trim() || '84,224,182';
+  g.clearRect(0, 0, w, h);
+
+  // เงาแสงขอบจอบาง ๆ ระหว่างเร่งความเร็ว
+  const vig = g.createRadialGradient(cx, cy, maxR * 0.42, cx, cy, maxR);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, `rgba(${hud},${(WARP.val * 0.14).toFixed(3)})`);
+  g.fillStyle = vig;
+  g.fillRect(0, 0, w, h);
+
+  // เส้นแสงดาวพุ่งออกจากจุดศูนย์กลาง
+  g.lineCap = 'round';
+  for (const s of WARP.stars) {
+    s.r += dt * (0.55 + WARP.val * 2.4) * s.sp;
+    if (s.r > 1.15) { s.r = 0.12 + Math.random() * 0.25; s.a = Math.random() * Math.PI * 2; }
+    const ca = Math.cos(s.a), sa = Math.sin(s.a);
+    const r1 = s.r * maxR;
+    const r0 = Math.max(maxR * 0.1, r1 - (26 + WARP.val * 125) * s.len * s.r);
+    const alpha = Math.min(0.82, WARP.val * (s.r - 0.1) * 1.15);
+    if (alpha <= 0.01) continue;
+    g.strokeStyle = s.t < 0.35 ? `rgba(${hud},${alpha.toFixed(3)})` : `rgba(235,245,255,${alpha.toFixed(3)})`;
+    g.lineWidth = 0.8 + s.r * 1.5;
+    g.beginPath();
+    g.moveTo(cx + ca * r0, cy + sa * r0);
+    g.lineTo(cx + ca * r1, cy + sa * r1);
+    g.stroke();
+  }
+}
+
+function initWowMotion() {
+  // 1. Liquid Pill บนแถบแท็บด้านบน
+  const tabs = $('.tabs');
+  if (tabs && !tabs.querySelector('.tab-pill')) {
+    tabs.classList.add('has-pill');
+    _tabPill = el('span', 'tab-pill');
+    _tabPill.setAttribute('aria-hidden', 'true');
+    tabs.prepend(_tabPill);
+    requestAnimationFrame(syncTabPill);
+    addEventListener('resize', () => {
+      syncTabPill();
+      document.querySelectorAll('.seg.has-pill').forEach(syncSegPill);
+      resizeWarpFx();
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTabPill);
+  }
+
+  // 2. คลื่นแสง (Ripple) เมื่อกดเปิดสวิตช์ .sw ทุกตัวในหน้า
+  document.addEventListener('click', e => {
+    if (lessMotion()) return;
+    const row = e.target.closest('.row, .lp-row');
+    const sw = e.target.closest('.sw') || (row && row.querySelector('.sw'));
+    if (!sw) return;
+    requestAnimationFrame(() => {
+      if (!sw.classList.contains('on')) return;
+      const ring = el('i', 'sw-ring');
+      ring.setAttribute('aria-hidden', 'true');
+      sw.appendChild(ring);
+      setTimeout(() => ring.remove(), 500);
+    });
+  });
+
+  // 3. แสงสะท้อนกระจกตามเมาส์ (Cursor Spotlight) บน #rail และ #layersPop
+  for (const sel of ['#rail', '#layersPop']) {
+    const box = $(sel);
+    if (!box || box.querySelector(':scope > .glass-spot')) continue;
+    const spot = el('div', 'glass-spot');
+    spot.setAttribute('aria-hidden', 'true');
+    box.appendChild(spot);
+    box.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const r = box.getBoundingClientRect();
+      box.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
+      box.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+    }, { passive: true });
+  }
+
+  // 4. ผืนผ้าใบเส้นแสงวาร์ปข้ามดาว (#warpFx)
+  const stage = $('#stage');
+  if (stage && !$('#warpFx')) {
+    WARP.cv = el('canvas');
+    WARP.cv.id = 'warpFx';
+    WARP.cv.setAttribute('aria-hidden', 'true');
+    stage.appendChild(WARP.cv);
+    WARP.ctx = WARP.cv.getContext('2d');
+    resizeWarpFx();
+  }
 }
 
 if (typeof THREE === 'undefined') {

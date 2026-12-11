@@ -41,7 +41,7 @@
 
   var H = null;                 // BKK_3D
   var T = null, D = null, map = null;
-  var visible = true, loading = null, failed = false;
+  var visible = false, loading = null, failed = false;
   var group = null, model = null, topMats = {}, hoverMat = null, selMat = null, cableMat = null;
   var ucMat = null, ucTopMat = null;
   var hoverIdx = -1, selIdx = -1, hoverMesh = null, selMesh = null;
@@ -795,7 +795,9 @@
     H = window.BKK_3D;
     if (!H) { console.warn("bkk-elevated: ต้องโหลด bkk-3d-host.js ก่อน"); return; }
     H.attach(m);
-    if (lsGet() === "0") visible = false;
+    var savedVis = lsGet();
+    if (savedVis === "1") visible = true;
+    else if (savedVis === "0") visible = false;
     buildUI();
     if (!visible) return;
     var go = function () {

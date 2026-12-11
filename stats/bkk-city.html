@@ -2518,9 +2518,9 @@
 
 
   <!-- Left control stack — one column, so these overlays can never cover each other -->
-  <div class="toolbar-stack" id="toolbarStack">
+  <div class="toolbar-stack collapsed" id="toolbarStack">
   <!-- 🎛️ Floating Expand Button (เมื่อย่อแถบเครื่องมือ) -->
-  <button type="button" class="glass-card floating-expand-btn" id="btnExpandBars" style="display:none;" title="ขยายแถบเครื่องมือ & ตัวกรองแบรนด์">
+  <button type="button" class="glass-card floating-expand-btn" id="btnExpandBars" style="display:inline-flex;" title="ขยายแถบเครื่องมือ & ตัวกรองแบรนด์">
     <span><svg class="mdico"><use href="#i-sliders-horizontal"></use></svg> เครื่องมือ & แบรนด์</span>
     <span style="font-size:10.5px;color:var(--text-muted);font-weight:700;">(10 แบรนด์) <svg class="mdico" style="transform:rotate(90deg)"><use href="#i-chevron-right"></use></svg></span>
   </button>
@@ -2628,9 +2628,9 @@
     <span><svg class="mdico"><use href="#i-gem"></use></svg> ไลฟ์สไตล์ 360° และสิ่งอำนวยความสะดวก</span>
   </div>
   <!-- 🏷️ Developer Brand & Category Filter Toolbar -->
-  <div class="brand-filter-bar glass-card" id="brandFilterBar">
+  <div class="brand-filter-bar glass-card" id="brandFilterBar" style="display:none;">
     <div class="category-chips-scroll" id="categoryChipsContainer">
-      <button type="button" class="cat-chip active" data-cat="all">🌟 ทั้งหมด</button>
+      <button type="button" class="cat-chip" data-cat="all">🌟 ทั้งหมด</button>
       <button type="button" class="cat-chip" data-cat="none" title="ซ่อนหมุดโครงการ ป้ายชื่อ และวงตัวเลขห้างร้านทั้งหมด — แผนที่โล่งไว้ดูชั้นอื่น (ตึก 3 มิติยังอยู่)">🚫 ไม่แสดง</button>
       <button type="button" class="cat-chip" data-cat="airport_port">✈️ สนามบิน & ท่าเรือ</button>
       <button type="button" class="cat-chip" data-cat="outer">🌳 กทม. รอบนอก</button>
@@ -2638,11 +2638,11 @@
       <button type="button" class="cat-chip" data-cat="travel">⛩️ ที่เที่ยว กทม.</button>
       <button type="button" class="cat-chip" data-cat="nature" title="น้ำตก ถ้ำ ชายหาด เกาะ ภูเขา/ดอย จุดชมวิว และอุทยานแห่งชาติทั่วประเทศ">🏞️ ที่เที่ยวทั่วไทย</button>
       <button type="button" class="cat-chip" data-cat="transit">🚊 รถไฟฟ้า BTS/MRT</button>
-      <button type="button" class="cat-chip" data-cat="building">🏢 อาคาร & มิกซ์ยูส</button>
+      <button type="button" class="cat-chip active" data-cat="building">🏢 อาคาร & มิกซ์ยูส</button>
       <button type="button" class="cat-chip" data-cat="condo">🏙️ อสังหาฯ</button>
     </div>
-    <div style="width:1px; height:20px; background:var(--card-border); margin:0 4px; flex-shrink:0;" id="filterDivider"></div>
-    <div class="brand-chips-scroll" id="brandChipsContainer">
+    <div style="width:1px; height:20px; background:var(--card-border); margin:0 4px; flex-shrink:0; display:none;" id="filterDivider"></div>
+    <div class="brand-chips-scroll" id="brandChipsContainer" style="display:none;">
       <button type="button" class="brand-chip active" data-brand="all">ทุกแบรนด์</button>
       <button type="button" class="brand-chip" data-brand="ananda"><span class="brand-dot dot-ananda"></span> Ananda</button>
       <button type="button" class="brand-chip" data-brand="ap"><span class="brand-dot dot-ap"></span> AP Thailand</button>
@@ -2663,7 +2663,7 @@
     </button>
   </div>
   <!-- Collapsed form of the brand filter — keeps the same slot so nothing shifts -->
-  <button type="button" class="glass-card brand-bar-mini" id="brandBarMini" style="display:none;" title="ขยายตัวกรองแบรนด์">
+  <button type="button" class="glass-card brand-bar-mini" id="brandBarMini" style="display:inline-flex;" title="ขยายตัวกรองแบรนด์">
     <span><svg class="mdico"><use href="#i-briefcase"></use></svg> ผู้พัฒนา</span>
     <span class="mini-count">10 แบรนด์</span>
     <svg class="mdico" style="transform:rotate(90deg)"><use href="#i-chevron-right"></use></svg>
@@ -3057,7 +3057,7 @@
           <button type="button" class="transit-dist-btn" data-dist="1000">ใน 1 กม.</button>
         </div>
 
-        <div class="brand-chips-wrap" id="brandChipsSidebar" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px;">
+        <div class="brand-chips-wrap" id="brandChipsSidebar" style="display:none; flex-wrap:wrap; gap:4px; margin-bottom:6px;">
           <button type="button" class="brand-chip active" data-brand="all">ทั้งหมด</button>
           <button type="button" class="brand-chip" data-brand="ananda">Ananda</button>
           <button type="button" class="brand-chip" data-brand="sansiri">Sansiri</button>
@@ -3083,9 +3083,9 @@
       <!-- 🔹 ห้างร้าน แบรนด์ และร้านในอาคาร (ทั่วประเทศ ไม่ใช่เฉพาะ กทม.) -->
       <div class="ashton-section" id="brandSection">
         <p class="ashton-sec-kicker">ห้างร้าน &amp; แบรนด์ทั่วประเทศ</p>
-        <!-- เปิดไว้ตั้งแต่โหลดหน้า (STATE.layers.shops = true) ปุ่มจึงเริ่มที่สถานะ "ปิด" -->
-        <button type="button" class="menu-btn active" id="btnBrandsToggle" style="width:100%; margin-bottom:8px;">
-          <span><svg class="mdico"><use href="#i-shopping-basket"></use></svg></span> ปิดชั้นห้างร้าน
+        <!-- ปิดไว้ตั้งแต่โหลดหน้า (STATE.layers.shops = false) ปุ่มจึงเริ่มที่สถานะ "เปิด" -->
+        <button type="button" class="menu-btn" id="btnBrandsToggle" style="width:100%; margin-bottom:8px;">
+          <span><svg class="mdico"><use href="#i-shopping-basket"></use></svg></span> เปิดชั้นห้างร้าน
         </button>
         <div class="brand-chips-wrap" id="brandTypeChips" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
           <button type="button" class="brand-chip active" data-btype="mall">ห้าง/ศูนย์การค้า</button>
@@ -3363,7 +3363,7 @@
       centres: false,
       sport: false,
       residences: false,
-      shops: true             // ห้างร้าน/แบรนด์ทั่วประเทศ (bkk-brands-data.js) — คนละชุดกับ brands ข้างบนที่เป็นแบรนด์ลักชัวรี
+      shops: false            // ห้างร้าน/แบรนด์ทั่วประเทศ (bkk-brands-data.js) — ปิดไว้เป็นค่าเริ่มต้นเพื่อให้แผนที่โล่ง กดเปิดได้ในแผงไลฟ์สไตล์
     },
     activeShopTypes: {},      // mall / cinema / bigbox / fnb
     activeShopBrands: {},     // คีย์แบรนด์ เช่น major, lotus — ว่าง = ไม่กรอง
@@ -3381,7 +3381,7 @@
     landmarks: true,
     transit: true,
     districts: false,
-    selectedCategory: "all",  // "all", "food", "travel", "building", "transit", "condo"
+    selectedCategory: "building",  // "all", "food", "travel", "building", "transit", "condo"
     selectedBrand: "all",
     pinMode: "logo", // "logo" or "photo" (default to logo pins)
     selectedProject: null,
@@ -3848,6 +3848,7 @@
   function onStyleLoaded() {
     try {
       addMapLayers();
+      applyLandmarkFilters();
       createDOMPins();
       /* ต้องมาก่อนสร้างหมุด เพราะ createIntelPOIMarkers() เรียก updateIntelMarkers() ปิดท้าย
          ซึ่งอ่านสถานะชิปจาก STATE */

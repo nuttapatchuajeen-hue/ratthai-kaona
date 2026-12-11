@@ -9,7 +9,7 @@
 (function() {
   "use strict";
 
-  var map = null, uiReady = false, visible = true, view = "list", currentZoneId = null, filterCat = "all";
+  var map = null, uiReady = false, visible = false, view = "list", currentZoneId = null, filterCat = "all";
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -276,7 +276,7 @@
     if (menu && !$("#btnZoningToggle")) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "menu-btn active";
+      btn.className = "menu-btn";
       btn.id = "btnZoningToggle";
       btn.title = "เปิด/ปิดชั้นผังสี กทม.";
       btn.innerHTML = '<span>' + ico("layers") + '</span><span class="label-text"> ผังสี กทม.</span>';
@@ -425,7 +425,7 @@
     var cat = D.categories[z.category] || {};
 
     return '<button type="button" class="znx-back" id="znxBack">‹ กลับไปรายการโซนทั้งหมด</button>' +
-      '<div class="znx-detail-box" style="border-left:5px solid ' + z.color + '">' +
+      '<div class="znx-detail-box" style="border-top:2px solid ' + z.color + ';border-radius:0">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">' +
           '<span class="znx-badge" style="background:' + z.color + ';font-size:12px;padding:3px 9px;">' + z.code + ' · ' + (cat.name || "") + '</span>' +
         '</div>' +

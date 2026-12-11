@@ -40,9 +40,16 @@
 
 /* chamber */
 .chamber{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-.chamber-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:13px 18px 4px}
+.chamber-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 18px 4px}
 .chamber-head .cn{font-family:'Kanit';font-weight:600;font-size:1.02rem}
 .chamber-head .cm{font-size:.78rem;color:var(--muted)}
+.seatmode{margin-left:auto;display:inline-flex;gap:3px;background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seatmode button{font-family:'Kanit';font-weight:500;font-size:.74rem;color:var(--muted);background:none;border:0;
+  border-radius:7px;padding:4px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.14s;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.seatmode button:hover{color:var(--ink)}
+.seatmode button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14);font-weight:600}
+html[data-theme="dark"] .seatmode button.on{background:var(--ink);color:var(--paper)}
+@media(max-width:640px){.seatmode{margin-left:0}}
 #hemi{width:100%;height:auto;display:block;touch-action:pan-y}
 .hemiwrap{position:relative}
 /* ปุ่มซูม + ลากเลื่อนผัง (ช่วยให้แตะที่นั่งบนมือถือง่ายขึ้น) */
@@ -56,23 +63,33 @@
 .pzoom .pz-reset.show{opacity:1;pointer-events:auto;transform:scale(1)}
 .phint{display:flex;align-items:center;gap:6px;padding:6px 18px 0;font-size:.72rem;color:var(--muted)}
 .phint svg{flex:0 0 auto;color:var(--orange-deep)}
-.seat{cursor:pointer;stroke:rgba(8,22,34,.22);stroke-width:.7;transition:transform .13s,opacity .15s;transform-box:fill-box;transform-origin:center}
+.seat{cursor:pointer;stroke:rgba(8,22,34,.22);stroke-width:.7;transition:transform .13s,opacity .15s,filter .13s;transform-box:fill-box;transform-origin:center}
 .seat:hover{stroke:var(--ink);stroke-width:1.5;transform:scale(1.45)}
 .seat.dim{opacity:.13;pointer-events:auto}
 .seat.sel{stroke:var(--ink);stroke-width:2.6;transform:scale(1.3)}
 html[data-theme="dark"] .seat{stroke:rgba(0,0,0,.4)}
 .seat.flash{animation:seatflash 1.2s ease 2}
 @keyframes seatflash{0%,100%{stroke:rgba(0,0,0,0)}50%{stroke:var(--orange);stroke-width:5}}
+.seat.seat-ico{stroke:none}
+.seat.seat-ico:hover{stroke:none;transform:scale(1.42);filter:brightness(1.16) drop-shadow(0 0 2px var(--ink))}
+.seat.seat-ico.sel{stroke:none;transform:scale(1.42);filter:drop-shadow(0 0 2.8px var(--ink))}
+.seat.seat-ico .selring{fill:none;stroke:var(--ink);stroke-width:1.6;opacity:0;pointer-events:none}
+.seat.seat-ico.sel .selring{opacity:1}
+.seat.seat-ico.flash{animation:seatflashico 1.2s ease 2}
+@keyframes seatflashico{0%,100%{filter:none}50%{filter:drop-shadow(0 0 5px var(--orange)) brightness(1.35)}}
 .dais-el{cursor:pointer}
-.dais-el rect{fill:var(--wash);stroke:var(--line-2);stroke-width:1.2;transition:.15s}
-.dais-el:hover rect{stroke:var(--orange);fill:var(--orange-soft)}
-.dais-el.sel rect{stroke:var(--orange-deep);stroke-width:2}
+.dais-el>rect.dbox{fill:var(--wash);stroke:var(--line-2);stroke-width:1.2;transition:.15s}
+.dais-el:hover>rect.dbox{stroke:var(--orange);fill:var(--orange-soft)}
+.dais-el.sel>rect.dbox{stroke:var(--orange-deep);stroke-width:2}
+.dais-el .dseats{transition:filter .15s;pointer-events:none}
+.dais-el:hover .dseats{filter:brightness(1.16)}
 .dais-el text{font-family:'Kanit';font-weight:500;fill:var(--ink-2);pointer-events:none}
 .dais-el .dnum{font-weight:700;fill:var(--orange-deep)}
-.dais-el.gold rect{fill:url(#goldGrad);stroke:#A8842E}
-.dais-el.gold text{fill:#3A2C08}
-.dais-el.gold .dnum{fill:#6b4d0e}
-.dais-el.gold:hover rect{stroke:var(--orange-deep);fill:url(#goldGrad)}
+.dais-el.gold>rect.dbox{fill:rgba(201,168,76,.14);stroke:#C9A84C;stroke-width:1.6}
+.dais-el.gold text{fill:var(--ink)}
+.dais-el.gold .dnum{fill:#C9A84C}
+.dais-el.gold:hover>rect.dbox{stroke:var(--orange-deep);fill:rgba(201,168,76,.24)}
+.dais-el.gold.sel>rect.dbox{stroke:#C9A84C;stroke-width:2.3;fill:rgba(201,168,76,.24)}
 .dais-name{font-family:'Kanit';font-weight:500;font-size:10.5px;fill:var(--muted);text-anchor:middle;pointer-events:none}
 .sidelabel{font-family:'Kanit';font-weight:600;fill:var(--muted);opacity:.85}
 
@@ -367,6 +384,20 @@ mdSyncToggle();
       <div class="chamber-head">
         <span class="cn" id="chName"></span>
         <span class="cm" id="chMeta"></span>
+        <div class="seatmode" id="seatMode" role="group" aria-label="รูปแบบผังที่นั่ง">
+          <button type="button" data-mode="desk" class="on" title="โต๊ะโค้งสีทองด้านหน้า + เก้าอี้สีพรรค">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 10.5 Q8 12.6 14 10.5 L13.4 13 Q8 14.8 2.6 13 Z" fill="#C9A84C"/><rect x="4.2" y="4.5" width="7.6" height="4.8" rx="1.6" fill="currentColor"/><path d="M3.2 5.5 Q3.2 2 8 2 Q12.8 2 12.8 5.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+            โต๊ะ + เก้าอี้
+          </button>
+          <button type="button" data-mode="chair" title="เก้าอี้มองจากด้านบนหันเข้าบัลลังก์">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="4" y="5" width="8" height="7" rx="1.8" fill="currentColor" opacity=".7"/><path d="M2.5 10.5 V5.2 Q2.5 2.5 5.5 2.5 H10.5 Q13.5 2.5 13.5 5.2 V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            เก้าอี้
+          </button>
+          <button type="button" data-mode="dot" title="จุดวงกลมแบบเดิม">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="currentColor"/></svg>
+            จุด
+          </button>
+        </div>
       </div>
       <div class="phint">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V6a2 2 0 0 1 4 0v5"/><path d="M13 7a2 2 0 0 1 4 0v6c0 4-2.5 7-6 7s-6-3-6-7v-1a2 2 0 0 1 4 0"/></svg>
@@ -888,23 +919,34 @@ const DAIS_INFO = {
   // ผู้นำฝ่ายค้าน — ไม่มีที่นั่งบนบัลลังก์ (นั่งรวมกับ ส.ส. ในพรรค) จึงแสดงเป็นชิปในแถบผู้ดำรงตำแหน่งของมุมมอง ส.ส./ประชุมร่วม เท่านั้น
   opp: { num:'<svg class="mdico"><use href="#i-scale"></use></svg>', title:'ผู้นำฝ่ายค้านในสภาผู้แทนราษฎร', body: () => 'ผู้นำฝ่ายค้านฯ คือหัวหน้าพรรคฝ่ายค้านที่มีจำนวน ส.ส. มากที่สุด และสมาชิกพรรคมิได้ดำรงตำแหน่งรัฐมนตรี — แต่งตั้งโดย<b>พระบรมราชโองการ</b> ทำหน้าที่นำฝ่ายค้านในการตรวจสอบการทำงานของรัฐบาลในสภา (ไม่มีที่นั่งบนบัลลังก์ — นั่งรวมกับสมาชิกในพรรค)' }
 };
-// rect ตำแหน่ง (ในพิกัด viewBox) — มุมมองแปลน: ประธานหันหน้าเข้าหาที่นั่งสมาชิก → ขวามือประธาน = ขวาของจอ
+// แผนผังที่นั่งบัลลังก์ + ปีกซ้าย/ขวา (ในพิกัด viewBox) — หันหน้าขึ้นเข้าหาที่นั่งสมาชิกแบบห้องประชุมสุริยัน
 // ประชุมร่วม: รัฐธรรมนูญกำหนด "รองประธานรัฐสภา" คนเดียว (ประธานวุฒิสภา) → ซ่อน vice2 ใน joint
 const DAIS_LAYOUT = [
-  { id:'committee', x:248, y:468, w:130, h:34, label:'คณะกรรมาธิการ', num:'๕', views:['mp','joint'] },
-  { id:'secretary', x:404, y:430, w:74,  h:26, label:'เลขาฯ', num:'๖', views:['mp','sv','joint'] },
-  { id:'vice2',     x:386, y:468, w:92,  h:34, label:'รองประธาน ๒', num:'๒', views:['mp','sv'] },
-  { id:'president', x:452, y:506, w:96,  h:44, label:'ประธาน', num:'๑', views:['mp','sv','joint'], gold:true },
-  { id:'vice1',     x:522, y:468, w:92,  h:34, label:'รองประธาน ๑', num:'๒', views:['mp','sv','joint'], labels:{ joint:'รองปธ.รัฐสภา' } },
-  { id:'pm',        x:622, y:468, w:64,  h:34, label:'นายกฯ', num:'๓', views:['mp','joint'] },
-  { id:'cabinet',   x:694, y:468, w:130, h:34, label:'คณะรัฐมนตรี', num:'๔', views:['mp','joint'] }
+  { id:'secretary', x:422, y:416, w:156, h:42, label:'เลขาฯ · รองเลขาฯ', num:'๖', views:['mp','sv','joint'],
+    rows:1, cols:3, padX:36, rot:180, scale:.92, color:'#768494', seatY:431, labelY:453 },
+  { id:'committee', x:206, y:466, w:162, h:66, label:'คณะกรรมาธิการ', num:'๕', views:['mp','joint'],
+    rows:2, cols:6, padX:18, rot:186, scale:.90, color:'#3D8078', seatY:482, rowGap:21, labelY:526 },
+  { id:'vice2',     x:376, y:468, w:74,  h:64, label:'รองฯ ๒', num:'๒', views:['mp','sv'],
+    rows:1, cols:1, rot:180, scale:1.12, color:'#B5945B', seatY:493, labelY:525 },
+  { id:'president', x:458, y:464, w:84,  h:72, label:'ประธาน', num:'๑', views:['mp','sv','joint'], gold:true,
+    rows:1, cols:1, rot:180, scale:1.34, color:'#D4AF37', seatY:492, labelY:529 },
+  { id:'vice1',     x:550, y:468, w:74,  h:64, label:'รองฯ ๑', num:'๒', views:['mp','sv','joint'], labels:{ joint:'รองปธ.ฯ' },
+    rows:1, cols:1, rot:180, scale:1.12, color:'#B5945B', seatY:493, labelY:525 },
+  { id:'pm',        x:632, y:466, w:50,  h:66, label:'นายกฯ', num:'๓', views:['mp','joint'],
+    rows:1, cols:1, rot:174, scale:1.08, color:'#E09F3E', seatY:484, labelY:526 },
+  { id:'cabinet',   x:686, y:466, w:108, h:66, label:'คณะรัฐมนตรี', num:'๔', views:['mp','joint'],
+    rows:2, cols:4, padX:16, rot:174, scale:.90, color:'#3B6699', seatY:482, rowGap:21, labelY:526 }
 ];
 
 /* ── สถานะ ── */
 let view = 'mp';
+let seatStyle = (() => {
+  try{ const v = localStorage.getItem('parliament-seat-style'); if(v === 'desk' || v === 'chair' || v === 'dot') return v; }catch(_){}
+  return 'desk';
+})();
 let filterParty = null;          // กรองพรรคจาก legend
 let selected = -1;               // index สมาชิกที่เลือก
-let seatEls = [];                // circle elements ตาม index สมาชิก
+let seatEls = [];                // seat elements ตาม index สมาชิก
 let simOn = false;               // โหมดจำลองจัดตั้งรัฐบาล
 const COALITION = new Set();     // รหัสพรรคที่ผู้ใช้ดึงเข้าขั้วรัฐบาล
 
@@ -1015,39 +1057,93 @@ function drawOfficerBar(){
   });
 }
 
+/* ── สร้างไอคอนเก้าอี้ SVG (พิกัดท้องถิ่นศูนย์กลาง 0,0 หันหน้าลง +y เข้าหาบัลลังก์) ── */
+function svgEl(tag, attrs){
+  const n = document.createElementNS(NS, tag);
+  for(const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+}
+function appendSeatGlyph(parent, col, style){
+  const hi = lighten(col, .34), dk = darken(col, .30), st = 'rgba(0,0,0,.38)';
+  if(style === 'dot'){
+    parent.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 6.8, fill: gradFor(col), stroke: st, 'stroke-width': .7 }));
+  } else if(style === 'desk'){
+    // โต๊ะโค้งสีทองด้านหน้า (+y หันเข้าบัลลังก์) + เก้าอี้สีพรรคด้านหลัง
+    parent.appendChild(svgEl('path', {
+      d: 'M -7.4 3.4 Q 0 5.4 7.4 3.4 L 6.8 6.6 Q 0 8.2 -6.8 6.6 Z',
+      fill: '#C9A84C', stroke: '#6E5518', 'stroke-width': .55, opacity: .92
+    }));
+    parent.appendChild(svgEl('rect', { x: -4.6, y: -3.2, width: 9.2, height: 5.8, rx: 1.8, fill: col, stroke: st, 'stroke-width': .55 }));
+    parent.appendChild(svgEl('path', {
+      d: 'M -5.8 -1.8 Q -5.8 -6.6 0 -6.6 Q 5.8 -6.6 5.8 -1.8 L 4.0 -1.8 Q 4.0 -4.2 0 -4.2 Q -4.0 -4.2 -4.0 -1.8 Z',
+      fill: hi, stroke: dk, 'stroke-width': .55
+    }));
+  } else {
+    // เก้าอี้มองจากด้านบนเต็มตัว (พนักพิงโค้ง + ที่วางแขน + เบาะ)
+    parent.appendChild(svgEl('rect', { x: -4.8, y: -3.2, width: 9.6, height: 8.6, rx: 2.3, fill: col, stroke: st, 'stroke-width': .55 }));
+    parent.appendChild(svgEl('rect', { x: -3.6, y: 1.8, width: 7.2, height: 2.4, rx: 1.1, fill: hi, opacity: .45 }));
+    parent.appendChild(svgEl('path', {
+      d: 'M -6.7 2.8 L -6.7 -3.4 Q -6.7 -6.8 -3.0 -6.8 L 3.0 -6.8 Q 6.7 -6.8 6.7 -3.4 L 6.7 2.8 Q 6.7 4.2 5.4 4.2 Q 4.3 4.2 4.3 2.8 L 4.3 -2.2 Q 4.3 -3.7 2.6 -3.7 L -2.6 -3.7 Q -4.3 -3.7 -4.3 -2.2 L -4.3 2.8 Q -4.3 4.2 -5.4 4.2 Q -6.7 4.2 -6.7 2.8 Z',
+      fill: hi, stroke: dk, 'stroke-width': .6
+    }));
+  }
+}
+function makeSeatNode(m, s, i, cfg){
+  const col = memberColor(m);
+  if(seatStyle === 'dot'){
+    const c = svgEl('circle', {
+      cx: s.x.toFixed(1), cy: s.y.toFixed(1), r: cfg.seatR,
+      fill: gradFor(col), class: 'seat'
+    });
+    c.dataset.i = i; c.dataset.x = s.x.toFixed(1); c.dataset.y = s.y.toFixed(1);
+    return { wrap: c, hit: c };
+  }
+  const sc = cfg.seatR / 7.0;
+  const rot = 90 - (s.th * 180) / Math.PI;
+  const wrap = svgEl('g', {
+    transform: `translate(${s.x.toFixed(1)},${s.y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(3)})`
+  });
+  const hit = svgEl('g', { class: 'seat seat-ico' });
+  hit.dataset.i = i; hit.dataset.x = s.x.toFixed(1); hit.dataset.y = s.y.toFixed(1);
+  appendSeatGlyph(hit, col, seatStyle);
+  hit.appendChild(svgEl('circle', { cx: 0, cy: seatStyle === 'desk' ? 0.4 : -0.4, r: seatStyle === 'desk' ? 8.6 : 8.0, class: 'selring' }));
+  wrap.appendChild(hit);
+  return { wrap, hit };
+}
+
 /* ── วาดผัง ── */
 function render(){
   const members = MEMBERS[view];
-  const seats = buildSeats(members.length, CFG[view]);
-  drawBackdrop(CFG[view]);
+  const cfg = CFG[view];
+  const seats = buildSeats(members.length, cfg);
+  drawBackdrop(cfg);
   seatsG.innerHTML = '';
   seatEls = [];
   // แผนที่ "สมาชิก → ช่องที่นั่ง" (โหมดจำลองสลับช่อง แต่ index สมาชิกคงเดิม ค้นหา/ชิปตำแหน่งจึงไม่พัง)
   const ord = slotOrder();
   const slotOf = members.map((_, i) => i);
   if(ord) ord.forEach((mi, slot) => slotOf[mi] = slot);
+  const frag = document.createDocumentFragment();
   members.forEach((m, i) => {
     const s = seats[slotOf[i]];
-    const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('cx', s.x.toFixed(1));
-    c.setAttribute('cy', s.y.toFixed(1));
-    c.setAttribute('r', CFG[view].seatR);
-    c.setAttribute('fill', gradFor(memberColor(m)));
-    c.setAttribute('class', 'seat');
-    c.dataset.i = i;
-    c.addEventListener('click', ev => { ev.stopPropagation(); select(i, false); revealDetail(); });
+    const { wrap, hit } = makeSeatNode(m, s, i, cfg);
+    hit.addEventListener('click', ev => { ev.stopPropagation(); select(i, false); revealDetail(); });
     // ป้ายลอยเฉพาะเมาส์/ปากกา — นิ้วแตะเคยปล่อย mousemove จำลองออกมา ป้ายจึงค้างกลางจอ/หลุดขอบซ้าย
-    c.addEventListener('pointermove', ev => { if(ev.pointerType !== 'touch') showTip(ev, m); });
-    c.addEventListener('mouseleave', hideTip);
-    seatsG.appendChild(c);
-    seatEls.push(c);
+    hit.addEventListener('pointermove', ev => { if(ev.pointerType !== 'touch') showTip(ev, m); });
+    hit.addEventListener('mouseleave', hideTip);
+    frag.appendChild(wrap);
+    seatEls.push(hit);
   });
+  seatsG.appendChild(frag);
   drawBundle(seats, slotOf);
-  drawDais();
+  drawDais(seats);
   drawOfficerBar();
   drawLegend();
   renderSim();
   applyFilter();
+  if($('seatMode')){
+    $('seatMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === seatStyle));
+  }
   // หัวการ์ด
   const names = { mp:'สภาผู้แทนราษฎร', sv:'วุฒิสภา', joint:'ประชุมร่วมกันของรัฐสภา' };
   const metas = {
@@ -1130,35 +1226,36 @@ function renderSeatDetail(){
     `<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 13 4.5 4.5L19 8"/></svg><span>${f}</span></li>`).join('');
 }
 
-function drawDais(){
+function drawDais(seats){
   daisG.innerHTML = '';
-  // แท่นฐาน
-  const base = document.createElementNS(NS,'rect');
-  base.setAttribute('x', 238); base.setAttribute('y', 458);
-  base.setAttribute('width', 524); base.setAttribute('height', 96);
-  base.setAttribute('rx', 16);
-  base.setAttribute('fill', 'none');
-  base.setAttribute('stroke', 'var(--line-2)');
-  base.setAttribute('stroke-dasharray', '5 5');
+  // แท่นฐานบัลลังก์ + ปีกซ้าย/ขวา
+  const base = svgEl('rect', {
+    x: 196, y: 458, width: 608, height: 84, rx: 16,
+    fill: 'none', stroke: 'var(--line-2)', 'stroke-dasharray': '5 5'
+  });
   daisG.appendChild(base);
   // ป้ายฝั่งซ้าย/ขวา
   const mkLabel = (x, y, txt, anchor) => {
     const t = document.createElementNS(NS,'text');
     t.setAttribute('x', x); t.setAttribute('y', y);
     t.setAttribute('class', 'sidelabel');
-    t.setAttribute('font-size', '13');
+    t.setAttribute('font-size', '12.5');
     t.setAttribute('text-anchor', anchor);
     t.textContent = txt;
     daisG.appendChild(t);
   };
   const simLive = view === 'mp' && simOn && COALITION.size;
-  if(view === 'mp' && !simLive){ mkLabel(108, 545, '← ซ้ายมือประธาน (ฝ่ายค้าน เมื่อเปิดสภา)', 'start'); mkLabel(892, 545, 'ขวามือประธาน (รัฐบาล เมื่อเปิดสภา) →', 'end'); }
-  if(simLive){ mkLabel(108, 545, `← ฝ่ายค้าน ${MEMBERS.mp.length - govSeats()} เสียง`, 'start'); mkLabel(892, 545, `ขั้วรัฐบาล ${govSeats()} เสียง →`, 'end'); }
-  if(view === 'joint'){ mkLabel(108, 545, `← ส.ส. ${MEMBERS.mp.length} คน (ซ้ายมือประธาน)`, 'start'); mkLabel(892, 545, `สว. ${MEMBERS.sv.length} คน (ขวามือประธาน) →`, 'end'); }
-  if(view === 'sv'){ mkLabel(108, 545, '← เริ่ม ก', 'start'); mkLabel(892, 545, 'จบ ฮ →', 'end'); }
+  if(view === 'mp' && !simLive){ mkLabel(96, 563, '← ซ้ายมือประธาน (ฝ่ายค้าน เมื่อเปิดสภา)', 'start'); mkLabel(904, 563, 'ขวามือประธาน (รัฐบาล เมื่อเปิดสภา) →', 'end'); }
+  if(simLive){ mkLabel(96, 563, `← ฝ่ายค้าน ${MEMBERS.mp.length - govSeats()} เสียง`, 'start'); mkLabel(904, 563, `ขั้วรัฐบาล ${govSeats()} เสียง →`, 'end'); }
+  if(view === 'joint'){ mkLabel(96, 563, `← ส.ส. ${MEMBERS.mp.length} คน (ซ้ายมือประธาน)`, 'start'); mkLabel(904, 563, `สว. ${MEMBERS.sv.length} คน (ขวามือประธาน) →`, 'end'); }
+  if(view === 'sv'){ mkLabel(96, 563, '← เริ่ม ก', 'start'); mkLabel(904, 563, 'จบ ฮ →', 'end'); }
+  const splitAngle = (leftCount, total) => {
+    if(seats && leftCount > 0 && leftCount < seats.length) return (seats[leftCount - 1].th + seats[leftCount].th) / 2;
+    return A0 - (leftCount / total) * (A0 - A1);
+  };
   // เส้นแบ่งฝ่ายค้าน | รัฐบาล ในโหมดจำลอง (แนวรัศมีที่สัดส่วนจำนวนเสียง)
   if(simLive){
-    const thB = A0 - ((MEMBERS.mp.length - govSeats()) / MEMBERS.mp.length) * (A0 - A1);
+    const thB = splitAngle(MEMBERS.mp.length - govSeats(), MEMBERS.mp.length);
     const cfg = CFG.mp;
     const dv = document.createElementNS(NS, 'path');
     const xi = CX + (cfg.r0 - 22) * Math.cos(thB), yi = CY - (cfg.r0 - 22) * Math.sin(thB);
@@ -1170,7 +1267,7 @@ function drawDais(){
   }
   // เส้นแบ่งเขต ส.ส. | สว. ในผังประชุมร่วม (แนวรัศมีตามสัดส่วน ส.ส. / ที่นั่งร่วมจริง)
   if(view === 'joint'){
-    const thB = A0 - (MEMBERS.mp.length / MEMBERS.joint.length) * (A0 - A1);
+    const thB = splitAngle(MEMBERS.mp.length, MEMBERS.joint.length);
     const cfg = CFG.joint;
     const dv = document.createElementNS(NS, 'path');
     const xi = CX + (cfg.r0 - 22) * Math.cos(thB), yi = CY - (cfg.r0 - 22) * Math.sin(thB);
@@ -1180,31 +1277,50 @@ function drawDais(){
     dv.setAttribute('stroke-dasharray', '6 5'); dv.setAttribute('opacity', '.75');
     daisG.appendChild(dv);
   }
-  // บล็อกตำแหน่ง ๑–๖
+  // บล็อกตำแหน่ง ๑–๖ พร้อมที่นั่งจริงหันหน้าเข้าหาสมาชิก
   DAIS_LAYOUT.filter(d => d.views.includes(view)).forEach(d => {
-    const g = document.createElementNS(NS,'g');
-    g.setAttribute('class', 'dais-el' + (d.gold ? ' gold' : ''));
+    const g = svgEl('g', { class: 'dais-el' + (d.gold ? ' gold' : '') });
     g.dataset.dais = d.id;
-    const r = document.createElementNS(NS,'rect');
-    r.setAttribute('x', d.x); r.setAttribute('y', d.y);
-    r.setAttribute('width', d.w); r.setAttribute('height', d.h);
-    r.setAttribute('rx', 9);
-    g.appendChild(r);
+    g.appendChild(svgEl('rect', { class: 'dbox', x: d.x, y: d.y, width: d.w, height: d.h, rx: 10 }));
+
+    // สีที่นั่ง: โหมดจำลองให้นายกฯ ใช้สีพรรคแกนนำ
+    let seatCol = d.color;
+    if(d.id === 'pm' && simLive && simLead()) seatCol = colorOf(simLead().code);
+
+    // วาดที่นั่ง (โต๊ะ+เก้าอี้ / เก้าอี้ / จุด ตามโหมดที่เลือก)
+    const sg = svgEl('g', { class: 'dseats' });
+    const padX = d.cols > 1 ? (d.padX || 20) : d.w / 2;
+    const stepX = d.cols > 1 ? (d.w - padX * 2) / (d.cols - 1) : 0;
+    for(let row = 0; row < d.rows; row++){
+      for(let col = 0; col < d.cols; col++){
+        const sx = d.cols > 1 ? d.x + padX + col * stepX : d.x + d.w / 2;
+        const sy = d.seatY + row * (d.rowGap || 0);
+        const cell = svgEl('g', {
+          transform: `translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${d.rot}) scale(${d.scale})`
+        });
+        appendSeatGlyph(cell, seatCol, seatStyle);
+        sg.appendChild(cell);
+      }
+    }
+    g.appendChild(sg);
+
+    // ป้ายชื่อตำแหน่งใต้ที่นั่ง
     const t = document.createElementNS(NS,'text');
-    t.setAttribute('x', d.x + d.w/2); t.setAttribute('y', d.y + d.h/2 + 4);
+    t.setAttribute('x', d.x + d.w/2); t.setAttribute('y', d.labelY);
     t.setAttribute('text-anchor', 'middle');
-    t.setAttribute('font-size', d.w < 80 ? '11' : '12.5');
+    t.setAttribute('font-size', d.w < 80 ? '10.2' : '11.2');
     const num = document.createElementNS(NS,'tspan');
     num.setAttribute('class','dnum'); num.textContent = d.num + ' ';
     t.appendChild(num);
     t.appendChild(document.createTextNode((d.labels && d.labels[view]) || d.label));
     g.appendChild(t);
+
     // ชื่อผู้ดำรงตำแหน่งจริงใต้บล็อก — เฉพาะประธาน (ชื่อรองฯ ยาว จะชนบล็อกข้างเคียง → ดูที่ officer bar)
     const off = officerFor(view, d.id);
     if(off && d.id === 'president'){
       const nm = document.createElementNS(NS,'text');
       nm.setAttribute('x', d.x + d.w/2);
-      nm.setAttribute('y', d.y + d.h + 13);
+      nm.setAttribute('y', d.y + d.h + 15);
       nm.setAttribute('class', 'dais-name');
       nm.textContent = off.ref.m.name;
       g.appendChild(nm);
@@ -1215,7 +1331,7 @@ function drawDais(){
       if(lead){
         const nm = document.createElementNS(NS,'text');
         nm.setAttribute('x', d.x + d.w/2);
-        nm.setAttribute('y', d.y + d.h + 13);
+        nm.setAttribute('y', d.y + d.h + 14);
         nm.setAttribute('class', 'dais-name');
         nm.setAttribute('fill', colorOf(lead.code));
         nm.textContent = shortOf(lead.code);
@@ -1475,7 +1591,7 @@ function select(i, flash){
     el.classList.remove('flash'); void el.getBoundingClientRect();
     el.classList.add('flash');
     flashScrollTarget(el).scrollIntoView({ block:'nearest', behavior:'smooth' });
-    if(window.__zoomToSeat) window.__zoomToSeat(+el.getAttribute('cx'), +el.getAttribute('cy'));
+    if(window.__zoomToSeat) window.__zoomToSeat(+(el.dataset.x || el.getAttribute('cx')), +(el.dataset.y || el.getAttribute('cy')));
   }
 }
 /* กระโดดไปที่นั่ง (ค้นหา/ชิปผู้ดำรงตำแหน่ง): จอแคบเลื่อนทั้งผังเข้ามา (ผังจะซูมไปกลางที่นั่งเอง + การ์ดอยู่ใต้ผัง)
@@ -1633,7 +1749,7 @@ $('hemi').addEventListener('click', () => {
   $('pzIn').onclick = () => {
     if(vb.w < VB0.w - 1) return btnZoom(1.6);
     const s = seatEls[selected], c = CFG[view], w = VB0.w / 1.6;
-    const fx = s ? +s.getAttribute('cx') : CX, fy = s ? +s.getAttribute('cy') : CY - (c.r0 + c.r1) / 2;
+    const fx = s ? +(s.dataset.x || s.getAttribute('cx')) : CX, fy = s ? +(s.dataset.y || s.getAttribute('cy')) : CY - (c.r0 + c.r1) / 2;
     tween(clamp({ x:fx - w/2, y:fy - w*AR/2, w, h:w*AR }), 300);
   };
   $('pzOut').onclick = () => btnZoom(1/1.6);
@@ -1685,6 +1801,18 @@ $('hemi').addEventListener('click', () => {
   HEMI.addEventListener('click', e => { if(moved){ e.stopPropagation(); moved = false; } }, true);  // กันคลิกพื้นว่างล้างการเลือกหลังลากเลื่อน
   apply();
 })();
+
+/* สลับรูปแบบที่นั่ง: ห้องสุริยัน (โต๊ะโค้ง+เก้าอี้+ทางเดิน) / เก้าอี้ / จุด */
+if($('seatMode')){
+  $('seatMode').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-mode]');
+    if(!b || b.dataset.mode === seatStyle) return;
+    seatStyle = b.dataset.mode;
+    try{ localStorage.setItem('parliament-seat-style', seatStyle); }catch(_){}
+    hideTip();
+    render();
+  });
+}
 
 /* ธีมเปลี่ยน → สีเทา สว. เปลี่ยนตาม */
 new MutationObserver(() => { if(MEMBERS[view].some(m => m.kind === 'sv') || true) render(); })
