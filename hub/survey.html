@@ -115,7 +115,39 @@
   }
 
   /* ── TABS ── */
-  .tabs { display: flex; gap: 0.7rem; margin: 1.2rem 0 2.6rem; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 0.7rem; margin: 1.2rem 0 2.6rem; flex-wrap: wrap; align-items: center; }
+  .tabs[hidden], #btn-see-results[hidden] { display: none !important; }
+  .tab-btn.admin-lock-btn {
+    margin-left: auto; font-size: 0.82rem; padding: 0.5rem 1.05rem;
+    border-color: rgba(255,92,26,0.35); color: #ff9c78; background: rgba(255,92,26,0.06);
+  }
+  .tab-btn.admin-lock-btn:hover { border-color: var(--accent-orange); color: #ffb89e; background: rgba(255,92,26,0.14); }
+
+  /* ── ADMIN PASSWORD MODAL ── */
+  .admin-modal-backdrop {
+    position: fixed; inset: 0; z-index: 900;
+    background: rgba(2,5,8,0.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 1.2rem;
+  }
+  .admin-modal-backdrop[hidden] { display: none !important; }
+  .admin-modal {
+    width: 100%; max-width: 400px; border-radius: 16px;
+    border: 1px solid rgba(0,229,255,0.35);
+    background: linear-gradient(180deg, rgba(7,18,28,0.98), rgba(2,5,8,0.98));
+    box-shadow: 0 20px 60px rgba(0,0,0,0.65), 0 0 30px rgba(0,229,255,0.12);
+    padding: 1.8rem 1.6rem; position: relative;
+  }
+  .admin-modal h3 { font-family: var(--font-thai); font-size: 1.25rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--text-primary); }
+  .admin-modal p { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.1rem; }
+  .admin-modal input[type="password"] {
+    width: 100%; padding: 0.75rem 1rem; border-radius: 10px;
+    border: 1px solid var(--line); background: rgba(2,5,8,0.75);
+    color: var(--text-primary); font-family: var(--font-mono); font-size: 1rem;
+    letter-spacing: 0.12em; margin-bottom: 0.7rem;
+  }
+  .admin-modal input[type="password"]:focus { outline: none; border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(0,229,255,0.12); }
+  .admin-modal-err { font-size: 0.84rem; color: #ff8d66; min-height: 1.3em; margin-bottom: 0.8rem; }
+  .admin-modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; }
   .tab-btn {
     font-family: var(--font-thai); font-weight: 700; font-size: 0.95rem;
     padding: 0.65rem 1.5rem; border-radius: 999px; cursor: pointer;
@@ -340,14 +372,15 @@
 
   <main>
     <section class="hero wrap">
-      <span class="section-label">010 / แบบประเมินออนไลน์</span>
+      <span class="section-label" id="secret-trigger" style="user-select:none">010 / แบบประเมินออนไลน์</span>
       <h1>SURVEY<span class="accent">แบบประเมินความพึงพอใจ</span></h1>
       <p class="hero-tagline">แบบประเมินความพึงพอใจของผู้ใช้งานที่มีต่อเว็บไซต์ "รัฐไทยก้าวหน้า" — ข้อมูลจะถูกนำไปวิเคราะห์ด้วยค่าร้อยละ (Percentage) ค่าเฉลี่ย (Mean) และส่วนเบี่ยงเบนมาตรฐาน (S.D.) เพื่อพัฒนาเว็บไซต์ให้ดียิ่งขึ้น</p>
 
-      <div class="tabs" role="tablist">
+      <div class="tabs" id="survey-tabs" role="tablist" hidden>
         <button class="tab-btn active" id="tab-form" type="button"><svg class="mdico"><use href="#i-pencil"></use></svg> ทำแบบประเมิน</button>
         <button class="tab-btn" id="tab-report" type="button"><svg class="mdico"><use href="#i-clipboard-list"></use></svg> ผลการประเมิน (รายงาน)</button>
         <button class="tab-btn" id="tab-results" type="button"><svg class="mdico"><use href="#i-chart-column"></use></svg> ผลการประเมิน (รวม)</button>
+        <button class="tab-btn admin-lock-btn" id="btn-admin-lock" type="button" title="ซ่อนผลการประเมินกลับเป็นโหมดผู้ใช้ทั่วไป">ล็อกโหมดแอดมิน</button>
       </div>
     </section>
 
@@ -411,8 +444,9 @@
         <div class="big"><svg class="mdico"><use href="#i-heart-handshake"></use></svg></div>
         <h2>ขอบคุณสำหรับการประเมิน</h2>
         <p>ระบบบันทึกคำตอบของท่านเรียบร้อยแล้ว ความคิดเห็นของท่านจะถูกนำไปวิเคราะห์ทางสถิติเพื่อพัฒนาเว็บไซต์ต่อไป</p>
-        <button class="tab-btn active" type="button" id="btn-see-results"><svg class="mdico"><use href="#i-chart-column"></use></svg> ดูผลการประเมินรวม</button>
+        <button class="tab-btn active" type="button" id="btn-see-results" hidden><svg class="mdico"><use href="#i-chart-column"></use></svg> ดูผลการประเมินรวม</button>
         <button class="btn-ghost" type="button" id="btn-again" style="margin-left:0.6rem">ทำแบบประเมินอีกชุด (สำหรับผู้ตอบคนถัดไป)</button>
+        <a class="btn-ghost" href="index.html#voices" style="margin-left:0.6rem">กลับหน้าแรก</a>
       </div>
     </section>
 
@@ -616,6 +650,23 @@
     </footer>
   </main>
 
+  <!-- ── ADMIN PASSWORD MODAL (ซ่อนไว้จนกว่าจะเข้าทางลับ) ── -->
+  <div class="admin-modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" hidden>
+    <div class="admin-modal">
+      <span class="panel-num">ADMIN ACCESS</span>
+      <h3 id="admin-modal-title">ยืนยันตัวตนผู้ดูแลระบบ</h3>
+      <p>กรอกรหัสผ่านเพื่อเปิดดูผลการประเมินและดาวน์โหลดข้อมูล</p>
+      <form id="admin-login-form" autocomplete="off">
+        <input type="password" id="admin-pass-input" placeholder="กรอกรหัสผ่าน…" aria-label="รหัสผ่านผู้ดูแลระบบ" required />
+        <div class="admin-modal-err" id="admin-pass-err" role="alert"></div>
+        <div class="admin-modal-actions">
+          <button type="button" class="btn-ghost" id="btn-admin-cancel">ยกเลิก</button>
+          <button type="submit" class="btn-submit" style="padding:0.55rem 1.4rem;font-size:0.9rem">ปลดล็อก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer>
     แบบประเมินความพึงพอใจ · ส่วนหนึ่งของโครงงานเว็บไซต์ "รัฐไทยก้าวหน้า" · <a href="index.html">กลับหน้าแรก</a>
   </footer>
@@ -750,7 +801,7 @@
     });
   });
 
-  // ── tabs ──
+  // ── tabs & hidden admin mode ──
   const tabForm = document.getElementById('tab-form');
   const tabResults = document.getElementById('tab-results');
   const viewForm = document.getElementById('view-form');
@@ -759,8 +810,105 @@
 
   const tabReport = document.getElementById('tab-report');
   const viewReport = document.getElementById('view-report');
+  const surveyTabs = document.getElementById('survey-tabs');
+  const btnSeeResults = document.getElementById('btn-see-results');
+  const btnAdminLock = document.getElementById('btn-admin-lock');
+  const adminModal = document.getElementById('admin-modal');
+  const adminLoginForm = document.getElementById('admin-login-form');
+  const adminPassInput = document.getElementById('admin-pass-input');
+  const adminPassErr = document.getElementById('admin-pass-err');
+  const btnAdminCancel = document.getElementById('btn-admin-cancel');
+
+  // SHA-256 ของรหัสผ่านแอดมิน (ค่าเริ่มต้น: "admin2026")
+  const ADMIN_PASS_HASH = '6051fc84a7a0d74c225fb18a496b09952da5642e60723ecae543298edd7d82d6';
+  const ADMIN_SESSION_KEY = 'md-survey-admin-unlocked';
+
+  // SHA-256 fallback สำหรับกรณีเปิดผ่าน HTTP / file:// ที่ไม่มี crypto.subtle
+  function sha256Fallback(str) {
+    const bytes = new TextEncoder().encode(str);
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const len = bytes.length, bitLen = len * 8;
+    const padLen = ((len + 9 + 63) >> 6) << 6;
+    const msg = new Uint8Array(padLen);
+    msg.set(bytes); msg[len] = 0x80;
+    const dv = new DataView(msg.buffer);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    const W = new Uint32Array(64);
+    for (let o = 0; o < padLen; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+        const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+        W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+      }
+      let [a,b,c,d,e,f,g,h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+    }
+    return H.map(x => x.toString(16).padStart(8, '0')).join('');
+  }
+
+  async function hashPass(text) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256Fallback(text);
+  }
+
+  function isAdminUnlocked() {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+  }
+
+  function applyAdminUI(unlocked) {
+    surveyTabs.hidden = !unlocked;
+    btnSeeResults.hidden = !unlocked;
+    if (!unlocked) showView('form');
+  }
+
+  function openAdminModal() {
+    if (isAdminUnlocked()) {
+      applyAdminUI(true);
+      showView('results');
+      return;
+    }
+    adminPassInput.value = '';
+    adminPassErr.textContent = '';
+    adminModal.hidden = false;
+    setTimeout(() => adminPassInput.focus(), 30);
+  }
+
+  function closeAdminModal() {
+    adminModal.hidden = true;
+    adminPassInput.value = '';
+    adminPassErr.textContent = '';
+  }
 
   function showView(which) {
+    if (which !== 'form' && !isAdminUnlocked()) {
+      openAdminModal();
+      return;
+    }
     viewForm.hidden    = which !== 'form';
     viewReport.hidden  = which !== 'report';
     viewResults.hidden = which !== 'results';
@@ -772,6 +920,71 @@
   tabForm.addEventListener('click', () => showView('form'));
   tabReport.addEventListener('click', () => showView('report'));
   tabResults.addEventListener('click', () => showView('results'));
+
+  adminLoginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const entered = adminPassInput.value.trim();
+    if (!entered) return;
+    const hashed = await hashPass(entered);
+    if (hashed === ADMIN_PASS_HASH) {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+      closeAdminModal();
+      applyAdminUI(true);
+      resultsLoadedOnce = false;
+      showView('results');
+    } else {
+      adminPassErr.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
+      adminPassInput.select();
+    }
+  });
+
+  btnAdminCancel.addEventListener('click', closeAdminModal);
+  adminModal.addEventListener('click', (e) => { if (e.target === adminModal) closeAdminModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !adminModal.hidden) closeAdminModal();
+    // ทางเข้าลับ (คีย์ลัด): Ctrl + Shift + A (หรือ Cmd + Shift + A)
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      openAdminModal();
+    }
+  });
+
+  // ทางเข้าลับ (มือถือ/แท็บเล็ต): แตะคำว่า "010 / แบบประเมินออนไลน์" 5 ครั้งติดกันภายใน 3 วินาที
+  let tapCount = 0, tapTimer = null;
+  const secretTrigger = document.getElementById('secret-trigger');
+  if (secretTrigger) {
+    secretTrigger.addEventListener('click', () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        openAdminModal();
+      } else {
+        tapTimer = setTimeout(() => { tapCount = 0; }, 3000);
+      }
+    });
+  }
+
+  btnAdminLock.addEventListener('click', () => {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    applyAdminUI(false);
+    // ลบ ?admin=1 / #admin ออกจาก URL เพื่อไม่ให้รีเฟรชแล้วเด้งถามซ้ำ
+    const u = new URL(location.href);
+    u.searchParams.delete('admin');
+    if (u.hash === '#admin') u.hash = '';
+    history.replaceState(null, '', u.toString());
+  });
+
+  // ตรวจสถานะแอดมินตอนเปิดหน้า + ทางเข้าลับผ่าน URL (?admin=1 หรือ #admin)
+  const urlParams = new URLSearchParams(location.search);
+  const wantAdmin = urlParams.has('admin') || location.hash === '#admin';
+  if (isAdminUnlocked()) {
+    applyAdminUI(true);
+    if (wantAdmin) showView('results');
+  } else {
+    applyAdminUI(false);
+    if (wantAdmin) openAdminModal();
+  }
 
   // ── submit ──
   const form = document.getElementById('survey-form');
@@ -824,6 +1037,13 @@
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       localStorage.setItem('md-survey-done', new Date().toISOString());
+      // เก็บคำตอบล่าสุดไว้ให้หน้าแรก (#voices) แสดงผลได้ทันทีแม้แคชฝั่งเซิร์ฟเวอร์ยังไม่รีเฟรช
+      try {
+        const trimmed = (data.comment || '').trim();
+        if (trimmed) {
+          localStorage.setItem('md-survey-last-comment', JSON.stringify({ text: trimmed, ts: new Date().toISOString() }));
+        }
+      } catch (_) {}
       form.hidden = true;
       document.querySelector('#view-form .panel').hidden = true; // ซ่อนคำชี้แจง
       document.getElementById('thanks').hidden = false;
@@ -934,7 +1154,7 @@
     loading.textContent = 'กำลังโหลดผลการประเมิน…';
     loading.hidden = false; body.hidden = true;
     try {
-      const res = await fetch(API);
+      const res = await fetch(API, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const d = await res.json();
       resultsLoadedOnce = true;

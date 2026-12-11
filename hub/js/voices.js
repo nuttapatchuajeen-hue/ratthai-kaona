@@ -120,29 +120,115 @@
     });
   }
 
-  /* ดึงข้อเสนอแนะจริงจากระบบมาต่อหน้า (ถ้ามี) */
+  /* ── ฐานข้อมูลจากรายงาน บทที่ 4 (n = 30, 16 ข้อ) สำหรับรวมกับคำตอบออนไลน์สด ── */
+  var REPORT_N = 30;
+  var REPORT_ITEMS = 16;
+  var REPORT_OVERALL = [4.54, 0.60];
+
+  function interp(m) {
+    if (m >= 4.51) return 'มากที่สุด';
+    if (m >= 3.51) return 'มาก';
+    if (m >= 2.51) return 'ปานกลาง';
+    if (m >= 1.51) return 'น้อย';
+    return 'น้อยที่สุด';
+  }
+
+  function fromStat(n, pair) {
+    var m = pair[0], s = pair[1];
+    return { n: n, S: n * m, Q: (n - 1) * s * s + n * m * m };
+  }
+
+  function fromCounts(counts) {
+    var a = { n: 0, S: 0, Q: 0 };
+    if (!counts) return a;
+    for (var i = 0; i < counts.length; i++) {
+      var k = counts[i] || 0;
+      var v = i + 1;
+      a.n += k; a.S += k * v; a.Q += k * v * v;
+    }
+    return a;
+  }
+
+  function updateSummary(d) {
+    var liveN = (d && typeof d.n === 'number') ? d.n : 0;
+    if (liveN <= 0) return;
+
+    var agg = fromStat(REPORT_N * REPORT_ITEMS, REPORT_OVERALL);
+    if (d.items && d.items.length) {
+      for (var i = 0; i < d.items.length; i++) {
+        var c = fromCounts(d.items[i] && d.items[i].counts);
+        agg.n += c.n; agg.S += c.S; agg.Q += c.Q;
+      }
+    }
+    var mean = agg.n ? agg.S / agg.n : REPORT_OVERALL[0];
+    var sd = agg.n > 1 ? Math.sqrt(Math.max(0, (agg.Q - (agg.S * agg.S) / agg.n) / (agg.n - 1))) : REPORT_OVERALL[1];
+    var totalN = REPORT_N + liveN;
+
+    var sub = document.querySelector('#voices .voices-sub');
+    if (sub) {
+      sub.innerHTML =
+        'ผลประเมินความพึงพอใจจากผู้ใช้ <strong>' + totalN + ' คน</strong> — ค่าเฉลี่ยรวม <strong>' +
+        mean.toFixed(2) + ' / 5.00</strong> (ระดับ' + interp(mean) + ', S.D. ' + sd.toFixed(2) +
+        ') พร้อมข้อเสนอแนะปลายเปิดที่นำมาพัฒนาเว็บไซต์ต่อ';
+    }
+
+    var note = document.querySelector('#voices .voices-note');
+    if (note) {
+      note.textContent =
+        'รวมผลจากบทที่ 4 (' + REPORT_N + ' คน) + แบบประเมินออนไลน์ (' + liveN + ' คน) · อัปเดตอัตโนมัติจากผู้ตอบจริง';
+    }
+  }
+
+  function getLocalFallbackComment() {
+    try {
+      var raw = localStorage.getItem('md-survey-last-comment');
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (obj && obj.text) return obj;
+    } catch (e) {}
+    return null;
+  }
+
+  function formatCommentCard(c, idx) {
+    var when = '';
+    try {
+      when = new Date(c.ts).toLocaleDateString('th-TH', { dateStyle: 'medium' });
+    } catch (e) { when = ''; }
+    return {
+      text: c.text,
+      name: 'ผู้ตอบแบบประเมินออนไลน์',
+      role: when ? 'ความคิดเห็นจริง · ' + when : 'ความคิดเห็นจริงจากแบบประเมิน',
+      badge: 'สด'
+    };
+  }
+
+  /* ดึงผลประเมินและข้อเสนอแนะจริงจากระบบมาอัปเดตสด */
   function loadLive() {
     if (!window.fetch) return;
-    fetch(API)
+    fetch(API, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (!d || !d.comments || !d.comments.length) return;
-        var live = d.comments.slice(0, 4).map(function (c, i) {
-          var when = '';
-          try {
-            when = new Date(c.ts).toLocaleDateString('th-TH', { dateStyle: 'medium' });
-          } catch (e) { when = ''; }
-          return {
-            text: c.text,
-            name: 'ผู้ตอบแบบประเมิน',
-            role: when ? 'ข้อเสนอแนะปลายเปิด · ' + when : 'ข้อเสนอแนะปลายเปิด',
-            badge: String(i + 1)
-          };
-        });
+        if (d) updateSummary(d);
+
+        var rawComments = (d && Array.isArray(d.comments)) ? d.comments.slice(0, 8) : [];
+        // ถ้าเพิ่งส่งจากเครื่องนี้และ API ยังไม่ได้คืนข้อความนั้น ให้แทรกไว้บนสุดทันที
+        var localC = getLocalFallbackComment();
+        if (localC && !rawComments.some(function (c) { return (c.text || '').trim() === localC.text; })) {
+          rawComments.unshift(localC);
+        }
+
+        if (!rawComments.length) return;
+        var live = rawComments.map(formatCommentCard);
         current = live.concat(FINDINGS);
         render(current);
       })
-      .catch(function () { /* ออฟไลน์/โปรกซีล่ม — คงข้อมูลรายงานไว้ */ });
+      .catch(function () {
+        var localC = getLocalFallbackComment();
+        if (localC) {
+          current = [formatCommentCard(localC, 0)].concat(FINDINGS);
+          render(current);
+        }
+      });
   }
 
   var current = FINDINGS;   /* ชุดข้อมูลที่แสดงอยู่ (อาจมี comment สดมาต่อหน้า) */
@@ -150,6 +236,11 @@
   function init() {
     render(current);   /* แสดงผลรายงานทันที ไม่ต้องรอเน็ต */
     loadLive();
+
+    /* ถ้าสลับแท็บกลับมาจากหน้าทำแบบประเมิน ให้ดึงผลล่าสุดทันที */
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') loadLive();
+    });
 
     /* ข้ามจุดตัดจอ → จัดรางใหม่ (1 ราง ↔ 2 ราง) */
     if (window.matchMedia) {
