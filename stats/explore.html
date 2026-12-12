@@ -599,11 +599,26 @@
   .nav-search input::-webkit-search-cancel-button{display:none}
   .nav-kbd{position:absolute;right:8px;padding:2px 5px;border-radius:4px;font-family:"Archivo",monospace,sans-serif;font-size:10px;font-weight:800;letter-spacing:.04em;background:var(--paper-2);color:var(--ink-soft);border:1px solid var(--rule);pointer-events:none;user-select:none;line-height:1.2}
   #navSearchClear{position:absolute;right:8px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border:none;border-radius:50%;background:var(--paper-3);color:var(--ink-soft);font-size:12px;cursor:pointer;line-height:1;padding:0;z-index:2}
+  #navSearchClear[hidden]{display:none}
   #navSearchClear:hover{background:var(--green);color:var(--paper)}
   .nav-nohit{font-size:12px;color:var(--ink-soft);padding:8px 10px;line-height:1.5}
   .nav-nohit b,.nav-nohit span{color:var(--green);font-weight:700}
   .ng-sub mark{background:color-mix(in srgb,var(--green) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
   .ng-head .ng-label mark{background:color-mix(in srgb,var(--green) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+
+  /* ปุ่มกรองกลุ่มใหญ่ (Domain Filter Chips) + หัวข้อคั่น 5 โซนแบบไม่พับ */
+  .nav-domains{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}
+  .nd-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:7px;border:1px solid var(--rule);background:var(--paper-3);color:var(--ink-2);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;line-height:1.2;transition:all .16s ease}
+  .nd-chip .nd-cnt{font-family:"Archivo",sans-serif;font-size:10px;font-weight:700;opacity:.68}
+  .nd-chip:hover{border-color:var(--v21-ring,var(--green));color:var(--green);background:var(--paper-2)}
+  .nd-chip.active{background:linear-gradient(135deg,var(--green),var(--green-deep));color:#fff;border-color:transparent;box-shadow:0 6px 16px -8px var(--v21-ring,var(--green))}
+  .nd-chip.active:hover{color:#fff}
+  .nd-chip.active .nd-cnt{color:#fff;opacity:.9}
+  .nav-sec-head{display:flex;align-items:center;gap:6px;padding:10px 8px 4px;margin-top:6px;border-top:1px solid var(--rule);font-size:11px;font-weight:800;letter-spacing:.03em;color:var(--ink-soft);user-select:none}
+  .nav-sec-head.first-sec{margin-top:0;padding-top:4px;border-top:none}
+  .nav-sec-head .nsh-ico{display:inline-flex;align-items:center;color:var(--green);opacity:.85;flex:none}
+  .nav-sec-head .nsh-ico svg.mdico{width:13px;height:13px}
+  .nav-sec-head .nsh-cnt{margin-left:auto;font-family:"Archivo",sans-serif;font-size:10px;font-weight:700;opacity:.65}
 
   /* เมนูหมวดแบบ accordion (หัวข้อหลัก → หัวข้อรอง) */
   .side-nav{display:flex;flex-direction:column;gap:2px;position:relative}
@@ -617,6 +632,7 @@
   .ng-head:hover{background:var(--paper-3);color:var(--green)}
   .ng-head .ng-ico{font-size:15px;flex:none;line-height:1}
   .ng-head .ng-label{flex:1 1 auto;min-width:0}
+  .ng-head .ng-cnt{font-family:"Archivo",sans-serif;font-size:10.5px;font-weight:700;color:var(--ink-soft);opacity:.7;margin-right:1px;flex:none}
   .ng-head .ng-chev{flex:none;opacity:.55;transition:transform .25s ease}
   .nav-group.open>.ng-head, .nav-group.active-group>.ng-head{color:var(--green)}
   .nav-group.open>.ng-head .ng-chev{transform:rotate(90deg);opacity:.9}
@@ -653,6 +669,9 @@
     .snav{flex:1}
     .side-label{display:none}
     .side-sec{padding-top:8px}
+    .nav-domains{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .nav-domains::-webkit-scrollbar{display:none}
+    .nd-chip{flex:none;white-space:nowrap}
     .side-foot{display:none}
     .content{padding:18px 20px 48px}
   }
@@ -1368,7 +1387,7 @@ body::-webkit-scrollbar-thumb{background:var(--v21-ring);border-radius:11px;
 /* ตอนสลับโหมดสว่าง/มืด — ปิด transition ชั่วขณะ ไม่ให้การ์ด 120+ ใบ
    วิ่งเงา/ขอบพร้อมกันจนกระตุก (คลาสนี้ใส่/ถอดโดย script#v21-js) */
 html.v21-nofx .card,html.v21-nofx .kpi,html.v21-nofx .side,
-html.v21-nofx .snav,html.v21-nofx .ng-sub,html.v21-nofx .nav-glow,
+html.v21-nofx .snav,html.v21-nofx .ng-sub,html.v21-nofx .nav-glow,html.v21-nofx .nd-chip,
 html.v21-nofx .site-nav,html.v21-nofx .owid-tab,html.v21-nofx .bkkm-pill,
 html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
 
@@ -1529,6 +1548,7 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
             <kbd class="nav-kbd" id="navKbd">Ctrl K</kbd>
             <button type="button" id="navSearchClear" aria-label="ล้างคำค้นหา" hidden>✕</button>
           </div>
+          <div class="nav-domains" id="navDomains" role="group" aria-label="กรองตามกลุ่มใหญ่"></div>
           <nav class="side-nav" id="sideNav" role="tablist" aria-label="หมวดข้อมูลในหน้านี้"></nav>
           <div id="navNoHit" class="nav-nohit" hidden>ไม่พบหัวข้อที่ตรงกับ “<span></span>”</div>
         </div>
@@ -5131,9 +5151,9 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       </div>
     </section>
 
-    <!-- ============ การเมืองไทย · ประชาธิปไตย & การเลือกตั้ง (timeline-data.js) ============ -->
+    <!-- ============ ธรรมาภิบาล & การเมือง · ประชาธิปไตย & การเลือกตั้ง (timeline-data.js) ============ -->
     <section class="tabpane" id="pane-th-democracy" role="tabpanel">
-      <div class="ph-head"><span class="ph-crumb">การเมืองไทย</span><h2 class="ph-title"><svg class="mdico"><use href="#i-vote"></use></svg> ประชาธิปไตย &amp; การเลือกตั้งไทย</h2></div>
+      <div class="ph-head"><span class="ph-crumb">ธรรมาภิบาล &amp; การเมือง</span><h2 class="ph-title"><svg class="mdico"><use href="#i-vote"></use></svg> ประชาธิปไตย &amp; การเลือกตั้งไทย</h2></div>
       <div class="kpis">
         <div class="kpi accent">
           <div class="k-top"><svg class="mdico"><use href="#i-vote"></use></svg> การเลือกตั้งทั่วไป</div>
@@ -34220,10 +34240,18 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       }
     }
 
-    /* ================= เมนูหมวด (หัวข้อหลัก → หัวข้อรอง) ================= */
-    // โครงเมนู 2 ระดับ — pane ที่ existing:true ใช้เนื้อหาเดิมในหน้า ที่เหลือสร้างเป็นการ์ด "เร็วๆ นี้" อัตโนมัติ
+    /* ================= เมนูหมวด (5 กลุ่มใหญ่ · ปุ่มกรอง + หัวข้อคั่น → หมวด → หัวข้อรอง) ================= */
+    // โครงเมนู 2 ระดับพร้อมจัด 5 โซน — pane ที่ existing:true ใช้เนื้อหาเดิมในหน้า ที่เหลือสร้างเป็นการ์ด "เร็วๆ นี้" อัตโนมัติ
     var PANE_GROUP = {}; // paneId → groupId (ใช้ตอนคลิกหัวข้อรองให้รู้ว่าอยู่หัวข้อหลักไหน)
     NAV.forEach(function(g){ g.subs.forEach(function(s){ PANE_GROUP[s.pane]=g.id; }); });
+    var activeNavDomain = "all";
+    var DOMAIN_LIST = (typeof NAV_DOMAINS !== "undefined" && Array.isArray(NAV_DOMAINS) && NAV_DOMAINS.length)
+      ? NAV_DOMAINS
+      : [{ id:"all", short:"ทั้งหมด", label:"หมวดหมู่ทั้งหมด", ico:"" }];
+    function getNavDomain(id){
+      for(var i=0; i<DOMAIN_LIST.length; i++){ if(DOMAIN_LIST[i].id===id) return DOMAIN_LIST[i]; }
+      return null;
+    }
 
     function makePlaceholder(sub, groupLabel){
       var sec = document.createElement("section");
@@ -34239,19 +34267,87 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       return sec;
     }
 
+    function syncSectionHeaders(showHeaders){
+      var headers = $$("#sideNav .nav-sec-head");
+      var firstShown = false;
+      headers.forEach(function(hd){
+        var domId = hd.getAttribute("data-domain");
+        var visible = false;
+        if(showHeaders){
+          var grps = $$('#sideNav .nav-group[data-domain="'+domId+'"]');
+          for(var i=0; i<grps.length; i++){
+            if(grps[i].style.display !== "none"){ visible = true; break; }
+          }
+        }
+        hd.style.display = visible ? "" : "none";
+        hd.classList.toggle("first-sec", visible && !firstShown);
+        if(visible) firstShown = true;
+      });
+    }
+
+    function applyNavDomainFilter(domainId){
+      activeNavDomain = domainId || "all";
+      $$("#navDomains .nd-chip").forEach(function(ch){
+        var on = ch.getAttribute("data-domain") === activeNavDomain;
+        ch.classList.toggle("active", on);
+        ch.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      $$("#sideNav .nav-group").forEach(function(el){
+        var gDom = el.getAttribute("data-domain") || "other";
+        var show = (activeNavDomain === "all") || (gDom === activeNavDomain);
+        el.style.display = show ? "" : "none";
+      });
+      syncSectionHeaders(activeNavDomain === "all");
+      afterPaint(moveNavGlow);
+    }
+
     function buildNav(){
       var host = $("#sideNav"); if(!host) return;
       var badge = $(".side-sec .sl-badge");
       if(badge){
         var total = NAV.reduce(function(acc, g){ return acc + g.subs.length; }, 0);
-        badge.textContent = total + " หัวข้อ";
+        badge.textContent = NAV.length + " หมวด · " + total + " หัวข้อ";
       }
+
+      // ปุ่มกรองกลุ่มใหญ่ (Filter Chips) ใต้ช่องค้นหา
+      var domHost = $("#navDomains");
+      if(domHost){
+        domHost.innerHTML = "";
+        var dFrag = document.createDocumentFragment();
+        function makeChip(id, label, count){
+          var c = document.createElement("button");
+          c.type = "button";
+          c.className = "nd-chip" + (id === activeNavDomain ? " active" : "");
+          c.setAttribute("data-domain", id);
+          c.setAttribute("aria-pressed", id === activeNavDomain ? "true" : "false");
+          c.innerHTML = '<span>'+label+'</span><span class="nd-cnt">'+count+'</span>';
+          c.addEventListener("click", function(){
+            var inp = $("#navSearch"), kbd = $("#navKbd");
+            if(inp && inp.value.trim()){
+              inp.value = "";
+              if(kbd) kbd.style.display = "";
+              runNavSearch("");
+            }
+            applyNavDomainFilter(id);
+          });
+          return c;
+        }
+        dFrag.appendChild(makeChip("all", "ทั้งหมด", NAV.length));
+        DOMAIN_LIST.forEach(function(d){
+          var cnt = NAV.filter(function(g){ return g.domain === d.id; }).length;
+          if(cnt > 0) dFrag.appendChild(makeChip(d.id, d.short || d.label, cnt));
+        });
+        domHost.appendChild(dFrag);
+      }
+
       var content = $(".content");
       var frag = document.createDocumentFragment();
-      NAV.forEach(function(g){
-        var group = document.createElement("div"); group.className = "nav-group"; group.setAttribute("data-group", g.id);
+
+      function appendGroup(g, domId){
+        var group = document.createElement("div"); group.className = "nav-group"; group.setAttribute("data-group", g.id); group.setAttribute("data-domain", domId);
         var head = document.createElement("button"); head.type = "button"; head.className = "ng-head"; head.setAttribute("aria-expanded","false");
         head.innerHTML = '<span class="ng-ico">'+g.ico+'</span><span class="ng-label">'+g.label+'</span>'+
+          '<span class="ng-cnt">'+g.subs.length+'</span>'+
           '<svg class="ng-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
         var subs = document.createElement("div"); subs.className = "ng-subs";
         g.subs.forEach(function(s){
@@ -34292,12 +34388,29 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
           }
         });
         group.appendChild(head); group.appendChild(subs); frag.appendChild(group);
+      }
+
+      var renderedIds = {};
+      DOMAIN_LIST.forEach(function(d){
+        var list = NAV.filter(function(g){ return g.domain === d.id; });
+        if(!list.length) return;
+        var sh = document.createElement("div");
+        sh.className = "nav-sec-head";
+        sh.setAttribute("data-domain", d.id);
+        sh.innerHTML = (d.ico ? '<span class="nsh-ico">'+d.ico+'</span>' : '') +
+          '<span>'+d.label+'</span><span class="nsh-cnt">'+list.length+'</span>';
+        frag.appendChild(sh);
+        list.forEach(function(g){ renderedIds[g.id] = true; appendGroup(g, d.id); });
       });
+      // กันตกหล่นเผื่อมีหมวดที่ยังไม่ระบุ domain
+      NAV.forEach(function(g){ if(!renderedIds[g.id]) appendGroup(g, "other"); });
+
       host.appendChild(frag);
       if(!host.querySelector(".nav-glow")){
         var glow = document.createElement("div"); glow.className = "nav-glow"; glow.setAttribute("aria-hidden","true");
         host.insertBefore(glow, host.firstChild);
       }
+      applyNavDomainFilter("all");
     }
 
     // เลื่อน "แถบไฟ" ไปอยู่หลังแท็บหัวข้อรองที่กำลังเลือก (.ng-sub.active)
@@ -34343,7 +34456,12 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
 
     // แสดง "หัวข้อหลัก" ทั้งกลุ่มในหน้าเดียว (หัวข้อรองทุกอันเรียงต่อกัน) — focusPane = เลื่อนไปยัง section นั้น
     function showGroup(gid, focusPane){
+      if(gid==="thpolitics") gid="gov"; // รองรับลิงก์เก่าหลังยุบรวมการเมืองไทยเข้าธรรมาภิบาล & การเมือง
       var g=null; NAV.forEach(function(x){ if(x.id===gid) g=x; }); if(!g) return;
+      // ถ้าแถบซ้ายกรองอยู่คนละกลุ่มกับหมวดที่กำลังเปิด → รีเซ็ตเป็น "ทั้งหมด" เพื่อไม่ให้หมวด active ถูกซ่อน
+      if(activeNavDomain !== "all" && g.domain && g.domain !== activeNavDomain){
+        applyNavDomainFilter("all");
+      }
       $$(".tabpane").forEach(function(p){ p.classList.remove("active","first-active"); });
       var firstEl=null;
       g.subs.forEach(function(s){ var el=$("#pane-"+s.pane); if(el){ el.classList.add("active"); if(!firstEl) firstEl=el; } });
@@ -34362,7 +34480,8 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       try{ if(("#pane-"+focus)!==location.hash) history.replaceState(null,"","#pane-"+focus); }catch(e){}
       // หัวหน้ากลุ่ม
       var hero=$("#groupHero");
-      if(hero){ hero.innerHTML='<span class="gh-ico">'+g.ico+'</span><div class="gh-tx"><b>'+g.label+'</b><small>'+g.subs.length+' หัวข้อย่อย · เลื่อนดูได้ในหน้าเดียว</small></div>'; }
+      var dom=getNavDomain(g.domain);
+      if(hero){ hero.innerHTML='<span class="gh-ico">'+g.ico+'</span><div class="gh-tx"><b>'+g.label+'</b><small>'+(dom?dom.label+' · ':'')+g.subs.length+' หัวข้อย่อย · เลื่อนดูได้ในหน้าเดียว</small></div>'; }
       afterPaint(moveNavGlow); // เลื่อนแถบไฟไปยังแท็บที่เพิ่งเลือก
       afterPaint(renderAll); // กราฟ resize ตามความกว้างที่เพิ่งโผล่
       afterPaint(function(){
@@ -34382,7 +34501,7 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       if(p) showGroup(PANE_GROUP[p], p); else showGroup("world");
     }
 
-    /* ---------- ค้นหาหัวข้อในไซด์บาร์ (94 หัวข้อย่อย) ---------- */
+    /* ---------- ค้นหาหัวข้อในไซด์บาร์ (175 หัวข้อย่อย) ---------- */
     function escHtml(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
     function hiliteInto(el, text, q){
       if(!q){ el.textContent=text; return; }
@@ -34410,7 +34529,6 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
           if(hit) subHits++;
         });
         if(lbl) hiliteInto(lbl, g.label, q);
-        var visible = !q ? false : (groupHit || subHits>0);
         grpEl.style.display = (!q || subHits>0 || groupHit) ? "" : "none";
         // ระหว่างค้นหา: กางทุกกลุ่มที่มีผลลัพธ์เพื่อให้เห็นหัวข้อย่อย
         if(q){
@@ -34420,19 +34538,20 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
         }
         if(subHits>0 || groupHit) anyGroup=true;
       });
-      if(q){ if(glow) glow.classList.remove("on"); }
-      else { // เคลียร์: กลับสู่สถานะ accordion ปกติของกลุ่มที่ active
+      if(q){
+        if(glow) glow.classList.remove("on");
+        syncSectionHeaders(true);
+      } else { // เคลียร์: กลับสู่สถานะ accordion + ตัวกรองกลุ่มเดิม
         var act=$(".nav-group.active-group");
         NAV.forEach(function(g){
           var el=$('.nav-group[data-group="'+g.id+'"]');
           if(el){
             var willOpen = (el===act);
-            el.style.display="";
             el.classList.toggle("open", willOpen);
             var h = el.querySelector(".ng-head"); if(h) h.setAttribute("aria-expanded", willOpen ? "true" : "false");
           }
         });
-        afterPaint(moveNavGlow);
+        applyNavDomainFilter(activeNavDomain);
       }
       if(noHit){ noHit.hidden = !(q && !anyGroup); var sp=noHit.querySelector("span"); if(sp) sp.textContent=q; }
     }

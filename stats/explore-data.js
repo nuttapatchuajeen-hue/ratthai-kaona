@@ -1353,19 +1353,17 @@ var SOLAR_WIND_BARS = [
       { k: "เฮลิโอพอส (120 AU)", v: 350, hl: true }
     ];
 
+var NAV_DOMAINS = [
+      { id:"world", short:"โลก",      label:"โลก & จักรวาล",           ico:"<svg class='mdico'><use href='#i-globe'></use></svg>" },
+      { id:"econ",  short:"เศรษฐกิจ", label:"เศรษฐกิจ & การเงิน",      ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>" },
+      { id:"thai",  short:"สังคมไทย", label:"สังคม & โครงสร้างไทย",    ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>" },
+      { id:"pol",   short:"การเมือง", label:"การเมือง & ประวัติศาสตร์", ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>" },
+      { id:"sci",   short:"วิทย์/AI", label:"วิทย์ คณิต & AI",         ico:"<svg class='mdico'><use href='#i-brain'></use></svg>" }
+    ];
+
 var NAV = [
-      { id:"solar", ico:"<svg class='mdico'><use href='#i-sun'></use></svg>", label:"ระบบสุริยะ", subs:[
-          { pane:"solar-atlas",    ico:"<svg class='mdico'><use href='#i-compass'></use></svg>",  label:"แผนที่ 3 มิติ ซูมผิวดาวถึงทางช้างเผือก (Solar Atlas)", existing:true },
-          { pane:"solar-orrery",   ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"แบบจำลอง 3 มิติ (3D Orrery)", existing:true },
-          { pane:"solar-spacetime",ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"กาลอวกาศ & หลุมแรงโน้มถ่วง (Spacetime)", existing:true },
-          { pane:"solar-magneto",  ico:"<svg class='mdico'><use href='#i-shield'></use></svg>", label:"สนามแม่เหล็ก & เกราะลมสุริยะ (Magnetosphere)", existing:true },
-          { pane:"solar-sun",      ico:"<svg class='mdico'><use href='#i-sun'></use></svg>", label:"ดวงอาทิตย์ (The Sun)", existing:true },
-          { pane:"solar-planets",  ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ดาวเคราะห์ 8 ดวง (Planets)", existing:true },
-          { pane:"solar-halley",   ico:"<svg class='mdico'><use href='#i-rocket'></use></svg>", label:"ดาวหางฮัลเลย์ (Comet Halley)", existing:true },
-          { pane:"solar-belts",    ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"แถบดาวเคราะห์น้อย & ไคเปอร์", existing:true },
-          { pane:"solar-scale",    ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"มาตราส่วน & ระยะทาง (AU)", existing:true }
-      ]},
-      { id:"world", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ศูนย์ข้อมูลโลก", subs:[
+      /* ── โลก & จักรวาล ── */
+      { id:"world", domain:"world", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ศูนย์ข้อมูลโลก", subs:[
           { pane:"world-gistemp", ico:"<svg class='mdico'><use href='#i-thermometer'></use></svg>", label:"แผนที่โลกร้อนไล่ปี 1880–2025 (NASA)", existing:true },
           { pane:"world-co2", ico:"<svg class='mdico'><use href='#i-factory'></use></svg>", label:"CO₂ 1 ปีของโลก (NASA)", existing:true },
           { pane:"disaster", ico:"<svg class='mdico'><use href='#i-thermometer'></use></svg>", label:"ภาพรวม โลกร้อน & ภัยพิบัติ", existing:true },
@@ -1385,7 +1383,163 @@ var NAV = [
           { pane:"world-quake", ico:"<svg class='mdico'><use href='#i-zap'></use></svg>", label:"แผ่นดินไหว (ไล่เวลา)", existing:true },
           { pane:"world-tsunami", ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"สึนามิ — จำลองคลื่นด้วยฟิสิกส์จริง", existing:true }
       ]},
-      { id:"math", ico:"<svg class='mdico'><use href='#i-calculator'></use></svg>", label:"คณิตศาสตร์ & โมเดลจำลอง", subs:[
+      { id:"solar", domain:"world", ico:"<svg class='mdico'><use href='#i-sun'></use></svg>", label:"ระบบสุริยะ", subs:[
+          { pane:"solar-atlas",    ico:"<svg class='mdico'><use href='#i-compass'></use></svg>",  label:"แผนที่ 3 มิติ ซูมผิวดาวถึงทางช้างเผือก (Solar Atlas)", existing:true },
+          { pane:"solar-orrery",   ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"แบบจำลอง 3 มิติ (3D Orrery)", existing:true },
+          { pane:"solar-spacetime",ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"กาลอวกาศ & หลุมแรงโน้มถ่วง (Spacetime)", existing:true },
+          { pane:"solar-magneto",  ico:"<svg class='mdico'><use href='#i-shield'></use></svg>", label:"สนามแม่เหล็ก & เกราะลมสุริยะ (Magnetosphere)", existing:true },
+          { pane:"solar-sun",      ico:"<svg class='mdico'><use href='#i-sun'></use></svg>", label:"ดวงอาทิตย์ (The Sun)", existing:true },
+          { pane:"solar-planets",  ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ดาวเคราะห์ 8 ดวง (Planets)", existing:true },
+          { pane:"solar-halley",   ico:"<svg class='mdico'><use href='#i-rocket'></use></svg>", label:"ดาวหางฮัลเลย์ (Comet Halley)", existing:true },
+          { pane:"solar-belts",    ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"แถบดาวเคราะห์น้อย & ไคเปอร์", existing:true },
+          { pane:"solar-scale",    ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"มาตราส่วน & ระยะทาง (AU)", existing:true }
+      ]},
+      { id:"geo", domain:"world", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ภูมิรัฐศาสตร์โลก", subs:[
+          { pane:"geo-territory", ico:"<svg class='mdico'><use href='#i-map-pin'></use></svg>", label:"ที่ตั้งและอาณาเขต", existing:true },
+          { pane:"geo-resource",  ico:"<svg class='mdico'><use href='#i-pickaxe'></use></svg>", label:"ทรัพยากรธรรมชาติ", existing:true },
+          { pane:"geo-demo",      ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"ประชากรศาสตร์", existing:true },
+          { pane:"geo-climate",   ico:"<svg class='mdico'><use href='#i-mountain-snow'></use></svg>", label:"ภูมิประเทศและภูมิอากาศ", existing:true },
+          { pane:"geo-military",  ico:"<svg class='mdico'><use href='#i-medal'></use></svg>", label:"อาวุธทางการทหาร", existing:true },
+          { pane:"geo-ai",        ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"AI", existing:true },
+          { pane:"geo-finance",   ico:"<svg class='mdico'><use href='#i-banknote'></use></svg>", label:"การเงิน", existing:true },
+          { pane:"geo-intel",     ico:"<svg class='mdico'><use href='#i-satellite'></use></svg>", label:"หน่วยข่าวกรอง", existing:true },
+          { pane:"geo-chip",      ico:"<svg class='mdico'><use href='#i-wrench'></use></svg>", label:"ชิป & เซมิคอนดักเตอร์", existing:true },
+          { pane:"geo-power",     ico:"<svg class='mdico'><use href='#i-castle'></use></svg>", label:"วัฏจักรอำนาจ", existing:true }
+      ]},
+      { id:"asean", domain:"world", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"อาเซียน", subs:[
+          { pane:"asean",          ico:"<svg class='mdico'><use href='#i-wallet'></use></svg>", label:"เศรษฐกิจ", existing:true },
+          { pane:"asean-corrupt",  ico:"<svg class='mdico'><use href='#i-user-search'></use></svg>", label:"การคอร์รัปชัน", existing:true },
+          { pane:"asean-military", ico:"<svg class='mdico'><use href='#i-medal'></use></svg>", label:"อาวุธทางการทหาร", existing:true },
+          { pane:"asean-geo",      ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"ภูมิศาสตร์อาเซียน", existing:true },
+          { pane:"asean-digital",  ico:"<svg class='mdico'><use href='#i-smartphone'></use></svg>", label:"เศรษฐกิจดิจิทัล", existing:true }
+      ]},
+
+      /* ── เศรษฐกิจ & การเงิน ── */
+      { id:"thecon", domain:"econ", ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"เศรษฐกิจไทย", subs:[
+          { pane:"te-tourism",    ico:"<svg class='mdico'><use href='#i-plane'></use></svg>", label:"การท่องเที่ยว", existing:true },
+          { pane:"te-trade",      ico:"<svg class='mdico'><use href='#i-ship'></use></svg>", label:"การค้าระหว่างประเทศ", existing:true },
+          { pane:"te-gdp",        ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"การคาดการณ์ GDP", existing:true },
+          { pane:"te-gdpstruct",  ico:"<svg class='mdico'><use href='#i-puzzle'></use></svg>", label:"โครงสร้าง GDP รายภาค (Treemap)", existing:true },
+          { pane:"te-gii",        ico:"<svg class='mdico'><use href='#i-lightbulb'></use></svg>", label:"ดัชนีนวัตกรรมโลก [GII]", existing:true },
+          { pane:"te-structural", ico:"<svg class='mdico'><use href='#i-hard-hat'></use></svg>", label:"ปัญหาเชิงโครงสร้าง & มหภาค", existing:true },
+          { pane:"te-research",   ico:"<svg class='mdico'><use href='#i-microscope'></use></svg>", label:"ทิศทางงานวิจัยขับเคลื่อนประเทศ", existing:true },
+          { pane:"te-crisis",     ico:"<svg class='mdico'><use href='#i-factory'></use></svg>", label:"วิกฤต ปิดโรงงาน เปิดกิจการใหม่", existing:true },
+          { pane:"te-crisis2",    ico:"<svg class='mdico'><use href='#i-triangle-alert'></use></svg>", label:"วิกฤตซ้อนวิกฤต", existing:true },
+          { pane:"te-poplandscape", ico:"<svg class='mdico'><use href='#i-mountain-snow'></use></svg>", label:"ภูมิทัศน์ประชากรไทย 3D", existing:true }
+      ]},
+      { id:"finance", domain:"econ", ico:"<svg class='mdico'><use href='#i-wallet'></use></svg>", label:"การเงิน", subs:[
+          { pane:"fin-inflation", ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"เงินเฟ้อ", existing:true },
+          { pane:"fin-personal",  ico:"<svg class='mdico'><use href='#i-wallet'></use></svg>", label:"การเงินคนไทย", existing:true },
+          { pane:"fin-debt",      ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"หนี้ประเทศต่อ GDP", existing:true },
+          { pane:"fin-history",   ico:"<svg class='mdico'><use href='#i-scroll'></use></svg>", label:"ประวัติศาสตร์การเงินโลก & ไทย", existing:true },
+          { pane:"fin-moneyall",  ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"ประวัติเงินตรา ฉบับรวม 6 ยุค", existing:true },
+          { pane:"fin-money5000", ico:"<svg class='mdico'><use href='#i-coins'></use></svg>", label:"กำเนิดเงิน 5,000 ปี", existing:true },
+          { pane:"fin-hyperinflation", ico:"<svg class='mdico'><use href='#i-hand-coins'></use></svg>", label:"ประวัติศาสตร์เงินเฟ้อ", existing:true },
+          { pane:"fin-soundmoney", ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"เงินมั่นคง vs เงินอ่อนค่า", existing:true },
+          { pane:"fin-wealth",    ico:"<svg class='mdico'><use href='#i-gem'></use></svg>", label:"ความมั่งคั่งของคนทั้งโลก", existing:true },
+          { pane:"fin-macro",     ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"ความเหลื่อมล้ำ & ตลาดเงินตลาดทุน", existing:true },
+          { pane:"fin-century1900", ico:"<svg class='mdico'><use href='#i-history'></use></svg>", label:"เปรียบเทียบมหากาพย์ 1900–ปัจจุบัน (เล่นเวลา)", existing:true }
+      ]},
+      { id:"fiscal", domain:"econ", ico:"<svg class='mdico'><use href='#i-banknote'></use></svg>", label:"การคลังภาครัฐ", subs:[
+          { pane:"fiscal-debt",    ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"หนี้สาธารณะ", existing:true },
+          { pane:"fiscal-tax",     ico:"<svg class='mdico'><use href='#i-receipt'></use></svg>", label:"โครงสร้างรายได้ภาษี", existing:true },
+          { pane:"fiscal-tax-calc",ico:"<svg class='mdico'><use href='#i-calculator'></use></svg>", label:"จำลองภาษีบุคคลธรรมดา (Tax Simulator)", existing:true },
+          { pane:"fiscal-budget",  ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"งบประมาณรายกระทรวง", existing:true },
+          { pane:"fiscal-balance", ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"ดุลการคลัง & โครงสร้างงบ", existing:true }
+      ]},
+      { id:"ineq", domain:"econ", ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"เหลื่อมล้ำ & หนี้ครัวเรือน", subs:[
+          { pane:"ineq-income", ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"ความเหลื่อมล้ำรายได้", existing:true },
+          { pane:"ineq-wealth", ico:"<svg class='mdico'><use href='#i-gem'></use></svg>", label:"ความเหลื่อมล้ำทรัพย์สิน", existing:true },
+          { pane:"hh-debt",     ico:"<svg class='mdico'><use href='#i-credit-card'></use></svg>", label:"หนี้ครัวเรือน", existing:true },
+          { pane:"wage-min",    ico:"<svg class='mdico'><use href='#i-banknote'></use></svg>", label:"ค่าจ้างขั้นต่ำ", existing:true }
+      ]},
+      { id:"thlabor", domain:"econ", ico:"<svg class='mdico'><use href='#i-briefcase'></use></svg>", label:"ตลาดแรงงาน & ทักษะอนาคต", subs:[
+          { pane:"labor-struct",  ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"โครงสร้างกำลังแรงงานไทย", existing:true },
+          { pane:"labor-product", ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"ผลิตภาพแรงงาน (Productivity)", existing:true },
+          { pane:"labor-migrant", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"แรงงานข้ามชาติ & ไทยต่างแดน", existing:true },
+          { pane:"labor-future",  ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"ผลกระทบ AI & ทักษะอนาคต", existing:true }
+      ]},
+      { id:"agri", domain:"econ", ico:"<svg class='mdico'><use href='#i-wheat'></use></svg>", label:"เกษตร & อาหาร", subs:[
+          { pane:"agri-export",    ico:"<svg class='mdico'><use href='#i-wheat'></use></svg>", label:"ภาพรวมส่งออกเกษตร", existing:true },
+          { pane:"agri-rice",      ico:"<svg class='mdico'><use href='#i-soup'></use></svg>", label:"ข้าว", existing:true },
+          { pane:"agri-fruit",     ico:"<svg class='mdico'><use href='#i-apple'></use></svg>", label:"ผลไม้ & ทุเรียน", existing:true },
+          { pane:"agri-structure", ico:"<svg class='mdico'><use href='#i-tractor'></use></svg>", label:"โครงสร้างภาคเกษตร", existing:true }
+      ]},
+      { id:"thtourism", domain:"econ", ico:"<svg class='mdico'><use href='#i-camera'></use></svg>", label:"การท่องเที่ยว & Soft Power", subs:[
+          { pane:"tour-stat",      ico:"<svg class='mdico'><use href='#i-plane'></use></svg>", label:"สถิติท่องเที่ยวสากล & ในประเทศ", existing:true },
+          { pane:"tour-softpower", ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"11 อุตสาหกรรม Soft Power ไทย", existing:true },
+          { pane:"tour-wellness",  ico:"<svg class='mdico'><use href='#i-heart'></use></svg>", label:"ท่องเที่ยวเชิงการแพทย์ & สุขภาพ", existing:true },
+          { pane:"tour-heritage",  ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"มรดกโลก UNESCO ในไทย", existing:true }
+      ]},
+
+      /* ── สังคม & โครงสร้างไทย ── */
+      { id:"bkk", domain:"thai", ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"กรุงเทพ", subs:[
+          { pane:"bkk-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่รายเขต", existing:true },
+          { pane:"bkk-city",    ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"แผนที่เมือง 3 มิติ", existing:true },
+          { pane:"bkk-traffic", ico:"<svg class='mdico'><use href='#i-car'></use></svg>", label:"การจราจร", existing:true },
+          { pane:"bkk-env",     ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"สิ่งแวดล้อม", existing:true },
+          { pane:"bkk-social",  ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"สังคม", existing:true },
+          { pane:"bkk-econ",    ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"เศรษฐกิจ", existing:true },
+          { pane:"bkk-health",  ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>", label:"โรคที่คนไทยเป็นเยอะ", existing:true },
+          { pane:"bkk-flood",   ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"น้ำท่วม & งบประมาณเมือง", existing:true }
+      ]},
+      { id:"oil", domain:"thai", ico:"<svg class='mdico'><use href='#i-fuel'></use></svg>", label:"น้ำมัน & พลังงาน", subs:[
+          { pane:"en-elec",    ico:"<svg class='mdico'><use href='#i-zap'></use></svg>", label:"ไฟฟ้า", existing:true },
+          { pane:"en-renew",   ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"พลังงานหมุนเวียน & ราคาที่จ่ายจริง", existing:true },
+          { pane:"en-water",   ico:"<svg class='mdico'><use href='#i-droplets'></use></svg>", label:"น้ำประปา", existing:true },
+          { pane:"en-mineral", ico:"<svg class='mdico'><use href='#i-pickaxe'></use></svg>", label:"แร่", existing:true },
+          { pane:"oil",        ico:"<svg class='mdico'><use href='#i-fuel'></use></svg>", label:"น้ำมัน", existing:true },
+          { pane:"en-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่การผลิตพลังงาน", existing:true }
+      ]},
+      { id:"pop", domain:"thai", ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"ประชากร & สังคมสูงวัย", subs:[
+          { pane:"pop-struct",     ico:"<svg class='mdico'><use href='#i-user'></use></svg>‍<svg class='mdico'><use href='#i-user'></use></svg>‍<svg class='mdico'><use href='#i-baby'></use></svg>", label:"โครงสร้างประชากร", existing:true },
+          { pane:"pop-birthdeath", ico:"<svg class='mdico'><use href='#i-baby'></use></svg>", label:"เกิด–ตาย & เจริญพันธุ์", existing:true },
+          { pane:"pop-aging",      ico:"<svg class='mdico'><use href='#i-user'></use></svg>", label:"สังคมสูงวัย", existing:true },
+          { pane:"pop-future",     ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"คาดการณ์ประชากร", existing:true }
+      ]},
+      { id:"health", domain:"thai", ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>", label:"สาธารณสุขไทย", subs:[
+          { pane:"health-coverage",  ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>", label:"หลักประกันสุขภาพ", existing:true },
+          { pane:"health-workforce", ico:"<svg class='mdico'><use href='#i-user'></use></svg>‍<svg class='mdico'><use href='#i-cross'></use></svg>", label:"บุคลากร & การกระจาย", existing:true },
+          { pane:"health-life",      ico:"<svg class='mdico'><use href='#i-hourglass'></use></svg>", label:"อายุคาดเฉลี่ย", existing:true },
+          { pane:"health-ncd",       ico:"<svg class='mdico'><use href='#i-stethoscope'></use></svg>", label:"โรค NCDs & สาเหตุการตาย", existing:true }
+      ]},
+      { id:"edu", domain:"thai", ico:"<svg class='mdico'><use href='#i-graduation-cap'></use></svg>", label:"ข้อมูลการศึกษาไทย", subs:[
+          { pane:"edu-employ",  ico:"<svg class='mdico'><use href='#i-briefcase'></use></svg>", label:"การจ้างงาน", existing:true },
+          { pane:"edu-happy",   ico:"<svg class='mdico'><use href='#i-smile'></use></svg>", label:"ความสุขของนักเรียนไทย", existing:true },
+          { pane:"edu-quality", ico:"<svg class='mdico'><use href='#i-school'></use></svg>", label:"คุณภาพการศึกษาไทย", existing:true },
+          { pane:"edu-world",   ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"เทียบกับโลก", existing:true },
+          { pane:"edu-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่ความเหลื่อมล้ำ & เด็กหลุดจากระบบ", existing:true }
+      ]},
+      { id:"transport", domain:"thai", ico:"<svg class='mdico'><use href='#i-train-front'></use></svg>", label:"คมนาคม & โลจิสติกส์", subs:[
+          { pane:"tr-air",       ico:"<svg class='mdico'><use href='#i-plane'></use></svg>", label:"สนามบิน (AOT)", existing:true },
+          { pane:"tr-rail",      ico:"<svg class='mdico'><use href='#i-train-front-tunnel'></use></svg>", label:"รถไฟฟ้า", existing:true },
+          { pane:"tr-road",      ico:"<svg class='mdico'><use href='#i-bike'></use></svg>", label:"อุบัติเหตุทางถนน", existing:true },
+          { pane:"tr-logistics", ico:"<svg class='mdico'><use href='#i-package'></use></svg>", label:"โลจิสติกส์", existing:true }
+      ]},
+      { id:"thenv", domain:"thai", ico:"<svg class='mdico'><use href='#i-trees'></use></svg>", label:"สิ่งแวดล้อม & ความยั่งยืนไทย", subs:[
+          { pane:"env-forest",   ico:"<svg class='mdico'><use href='#i-trees'></use></svg>", label:"พื้นที่ป่าไม้ & ป่าอนุรักษ์ไทย", existing:true },
+          { pane:"env-water",    ico:"<svg class='mdico'><use href='#i-droplets'></use></svg>", label:"ทรัพยากรน้ำ & 25 ลุ่มน้ำไทย", existing:true },
+          { pane:"env-waste",    ico:"<svg class='mdico'><use href='#i-trash-2'></use></svg>", label:"การจัดการขยะ & มลพิษ", existing:true },
+          { pane:"env-netzero",  ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"เส้นทางสู่ Net Zero 2065", existing:true }
+      ]},
+
+      /* ── การเมือง & ประวัติศาสตร์ ── */
+      { id:"gov", domain:"pol", ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"ธรรมาภิบาล & การเมือง", subs:[
+          { pane:"th-democracy",  ico:"<svg class='mdico'><use href='#i-vote'></use></svg>", label:"ประชาธิปไตย & การเลือกตั้ง (2476–ปัจจุบัน)", existing:true },
+          { pane:"gov-cpi",       ico:"<svg class='mdico'><use href='#i-user-search'></use></svg>", label:"ดัชนีคอร์รัปชัน (CPI)", existing:true },
+          { pane:"gov-press",     ico:"<svg class='mdico'><use href='#i-newspaper'></use></svg>", label:"เสรีภาพสื่อ", existing:true },
+          { pane:"gov-democracy", ico:"<svg class='mdico'><use href='#i-vote'></use></svg>", label:"ดัชนีประชาธิปไตย", existing:true },
+          { pane:"gov-rule",      ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"หลักนิติธรรม", existing:true }
+      ]},
+      { id:"thhistory", domain:"pol", ico:"<svg class='mdico'><use href='#i-scroll'></use></svg>", label:"ประวัติศาสตร์ & อารยธรรมไทย", subs:[
+          { pane:"hist-timeline",     ico:"<svg class='mdico'><use href='#i-hourglass'></use></svg>", label:"เส้นเวลาอารยธรรมจากโบราณสู่สยาม", existing:true },
+          { pane:"hist-reform",       ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"การปฏิรูปรัฐสมัยใหม่ รัชกาลที่ 5", existing:true },
+          { pane:"hist-boundary",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"วิวัฒนาการแผนที่ & เส้นเขตแดนสยาม", existing:true },
+          { pane:"hist-constitution", ico:"<svg class='mdico'><use href='#i-vote'></use></svg>", label:"วิวัฒนาการรัฐธรรมนูญ & การเมืองไทย", existing:true }
+      ]},
+
+      /* ── วิทย์ คณิต & AI ── */
+      { id:"math", domain:"sci", ico:"<svg class='mdico'><use href='#i-calculator'></use></svg>", label:"คณิตศาสตร์ & โมเดลจำลอง", subs:[
           { pane:"math-lab",        ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"ห้องทดลอง 2D/3D & โจทย์คณิต", existing:true },
           { pane:"math-military",   ico:"<svg class='mdico'><use href='#i-medal'></use></svg>", label:"การทหาร & ยุทธการ", existing:true },
           { pane:"math-space",      ico:"<svg class='mdico'><use href='#i-rocket'></use></svg>", label:"อวกาศ & กลศาสตร์วงโคจร", existing:true },
@@ -1407,7 +1561,7 @@ var NAV = [
           { pane:"math-relativity", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"หลุมดำ & กาล-อวกาศบิดเบี้ยว", existing:true },
           { pane:"math-thermo",     ico:"<svg class='mdico'><use href='#i-flame'></use></svg>", label:"อุณหพลศาสตร์ & เอนโทรปี", existing:true }
       ]},
-      { id:"mathedu", ico:"<svg class='mdico'><use href='#i-graduation-cap'></use></svg>", label:"คณิตศาสตร์ ม.ต้น-ปลาย-มหาลัย", subs:[
+      { id:"mathedu", domain:"sci", ico:"<svg class='mdico'><use href='#i-graduation-cap'></use></svg>", label:"คณิตศาสตร์ ม.ต้น-ปลาย-มหาลัย", subs:[
           { pane:"edu-linear",     ico:"<svg class='mdico'><use href='#i-ruler'></use></svg>", label:"[ม.ต้น] ระบบพิกัด 2D & y = mx+c", existing:true },
           { pane:"edu-pythagoras", ico:"<svg class='mdico'><use href='#i-triangle'></use></svg>", label:"[ม.ต้น] พีทาโกรัส & ตรีโกณเบื้องต้น", existing:true },
           { pane:"edu-parabola",   ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"[ม.ต้น] พาราโบลา & สมการกำลังสอง", existing:true },
@@ -1421,110 +1575,7 @@ var NAV = [
           { pane:"edu-linalg",     ico:"<svg class='mdico'><use href='#i-puzzle'></use></svg>", label:"[มหาลัย] พีชคณิตเชิงเส้น & ไอเกน", existing:true },
           { pane:"edu-diff_eq",    ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"[มหาลัย] สมการเชิงอนุพันธ์ & การสั่น", existing:true }
       ]},
-      { id:"asean", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"อาเซียน", subs:[
-          { pane:"asean",          ico:"<svg class='mdico'><use href='#i-wallet'></use></svg>", label:"เศรษฐกิจ", existing:true },
-          { pane:"asean-corrupt",  ico:"<svg class='mdico'><use href='#i-user-search'></use></svg>", label:"การคอร์รัปชัน", existing:true },
-          { pane:"asean-military", ico:"<svg class='mdico'><use href='#i-medal'></use></svg>", label:"อาวุธทางการทหาร", existing:true },
-          { pane:"asean-geo",      ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"ภูมิศาสตร์อาเซียน", existing:true },
-          { pane:"asean-digital",  ico:"<svg class='mdico'><use href='#i-smartphone'></use></svg>", label:"เศรษฐกิจดิจิทัล", existing:true }
-      ]},
-      { id:"edu", ico:"<svg class='mdico'><use href='#i-graduation-cap'></use></svg>", label:"ข้อมูลการศึกษาไทย", subs:[
-          { pane:"edu-employ",  ico:"<svg class='mdico'><use href='#i-briefcase'></use></svg>", label:"การจ้างงาน", existing:true },
-          { pane:"edu-happy",   ico:"<svg class='mdico'><use href='#i-smile'></use></svg>", label:"ความสุขของนักเรียนไทย", existing:true },
-          { pane:"edu-quality", ico:"<svg class='mdico'><use href='#i-school'></use></svg>", label:"คุณภาพการศึกษาไทย", existing:true },
-          { pane:"edu-world",   ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"เทียบกับโลก", existing:true },
-          { pane:"edu-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่ความเหลื่อมล้ำ & เด็กหลุดจากระบบ", existing:true }
-      ]},
-      { id:"finance", ico:"<svg class='mdico'><use href='#i-wallet'></use></svg>", label:"การเงิน", subs:[
-          { pane:"fin-inflation", ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"เงินเฟ้อ", existing:true },
-          { pane:"fin-personal",  ico:"<svg class='mdico'><use href='#i-wallet'></use></svg>", label:"การเงินคนไทย", existing:true },
-          { pane:"fin-debt",      ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"หนี้ประเทศต่อ GDP", existing:true },
-          { pane:"fin-history",   ico:"<svg class='mdico'><use href='#i-scroll'></use></svg>", label:"ประวัติศาสตร์การเงินโลก & ไทย", existing:true },
-          { pane:"fin-moneyall",  ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"ประวัติเงินตรา ฉบับรวม 6 ยุค", existing:true },
-          { pane:"fin-money5000", ico:"<svg class='mdico'><use href='#i-coins'></use></svg>", label:"กำเนิดเงิน 5,000 ปี", existing:true },
-          { pane:"fin-hyperinflation", ico:"<svg class='mdico'><use href='#i-hand-coins'></use></svg>", label:"ประวัติศาสตร์เงินเฟ้อ", existing:true },
-          { pane:"fin-soundmoney", ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"เงินมั่นคง vs เงินอ่อนค่า", existing:true },
-          { pane:"fin-wealth",    ico:"<svg class='mdico'><use href='#i-gem'></use></svg>", label:"ความมั่งคั่งของคนทั้งโลก", existing:true },
-          { pane:"fin-macro",     ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"ความเหลื่อมล้ำ & ตลาดเงินตลาดทุน", existing:true },
-          { pane:"fin-century1900", ico:"<svg class='mdico'><use href='#i-history'></use></svg>", label:"เปรียบเทียบมหากาพย์ 1900–ปัจจุบัน (เล่นเวลา)", existing:true }
-      ]},
-      { id:"oil", ico:"<svg class='mdico'><use href='#i-fuel'></use></svg>", label:"น้ำมัน & พลังงาน", subs:[
-          { pane:"en-elec",    ico:"<svg class='mdico'><use href='#i-zap'></use></svg>", label:"ไฟฟ้า", existing:true },
-          { pane:"en-renew",   ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"พลังงานหมุนเวียน & ราคาที่จ่ายจริง", existing:true },
-          { pane:"en-water",   ico:"<svg class='mdico'><use href='#i-droplets'></use></svg>", label:"น้ำประปา", existing:true },
-          { pane:"en-mineral", ico:"<svg class='mdico'><use href='#i-pickaxe'></use></svg>", label:"แร่", existing:true },
-          { pane:"oil",        ico:"<svg class='mdico'><use href='#i-fuel'></use></svg>", label:"น้ำมัน", existing:true },
-          { pane:"en-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่การผลิตพลังงาน", existing:true }
-      ]},
-      { id:"bkk", ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"กรุงเทพ", subs:[
-          { pane:"bkk-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่รายเขต", existing:true },
-          { pane:"bkk-city",    ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"แผนที่เมือง 3 มิติ", existing:true },
-          { pane:"bkk-traffic", ico:"<svg class='mdico'><use href='#i-car'></use></svg>", label:"การจราจร", existing:true },
-          { pane:"bkk-env",     ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"สิ่งแวดล้อม", existing:true },
-          { pane:"bkk-social",  ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"สังคม", existing:true },
-          { pane:"bkk-econ",    ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"เศรษฐกิจ", existing:true },
-          { pane:"bkk-health",  ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>", label:"โรคที่คนไทยเป็นเยอะ", existing:true },
-          { pane:"bkk-flood",   ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"น้ำท่วม & งบประมาณเมือง", existing:true }
-      ]},
-      { id:"geo", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ภูมิรัฐศาสตร์โลก", subs:[
-          { pane:"geo-territory", ico:"<svg class='mdico'><use href='#i-map-pin'></use></svg>", label:"ที่ตั้งและอาณาเขต", existing:true },
-          { pane:"geo-resource",  ico:"<svg class='mdico'><use href='#i-pickaxe'></use></svg>", label:"ทรัพยากรธรรมชาติ", existing:true },
-          { pane:"geo-demo",      ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"ประชากรศาสตร์", existing:true },
-          { pane:"geo-climate",   ico:"<svg class='mdico'><use href='#i-mountain-snow'></use></svg>", label:"ภูมิประเทศและภูมิอากาศ", existing:true },
-          { pane:"geo-military",  ico:"<svg class='mdico'><use href='#i-medal'></use></svg>", label:"อาวุธทางการทหาร", existing:true },
-          { pane:"geo-ai",        ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"AI", existing:true },
-          { pane:"geo-finance",   ico:"<svg class='mdico'><use href='#i-banknote'></use></svg>", label:"การเงิน", existing:true },
-          { pane:"geo-intel",     ico:"<svg class='mdico'><use href='#i-satellite'></use></svg>", label:"หน่วยข่าวกรอง", existing:true },
-          { pane:"geo-chip",      ico:"<svg class='mdico'><use href='#i-wrench'></use></svg>", label:"ชิป & เซมิคอนดักเตอร์", existing:true },
-          { pane:"geo-power",     ico:"<svg class='mdico'><use href='#i-castle'></use></svg>", label:"วัฏจักรอำนาจ", existing:true }
-      ]},
-      { id:"thpolitics", ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"การเมืองไทย", subs:[
-          { pane:"th-democracy", ico:"<svg class='mdico'><use href='#i-vote'></use></svg>", label:"ประชาธิปไตย & การเลือกตั้ง (2476–ปัจจุบัน)", existing:true }
-      ]},
-      { id:"thecon", ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"เศรษฐกิจไทย", subs:[
-          { pane:"te-tourism",    ico:"<svg class='mdico'><use href='#i-plane'></use></svg>", label:"การท่องเที่ยว", existing:true },
-          { pane:"te-trade",      ico:"<svg class='mdico'><use href='#i-ship'></use></svg>", label:"การค้าระหว่างประเทศ", existing:true },
-          { pane:"te-gdp",        ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"การคาดการณ์ GDP", existing:true },
-          { pane:"te-gdpstruct",  ico:"<svg class='mdico'><use href='#i-puzzle'></use></svg>", label:"โครงสร้าง GDP รายภาค (Treemap)", existing:true },
-          { pane:"te-gii",        ico:"<svg class='mdico'><use href='#i-lightbulb'></use></svg>", label:"ดัชนีนวัตกรรมโลก [GII]", existing:true },
-          { pane:"te-structural", ico:"<svg class='mdico'><use href='#i-hard-hat'></use></svg>", label:"ปัญหาเชิงโครงสร้าง & มหภาค", existing:true },
-          { pane:"te-research",   ico:"<svg class='mdico'><use href='#i-microscope'></use></svg>", label:"ทิศทางงานวิจัยขับเคลื่อนประเทศ", existing:true },
-          { pane:"te-crisis",     ico:"<svg class='mdico'><use href='#i-factory'></use></svg>", label:"วิกฤต ปิดโรงงาน เปิดกิจการใหม่", existing:true },
-          { pane:"te-crisis2",    ico:"<svg class='mdico'><use href='#i-triangle-alert'></use></svg>", label:"วิกฤตซ้อนวิกฤต", existing:true },
-          { pane:"te-poplandscape", ico:"<svg class='mdico'><use href='#i-mountain-snow'></use></svg>", label:"ภูมิทัศน์ประชากรไทย 3D", existing:true }
-      ]},
-      { id:"fiscal", ico:"<svg class='mdico'><use href='#i-banknote'></use></svg>", label:"การคลังภาครัฐ", subs:[
-          { pane:"fiscal-debt",    ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"หนี้สาธารณะ", existing:true },
-          { pane:"fiscal-tax",     ico:"<svg class='mdico'><use href='#i-receipt'></use></svg>", label:"โครงสร้างรายได้ภาษี", existing:true },
-          { pane:"fiscal-tax-calc",ico:"<svg class='mdico'><use href='#i-calculator'></use></svg>", label:"จำลองภาษีบุคคลธรรมดา (Tax Simulator)", existing:true },
-          { pane:"fiscal-budget",  ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"งบประมาณรายกระทรวง", existing:true },
-          { pane:"fiscal-balance", ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"ดุลการคลัง & โครงสร้างงบ", existing:true }
-      ]},
-      { id:"pop", ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"ประชากร & สังคมสูงวัย", subs:[
-          { pane:"pop-struct",     ico:"<svg class='mdico'><use href='#i-user'></use></svg>‍<svg class='mdico'><use href='#i-user'></use></svg>‍<svg class='mdico'><use href='#i-baby'></use></svg>", label:"โครงสร้างประชากร", existing:true },
-          { pane:"pop-birthdeath", ico:"<svg class='mdico'><use href='#i-baby'></use></svg>", label:"เกิด–ตาย & เจริญพันธุ์", existing:true },
-          { pane:"pop-aging",      ico:"<svg class='mdico'><use href='#i-user'></use></svg>", label:"สังคมสูงวัย", existing:true },
-          { pane:"pop-future",     ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"คาดการณ์ประชากร", existing:true }
-      ]},
-      { id:"health", ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>", label:"สาธารณสุขไทย", subs:[
-          { pane:"health-coverage",  ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>", label:"หลักประกันสุขภาพ", existing:true },
-          { pane:"health-workforce", ico:"<svg class='mdico'><use href='#i-user'></use></svg>‍<svg class='mdico'><use href='#i-cross'></use></svg>", label:"บุคลากร & การกระจาย", existing:true },
-          { pane:"health-life",      ico:"<svg class='mdico'><use href='#i-hourglass'></use></svg>", label:"อายุคาดเฉลี่ย", existing:true },
-          { pane:"health-ncd",       ico:"<svg class='mdico'><use href='#i-stethoscope'></use></svg>", label:"โรค NCDs & สาเหตุการตาย", existing:true }
-      ]},
-      { id:"ineq", ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"เหลื่อมล้ำ & หนี้ครัวเรือน", subs:[
-          { pane:"ineq-income", ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"ความเหลื่อมล้ำรายได้", existing:true },
-          { pane:"ineq-wealth", ico:"<svg class='mdico'><use href='#i-gem'></use></svg>", label:"ความเหลื่อมล้ำทรัพย์สิน", existing:true },
-          { pane:"hh-debt",     ico:"<svg class='mdico'><use href='#i-credit-card'></use></svg>", label:"หนี้ครัวเรือน", existing:true },
-          { pane:"wage-min",    ico:"<svg class='mdico'><use href='#i-banknote'></use></svg>", label:"ค่าจ้างขั้นต่ำ", existing:true }
-      ]},
-      { id:"digital", ico:"<svg class='mdico'><use href='#i-smartphone'></use></svg>", label:"ดิจิทัล & AI ไทย", subs:[
-          { pane:"dg-connect", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"อินเทอร์เน็ต & มือถือ", existing:true },
-          { pane:"dg-ecom",    ico:"<svg class='mdico'><use href='#i-shopping-cart'></use></svg>", label:"e-Commerce & เศรษฐกิจดิจิทัล", existing:true },
-          { pane:"dg-ai",      ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"ความพร้อมด้าน AI", existing:true },
-          { pane:"dg-pay",     ico:"<svg class='mdico'><use href='#i-hand-coins'></use></svg>", label:"การชำระเงินดิจิทัล", existing:true }
-      ]},
-      { id:"aihow", ico:"<svg class='mdico'><use href='#i-brain'></use></svg>", label:"หลักการทำงาน AI", subs:[
+      { id:"aihow", domain:"sci", ico:"<svg class='mdico'><use href='#i-brain'></use></svg>", label:"หลักการทำงาน AI", subs:[
           { pane:"ai-neural",    ico:"<svg class='mdico'><use href='#i-network'></use></svg>", label:"นิวรอนเทียม & โครงข่ายประสาท", existing:true },
           { pane:"ai-learn",     ico:"<svg class='mdico'><use href='#i-trending-down'></use></svg>", label:"AI เรียนรู้ยังไง (Backpropagation)", existing:true },
           { pane:"ai-token",     ico:"<svg class='mdico'><use href='#i-scissors'></use></svg>", label:"Token: AI อ่านข้อความยังไง", existing:true },
@@ -1536,25 +1587,13 @@ var NAV = [
           { pane:"ai-diffusion", ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"AI สร้างภาพ (Diffusion)", existing:true },
           { pane:"ai-limits",    ico:"<svg class='mdico'><use href='#i-shield-alert'></use></svg>", label:"ข้อจำกัด & AI ยุคใหม่", existing:true }
       ]},
-      { id:"gov", ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"ธรรมาภิบาล & การเมือง", subs:[
-          { pane:"gov-cpi",       ico:"<svg class='mdico'><use href='#i-user-search'></use></svg>", label:"ดัชนีคอร์รัปชัน (CPI)", existing:true },
-          { pane:"gov-press",     ico:"<svg class='mdico'><use href='#i-newspaper'></use></svg>", label:"เสรีภาพสื่อ", existing:true },
-          { pane:"gov-democracy", ico:"<svg class='mdico'><use href='#i-vote'></use></svg>", label:"ดัชนีประชาธิปไตย", existing:true },
-          { pane:"gov-rule",      ico:"<svg class='mdico'><use href='#i-scale'></use></svg>", label:"หลักนิติธรรม", existing:true }
+      { id:"digital", domain:"sci", ico:"<svg class='mdico'><use href='#i-smartphone'></use></svg>", label:"ดิจิทัล & AI ไทย", subs:[
+          { pane:"dg-connect", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"อินเทอร์เน็ต & มือถือ", existing:true },
+          { pane:"dg-ecom",    ico:"<svg class='mdico'><use href='#i-shopping-cart'></use></svg>", label:"e-Commerce & เศรษฐกิจดิจิทัล", existing:true },
+          { pane:"dg-ai",      ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"ความพร้อมด้าน AI", existing:true },
+          { pane:"dg-pay",     ico:"<svg class='mdico'><use href='#i-hand-coins'></use></svg>", label:"การชำระเงินดิจิทัล", existing:true }
       ]},
-      { id:"agri", ico:"<svg class='mdico'><use href='#i-wheat'></use></svg>", label:"เกษตร & อาหาร", subs:[
-          { pane:"agri-export",    ico:"<svg class='mdico'><use href='#i-wheat'></use></svg>", label:"ภาพรวมส่งออกเกษตร", existing:true },
-          { pane:"agri-rice",      ico:"<svg class='mdico'><use href='#i-soup'></use></svg>", label:"ข้าว", existing:true },
-          { pane:"agri-fruit",     ico:"<svg class='mdico'><use href='#i-apple'></use></svg>", label:"ผลไม้ & ทุเรียน", existing:true },
-          { pane:"agri-structure", ico:"<svg class='mdico'><use href='#i-tractor'></use></svg>", label:"โครงสร้างภาคเกษตร", existing:true }
-      ]},
-      { id:"transport", ico:"<svg class='mdico'><use href='#i-train-front'></use></svg>", label:"คมนาคม & โลจิสติกส์", subs:[
-          { pane:"tr-air",       ico:"<svg class='mdico'><use href='#i-plane'></use></svg>", label:"สนามบิน (AOT)", existing:true },
-          { pane:"tr-rail",      ico:"<svg class='mdico'><use href='#i-train-front-tunnel'></use></svg>", label:"รถไฟฟ้า", existing:true },
-          { pane:"tr-road",      ico:"<svg class='mdico'><use href='#i-bike'></use></svg>", label:"อุบัติเหตุทางถนน", existing:true },
-          { pane:"tr-logistics", ico:"<svg class='mdico'><use href='#i-package'></use></svg>", label:"โลจิสติกส์", existing:true }
-      ]},
-      { id:"sciences", ico:"<svg class='mdico'><use href='#i-microscope'></use></svg>", label:"ศาสตร์ต่างๆ", subs:[
+      { id:"sciences", domain:"sci", ico:"<svg class='mdico'><use href='#i-microscope'></use></svg>", label:"ศาสตร์ต่างๆ", subs:[
           { pane:"sci-overview",   ico:"<svg class='mdico'><use href='#i-network'></use></svg>", label:"แผนผังโครงสร้างศาสตร์สากล", existing:true },
           { pane:"sci-natural",    ico:"<svg class='mdico'><use href='#i-flask-conical'></use></svg>", label:"วิทยาศาสตร์ธรรมชาติ", existing:true },
           { pane:"sci-applied",    ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"วิทยาศาสตร์ประยุกต์ & วิศวกรรม", existing:true },
@@ -1563,35 +1602,11 @@ var NAV = [
           { pane:"sci-cognitive",  ico:"<svg class='mdico'><use href='#i-brain'></use></svg>", label:"วิทยาการปัญญา & วิทยาการสมอง", existing:true },
           { pane:"sci-interdis",   ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"ศาสตร์บูรณาการ & ข้ามศาสตร์", existing:true }
       ]},
-      { id:"thenv", ico:"<svg class='mdico'><use href='#i-trees'></use></svg>", label:"สิ่งแวดล้อม & ความยั่งยืนไทย", subs:[
-          { pane:"env-forest",   ico:"<svg class='mdico'><use href='#i-trees'></use></svg>", label:"พื้นที่ป่าไม้ & ป่าอนุรักษ์ไทย", existing:true },
-          { pane:"env-water",    ico:"<svg class='mdico'><use href='#i-droplets'></use></svg>", label:"ทรัพยากรน้ำ & 25 ลุ่มน้ำไทย", existing:true },
-          { pane:"env-waste",    ico:"<svg class='mdico'><use href='#i-trash-2'></use></svg>", label:"การจัดการขยะ & มลพิษ", existing:true },
-          { pane:"env-netzero",  ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"เส้นทางสู่ Net Zero 2065", existing:true }
-      ]},
-      { id:"thtourism", ico:"<svg class='mdico'><use href='#i-camera'></use></svg>", label:"การท่องเที่ยว & Soft Power", subs:[
-          { pane:"tour-stat",      ico:"<svg class='mdico'><use href='#i-plane'></use></svg>", label:"สถิติท่องเที่ยวสากล & ในประเทศ", existing:true },
-          { pane:"tour-softpower", ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"11 อุตสาหกรรม Soft Power ไทย", existing:true },
-          { pane:"tour-wellness",  ico:"<svg class='mdico'><use href='#i-heart'></use></svg>", label:"ท่องเที่ยวเชิงการแพทย์ & สุขภาพ", existing:true },
-          { pane:"tour-heritage",  ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"มรดกโลก UNESCO ในไทย", existing:true }
-      ]},
-      { id:"thlabor", ico:"<svg class='mdico'><use href='#i-briefcase'></use></svg>", label:"ตลาดแรงงาน & ทักษะอนาคต", subs:[
-          { pane:"labor-struct",  ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"โครงสร้างกำลังแรงงานไทย", existing:true },
-          { pane:"labor-product", ico:"<svg class='mdico'><use href='#i-trending-up'></use></svg>", label:"ผลิตภาพแรงงาน (Productivity)", existing:true },
-          { pane:"labor-migrant", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"แรงงานข้ามชาติ & ไทยต่างแดน", existing:true },
-          { pane:"labor-future",  ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"ผลกระทบ AI & ทักษะอนาคต", existing:true }
-      ]},
-      { id:"thspace", ico:"<svg class='mdico'><use href='#i-satellite'></use></svg>", label:"เทคโนโลยีอวกาศ & วิจัยไทย", subs:[
+      { id:"thspace", domain:"sci", ico:"<svg class='mdico'><use href='#i-satellite'></use></svg>", label:"เทคโนโลยีอวกาศ & วิจัยไทย", subs:[
           { pane:"space-theos",       ico:"<svg class='mdico'><use href='#i-satellite'></use></svg>", label:"ดาวเทียมไทย & ภารกิจ THEOS-2", existing:true },
           { pane:"space-astro",       ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"ดาราศาสตร์ไทย & หอดูดาวแห่งชาติ", existing:true },
           { pane:"space-synchrotron", ico:"<svg class='mdico'><use href='#i-zap'></use></svg>", label:"แสงซินโครตรอน & เทคโนโลยีลึก", existing:true },
           { pane:"space-innovation",  ico:"<svg class='mdico'><use href='#i-lightbulb'></use></svg>", label:"ระบบนิเวศนวัตกรรม & สิทธิบัตร", existing:true }
-      ]},
-      { id:"thhistory", ico:"<svg class='mdico'><use href='#i-scroll'></use></svg>", label:"ประวัติศาสตร์ & อารยธรรมไทย", subs:[
-          { pane:"hist-timeline",     ico:"<svg class='mdico'><use href='#i-hourglass'></use></svg>", label:"เส้นเวลาอารยธรรมจากโบราณสู่สยาม", existing:true },
-          { pane:"hist-reform",       ico:"<svg class='mdico'><use href='#i-landmark'></use></svg>", label:"การปฏิรูปรัฐสมัยใหม่ รัชกาลที่ 5", existing:true },
-          { pane:"hist-boundary",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"วิวัฒนาการแผนที่ & เส้นเขตแดนสยาม", existing:true },
-          { pane:"hist-constitution", ico:"<svg class='mdico'><use href='#i-vote'></use></svg>", label:"วิวัฒนาการรัฐธรรมนูญ & การเมืองไทย", existing:true }
       ]}
     ];
 
