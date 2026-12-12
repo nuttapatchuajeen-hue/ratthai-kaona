@@ -103,13 +103,18 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function partyBadgeHtml(name, color) {
+  function partyBadgeHtml(name, color, seats, pctTxt) {
     var file = PARTY_LOGO[name];
     var abbr = PARTY_ABBR[name] || (name ? name.slice(0, 2) : '');
     if (file) {
-      return '<span class="plogo-badge has-img" title="' + escHtml(name) + '">'
-        + '<img src="logos/' + encodeURIComponent(file) + '" alt="' + escHtml(name) + '" loading="lazy" '
-        + 'onerror="this.parentNode.classList.remove(\'has-img\');this.parentNode.style.background=\'' + color + '\';this.parentNode.style.color=\'' + chipInk(color) + '\';this.outerHTML=\'<b class=pab>' + escHtml(abbr) + '</b>\'">'
+      var imgUrl = 'logos/' + encodeURIComponent(file);
+      var subTxt = seats ? (seats + ' ที่นั่ง' + (pctTxt ? ' (' + pctTxt + ')' : '')) : 'พรรคการเมืองไทย';
+      return '<span class="plogo-badge has-img" title="' + escHtml(name) + '" '
+        + 'data-preview-img="' + imgUrl + '" data-preview-mode="logo" '
+        + 'data-preview-color="' + escHtml(color) + '" data-preview-tag="PARTY" '
+        + 'data-preview-title="พรรค' + escHtml(name) + '" data-preview-sub="' + escHtml(subTxt) + '">'
+        + '<img src="' + imgUrl + '" alt="' + escHtml(name) + '" loading="lazy" '
+        + 'onerror="this.parentNode.classList.remove(\'has-img\');this.parentNode.removeAttribute(\'data-preview-img\');this.parentNode.style.background=\'' + color + '\';this.parentNode.style.color=\'' + chipInk(color) + '\';this.outerHTML=\'<b class=pab>' + escHtml(abbr) + '</b>\'">'
         + '</span>';
     }
     return '<span class="plogo-badge" style="background:' + color + ';color:' + chipInk(color) + '" title="' + escHtml(name) + '">'
@@ -122,12 +127,16 @@
     var init = pmInitialOf(pmName);
     if (photo) {
       var safeSrc = encodeURI(photo);
+      var subStr = (pmParty ? 'พรรค' + pmParty + ' · ' : '') + 'เลือกตั้ง พ.ศ. ' + beYear;
       return '<span class="pm-avatar" style="--pmc:' + col + '" role="button" tabindex="0" '
         + 'data-pm-src="' + escHtml(safeSrc) + '" data-pm-name="' + escHtml(pmName) + '" '
-        + 'data-pm-sub="' + escHtml((pmParty ? 'พรรค' + pmParty + ' · ' : '') + 'เลือกตั้ง พ.ศ. ' + beYear) + '" '
-        + 'data-pm-col="' + col + '" title="คลิกเพื่อดูรูป ' + escHtml(pmName) + '">'
+        + 'data-pm-sub="' + escHtml(subStr) + '" '
+        + 'data-pm-col="' + col + '" title="คลิกเพื่อดูรูป ' + escHtml(pmName) + '" '
+        + 'data-preview-img="' + escHtml(safeSrc) + '" data-preview-mode="portrait" '
+        + 'data-preview-color="' + escHtml(col) + '" data-preview-tag="พ.ศ. ' + escHtml(beYear) + '" '
+        + 'data-preview-title="' + escHtml(pmName) + '" data-preview-sub="' + escHtml(subStr) + '">'
         + '<img src="' + safeSrc + '" alt="' + escHtml(pmName) + '" loading="lazy" '
-        + 'onerror="this.parentNode.classList.add(\'is-mono\');this.outerHTML=\'' + escHtml(init) + '\'">'
+        + 'onerror="this.parentNode.classList.add(\'is-mono\');this.parentNode.removeAttribute(\'data-preview-img\');this.outerHTML=\'' + escHtml(init) + '\'">'
         + '</span>';
     }
     return '<span class="pm-avatar is-mono" style="--pmc:' + col + '" title="' + escHtml(pmName) + '">' + escHtml(init) + '</span>';
@@ -163,6 +172,16 @@
       var val = o.tag === 'void' ? 30 : (o.parties && o.parties[0] ? o.parties[0][1] : o.seats);
       var h = 24 + Math.round(val / (maxWin || 1) * 76);
       var c = o.tag === 'void' ? 'var(--line-2)' : (o.win ? colOf(o.win) : '#94A3AE');
+      var ovPhoto = o.pm ? pmPhotoOf(o.pm) : null;
+      var ovLogo = (o.win && PARTY_LOGO[o.win]) ? ('logos/' + encodeURIComponent(PARTY_LOGO[o.win])) : null;
+      if (ovPhoto || ovLogo) {
+        b.setAttribute('data-preview-img', ovPhoto ? encodeURI(ovPhoto) : ovLogo);
+        b.setAttribute('data-preview-mode', ovPhoto ? 'portrait' : 'logo');
+        if (o.win && o.tag !== 'void') b.setAttribute('data-preview-color', colOf(o.win));
+        b.setAttribute('data-preview-tag', 'พ.ศ. ' + o.be);
+        b.setAttribute('data-preview-title', o.win ? (o.win + ' · ' + o.parties[0][1] + ' ที่นั่ง') : ('เลือกตั้ง พ.ศ. ' + o.be));
+        b.setAttribute('data-preview-sub', o.pm ? ('นายกฯ ' + o.pm) : o.date);
+      }
       b.innerHTML = '<div class="obar" style="height:' + h + 'px;background:' + c + '"></div><span class="oy">' + o.be + '</span>';
       b.addEventListener('click', function () { jumpToElection(o.s); });
       ov.appendChild(b);
@@ -360,8 +379,16 @@
     return state.era !== 'all' || state.kind !== 'all' || state.winner !== 'all' || !!state.q;
   }
 
+  var DASH_PREVIEW = {
+    'index.html':      { img: '../hub/images/showcase/map-crop.jpg',   sub: 'แผนที่ผลคะแนน ส.ส. รายเขตทั้ง 77 จังหวัด' },
+    'parliament.html': { img: '../hub/images/showcase/parliament.jpg', sub: 'ผังที่นั่งรัฐสภาแยกตามพรรคการเมือง' }
+  };
   function dbtn(page, label, y, d) {
-    return '<a class="dashbtn" href="' + page + '?y=' + y + '">'
+    var pv = DASH_PREVIEW[page];
+    var pAttrs = pv
+      ? ' data-preview-img="' + pv.img + '" data-preview-accent="orange" data-preview-tag="พ.ศ. ' + y + '" data-preview-title="' + escHtml(label) + ' · พ.ศ. ' + y + '" data-preview-sub="' + escHtml(pv.sub) + '"'
+      : '';
+    return '<a class="dashbtn" href="' + page + '?y=' + y + '"' + pAttrs + '>'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="' + d + '"/></svg>' + label + '</a>';
   }
 
@@ -384,7 +411,11 @@
       var pctTxt = pct.toFixed(1) + '%';
       segs += '<div class="seg" data-party="' + escHtml(p[0]) + '" data-seats="' + p[1] + '" data-pct="' + pctTxt + '" '
         + 'style="width:' + pct + '%;background:' + c + ';--sd:' + (i * 55) + 'ms"></div>';
-      lgd += '<span data-party="' + escHtml(p[0]) + '"><i style="background:' + c + '"></i>' + escHtml(p[0]) + ' <b>' + p[1] + '</b></span>';
+      var pLogo = PARTY_LOGO[p[0]];
+      var pLgdAttr = pLogo
+        ? ' data-preview-img="logos/' + encodeURIComponent(pLogo) + '" data-preview-mode="logo" data-preview-color="' + escHtml(c) + '" data-preview-tag="พ.ศ. ' + o.be + '" data-preview-title="พรรค' + escHtml(p[0]) + '" data-preview-sub="' + p[1] + ' ที่นั่ง (' + pctTxt + ')"'
+        : '';
+      lgd += '<span data-party="' + escHtml(p[0]) + '"' + pLgdAttr + '><i style="background:' + c + '"></i>' + escHtml(p[0]) + ' <b>' + p[1] + '</b></span>';
     });
     var rest = seatsTotal - shown;
     if (rest > 0 && o.parties && o.parties.length) {
@@ -394,10 +425,11 @@
       lgd += '<span data-party="อื่น ๆ"><i style="background:#B9AFA4"></i>อื่น ๆ <b>' + rest + '</b></span>';
     }
 
+    var winPct = (o.parties && o.parties[0]) ? (o.parties[0][1] / seatsTotal * 100).toFixed(1) + '%' : '';
     var winBlock = o.tag === 'void'
       ? '<div class="winline"><span class="voidbadge"><svg class="mdico"><use href="#i-triangle-alert"></use></svg> การเลือกตั้งเป็นโมฆะ</span></div>'
       : (o.win
-        ? '<div class="winline">' + partyBadgeHtml(o.win, wc)
+        ? '<div class="winline">' + partyBadgeHtml(o.win, wc, o.parties[0][1], winPct)
           + '<span class="wl">ที่นั่งมากสุด</span><span class="wn">' + escHtml(o.win) + '</span>'
           + '<span class="ws">' + o.parties[0][1] + '<em> ที่นั่ง</em></span></div>'
         : '<div class="winline">' + partyBadgeHtml('อิสระ', '#94A3AE')

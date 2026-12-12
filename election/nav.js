@@ -9,11 +9,11 @@
 (function () {
   var NAVPILL = `<nav class="navpill">
   <a href="#" class="smbtn" role="button" aria-expanded="false" aria-controls="siteMenuPop" style="border-right:1px solid var(--line);border-radius:11px 4px 4px 11px;margin-right:2px;" title="เมนูหลัก รัฐไทยก้าวหน้า"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>เว็บหลัก</a>
-  <a href="index.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>รายเขต</a>
+  <a href="index.html" data-preview-img="../hub/images/showcase/map-crop.jpg" data-preview-tag="400 เขต · 77 จังหวัด" data-preview-accent="orange" data-preview-title="ผลเลือกตั้ง ส.ส. รายเขต" data-preview-sub="แผนที่ผลรายเขตและว่าที่ ส.ส. 500 คน จากข้อมูลทางการของ กกต."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>รายเขต</a>
   <a href="partylist.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>บัญชีรายชื่อ</a>
   <a href="standings.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/></svg>คะแนนพรรค</a>
-  <a href="parliament.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19a8 8 0 0 1 16 0"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><circle cx="7.5" cy="9" r="1.2" fill="currentColor"/><circle cx="16.5" cy="9" r="1.2" fill="currentColor"/></svg>รัฐสภา</a>
-  <a href="timeline.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ</a>
+  <a href="parliament.html" data-preview-img="../hub/images/showcase/parliament.jpg" data-preview-tag="ส.ส. 500 · สว. 200" data-preview-accent="orange" data-preview-title="ผังที่นั่งรัฐสภา" data-preview-sub="ผังที่นั่งแยกตามพรรคและกลุ่ม กดที่นั่งเพื่อดูรายชื่อสมาชิก"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19a8 8 0 0 1 16 0"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><circle cx="7.5" cy="9" r="1.2" fill="currentColor"/><circle cx="16.5" cy="9" r="1.2" fill="currentColor"/></svg>รัฐสภา</a>
+  <a href="timeline.html" data-preview-img="../hub/images/showcase/timeline.jpg" data-preview-tag="28 ครั้ง · 2476–2569" data-preview-accent="orange" data-preview-title="ไทม์ไลน์การเลือกตั้ง" data-preview-sub="การเลือกตั้ง ส.ส. ทุกครั้ง พรรคที่ได้ที่นั่งมากที่สุด และรัฐประหารที่คั่นระหว่างทาง"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ</a>
   <a href="#" class="nmbtn" role="button" aria-haspopup="true" aria-expanded="false" aria-controls="navMorePop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>เลือกตั้งอื่น<svg class="nmcaret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg></a>
 </nav>`;
 
@@ -34,8 +34,8 @@
 <div class="smpop nmpop" id="navMorePop" role="menu" aria-label="การเลือกตั้งอื่น" hidden>
   <div class="smhead">การเลือกตั้งอื่น</div>
   <a class="smlink" role="menuitem" href="sso.html"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 4.4 3 8.4 7 9.5 4-1.1 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nmtx">บอร์ดประกันสังคม<small>นายจ้าง + ผู้ประกันตน · 11 ต.ค. 2569</small></span></a>
-  <a class="smlink" role="menuitem" href="bangkok.html"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span><span class="nmtx">เลือกตั้ง กทม.<small>ผู้ว่าฯ + ส.ก. · 28 มิ.ย. 2569</small></span></a>
-  <a class="smlink" role="menuitem" href="referendum.html"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2.5h8.5L19 7v14.5H6Z"/><path d="M14.5 2.5V7H19"/><path d="m9 14 2.2 2.2L15 12.4"/></svg></span><span class="nmtx">ประชามติรัฐธรรมนูญ<small>14 ก.พ. 2569</small></span></a>
+  <a class="smlink" role="menuitem" href="bangkok.html" data-preview-img="../hub/images/showcase/bangkok.jpg" data-preview-side="left" data-preview-tag="ผู้ว่าฯ + ส.ก. 50 เขต" data-preview-accent="emerald" data-preview-title="เลือกตั้ง กทม." data-preview-sub="แผนที่ผลคะแนนรายเขต ย้อนดูได้ 17 ครั้ง ตั้งแต่ พ.ศ. 2518"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span><span class="nmtx">เลือกตั้ง กทม.<small>ผู้ว่าฯ + ส.ก. · 28 มิ.ย. 2569</small></span></a>
+  <a class="smlink" role="menuitem" href="referendum.html" data-preview-img="../hub/images/showcase/referendum.jpg" data-preview-side="left" data-preview-tag="พ.ศ. 2569 · รายจังหวัด" data-preview-accent="orange" data-preview-title="ประชามติรัฐธรรมนูญ" data-preview-sub="ผลประชามติรัฐธรรมนูญแยกรายจังหวัดบนแผนที่ประเทศไทย"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2.5h8.5L19 7v14.5H6Z"/><path d="M14.5 2.5V7H19"/><path d="m9 14 2.2 2.2L15 12.4"/></svg></span><span class="nmtx">ประชามติรัฐธรรมนูญ<small>14 ก.พ. 2569</small></span></a>
 </div>`;
 
   /* แถบเครดิตท้ายหน้า — แหล่งที่มาข้อมูลและสัญญาอนุญาตของทั้งเว็บ */
@@ -68,10 +68,10 @@
 <div class="smpop" id="siteMenuPop" role="menu" aria-label="เมนูหลัก รัฐไทยก้าวหน้า" hidden>
   <div class="smhead">รัฐไทยก้าวหน้า · เมนูหลัก</div>
   <a class="smlink" role="menuitem" href="../hub/index.html"><span class="smico"><svg class="mdico"><use href="#i-house"></use></svg></span>หน้าแรก</a>
-  <a class="smlink" role="menuitem" href="../structure.html"><span class="smico"><svg class="mdico"><use href="#i-map"></use></svg></span>แผนผังโครงสร้าง</a>
+  <a class="smlink" role="menuitem" href="../structure.html" data-preview-img="../hub/images/showcase/structure.jpg" data-preview-side="left" data-preview-tag="754 โหนด · 20 กระทรวง" data-preview-title="แผนผังโครงสร้างรัฐ" data-preview-sub="ผังวงกลมความเชื่อมโยงของกระทรวง กรม และหน่วยงานในกำกับ"><span class="smico"><svg class="mdico"><use href="#i-map"></use></svg></span>แผนผังโครงสร้าง</a>
   <a class="smlink cur" role="menuitem" href="index.html" aria-current="true"><span class="smico"><svg class="mdico"><use href="#i-vote"></use></svg></span>ส.ส. ผู้แทนราษฎร<span class="smnow">อยู่ที่นี่</span></a>
-  <a class="smlink" role="menuitem" href="../cabinet/index.html"><span class="smico"><svg class="mdico"><use href="#i-crown"></use></svg></span>ชุดคณะรัฐมนตรี</a>
-  <a class="smlink" role="menuitem" href="../stats/index.html"><span class="smico"><svg class="mdico"><use href="#i-chart-column"></use></svg></span>ข้อมูลสถิติ</a>
+  <a class="smlink" role="menuitem" href="../cabinet/index.html" data-preview-img="../hub/images/showcase/cabinet.jpg" data-preview-side="left" data-preview-tag="ครม. คณะที่ 66 · 35 คน" data-preview-accent="gold" data-preview-title="ชุดคณะรัฐมนตรี" data-preview-sub="รายชื่อรัฐมนตรีรายกระทรวง นโยบายเร่งด่วน และโครงสร้างฝ่ายบริหาร 20 กระทรวง"><span class="smico"><svg class="mdico"><use href="#i-crown"></use></svg></span>ชุดคณะรัฐมนตรี</a>
+  <a class="smlink" role="menuitem" href="../stats/index.html" data-preview-img="../hub/images/showcase/stats.jpg" data-preview-side="left" data-preview-tag="data.go.th · World Bank" data-preview-title="สถิติข้อมูลรัฐ" data-preview-sub="เศรษฐกิจ งบประมาณ และชุดข้อมูลเปิดภาครัฐไทย ดึงสดจากแหล่งต้นทาง"><span class="smico"><svg class="mdico"><use href="#i-chart-column"></use></svg></span>ข้อมูลสถิติ</a>
   <a class="smlink" role="menuitem" href="../hub/about.html"><span class="smico"><svg class="mdico"><use href="#i-user"></use></svg></span>เกี่ยวกับเรา</a>
   <a class="smlink" role="menuitem" href="../hub/survey.html"><span class="smico"><svg class="mdico"><use href="#i-clipboard-list"></use></svg></span>แบบประเมิน</a>
 </div>`;
@@ -132,6 +132,22 @@ html[data-theme="dark"] .smlink.cur,html[data-theme="dark"] .smlink.cur:hover{ba
     st.id = 'siteMenuCss';
     st.textContent = SITEMENU_CSS + SITEFOOT_CSS;
     document.head.appendChild(st);
+
+    /* โหลดระบบการ์ดพรีวิวติดตามเคอร์เซอร์ให้ทุกหน้าในชุดเลือกตั้ง (เฉพาะเดสก์ท็อปที่มีเมาส์) */
+    if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      if (!document.querySelector('link[href*="hover-preview.css"]')) {
+        var hpCss = document.createElement('link');
+        hpCss.rel = 'stylesheet';
+        hpCss.href = '../css/hover-preview.css';
+        document.head.appendChild(hpCss);
+      }
+      if (!window.MDHoverPreview && !document.querySelector('script[src*="hover-preview.js"]')) {
+        var hpJs = document.createElement('script');
+        hpJs.src = '../js/hover-preview.js';
+        hpJs.defer = true;
+        document.head.appendChild(hpJs);
+      }
+    }
 
     body.insertAdjacentHTML('afterbegin', NAVPILL);
     // แถบเครดิตต้องมาก่อน mobnav เพื่อให้อยู่ท้ายเนื้อหาจริง ไม่ใช่ท้ายสุดของ body

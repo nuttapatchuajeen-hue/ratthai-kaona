@@ -1,0 +1,570 @@
+/* ═══════════════════════════════════════════════════════════════
+   HOVER PREVIEW CARD — การ์ดพรีวิวติดตามเคอร์เซอร์ (ใช้ร่วมกันทุกหน้า)
+   ได้รับแรงบันดาลใจจาก HoverPreview (21st.dev) ปรับให้เข้ากับธีม
+   รัฐไทยก้าวหน้า (#070D14 + #00E5FF + Prompt/Sarabun)
+
+   การใช้งาน:
+   1. เพิ่ม data-preview-img="..." data-preview-title="..." data-preview-sub="..."
+      (และตัวเลือก data-preview-tag / data-preview-mode="cover|logo"
+       / data-preview-accent="cyan|gold|orange|emerald|violet")
+      บน <a> หรือ <span> ใดก็ได้
+   2. สำหรับข้อความไฮไลต์ในย่อหน้า ใช้คู่กับ .hp-editorial และ .hp-link
+   3. โลโก้ใน .slider-item (hub/index.html) และ .lm-chip (hub/about.html)
+      จะถูกจับคู่แสดงพรีวิวโหมดโลโก้ให้อัตโนมัติโดย js/hover-preview.js
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── การ์ดพรีวิวลอยติดตามเคอร์เซอร์ ─────────────────────────────── */
+.hp-card {
+  --hp-accent: 0, 229, 255;       /* cyan (ค่าเริ่มต้นของเว็บ) */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100100;                /* สูงกว่า header, dropdown และ modal (100000) แต่ต่ำกว่า preloader */
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.hp-card.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* สีเน้นตามหมวดหมู่ */
+.hp-card[data-accent="gold"]    { --hp-accent: 255, 200, 72; }
+.hp-card[data-accent="orange"]  { --hp-accent: 255, 140, 66; }
+.hp-card[data-accent="emerald"] { --hp-accent: 16, 185, 129; }
+.hp-card[data-accent="violet"]  { --hp-accent: 168, 85, 247; }
+
+.hp-card-inner {
+  width: 296px;
+  background: rgba(6, 11, 18, 0.975);
+  border: 1px solid rgba(var(--hp-accent), 0.32);
+  border-radius: 15px;
+  padding: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 24px 52px -12px rgba(0, 0, 0, 0.86),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 0 42px rgba(var(--hp-accent), 0.16);
+  transform: translateY(10px) scale(0.95);
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease;
+}
+
+.hp-card.is-visible .hp-card-inner {
+  transform: translateY(0) scale(1);
+}
+
+/* เมื่อพลิกไปอยู่ใต้เคอร์เซอร์ (เช่น ชี้เมนูบนสุด) ให้แอนิเมชันลอยลงเล็กน้อย */
+.hp-card.is-below .hp-card-inner {
+  transform: translateY(-10px) scale(0.95);
+}
+.hp-card.is-below.is-visible .hp-card-inner {
+  transform: translateY(0) scale(1);
+}
+
+/* ── พื้นที่ภาพพรีวิว ──────────────────────────────────────────── */
+.hp-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(var(--hp-accent), 0.14), rgba(2, 5, 8, 0.96) 76%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hp-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.18s ease;
+}
+
+.hp-media img.is-loading {
+  opacity: 0.25;
+}
+
+/* โหมดภาพบุคคล / รัฐมนตรี / นายกฯ (แนวตั้ง 4:5 เน้นใบหน้าไม่ครอปศีรษะ) */
+.hp-card[data-mode="portrait"] .hp-card-inner {
+  width: 224px;
+}
+
+.hp-card[data-mode="portrait"] .hp-media {
+  aspect-ratio: 4 / 5;
+  background: radial-gradient(circle at 50% 25%, rgba(var(--hp-accent), 0.18), rgba(4, 9, 15, 0.96) 76%);
+}
+
+.hp-card[data-mode="portrait"] .hp-media::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(7, 13, 20, 0.72), transparent);
+}
+
+.hp-card[data-mode="portrait"] .hp-media img {
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+/* โหมดโลโก้ / ตรากระทรวง / โลโก้พรรค (ไม่ครอปภาพ) */
+.hp-card[data-mode="logo"] .hp-card-inner {
+  width: 268px;
+}
+
+.hp-card[data-mode="logo"] .hp-media {
+  aspect-ratio: auto;
+  height: 122px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(var(--hp-accent), 0.20) 0%, rgba(4, 9, 15, 0.96) 72%);
+}
+
+.hp-card[data-mode="logo"] .hp-media img {
+  width: auto;
+  height: auto;
+  max-width: 72%;
+  max-height: 82px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(var(--hp-accent), 0.45)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+}
+
+/* ── โหมดเว็บไซต์ภายนอก (Mini-Browser Card สำหรับลิงก์เว็บอ้างอิง) ── */
+.hp-webbar {
+  display: none;
+}
+
+.hp-card[data-mode="web"] .hp-card-inner {
+  width: 306px;
+  padding: 0;
+}
+
+.hp-card[data-mode="web"] .hp-webbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(12, 20, 31, 0.98);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hp-webdots {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+
+.hp-webdots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.hp-webdots i:first-child { background: rgba(var(--hp-accent), 0.85); }
+
+.hp-weburl {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.68rem;
+  color: #B4C8D8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-weburl svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  opacity: 0.7;
+}
+
+.hp-webext {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgb(var(--hp-accent));
+  flex: none;
+  line-height: 1;
+}
+
+.hp-card[data-mode="web"] .hp-media {
+  aspect-ratio: auto;
+  height: 112px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(var(--hp-accent), 0.24) 0%, rgba(5, 10, 17, 0.96) 74%),
+    linear-gradient(rgba(var(--hp-accent), 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--hp-accent), 0.05) 1px, transparent 1px);
+  background-size: auto, 22px 22px, 22px 22px;
+}
+
+.hp-card[data-mode="web"] .hp-media img {
+  width: 58px;
+  height: 58px;
+  padding: 9px;
+  border-radius: 15px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(var(--hp-accent), 0.35);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 24px rgba(var(--hp-accent), 0.28);
+}
+
+.hp-card[data-mode="web"] .hp-media img.hp-local-svg {
+  background: rgba(7, 13, 20, 0.72);
+  padding: 7px;
+}
+
+.hp-web-fallback {
+  display: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-thai, 'Prompt', 'Kanit', sans-serif);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, rgba(var(--hp-accent), 0.9), rgba(var(--hp-accent), 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.hp-web-fallback svg {
+  width: 28px;
+  height: 28px;
+  stroke: #FFFFFF;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hp-card[data-mode="web"].is-fallback .hp-media img { display: none; }
+.hp-card[data-mode="web"].is-fallback .hp-web-fallback { display: flex; }
+
+.hp-card[data-mode="web"] .hp-body {
+  padding: 11px 13px 11px;
+}
+
+.hp-webfoot {
+  display: none;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  font-family: 'Sarabun', var(--font-sub, sans-serif);
+  font-size: 0.72rem;
+  color: rgb(var(--hp-accent));
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hp-card[data-mode="web"] .hp-webfoot {
+  display: flex;
+}
+
+/* ลิงก์เว็บไซต์ในย่อหน้า (เช่น สภาผู้แทนราษฎร / วุฒิสภา) — เส้นใต้ไล่สีเมื่อโฮเวอร์ */
+a.hp-ext-link {
+  position: relative;
+  display: inline-block;
+  font-weight: 600;
+  text-decoration: none !important;
+  border-bottom: 1.5px dashed rgba(var(--hp-link-rgb, 217, 72, 15), 0.55);
+  padding-bottom: 1px;
+  transition: color 0.22s ease, border-color 0.22s ease;
+}
+
+a.hp-ext-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #00B4D8, #FF6A13, #C9A227);
+  transition: width 0.34s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+a.hp-ext-link:hover,
+a.hp-ext-link:focus-visible {
+  border-bottom-color: transparent;
+}
+
+a.hp-ext-link:hover::after,
+a.hp-ext-link:focus-visible::after {
+  width: 100%;
+}
+
+/* แถบป้ายกำกับมุมภาพ (แสดงเฉพาะเมื่อมี data-preview-tag) */
+.hp-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--hp-accent));
+  background: rgba(2, 5, 8, 0.82);
+  border: 1px solid rgba(var(--hp-accent), 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.hp-tag:empty {
+  display: none;
+}
+
+/* ── ข้อความในการ์ด ────────────────────────────────────────────── */
+.hp-body {
+  padding: 10px 8px 6px;
+}
+
+.hp-title {
+  font-family: var(--font-thai, 'Prompt', sans-serif);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #EAF3F8;
+  letter-spacing: 0;
+}
+
+.hp-sub {
+  margin-top: 3px;
+  font-family: 'Sarabun', var(--font-sub, sans-serif);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #8CA6B8;
+  letter-spacing: 0;
+}
+
+.hp-sub:empty {
+  display: none;
+}
+
+/* ── บล็อกข้อความไฮไลต์แบบ Editorial Hover Preview ─────────────── */
+.hp-editorial-section {
+  position: relative;
+  z-index: 2;
+  padding: 5.5rem 0 6.5rem;
+  border-top: 1px solid rgba(0, 229, 255, 0.12);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.025) 0%, rgba(2, 5, 8, 0) 100%);
+}
+
+.hp-editorial-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 2.2rem;
+}
+
+.hp-editorial-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: #7E97A8;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 229, 255, 0.18);
+  background: rgba(7, 13, 20, 0.7);
+}
+
+.hp-editorial-hint::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00E5FF;
+  box-shadow: 0 0 8px #00E5FF;
+}
+
+.hp-editorial {
+  max-width: 960px;
+  font-family: var(--font-thai, 'Prompt', 'Sarabun', sans-serif);
+  font-size: clamp(1.3rem, 2.75vw, 2.15rem);
+  line-height: 1.78;
+  font-weight: 400;
+  color: #829BAC;
+  letter-spacing: 0;
+}
+
+.hp-editorial p {
+  margin-bottom: 1.35em;
+}
+
+.hp-editorial p:last-child {
+  margin-bottom: 0;
+}
+
+.hp-link {
+  color: #FFFFFF;
+  font-weight: 700;
+  font-family: var(--font-thai, 'Prompt', sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+  border-bottom: 1px dashed rgba(0, 229, 255, 0.38);
+  transition: color 0.25s ease, border-color 0.25s ease, text-shadow 0.25s ease;
+}
+
+.hp-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #00E5FF, #6DF3FF, #FF5C1A);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.55);
+  transition: width 0.38s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.hp-link:hover,
+.hp-link:focus-visible {
+  color: #6DF3FF;
+  border-bottom-color: transparent;
+  text-shadow: 0 0 22px rgba(0, 229, 255, 0.38);
+}
+
+.hp-link:hover::after,
+.hp-link:focus-visible::after {
+  width: 100%;
+}
+
+/* ── โหมดสว่าง (Light Mode สำหรับ structure / cabinet / election / stats) ── */
+html[data-theme="light"] .hp-card-inner {
+  background: rgba(252, 250, 246, 0.96);
+  border-color: rgba(var(--hp-accent), 0.42);
+  box-shadow:
+    0 20px 44px -10px rgba(15, 28, 42, 0.24),
+    0 0 0 1px rgba(15, 28, 42, 0.06) inset,
+    0 0 28px rgba(var(--hp-accent), 0.14);
+}
+
+html[data-theme="light"] .hp-media {
+  background: radial-gradient(circle at 50% 40%, rgba(var(--hp-accent), 0.12), rgba(236, 241, 246, 0.96) 78%);
+  border-color: rgba(15, 28, 42, 0.08);
+}
+
+html[data-theme="light"] .hp-card[data-mode="logo"] .hp-media {
+  background: radial-gradient(circle at 50% 50%, rgba(var(--hp-accent), 0.16) 0%, rgba(242, 246, 250, 0.98) 74%);
+}
+
+html[data-theme="light"] .hp-card[data-mode="logo"] .hp-media img {
+  filter: drop-shadow(0 4px 12px rgba(15, 28, 42, 0.18));
+}
+
+html[data-theme="light"] .hp-card[data-mode="portrait"] .hp-media::after {
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.32), transparent);
+}
+
+html[data-theme="light"] .hp-tag {
+  color: #FFFFFF;
+  background: rgba(15, 23, 42, 0.84);
+  border-color: rgba(var(--hp-accent), 0.55);
+}
+
+html[data-theme="light"] .hp-title {
+  color: #0F172A;
+}
+
+html[data-theme="light"] .hp-sub {
+  color: #475569;
+}
+
+html[data-theme="light"] .hp-card[data-mode="web"] .hp-webbar {
+  background: rgba(15, 23, 42, 0.035);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .hp-webdots i {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+html[data-theme="light"] .hp-webdots i:first-child {
+  background: rgba(var(--hp-accent), 0.95);
+}
+
+html[data-theme="light"] .hp-weburl {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #334155;
+}
+
+html[data-theme="light"] .hp-card[data-mode="web"] .hp-media {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(var(--hp-accent), 0.18) 0%, rgba(241, 245, 249, 0.98) 76%),
+    linear-gradient(rgba(var(--hp-accent), 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--hp-accent), 0.07) 1px, transparent 1px);
+  background-size: auto, 22px 22px, 22px 22px;
+}
+
+html[data-theme="light"] .hp-card[data-mode="web"] .hp-media img {
+  background: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14), 0 0 18px rgba(var(--hp-accent), 0.16);
+}
+
+html[data-theme="light"] .hp-card[data-mode="web"] .hp-media img.hp-local-svg {
+  background: #FFFFFF;
+}
+
+html[data-theme="light"] .hp-webfoot {
+  border-top-color: rgba(15, 23, 42, 0.1);
+  color: #0F172A;
+  font-weight: 600;
+}
+
+/* ── ปิดการ์ดลอยบนอุปกรณ์สัมผัสและโหมดลดการเคลื่อนไหว ─────────── */
+@media (hover: none), (pointer: coarse) {
+  .hp-card { display: none !important; }
+  .hp-editorial-hint { display: none; }
+  .hp-link {
+    border-bottom: 1.5px solid rgba(0, 229, 255, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-card { display: none !important; }
+  .hp-link::after { transition: none; }
+}
