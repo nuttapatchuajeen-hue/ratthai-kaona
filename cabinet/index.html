@@ -29,6 +29,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700;900&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Archivo:wght@500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../css/bb8-toggle.css" />
+<link rel="stylesheet" href="../css/hover-preview.css" />
 <style>
 :root{
   --ink-950:#070810;
@@ -48,6 +49,9 @@
   --muted:#605D52;
   --steel:#5E84C4;
   --steel-soft:rgba(94,132,196,.14);
+  --p-bjt:#4D8BF5;
+  --p-pt:#F04B4B;
+  --p-ind:#9AA3B2;
   --line-soft:rgba(255,255,255,.06);
   /* spotlight pointer — ตั้งค่าโดย JS · ค่าเริ่มต้น = กลางจอ */
   --x:0; --y:0; --xp:.5; --yp:.5;
@@ -64,6 +68,7 @@ html[data-theme="light"]{
   --gold:#A9851C; --gold-bright:#876913; --gold-deep:#6E5510;
   --gold-soft:rgba(169,133,28,.12); --gold-line:rgba(169,133,28,.40);
   --steel:#3F66A8; --steel-soft:rgba(63,102,168,.12);
+  --p-bjt:#1E4EAD; --p-pt:#C52228; --p-ind:#5C6470;
   --line-soft:rgba(40,30,10,.12);
 }
 html[data-theme="light"] body::before{
@@ -188,7 +193,10 @@ section{position:relative;z-index:1}
     linear-gradient(180deg,var(--ink-850),var(--ink-900));
   padding:32px 30px 28px;overflow:hidden;
   box-shadow:0 30px 70px -40px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04);
+  transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s,box-shadow .3s;
 }
+.pm-card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 34px 74px -38px rgba(0,0,0,.95), 0 0 36px -12px rgba(201,162,39,.3)}
+.pm-card:focus-visible{outline:2px solid var(--gold-bright);outline-offset:3px}
 .pm-card::before{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(80% 50% at 80% 0%,rgba(201,162,39,.16),transparent 60%);
@@ -213,10 +221,12 @@ section{position:relative;z-index:1}
 .portrait.no-photo .pf{display:none}
 .pm-card .portrait{width:118px;height:148px}
 .pm-card .portrait .mono{font-size:60px}
+.pm-meta{flex:1;min-width:0}
 .pm-meta .role{font-family:var(--label);font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .pm-meta .name{font-family:var(--serif);font-weight:700;font-size:clamp(24px,2.6vw,31px);color:var(--cream);line-height:1.1;margin:8px 0 6px}
 .pm-meta .pos{font-size:14px;color:var(--gold-bright);font-weight:600}
-.pm-meta .pill{display:inline-block;margin-top:14px;font-family:var(--label);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-2);border:1px solid var(--line-soft);padding:4px 10px;border-radius:20px}
+.pm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.pm-meta .pill{display:inline-block;font-family:var(--label);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-2);border:1px solid var(--line-soft);padding:4px 10px;border-radius:20px}
 
 /* ============ STAT BAND ============ */
 .statband{margin-top:44px;border-top:1px solid var(--gold-line);border-bottom:1px solid var(--gold-line)}
@@ -258,9 +268,9 @@ section{position:relative;z-index:1}
 .chip.active{background:var(--gold);border-color:var(--gold);color:#1a1402;font-weight:600}
 
 /* ============ ROSTER GRID ============ */
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .mcard{
-  display:flex;gap:15px;align-items:center;padding:16px;border-radius:14px;
+  display:flex;flex-direction:column;padding:14px 16px 12px;border-radius:14px;
   background:
     radial-gradient(var(--c-spot) var(--c-spot) at calc(var(--x)*1px) calc(var(--y)*1px),
       hsl(var(--c-hue) 96% 62% / .16), transparent 68%) center/100% 100% fixed no-repeat,
@@ -271,14 +281,39 @@ section{position:relative;z-index:1}
 .mcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gold-bright),var(--gold-deep));opacity:0;transition:opacity .3s}
 .mcard:hover{transform:translateY(-4px);border-color:var(--gold-line);box-shadow:0 24px 50px -34px rgba(0,0,0,.9), 0 0 34px -10px hsl(var(--c-hue) 92% 55% / .28)}
 .mcard:hover::before{opacity:1}
+.mc-top{display:flex;gap:14px;align-items:center;flex:1}
 .mcard .portrait{width:62px;height:78px}
 .mcard .portrait .mono{font-size:32px}
 .mcard.is-pm .portrait{border-color:var(--gold);background:linear-gradient(160deg,#3a3012,#1a1609)}
-.mc-info{min-width:0}
+.mc-info{flex:1;min-width:0}
 .mc-info .nm{font-family:var(--serif);font-weight:600;font-size:16px;color:var(--cream);line-height:1.25}
-.mc-info .rl{font-size:12.5px;color:var(--gold-bright);font-weight:600;margin-top:3px}
-.mc-info .mn{font-size:12.5px;color:var(--dim);margin-top:5px;display:flex;align-items:center;gap:5px}
+.mc-info .rl{font-size:12.5px;color:var(--gold-bright);font-weight:600;margin-top:3px;line-height:1.35}
+.mc-info .mn{font-size:12.5px;color:var(--dim);margin-top:4px;line-height:1.35;display:flex;align-items:center;gap:5px}
 .mc-info .mn::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold);flex:none;opacity:.7}
+.mc-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:11px;padding-top:9px;border-top:1px solid var(--line-soft);
+}
+.mc-party{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:500;line-height:1;white-space:nowrap;
+  padding:3px 8px 3px 6px;border-radius:999px;
+  color:var(--cream-2);background:rgba(255,255,255,.04);border:1px solid var(--line-soft);
+}
+html[data-theme="light"] .mc-party{background:rgba(40,30,10,.05)}
+.mc-party .pdot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--p-ind)}
+.mc-party.p-bjt .pdot{background:var(--p-bjt)}
+.mc-party.p-pt .pdot{background:var(--p-pt)}
+.mc-more{
+  display:inline-flex;align-items:center;gap:3px;margin-left:auto;
+  font-size:12px;font-weight:500;line-height:1;color:var(--dim);white-space:nowrap;
+  transition:color .25s;
+}
+.mc-more .ar{font-size:14px;line-height:1;transition:transform .25s}
+.mcard:hover .mc-more, .mcard:focus-visible .mc-more,
+.pm-card:hover .mc-more, .pm-card:focus-visible .mc-more{color:var(--gold-bright)}
+.mcard:hover .mc-more .ar, .mcard:focus-visible .mc-more .ar,
+.pm-card:hover .mc-more .ar, .pm-card:focus-visible .mc-more .ar{transform:translateX(3px)}
 .empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:var(--muted);font-size:14.5px}
 
 /* ============ SPOTLIGHT GLOW — แสงสปอตไลต์เหลืองทองวิ่งตามเคอร์เซอร์ ============
@@ -588,10 +623,10 @@ mdSyncToggle();
     <button class="nav-toggle" aria-label="เมนู" aria-expanded="false"><span></span><span></span><span></span></button>
     <ul class="nav-links">
       <li><a href="../hub/index.html">หน้าแรก</a></li>
-      <li><a href="../structure.html">แผนผังโครงสร้าง</a></li>
-      <li><a href="../election/index.html">ส.ส. ผู้แทนราษฎร</a></li>
-      <li><a href="#top" class="active">ชุดคณะรัฐมนตรี</a></li>
-      <li><a href="../stats/index.html">ข้อมูลสถิติ</a></li>
+      <li><a href="../structure.html" data-preview-img="../hub/images/showcase/structure.jpg" data-preview-tag="754 โหนด · 20 กระทรวง" data-preview-title="แผนผังโครงสร้างรัฐ" data-preview-sub="ผังวงกลมความเชื่อมโยงของกระทรวง กรม และหน่วยงานในกำกับ">แผนผังโครงสร้าง</a></li>
+      <li><a href="../election/index.html" data-preview-img="../hub/images/showcase/map-crop.jpg" data-preview-tag="400 เขต · 77 จังหวัด" data-preview-title="ผลเลือกตั้ง ส.ส. 2569" data-preview-sub="แผนที่ผลรายเขตและว่าที่ ส.ส. 500 คน จากข้อมูลทางการของ กกต.">ส.ส. ผู้แทนราษฎร</a></li>
+      <li><a href="#top" class="active" aria-current="page">ชุดคณะรัฐมนตรี</a></li>
+      <li><a href="../stats/index.html" data-preview-img="../hub/images/showcase/stats.jpg" data-preview-tag="data.go.th · World Bank" data-preview-title="สถิติข้อมูลรัฐ" data-preview-sub="เศรษฐกิจ งบประมาณ และชุดข้อมูลเปิดภาครัฐไทย ดึงสดจากแหล่งต้นทาง">ข้อมูลสถิติ</a></li>
       <li><a href="../hub/about.html">เกี่ยวกับเรา</a></li>
       <li><a href="../hub/survey.html">แบบประเมิน</a></li>
     </ul>
@@ -722,17 +757,17 @@ mdSyncToggle();
         </ul>
       </div>
       <div class="rel-cards">
-        <a class="rel" href="../structure.html">
+        <a class="rel" href="../structure.html" data-preview-img="../hub/images/showcase/structure.jpg" data-preview-tag="754 โหนด · 20 กระทรวง" data-preview-title="แผนผังโครงสร้างรัฐ" data-preview-sub="ผังวงกลมความเชื่อมโยงของกระทรวง กรม และหน่วยงานในกำกับ">
           <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
           <span class="rt"><b>แผนผังโครงสร้างรัฐ</b><span>20 กระทรวง · 278 หน่วยงานในกำกับ</span></span>
           <span class="rarrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
-        <a class="rel" href="../election/index.html">
+        <a class="rel" href="../election/index.html" data-preview-img="../hub/images/showcase/map-crop.jpg" data-preview-tag="400 เขต · 77 จังหวัด" data-preview-title="ผลเลือกตั้ง ส.ส. 2569" data-preview-sub="แผนที่ผลรายเขตและว่าที่ ส.ส. 500 คน จากข้อมูลทางการของ กกต.">
           <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg></span>
           <span class="rt"><b>ส.ส. ผู้แทนราษฎร</b><span>สมาชิกสภาผู้แทนราษฎร 500 ที่นั่ง</span></span>
           <span class="rarrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
-        <a class="rel" href="../stats/index.html">
+        <a class="rel" href="../stats/index.html" data-preview-img="../hub/images/showcase/stats.jpg" data-preview-tag="data.go.th · World Bank" data-preview-title="สถิติข้อมูลรัฐ" data-preview-sub="เศรษฐกิจ งบประมาณ และชุดข้อมูลเปิดภาครัฐไทย ดึงสดจากแหล่งต้นทาง">
           <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
           <span class="rt"><b>สถิติข้อมูลรัฐและข่าว</b><span>ข้อมูลเปิดภาครัฐ · งบประมาณ · เศรษฐกิจ</span></span>
           <span class="rarrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
@@ -758,7 +793,7 @@ mdSyncToggle();
     <p class="foot-note">
       <b>คณะรัฐมนตรีคณะที่ ๖๖</b> (รัฐบาลอนุทิน ชาญวีรกูล · ๓๐ มีนาคม ๒๕๖๙ – ปัจจุบัน) ·
       <b>แหล่งข้อมูล:</b> รายชื่อและโครงสร้างกระทรวงอ้างอิงชุดข้อมูล “โครงสร้างรัฐไทย” ในชุดแดชบอร์ดเดียวกัน เทียบกับรายชื่อ ครม.66 · ตำแหน่ง (รมว./รมช./รัฐมนตรีประจำสำนักนายกฯ) จัดเรียงตามบัญชีรายชื่อของแต่ละกระทรวง<br>
-      <b>เครดิตภาพ:</b> ภาพรัฐมนตรีส่วนใหญ่จาก <a href="https://commons.wikimedia.org/wiki/Category:Cabinet_of_Anutin_Charnvirakul" target="_blank" rel="noopener" style="color:var(--steel)">วิกิมีเดียคอมมอนส์</a> (สัญญาอนุญาตเสรี/ครีเอทีฟคอมมอนส์) และบางส่วนเป็นภาพทางการที่จัดเตรียมเพิ่มเติม โดยอ้างอิงแหล่งราชการ เช่น <a href="https://www.soc.go.th/" target="_blank" rel="noopener" style="color:var(--steel)">สำนักเลขาธิการคณะรัฐมนตรี (soc.go.th)</a> ตามหลักการใช้งานโดยชอบและให้เครดิตที่ถูกต้อง — เครดิตรายภาพดูได้ที่ <b style="color:var(--dim)">photos/credits.json</b> · รัฐมนตรีที่ยังไม่มีภาพจะแสดงเป็นอักษรย่อ · ข้อมูลจัดทำเพื่อการศึกษาและนำเสนอ ไม่ใช่เอกสารราชการ
+      <b>เครดิตภาพ:</b> ภาพรัฐมนตรีส่วนใหญ่จาก <a class="hp-ext-link" href="https://commons.wikimedia.org/wiki/Category:Cabinet_of_Anutin_Charnvirakul" target="_blank" rel="noopener" style="color:var(--steel)">วิกิมีเดียคอมมอนส์</a> (สัญญาอนุญาตเสรี/ครีเอทีฟคอมมอนส์) และบางส่วนเป็นภาพทางการที่จัดเตรียมเพิ่มเติม โดยอ้างอิงแหล่งราชการ เช่น <a class="hp-ext-link" href="https://www.soc.go.th/" target="_blank" rel="noopener" style="color:var(--steel)">สำนักเลขาธิการคณะรัฐมนตรี (soc.go.th)</a> ตามหลักการใช้งานโดยชอบและให้เครดิตที่ถูกต้อง — เครดิตรายภาพดูได้ที่ <b style="color:var(--dim)">photos/credits.json</b> · รัฐมนตรีที่ยังไม่มีภาพจะแสดงเป็นอักษรย่อ · ข้อมูลจัดทำเพื่อการศึกษาและนำเสนอ ไม่ใช่เอกสารราชการ
     </p>
   </div>
 </footer>
@@ -916,7 +951,10 @@ const TOTAL_ORG = MINISTRIES.reduce((s,m)=>s+m.orgs,0);
         <div class="role">นายกรัฐมนตรี · คนที่ ๓๒ · สมัยที่ ๒</div>
         <div class="name">${pm.name}</div>
         <div class="pos">หัวหน้าคณะรัฐมนตรี และรัฐมนตรีว่าการกระทรวงมหาดไทย</div>
-        <span class="pill">สำนักนายกรัฐมนตรี</span>
+        <div class="pm-foot">
+          <span class="pill">สำนักนายกรัฐมนตรี</span>
+          <span class="mc-more">ดูประวัติ <span class="ar" aria-hidden="true">›</span></span>
+        </div>
       </div>
     </div>`;
 })();
@@ -926,12 +964,24 @@ document.getElementById("stat-min").dataset.count = TOTAL_MIN;
 document.getElementById("stat-org").dataset.count = TOTAL_ORG;
 
 /* ---------- filter chips ---------- */
+const MIN_EMBLEM = {
+  "01":"opm.svg","02":"mod.svg","03":"mof.svg","04":"mfa.svg","05":"mots.svg",
+  "07":"moac.svg","08":"mot.svg","10":"mdes.svg","13":"moi.svg","14":"moj.svg",
+  "17":"mhesi.svg","18":"moe.svg","19":"moph.svg"
+};
 const chipsEl = document.getElementById("chips");
 let activeFilter = "all";
 function buildChips(){
   let html = `<div class="chip active" data-f="all">ทั้งหมด</div>`;
   MINISTRIES.forEach(m=>{
-    html += `<div class="chip" data-f="${m.id}">${m.short}</div>`;
+    const lead = m.ministers[0] && m.ministers[0][0];
+    const svg = MIN_EMBLEM[m.id];
+    const pImg = svg ? `../hub/images/ministries/${svg}` : (lead && PHOTOS[lead] ? `photos/${PHOTOS[lead]}` : "");
+    const pMode = svg ? "logo" : "portrait";
+    const pAttrs = pImg
+      ? ` data-preview-img="${pImg}" data-preview-mode="${pMode}" data-preview-accent="gold" data-preview-tag="${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน" data-preview-title="${m.name}" data-preview-sub="${lead ? lead + " · " : ""}${m.desc}"`
+      : "";
+    html += `<div class="chip" data-f="${m.id}"${pAttrs}>${m.short}</div>`;
   });
   chipsEl.innerHTML = html;
   chipsEl.querySelectorAll(".chip").forEach(c=>{
@@ -948,11 +998,21 @@ function buildChips(){
 const grid = document.getElementById("roster-grid");
 const searchEl = document.getElementById("search");
 const rcount = document.getElementById("rcount");
+function partyShort(name){
+  const raw = (typeof BIO !== "undefined" && BIO[name] && BIO[name].party) || "";
+  return raw.replace(/\s*\(.*?\)\s*/g, "").trim();
+}
+function partyClass(p){
+  if(p==="ภูมิใจไทย") return "p-bjt";
+  if(p==="เพื่อไทย") return "p-pt";
+  return "p-ind";
+}
 function renderRoster(){
   const q = searchEl.value.trim().toLowerCase();
   const list = ROSTER.filter(r=>{
+    const party = partyShort(r.name);
     const okF = activeFilter==="all" || r.mid===activeFilter;
-    const okQ = !q || r.name.toLowerCase().includes(q) || r.mname.toLowerCase().includes(q) || r.mshort.toLowerCase().includes(q);
+    const okQ = !q || r.name.toLowerCase().includes(q) || r.mname.toLowerCase().includes(q) || r.mshort.toLowerCase().includes(q) || party.toLowerCase().includes(q);
     return okF && okQ;
   });
   rcount.textContent = list.length;
@@ -960,15 +1020,24 @@ function renderRoster(){
     grid.innerHTML = `<div class="empty">ไม่พบรายชื่อที่ตรงกับเงื่อนไข — ลองค้นหาด้วยคำอื่น</div>`;
     return;
   }
-  grid.innerHTML = list.map(r=>`
+  grid.innerHTML = list.map(r=>{
+    const party = partyShort(r.name);
+    return `
     <div class="mcard ${r.role==="pm"?"is-pm":""}" data-nm="${r.name}" tabindex="0" role="button" aria-label="ดูประวัติ ${r.name}">
-      ${portrait(r.name)}
-      <div class="mc-info">
-        <div class="nm">${r.name}</div>
-        <div class="rl">${roleShort(r.role, r.name)}</div>
-        <div class="mn">${r.mshort}</div>
+      <div class="mc-top">
+        ${portrait(r.name)}
+        <div class="mc-info">
+          <div class="nm">${r.name}</div>
+          <div class="rl">${roleShort(r.role, r.name)}</div>
+          <div class="mn">${r.mshort}</div>
+        </div>
       </div>
-    </div>`).join("");
+      <div class="mc-foot">
+        ${party ? `<span class="mc-party ${partyClass(party)}"><i class="pdot" aria-hidden="true"></i>${party}</span>` : ""}
+        <span class="mc-more">ดูประวัติ <span class="ar" aria-hidden="true">›</span></span>
+      </div>
+    </div>`;
+  }).join("");
 }
 searchEl.addEventListener("input",renderRoster);
 
@@ -1139,8 +1208,15 @@ const POL_LINK = {
 
 /* ---------- ministry directory ---------- */
 const minsEl = document.getElementById("mins");
-minsEl.innerHTML = MINISTRIES.map(m=>`
-  <div class="minrow" data-f="${m.id}">
+minsEl.innerHTML = MINISTRIES.map(m=>{
+  const lead = m.ministers[0] && m.ministers[0][0];
+  const leadRole = m.ministers[0] && m.ministers[0][1];
+  const photo = lead && PHOTOS[lead];
+  const pAttrs = photo
+    ? ` data-preview-img="photos/${photo}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${m.short}" data-preview-title="${lead}" data-preview-sub="${roleShort(leadRole, lead)} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
+    : "";
+  return `
+  <div class="minrow" data-f="${m.id}"${pAttrs}>
     <div class="mid">${m.id}</div>
     <div>
       <div class="mtitle">${m.name}</div>
@@ -1150,7 +1226,8 @@ minsEl.innerHTML = MINISTRIES.map(m=>`
       <div class="a">${m.ministers.length}</div>
       <div class="b">รัฐมนตรี · ${m.orgs} หน่วยงาน</div>
     </div>
-  </div>`).join("");
+  </div>`;
+}).join("");
 minsEl.querySelectorAll(".minrow").forEach(row=>{
   row.addEventListener("click",()=>{
     const id = row.dataset.f;
@@ -1407,6 +1484,7 @@ window.MD_DATA_NOTICE = {
 };
 </script>
 <script src="../js/data-notice.js"></script>
+<script src="../js/hover-preview.js" defer></script>
 <script src="../js/theme-toggle-drag.js"></script>
 <script src="../js/ai-chat.js"></script>
 <script src="../js/cyber-sfx.js?v=20260914_v14"></script>
