@@ -29,6 +29,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@600;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/bb8-toggle.css">
 <link rel="stylesheet" href="css/global-search.css">
+<link rel="stylesheet" href="css/hover-preview.css">
 <script src="js/global-search.js" defer></script>
 <style>
 /* ═══════════════════════════════════════
@@ -591,6 +592,7 @@ body::before {
 .sb-section-hd {
   padding: 13px 16px 9px;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 .sb-label {
   font-size: 12px; font-weight: 600;
@@ -605,16 +607,20 @@ body::before {
   display: flex; flex-wrap: wrap; gap: 5px;
   padding: 9px 14px 12px;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 .fp {
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 6px;
   padding: 3px 9px;
   border-radius: 20px; border: 1px solid var(--border2);
   background: transparent; color: var(--text-dim);
   font-family: 'Sarabun', sans-serif; font-size: 12.5px;
   cursor: pointer; transition: all .14s;
 }
-.fp .sw { width: 6px; height: 6px; border-radius: 50%; }
+.fp .sw { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; transition: opacity .14s; }
+.fp .sw-sq  { width: 7px; height: 7px; border-radius: 1.5px; }
+.fp .sw-dia { width: 6.5px; height: 6.5px; border-radius: 1px; transform: rotate(45deg); }
+.fp:not(.on) .sw { opacity: .45; }
 .fp:hover { color: var(--text); background: var(--bg3); }
 .fp.on { font-weight: 500; }
 .fp[data-c="01"].on { color:#3ecf6e; border-color:#3ecf6e; background: rgba(62,207,110,.08); }
@@ -626,7 +632,7 @@ body::before {
 
 /* Ministry list */
 #ministry-list {
-  flex: 1; overflow-y: auto; padding: 6px 8px;
+  flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 128px;
 }
 #ministry-list::-webkit-scrollbar { width: 3px; }
 #ministry-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
@@ -657,21 +663,68 @@ body::before {
   border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
 }
 
-/* Sidebar footer / legend */
-#sb-footer {
-  padding: 12px 16px; border-top: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 6px;
+/* Collapsible shape legend (under filter pills, clear of bottom-left floating buttons) */
+#sb-legend {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column;
   transition: border-color .3s;
 }
-.leg-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-mid); }
+#sb-leg-toggle {
+  width: 100%;
+  padding: 8px 14px;
+  display: flex; align-items: center; gap: 8px;
+  background: transparent; border: none;
+  color: var(--text-dim);
+  cursor: pointer; text-align: left;
+  transition: background .15s, color .15s;
+}
+#sb-leg-toggle:hover,
+#sb-legend.open #sb-leg-toggle {
+  background: var(--bg3);
+  color: var(--text);
+}
+#sb-leg-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.sb-leg-preview {
+  display: inline-flex; align-items: center; gap: 4px;
+  flex-shrink: 0;
+}
+.sb-leg-preview .li-circle { width: 6px; height: 6px; }
+.sb-leg-preview .leg-sq    { width: 6px; height: 6px; border-radius: 1.5px; }
+.sb-leg-preview .leg-dia   { width: 5.5px; height: 5.5px; border-radius: 1px; }
+.sb-leg-title {
+  flex: 1; min-width: 0;
+  font-size: 11.5px; font-weight: 600;
+  letter-spacing: .6px;
+  font-family: 'IBM Plex Mono', 'Sarabun', monospace;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sb-leg-caret {
+  font-size: 11px; opacity: .75; flex-shrink: 0;
+  transition: transform .2s ease;
+}
+#sb-legend.open .sb-leg-caret { transform: rotate(180deg); }
+
+#sb-leg-body {
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 6px 16px 11px;
+  max-height: 210px; overflow-y: auto;
+  background: color-mix(in srgb, var(--bg3) 45%, transparent);
+}
+#sb-leg-body[hidden] { display: none; }
+.leg-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-mid); }
+.leg-ico { width: 12px; height: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#sb-leg-body .li-circle { width: 9px; height: 9px; }
 .leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .leg-sq  { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
 .leg-dia { width: 8px; height: 8px; border-radius: 1px; flex-shrink: 0; transform: rotate(45deg); }
 
-/* เดสก์ท็อป: ปุ่ม "← กลับหน้าหลัก" ลอยทับ legend ของแถบข้าง → ดันลงมุมล่างซ้าย + เว้นที่ใน footer ให้ legend อยู่เหนือปุ่ม */
+/* เดสก์ท็อป: ปุ่ม "← กลับหน้าหลัก" อยู่ซ้ายล่าง · เว้นระยะให้ #ministry-list เลื่อนพ้นปุ่มได้ */
 @media (min-width: 641px) {
   #hub-back-btn { bottom: 16px !important; }
-  #sb-footer { padding-bottom: 62px; }
   body.sb-collapsed #coords { left: 176px; }
   body #cyber-bgm-slot { bottom: 68px !important; }
 }
@@ -2611,6 +2664,184 @@ body {
   #btn-sitenav .snv-txt { display: none; } /* จอแคบ: เหลือไอคอน ▤ อย่างเดียว กันเบียดช่องค้นหา */
   #sitenav-menu { left: 8px; right: 8px; min-width: 0; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   AMBIENT COLOR BLUR PASS  ·  v5.4
+   สีเบลอฟุ้งเฉพาะขอบล่าง + ขอบ 1px ไล่สีรับแสง (ไม่ใช้ mix-blend-mode เพื่อไม่ให้ Chromium ตัด backdrop-filter)
+   · #cab-panel  → ทองอำพัน + ฟ้าไซอัน + น้ำเงินคราม
+   · #info-panel → ผสม --ip-accent ตามสีกระทรวง/ตำแหน่งอัตโนมัติ
+═══════════════════════════════════════════════════════════ */
+#cab-panel,
+#info-panel {
+  isolation: isolate;
+  background: rgba(10, 14, 21, 0.78) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  border: 0 !important;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px -12px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+[data-theme="light"] #cab-panel,
+[data-theme="light"] #info-panel {
+  background: rgba(248, 251, 255, 0.82) !important;
+  box-shadow: 0 16px 42px -12px rgba(15, 23, 42, .16), inset 0 1px 0 rgba(255, 255, 255, .82) !important;
+}
+
+/* ยกเนื้อหาภายในแผงให้อยู่เหนือชั้นแสงเบลอ (::after z:0) แต่ใต้ขอบ 1px (::before z:6) */
+.cab-header, #cab-body,
+.ip-header, .ip-tabs, .ip-body {
+  position: relative;
+  z-index: 1;
+}
+
+/* ชั้นฐานของขอบ 1px ไล่สี (mask-composite: exclude) และชั้นแสงเบลอภายใน */
+#cab-panel::before,
+#info-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 6;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+#cab-panel::after,
+#info-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── 1) #cab-panel : ทองอำพัน → ฟ้าไซอัน → น้ำเงินคราม ── */
+#cab-panel::after {
+  background:
+    radial-gradient(62% 34% at 12% 106%, rgba(214, 166, 68, 0.28), transparent 68%),
+    radial-gradient(56% 32% at 52% 108%, rgba(16, 178, 214, 0.22), transparent 66%),
+    radial-gradient(60% 34% at 90% 104%, rgba(64, 108, 240, 0.28), transparent 68%),
+    radial-gradient(52% 20% at 18% -4%,  rgba(201, 168, 76, 0.11), transparent 62%);
+}
+#cab-panel::before {
+  background:
+    radial-gradient(64% 26% at 14% 100%, rgba(226, 180, 82, 0.72), transparent 72%),
+    radial-gradient(54% 26% at 52% 100%, rgba(34, 211, 238, 0.56), transparent 72%),
+    radial-gradient(62% 26% at 88% 100%, rgba(96, 134, 250, 0.72), transparent 72%),
+    radial-gradient(52% 14% at 50% 0%,   rgba(214, 174, 84, 0.42), transparent 75%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 62%, rgba(255, 255, 255, 0.10) 100%);
+}
+[data-theme="light"] #cab-panel::after {
+  background:
+    radial-gradient(62% 34% at 12% 106%, rgba(196, 146, 38, 0.16), transparent 68%),
+    radial-gradient(56% 32% at 52% 108%, rgba(14, 150, 190, 0.13), transparent 66%),
+    radial-gradient(60% 34% at 90% 104%, rgba(56, 102, 224, 0.15), transparent 68%),
+    radial-gradient(52% 20% at 18% -4%,  rgba(180, 132, 32, 0.08), transparent 62%);
+}
+[data-theme="light"] #cab-panel::before {
+  background:
+    radial-gradient(64% 26% at 14% 100%, rgba(188, 138, 36, 0.52), transparent 72%),
+    radial-gradient(54% 26% at 52% 100%, rgba(14, 150, 190, 0.42), transparent 72%),
+    radial-gradient(62% 26% at 88% 100%, rgba(56, 102, 224, 0.48), transparent 72%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.11) 0%, rgba(15, 23, 42, 0.07) 65%, rgba(15, 23, 42, 0.10) 100%);
+}
+
+/* ปรับภายใน #cab-panel ให้โปร่งและเส้นขอบบางเข้าชุดกับ #info-panel */
+.cab-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+}
+[data-theme="light"] .cab-header { border-bottom-color: rgba(15, 23, 42, 0.08); }
+.cab-header::before { height: 1px; opacity: .7; }
+.cab-sz {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+[data-theme="light"] .cab-sz {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.11);
+}
+.cab-pm {
+  background:
+    radial-gradient(72% 135% at 12% 85%, rgba(212, 166, 68, 0.22), transparent 70%),
+    radial-gradient(58% 120% at 88% 15%, rgba(64, 132, 240, 0.10), transparent 72%),
+    rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+[data-theme="light"] .cab-pm {
+  background:
+    radial-gradient(72% 135% at 12% 85%, rgba(196, 146, 38, 0.14), transparent 70%),
+    radial-gradient(58% 120% at 88% 15%, rgba(56, 102, 224, 0.07), transparent 72%),
+    rgba(15, 23, 42, 0.02);
+  border-bottom-color: rgba(15, 23, 42, 0.09);
+}
+.cab-section-hd { border-bottom-color: rgba(255, 255, 255, 0.07); }
+[data-theme="light"] .cab-section-hd { border-bottom-color: rgba(15, 23, 42, 0.08); }
+.cab-row { border-bottom-color: rgba(255, 255, 255, 0.06); }
+[data-theme="light"] .cab-row { border-bottom-color: rgba(15, 23, 42, 0.07); }
+.cab-row:hover { background: rgba(255, 255, 255, 0.045); }
+[data-theme="light"] .cab-row:hover { background: rgba(15, 23, 42, 0.04); }
+.cab-row-party {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+[data-theme="light"] .cab-row-party {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.11);
+}
+#cab-panel.state-mini::after { opacity: .55; }
+#cab-panel.state-compact::after { opacity: .65; }
+
+/* ── 2) #info-panel : สีเบลอปรับตาม --ip-accent ของหน่วยงานที่เลือก ── */
+#info-panel::after {
+  background:
+    radial-gradient(64% 34% at 14% 106%, color-mix(in srgb, var(--ip-accent, #c9a84c) 32%, transparent), transparent 68%),
+    radial-gradient(56% 32% at 54% 108%, rgba(20, 184, 212, 0.20), transparent 66%),
+    radial-gradient(60% 34% at 90% 104%, rgba(99, 102, 241, 0.25), transparent 68%),
+    radial-gradient(50% 22% at 14% 0%,   color-mix(in srgb, var(--ip-accent, #c9a84c) 15%, transparent), transparent 62%);
+}
+#info-panel::before {
+  background:
+    radial-gradient(64% 26% at 14% 100%, color-mix(in srgb, var(--ip-accent, #c9a84c) 76%, transparent), transparent 72%),
+    radial-gradient(52% 26% at 54% 100%, rgba(34, 211, 238, 0.54), transparent 72%),
+    radial-gradient(60% 26% at 90% 100%, rgba(112, 118, 250, 0.68), transparent 72%),
+    radial-gradient(48% 16% at 18% 0%,   color-mix(in srgb, var(--ip-accent, #c9a84c) 56%, transparent), transparent 75%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 62%, rgba(255, 255, 255, 0.10) 100%);
+}
+[data-theme="light"] #info-panel::after {
+  background:
+    radial-gradient(64% 34% at 14% 106%, color-mix(in srgb, var(--ip-accent, #a07820) 18%, transparent), transparent 68%),
+    radial-gradient(56% 32% at 54% 108%, rgba(14, 150, 190, 0.12), transparent 66%),
+    radial-gradient(60% 34% at 90% 104%, rgba(79, 86, 224, 0.14), transparent 68%),
+    radial-gradient(50% 22% at 14% 0%,   color-mix(in srgb, var(--ip-accent, #a07820) 10%, transparent), transparent 62%);
+}
+[data-theme="light"] #info-panel::before {
+  background:
+    radial-gradient(64% 26% at 14% 100%, color-mix(in srgb, var(--ip-accent, #a07820) 56%, transparent), transparent 72%),
+    radial-gradient(52% 26% at 54% 100%, rgba(14, 150, 190, 0.40), transparent 72%),
+    radial-gradient(60% 26% at 90% 100%, rgba(79, 86, 224, 0.46), transparent 72%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.11) 0%, rgba(15, 23, 42, 0.07) 65%, rgba(15, 23, 42, 0.10) 100%);
+}
+.ip-header::before { height: 1px; opacity: .7; }
+@media (max-width: 640px) {
+  #cab-panel, #info-panel { border-radius: 18px 18px 0 0; }
+  /* มือถือ: แผงติดขอบล่าง ให้แสงเบลออยู่ด้านบนและขอบโค้งบนแทนเพื่อเห็นชัดเหนือเนื้อหา */
+  #cab-panel::after {
+    background:
+      radial-gradient(65% 28% at 16% 0%, rgba(214, 166, 68, 0.24), transparent 68%),
+      radial-gradient(60% 28% at 84% 0%, rgba(64, 108, 240, 0.22), transparent 68%);
+  }
+  #info-panel::after {
+    background:
+      radial-gradient(65% 28% at 16% 0%, color-mix(in srgb, var(--ip-accent, #c9a84c) 26%, transparent), transparent 68%),
+      radial-gradient(60% 28% at 84% 0%, rgba(99, 102, 241, 0.20), transparent 68%);
+  }
+}
 </style>
   <script src="js/icons.js"></script>
   <script src="js/preloader.js"></script>
@@ -2737,7 +2968,7 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
         </div>
       </label>
 
-      <button id="btn-cabinet" title="แสดง/ซ่อน คณะรัฐมนตรี" onclick="toggleCabinet()"><svg class="mdico"><use href="#i-crown"></use></svg> ครม.</button>
+      <button id="btn-cabinet" title="แสดง/ซ่อน คณะรัฐมนตรี" onclick="toggleCabinet()" data-preview-img="hub/images/showcase/cabinet.jpg" data-preview-accent="gold" data-preview-tag="ครม. คณะที่ 66 · 35 คน" data-preview-title="ชุดคณะรัฐมนตรี" data-preview-sub="เปิด/ปิดแผงรายชื่อรัฐมนตรีรายกระทรวงในหน้านี้"><svg class="mdico"><use href="#i-crown"></use></svg> ครม.</button>
       <button class="action-btn" id="btn-help" type="button" title="วิธีใช้งานและคำอธิบายผัง (?)" onclick="openHelpModal()">?</button>
       <button class="action-btn" id="btn-export" title="บันทึกภาพแผนภาพเป็นไฟล์ PNG (มุมมองปัจจุบัน)"><svg class="mdico"><use href="#i-camera"></use></svg></button>
       <button class="action-btn" id="btn-reset" title="รีเซตมุมมอง">⟳</button>
@@ -2758,9 +2989,9 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     <div class="sitenav-label">รัฐไทยก้าวหน้า · เมนูหลัก</div>
     <a class="sitenav-item" href="hub/index.html"><span class="sitenav-ico"><svg class="mdico"><use href="#i-house"></use></svg></span>หน้าแรก</a>
     <a class="sitenav-item current" href="structure.html" aria-current="page" onclick="return false;"><span class="sitenav-ico"><svg class="mdico"><use href="#i-map"></use></svg></span>แผนผังโครงสร้าง<span class="sitenav-now">หน้านี้</span></a>
-    <a class="sitenav-item" href="election/index.html"><span class="sitenav-ico"><svg class="mdico"><use href="#i-vote"></use></svg></span>ส.ส. ผู้แทนราษฎร</a>
-    <a class="sitenav-item" href="cabinet/index.html"><span class="sitenav-ico"><svg class="mdico"><use href="#i-crown"></use></svg></span>ชุดคณะรัฐมนตรี</a>
-    <a class="sitenav-item" href="stats/index.html"><span class="sitenav-ico"><svg class="mdico"><use href="#i-chart-column"></use></svg></span>ข้อมูลสถิติ</a>
+    <a class="sitenav-item" href="election/index.html" data-preview-img="hub/images/showcase/map-crop.jpg" data-preview-side="left" data-preview-tag="400 เขต · 77 จังหวัด" data-preview-accent="orange" data-preview-title="ผลเลือกตั้ง ส.ส. 2569" data-preview-sub="แผนที่ผลรายเขตและว่าที่ ส.ส. 500 คน จากข้อมูลทางการของ กกต."><span class="sitenav-ico"><svg class="mdico"><use href="#i-vote"></use></svg></span>ส.ส. ผู้แทนราษฎร</a>
+    <a class="sitenav-item" href="cabinet/index.html" data-preview-img="hub/images/showcase/cabinet.jpg" data-preview-side="left" data-preview-tag="ครม. คณะที่ 66 · 35 คน" data-preview-accent="gold" data-preview-title="ชุดคณะรัฐมนตรี" data-preview-sub="รายชื่อรัฐมนตรีรายกระทรวง นโยบายเร่งด่วน และโครงสร้างฝ่ายบริหาร 20 กระทรวง"><span class="sitenav-ico"><svg class="mdico"><use href="#i-crown"></use></svg></span>ชุดคณะรัฐมนตรี</a>
+    <a class="sitenav-item" href="stats/index.html" data-preview-img="hub/images/showcase/stats.jpg" data-preview-side="left" data-preview-tag="data.go.th · World Bank" data-preview-title="สถิติข้อมูลรัฐ" data-preview-sub="เศรษฐกิจ งบประมาณ และชุดข้อมูลเปิดภาครัฐไทย ดึงสดจากแหล่งต้นทาง"><span class="sitenav-ico"><svg class="mdico"><use href="#i-chart-column"></use></svg></span>ข้อมูลสถิติ</a>
     <a class="sitenav-item" href="hub/about.html"><span class="sitenav-ico"><svg class="mdico"><use href="#i-user"></use></svg></span>เกี่ยวกับเรา</a>
     <a class="sitenav-item" href="hub/survey.html"><span class="sitenav-ico"><svg class="mdico"><use href="#i-clipboard-list"></use></svg></span>แบบประเมิน</a>
   </nav>
@@ -2814,12 +3045,34 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     </div>
 
     <div class="filter-row">
-      <button class="fp on" data-c="01"><span class="sw" style="background:#3ecf6e"></span>ส่วนราชการ</button>
-      <button class="fp on" data-c="02"><span class="sw" style="background:#4fa3f7"></span>รัฐวิสาหกิจ</button>
-      <button class="fp on" data-c="03"><span class="sw" style="background:#a78bfa"></span>องค์การมหาชน</button>
-      <button class="fp on" data-c="08"><span class="sw" style="background:#f87171"></span>หน่วยงานอิสระ</button>
-      <button class="fp on" data-c="09"><span class="sw" style="background:#f59e42"></span>ม.อุดมศึกษา</button>
-      <button class="fp on" data-c="10"><span class="sw" style="background:#fbbf24"></span>สภาวิชาชีพ</button>
+      <button class="fp on" data-c="01"><span class="sw sw-sq" style="background:#3ecf6e"></span>ส่วนราชการ</button>
+      <button class="fp on" data-c="02"><span class="sw sw-dia" style="background:#4fa3f7"></span>รัฐวิสาหกิจ</button>
+      <button class="fp on" data-c="03"><span class="sw sw-dia" style="background:#a78bfa"></span>องค์การมหาชน</button>
+      <button class="fp on" data-c="08"><span class="sw sw-dia" style="background:#f87171"></span>หน่วยงานอิสระ</button>
+      <button class="fp on" data-c="09"><span class="sw sw-dia" style="background:#f59e42"></span>ม.อุดมศึกษา</button>
+      <button class="fp on" data-c="10"><span class="sw sw-dia" style="background:#fbbf24"></span>สภาวิชาชีพ</button>
+    </div>
+
+    <div id="sb-legend">
+      <button id="sb-leg-toggle" type="button" aria-expanded="false" aria-controls="sb-leg-body" title="ซ่อน/แสดง คำอธิบายสัญลักษณ์รูปทรง">
+        <span class="sb-leg-preview" aria-hidden="true">
+          <span class="li-circle" style="background:#c9a84c"></span>
+          <span class="leg-sq" style="background:#e67e22"></span>
+          <span class="leg-dia" style="background:#4fa3f7"></span>
+        </span>
+        <span class="sb-leg-title">สัญลักษณ์ — รูปทรงบอกชั้น</span>
+        <span class="sb-leg-caret" aria-hidden="true">▾</span>
+      </button>
+      <div id="sb-leg-body" hidden>
+        <div class="leg-row"><span class="leg-ico"><span class="li-circle" style="background:#c9a84c"></span></span>ผู้บริหาร (นายกฯ/รัฐมนตรี)</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-sq"  style="background:#e67e22"></span></span>กระทรวง</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-sq"  style="background:#3ecf6e"></span></span>ส่วนราชการ / กรม</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-dia" style="background:#4fa3f7"></span></span>รัฐวิสาหกิจ</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-dia" style="background:#a78bfa"></span></span>องค์การมหาชน</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-dia" style="background:#f87171"></span></span>หน่วยงานอิสระ / ศาล</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-dia" style="background:#f59e42"></span></span>สถาบันอุดมศึกษา</div>
+        <div class="leg-row"><span class="leg-ico"><span class="leg-dia" style="background:#fbbf24"></span></span>สภาวิชาชีพ</div>
+      </div>
     </div>
 
     <div class="sb-section-hd">
@@ -2827,18 +3080,6 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     </div>
 
     <div id="ministry-list"></div>
-
-    <div id="sb-footer">
-      <div class="sb-label" style="padding:0 0 5px">สัญลักษณ์ — รูปทรงบอกชั้น</div>
-      <div class="leg-row"><div class="li-circle" style="background:#c9a84c"></div>● ผู้บริหาร (นายกฯ/รัฐมนตรี)</div>
-      <div class="leg-row"><div class="leg-sq"  style="background:#e67e22"></div>■ กระทรวง</div>
-      <div class="leg-row"><div class="leg-sq"  style="background:#3ecf6e"></div>■ ส่วนราชการ / กรม</div>
-      <div class="leg-row"><div class="leg-dia" style="background:#4fa3f7"></div>◆ รัฐวิสาหกิจ</div>
-      <div class="leg-row"><div class="leg-dia" style="background:#a78bfa"></div>◆ องค์การมหาชน</div>
-      <div class="leg-row"><div class="leg-dia" style="background:#f87171"></div>◆ หน่วยงานอิสระ / ศาล</div>
-      <div class="leg-row"><div class="leg-dia" style="background:#f59e42"></div>◆ สถาบันอุดมศึกษา</div>
-      <div class="leg-row"><div class="leg-dia" style="background:#fbbf24"></div>◆ สภาวิชาชีพ</div>
-    </div>
   </aside>
 
   <!-- ══════════════ CANVAS ══════════════ -->
@@ -3314,6 +3555,15 @@ const MIN_COLORS = ['#f59e42','#ef4444','#3ecf6e','#4fa3f7','#a78bfa','#4fa3f7',
 // ═══════════════════════════════════════
 //  BUILD SIDEBAR MINISTRY LIST
 // ═══════════════════════════════════════
+const MIN_EMBLEMS = {
+  '01':'opm.svg','02':'mod.svg','03':'mof.svg','04':'mfa.svg','05':'mots.svg',
+  '07':'moac.svg','08':'mot.svg','11':'mdes.svg','14':'moi.svg','15':'moj.svg',
+  '18':'mhesi.svg','19':'moe.svg','21':'moph.svg'
+};
+const MIN_LEAD_PHOTO = {
+  '06':'06-1.jpg','09':'09-1.jpg','12':'12-1.jpg','13':'13-1.jpg',
+  '16':'16-1.jpg','17':'17-1.jpg','22':'22-1.png'
+};
 const listEl = document.getElementById('ministry-list');
 MINISTRIES.forEach((m, i) => {
   const color = MIN_COLORS[i] || '#8a97aa';
@@ -3321,6 +3571,18 @@ MINISTRIES.forEach((m, i) => {
   item.className = 'min-item';
   item.style.animationDelay = `${i * 0.025}s`;
   item.dataset.id = m.id;
+  const svg = MIN_EMBLEMS[m.id];
+  const leadImg = MIN_LEAD_PHOTO[m.id];
+  const leadName = Array.isArray(m.ministers) && m.ministers.length ? m.ministers[0] : '';
+  if (svg || leadImg) {
+    item.setAttribute('data-preview-img', svg ? `hub/images/ministries/${svg}` : `cabinet/photos/${leadImg}`);
+    item.setAttribute('data-preview-mode', svg ? 'logo' : 'portrait');
+    item.setAttribute('data-preview-side', 'right');
+    item.setAttribute('data-preview-color', color);
+    item.setAttribute('data-preview-tag', `${m.orgs.length} หน่วยงาน`);
+    item.setAttribute('data-preview-title', m.name);
+    item.setAttribute('data-preview-sub', leadName ? `เจ้ากระทรวง/รัฐมนตรี: ${leadName}` : `${m.orgs.length} หน่วยงานในกำกับ`);
+  }
   item.innerHTML = `
     <span class="min-id">${m.id}</span>
     <div class="min-bar" style="background:${color}"></div>
@@ -3346,7 +3608,7 @@ MINISTRIES.forEach((m, i) => {
 });
 
 // ═══════════════════════════════════════
-//  FILTER PILLS
+//  FILTER PILLS & SIDEBAR LEGEND TOGGLE
 // ═══════════════════════════════════════
 let activeFilters = new Set(['01','02','03','04','05','06','07','08','09','10','13']);
 document.querySelectorAll('.fp').forEach(pill => {
@@ -3358,6 +3620,19 @@ document.querySelectorAll('.fp').forEach(pill => {
     draw();
   });
 });
+
+(function initSidebarLegendToggle(){
+  const leg = document.getElementById('sb-legend');
+  const btn = document.getElementById('sb-leg-toggle');
+  const body = document.getElementById('sb-leg-body');
+  if (!leg || !btn || !body) return;
+  btn.addEventListener('click', () => {
+    const open = !leg.classList.contains('open');
+    leg.classList.toggle('open', open);
+    body.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+})();
 
 // ═══════════════════════════════════════
 //  CANVAS ENGINE
@@ -8792,6 +9067,7 @@ initHeaderCountUp();
 <script src="js/structure-staff-exec.js"></script>
 <script src="js/structure-charts.js"></script>
 <script src="js/cursor-glow.js"></script>
+<script src="js/hover-preview.js" defer></script>
 <script src="js/theme-toggle-drag.js"></script>
 <script src="js/structure-toolkit.js"></script>
 <script src="js/ai-chat.js"></script>
