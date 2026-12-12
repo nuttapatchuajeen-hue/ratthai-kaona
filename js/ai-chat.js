@@ -6,6 +6,7 @@
    - ป้ายข้อความพิมพ์ค้นหาจำลองอยู่ข้างใต้กรอบปุ่ม AI (เหมือน zento.framer.website)
    - ตามธีมเว็บ (html[data-theme]) เอง
    - คุยผ่าน proxy ของเรา → ThaiLLM (API key ไม่อยู่ในไฟล์นี้)
+   - แนบรูป / PDF / ไฟล์ข้อความให้ AI อ่านได้ (อ่านไฟล์ในเบราว์เซอร์ แล้วส่งไปกับคำถาม)
    ============================================================ */
 (function () {
   "use strict";
@@ -28,9 +29,11 @@
     { id: "openthaigpt-thaillm-8b-instruct-v7.2", label: "ThaiLLM 8B (ไทย)" },
     // ติด soon: true ให้รุ่นที่ proxy ยังใช้ไม่ได้ — จะขึ้น "(ยังไม่พร้อม)" และกดไม่ได้
     // (Gemini 2.5 Flash ถูก Google ปลดระวาง 404 แล้ว 12 ก.ย. 69 → ใช้ 3.6 แทน)
-    { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
-    { id: "gemini-flash-latest", label: "Gemini Flash (ล่าสุด)" },
+    // files: true = อ่านรูปและไฟล์ยาวได้ (ThaiLLM รับแค่ข้อความ รวมทั้งคำขอไม่เกิน 16,384 โทเคน)
+    { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash", files: true },
+    { id: "gemini-flash-latest", label: "Gemini Flash (ล่าสุด)", files: true },
   ];
+  var FILE_MODEL = "gemini-3.6-flash"; // รุ่นที่สลับไปใช้เมื่อรุ่นที่เลือกอยู่อ่านไฟล์แนบไม่ได้
   var MODEL_KEY = "mdai-model-v1";
   var model = readModel();
 
@@ -89,11 +92,21 @@
 
   // ---------- CSS (scope ด้วย mdai- กันชนกับเว็บ) ----------
   var CSS = [
-    "#mdai-root{--mdai-accent:#055A75;--mdai-accent2:#0989AC;--mdai-on-accent:#fff;--mdai-surface:#fff;--mdai-surface2:#f1f4f9;",
-    "--mdai-text:#1a1d24;--mdai-dim:#5b6472;--mdai-border:rgba(0,0,0,.10);--mdai-shadow:0 18px 50px -12px rgba(20,30,60,.35);",
+    // ค่าเริ่มต้น = กระจกมืดโปร่งแสง (เข้ากับหน้า hub ที่ไม่มี data-theme และทุกหน้าเมื่ออยู่โหมดมืด)
+    "#mdai-root{--mdai-accent:#00B5D6;--mdai-accent2:#00E5FF;--mdai-on-accent:#06121c;",
+    "--mdai-glass:rgba(10,14,22,.82);--mdai-surface:rgba(255,255,255,.05);--mdai-surface2:rgba(255,255,255,.09);",
+    "--mdai-composer-bg:rgba(8,12,20,.56);--mdai-menu-bg:rgba(13,18,28,.96);",
+    "--mdai-text:#e8edf5;--mdai-dim:#9aa6b8;--mdai-border:rgba(255,255,255,.09);",
+    "--mdai-shadow:0 22px 58px -14px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.07);",
+    "--mdai-err:#ff8a94;--mdai-k-image:#a78bfa;--mdai-k-document:#60a5fa;--mdai-k-pdf:#f87171;--mdai-k-file:#fbbf24;",
     "font-family:'IBM Plex Sans Thai',system-ui,-apple-system,sans-serif}",
-    'html[data-theme="dark"] #mdai-root{--mdai-accent:#00B5D6;--mdai-accent2:#00E5FF;--mdai-on-accent:#06121c;--mdai-surface:#12141a;--mdai-surface2:#1a1e27;--mdai-text:#e8eaf0;',
-    "--mdai-dim:#9aa3b2;--mdai-border:rgba(255,255,255,.12);--mdai-shadow:0 18px 50px -12px rgba(0,0,0,.6)}",
+    // โหมดสว่าง (เมื่อเว็บตั้ง html[data-theme="light"] เท่านั้น)
+    'html[data-theme="light"] #mdai-root{--mdai-accent:#055A75;--mdai-accent2:#0989AC;--mdai-on-accent:#fff;',
+    "--mdai-glass:rgba(248,251,255,.84);--mdai-surface:rgba(255,255,255,.78);--mdai-surface2:rgba(15,23,42,.055);",
+    "--mdai-composer-bg:rgba(255,255,255,.74);--mdai-menu-bg:rgba(255,255,255,.97);",
+    "--mdai-text:#1a1d24;--mdai-dim:#5b6472;--mdai-border:rgba(15,23,42,.10);",
+    "--mdai-shadow:0 20px 50px -14px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.85);",
+    "--mdai-err:#c81e34;--mdai-k-image:#7c3aed;--mdai-k-document:#2563eb;--mdai-k-pdf:#dc2626;--mdai-k-file:#b45309}",
 
     // สล็อตครอบปุ่ม AI + ป้ายข้อความข้างใต้ (ยึดขอบขวา/ซ้ายเป็นหลัก ตัวปุ่มจะไม่ขยับตามความยาวข้อความ)
     "#mdai-fab-slot{position:fixed;right:18px;bottom:20px;z-index:99998;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;touch-action:none;width:max-content;max-width:calc(100vw - 24px);",
@@ -104,28 +117,31 @@
     // แถวปุ่ม AI + ปุ่มย่อทรงกลม
     ".mdai-fab-row{position:relative;display:inline-flex;align-items:center;pointer-events:none}",
 
-    // ปุ่มลอย ✨ ผู้ช่วย AI
+    // ปุ่มลอย ✨ ผู้ช่วย AI — กระจกโปร่งแสง + สีเบลอขอบล่าง (ม่วง-ฟ้า-คราม) + ขอบ 1px นุ่ม ๆ (แทนแสงนีออนหมุน)
     "#mdai-fab{position:relative;display:inline-flex;align-items:center;gap:9px;height:48px;padding:0 20px 0 16px;border:0;border-radius:999px;cursor:pointer;pointer-events:auto;overflow:hidden;isolation:isolate;",
     "touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box;",
-    "background:linear-gradient(140deg,rgba(159,180,199,.42),rgba(159,180,199,.14));",
-    "box-shadow:0 12px 30px -10px rgba(0,0,0,.55),0 0 16px rgba(0,229,255,.14);",
+    "background:rgba(10,14,22,.82);-webkit-backdrop-filter:blur(20px) saturate(155%);backdrop-filter:blur(20px) saturate(155%);",
+    "box-shadow:0 14px 36px -10px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.08);",
     "transform:scale(var(--mdai-sc,1));flex:0 0 auto;",
-    "transition:box-shadow .18s ease, transform .2s ease, width .24s ease, padding .24s ease, opacity .2s ease}",
-    "#mdai-fab:hover{box-shadow:0 16px 36px -12px rgba(0,0,0,.65),0 0 22px rgba(0,229,255,.3)}",
+    "transition:box-shadow .18s ease,transform .2s ease,width .24s ease,padding .24s ease,opacity .2s ease}",
+    'html[data-theme="light"] #mdai-fab{background:rgba(248,251,255,.88);box-shadow:0 12px 30px -10px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.88)}',
+    "#mdai-fab:hover{box-shadow:0 18px 42px -10px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.12)}",
+    'html[data-theme="light"] #mdai-fab:hover{box-shadow:0 16px 36px -10px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.94)}',
     "#mdai-fab:active{--mdai-sc:.97}",
 
-    // แสงฟ้าวิ่งรอบขอบปุ่ม
-    "#mdai-fab::before{content:'';position:absolute;z-index:0;left:50%;top:50%;width:320px;height:320px;pointer-events:none;",
-    "transform:translate(-50%,-50%);",
-    "background:conic-gradient(from 0deg,transparent 0 60%,rgba(0,229,255,.5) 72%,#9FF1FF 82%,rgba(0,229,255,.5) 92%,transparent 100%);",
-    "animation:mdai-spin 3s linear infinite}",
-    "#mdai-fab::after{content:'';position:absolute;z-index:1;inset:1.5px;border-radius:999px;pointer-events:none;",
-    "background:linear-gradient(140deg,#0D1722 0%,#16222F 55%,#0B141F 100%)}",
-    "@keyframes mdai-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}",
-    "#mdai-fab svg{position:relative;z-index:2;width:19px;height:19px;color:#7FE8FF;filter:drop-shadow(0 0 6px rgba(0,229,255,.55));flex:0 0 auto}",
-    "#mdai-fab b{position:relative;z-index:2;font-family:'Kanit','IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:15px;letter-spacing:.02em;white-space:nowrap;",
-    "background:linear-gradient(180deg,#F4F8FC 25%,#9FB4C7 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;",
-    "transition:max-width .22s ease, opacity .16s ease}",
+    // ขอบ 1px ไล่สีเฉพาะขอบล่าง + แสงสีเบลอฟุ้งด้านในปุ่ม AI
+    "#mdai-fab::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;pointer-events:none;z-index:4;",
+    "background:radial-gradient(56% 52% at 16% 100%,rgba(168,85,247,.72),transparent 74%),radial-gradient(54% 52% at 52% 100%,rgba(0,229,255,.68),transparent 74%),radial-gradient(56% 52% at 88% 100%,rgba(59,130,246,.72),transparent 74%),linear-gradient(180deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.10) 100%);",
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}",
+    "#mdai-fab::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.85;transition:opacity .2s ease;",
+    "background:radial-gradient(58% 72% at 16% 114%,rgba(168,85,247,.34),transparent 68%),radial-gradient(54% 70% at 52% 116%,rgba(0,212,242,.30),transparent 68%),radial-gradient(58% 72% at 88% 112%,rgba(59,130,246,.34),transparent 68%)}",
+    "#mdai-fab:hover::after{opacity:1}",
+    'html[data-theme="light"] #mdai-fab::before{background:radial-gradient(56% 52% at 16% 100%,rgba(147,51,234,.48),transparent 74%),radial-gradient(54% 52% at 52% 100%,rgba(6,182,212,.50),transparent 74%),radial-gradient(56% 52% at 88% 100%,rgba(37,99,235,.50),transparent 74%),linear-gradient(180deg,rgba(15,23,42,.12) 0%,rgba(15,23,42,.07) 65%,rgba(15,23,42,.10) 100%)}',
+    'html[data-theme="light"] #mdai-fab::after{background:radial-gradient(58% 72% at 16% 114%,rgba(147,51,234,.16),transparent 68%),radial-gradient(54% 70% at 52% 116%,rgba(6,182,212,.17),transparent 68%),radial-gradient(58% 72% at 88% 112%,rgba(37,99,235,.16),transparent 68%)}',
+    "#mdai-fab svg{position:relative;z-index:2;width:18px;height:18px;color:#7FE8FF;flex:0 0 auto}",
+    'html[data-theme="light"] #mdai-fab svg{color:#055A75}',
+    "#mdai-fab b{position:relative;z-index:2;font-family:'Kanit','IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:14.5px;letter-spacing:.015em;white-space:nowrap;color:var(--mdai-text);",
+    "transition:max-width .22s ease,opacity .16s ease}",
 
     // ปุ่มย่อทรงกลม (แบบเดียวกับปุ่มย่อ BB-8)
     ".md-ai-min{position:absolute;z-index:10;width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;",
@@ -142,19 +158,26 @@
     "#mdai-fab.mdai-tuck b{max-width:0;opacity:0;display:none}",
     "#mdai-fab-slot.mdai-tuck .md-ai-min{display:none !important}",
 
-    // ===== ป้ายข้อความพิมพ์ค้นหาจำลอง อยู่ข้างใต้กรอบปุ่ม AI =====
-    "#mdai-fab-hint{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:999px;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;",
-    "background:rgba(11,20,31,.92);border:1px solid rgba(0,229,255,.32);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);",
-    "box-shadow:0 6px 18px -4px rgba(0,0,0,.6),0 0 14px rgba(0,229,255,.16);",
+    // ===== ป้ายข้อความพิมพ์ค้นหาจำลอง อยู่ข้างใต้กรอบปุ่ม AI — กระจกโปร่ง + สีเบลอขอบล่าง =====
+    "#mdai-fab-hint{position:relative;z-index:2;isolation:isolate;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 10px;border-radius:999px;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;",
+    "background:rgba(10,14,22,.82);border:0;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);",
+    "box-shadow:0 10px 26px -8px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.07);",
     "font-family:'Kanit','IBM Plex Sans Thai',sans-serif;font-size:12px;letter-spacing:.01em;line-height:1.2;",
     "max-width:280px;overflow:hidden;white-space:nowrap;margin-left:auto;",
-    "transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .2s ease}",
+    "transition:transform .18s ease,box-shadow .18s ease,opacity .2s ease}",
+    "#mdai-fab-hint>*{position:relative;z-index:1}",
+    "#mdai-fab-hint::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;pointer-events:none;z-index:4;",
+    "background:radial-gradient(54% 58% at 18% 100%,rgba(168,85,247,.58),transparent 74%),radial-gradient(52% 58% at 54% 100%,rgba(0,229,255,.56),transparent 74%),radial-gradient(54% 58% at 88% 100%,rgba(59,130,246,.58),transparent 74%),linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 65%,rgba(255,255,255,.09) 100%);",
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}",
+    "#mdai-fab-hint::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.85;",
+    "background:radial-gradient(56% 76% at 18% 118%,rgba(168,85,247,.26),transparent 68%),radial-gradient(54% 74% at 54% 118%,rgba(0,212,242,.24),transparent 68%),radial-gradient(56% 76% at 88% 116%,rgba(59,130,246,.26),transparent 68%)}",
     "#mdai-fab-slot.mdai-side-l #mdai-fab-hint{margin-left:0;margin-right:auto}",
-    "#mdai-fab-hint:hover{border-color:rgba(0,229,255,.75);box-shadow:0 8px 24px -4px rgba(0,0,0,.7),0 0 22px rgba(0,229,255,.38);transform:translateY(-1.5px)}",
+    "#mdai-fab-hint:hover{box-shadow:0 12px 30px -8px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.11);transform:translateY(-1.5px)}",
+    "#mdai-fab-hint:hover::after{opacity:1}",
     "#mdai-fab-hint:active{transform:scale(.98)}",
-    ".mdai-hint-badge{font-weight:600;color:#7FE8FF;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;text-shadow:0 0 6px rgba(0,229,255,.4)}",
-    ".mdai-hint-text{color:#F4F8FC;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".mdai-hint-cursor{display:inline-block;width:1.5px;height:12px;background:#00E5FF;margin-left:1px;vertical-align:middle;box-shadow:0 0 6px #00E5FF;border-radius:1px;animation:mdai-cursor-blink .8s infinite;flex:0 0 1.5px}",
+    ".mdai-hint-badge{font-weight:600;color:#7FE8FF;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px}",
+    ".mdai-hint-text{color:#E8EDF5;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".mdai-hint-cursor{display:inline-block;width:1.5px;height:12px;background:#00E5FF;margin-left:1px;vertical-align:middle;border-radius:1px;animation:mdai-cursor-blink .8s infinite;flex:0 0 1.5px}",
     "@keyframes mdai-cursor-blink{0%,49%{opacity:1}50%,100%{opacity:0}}",
 
     // เมื่อย่อ หรือเมื่อเปิดแชต: ซ่อน hint ด้วย display:none
@@ -166,44 +189,50 @@
     // right:13px = ขอบขวาของ ::after หยุดตรงขอบซ้ายของปุ่ม AI พอดี (ปุ่มย่อกว้าง 22 ยื่นออกนอก 9 · ซ้อนในปุ่ม 13)
     ".md-ai-min::after{content:'';position:absolute;inset:-9px 13px -9px -9px}",
 
-    // โหมดสว่างสำหรับ hint
-    'html:not([data-theme="dark"]) #mdai-fab-hint{background:rgba(255,255,255,.94);border-color:rgba(5,90,117,.3);box-shadow:0 6px 18px -4px rgba(20,30,60,.18),0 0 12px rgba(9,137,172,.15)}',
-    'html:not([data-theme="dark"]) .mdai-hint-badge{color:#055A75;text-shadow:none}',
-    'html:not([data-theme="dark"]) .mdai-hint-text{color:#1a1d24}',
-    'html:not([data-theme="dark"]) .mdai-hint-cursor{background:#0989AC;box-shadow:0 0 6px #0989AC}',
+    // โหมดสว่างสำหรับ hint (สลับตาม data-theme="light" เท่านั้น หน้า hub จะได้ใช้โทนมืด)
+    'html[data-theme="light"] #mdai-fab-hint{background:rgba(248,251,255,.88);box-shadow:0 10px 26px -8px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.88)}',
+    'html[data-theme="light"] #mdai-fab-hint::before{background:radial-gradient(54% 58% at 18% 100%,rgba(147,51,234,.42),transparent 74%),radial-gradient(52% 58% at 54% 100%,rgba(6,182,212,.44),transparent 74%),radial-gradient(54% 58% at 88% 100%,rgba(37,99,235,.44),transparent 74%),linear-gradient(180deg,rgba(15,23,42,.11) 0%,rgba(15,23,42,.06) 65%,rgba(15,23,42,.09) 100%)}',
+    'html[data-theme="light"] #mdai-fab-hint::after{background:radial-gradient(56% 76% at 18% 118%,rgba(147,51,234,.14),transparent 68%),radial-gradient(54% 74% at 54% 118%,rgba(6,182,212,.15),transparent 68%),radial-gradient(56% 76% at 88% 116%,rgba(37,99,235,.14),transparent 68%)}',
+    'html[data-theme="light"] .mdai-hint-badge{color:#055A75}',
+    'html[data-theme="light"] .mdai-hint-text{color:#1a1d24}',
+    'html[data-theme="light"] .mdai-hint-cursor{background:#0989AC}',
 
-    // หน้าต่างแชต
+    // หน้าต่างแชต — กระจกโปร่งแสง + สีเบลอฟุ้งขอบล่าง (ฟ้า-คราม-ม่วง) + ขอบ 1px ไล่สีรับแสง (ไม่ใช้ mix-blend-mode)
     "#mdai-panel{position:fixed;right:18px;bottom:88px;z-index:99999;width:380px;max-width:calc(100vw - 36px);height:70vh;max-height:560px;",
-    "display:none;flex-direction:column;overflow:hidden;border-radius:18px;background:var(--mdai-surface);color:var(--mdai-text);",
-    "border:1px solid var(--mdai-border);box-shadow:var(--mdai-shadow);opacity:0;transform:translateY(12px) scale(.98);transition:opacity .2s, transform .2s}",
-    "#mdai-panel.mdai-show{display:flex;opacity:1;transform:none;animation:mdai-halo 9s ease-in-out infinite}",
-    "#mdai-panel::before{content:'';position:absolute;inset:0;border-radius:18px;padding:2px;box-sizing:border-box;pointer-events:none;z-index:5;",
-    "background:linear-gradient(120deg,#00E5FF,#3B82F6,#A855F7,#00B5D6,#00E5FF);background-size:300% 300%;",
-    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;",
-    "animation:mdai-flow 6s linear infinite}",
-    "@keyframes mdai-flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}",
-    "@keyframes mdai-halo{0%,100%{box-shadow:var(--mdai-shadow),0 0 24px -6px rgba(0,229,255,.55)}33%{box-shadow:var(--mdai-shadow),0 0 26px -4px rgba(59,130,246,.6)}66%{box-shadow:var(--mdai-shadow),0 0 26px -4px rgba(168,85,247,.55)}}",
+    "display:none;flex-direction:column;overflow:hidden;isolation:isolate;border-radius:18px;background:var(--mdai-glass);color:var(--mdai-text);",
+    "-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);",
+    "border:0;box-shadow:var(--mdai-shadow);opacity:0;transform:translateY(12px) scale(.98);transition:opacity .2s,transform .2s}",
+    "#mdai-panel.mdai-show{display:flex;opacity:1;transform:none}",
+    // ขอบ 1px ไล่สีเฉพาะขอบล่างรับกับสีเบลอ + เส้นขาวจางรอบด้านบน
+    "#mdai-panel::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;pointer-events:none;z-index:6;",
+    "background:radial-gradient(62% 26% at 14% 100%,rgba(168,85,247,.74),transparent 72%),radial-gradient(54% 26% at 50% 100%,rgba(0,229,255,.70),transparent 72%),radial-gradient(62% 26% at 88% 100%,rgba(59,130,246,.74),transparent 72%),radial-gradient(46% 14% at 18% 0%,rgba(0,229,255,.36),transparent 75%),linear-gradient(180deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.10) 100%);",
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}",
+    // ชั้นแสงสีเบลอฟุ้งด้านใน (อยู่หลังเนื้อหา z:0 ไม่มี mix-blend-mode)
+    "#mdai-panel::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;",
+    "background:radial-gradient(64% 34% at 14% 105%,rgba(168,85,247,.30),transparent 66%),radial-gradient(56% 32% at 50% 108%,rgba(0,212,242,.26),transparent 66%),radial-gradient(62% 34% at 88% 104%,rgba(59,130,246,.30),transparent 68%),radial-gradient(56% 24% at 18% -4%,rgba(0,229,255,.14),transparent 62%),radial-gradient(48% 22% at 86% -2%,rgba(139,92,246,.11),transparent 60%)}",
+    'html[data-theme="light"] #mdai-panel::before{background:radial-gradient(62% 26% at 14% 100%,rgba(147,51,234,.48),transparent 72%),radial-gradient(54% 26% at 50% 100%,rgba(6,182,212,.50),transparent 72%),radial-gradient(62% 26% at 88% 100%,rgba(37,99,235,.50),transparent 72%),linear-gradient(180deg,rgba(15,23,42,.12) 0%,rgba(15,23,42,.07) 65%,rgba(15,23,42,.10) 100%)}',
+    'html[data-theme="light"] #mdai-panel::after{background:radial-gradient(64% 34% at 14% 105%,rgba(147,51,234,.14),transparent 66%),radial-gradient(56% 32% at 50% 108%,rgba(6,182,212,.16),transparent 66%),radial-gradient(62% 34% at 88% 104%,rgba(37,99,235,.15),transparent 68%),radial-gradient(56% 24% at 18% -4%,rgba(6,182,212,.11),transparent 62%),radial-gradient(48% 22% at 86% -2%,rgba(124,58,237,.08),transparent 60%)}',
 
-    // หัวแชต
-    "#mdai-head{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(135deg,var(--mdai-accent),var(--mdai-accent2));color:var(--mdai-on-accent)}",
-    "#mdai-head::before{content:'';position:absolute;inset:-40%;z-index:0;pointer-events:none;mix-blend-mode:screen;",
-    "background:radial-gradient(40% 60% at 20% 30%,rgba(0,229,255,.55),transparent 70%),radial-gradient(45% 65% at 75% 65%,rgba(168,85,247,.5),transparent 70%),radial-gradient(35% 50% at 55% 15%,rgba(255,255,255,.4),transparent 70%);",
-    "background-size:200% 200%;animation:mdai-aurora 12s ease-in-out infinite}",
-    "@keyframes mdai-aurora{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}",
+    // หัวแชต — กระจกโปร่งต่อเนื่องกับตัวแผง ให้สีเบลอบาง ๆ ด้านบนส่องผ่านแทนแถบทึบ
+    "#mdai-head{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:13px 16px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--mdai-border);color:var(--mdai-text)}",
+    'html[data-theme="light"] #mdai-head{background:rgba(255,255,255,.28)}',
     "#mdai-head>*{position:relative;z-index:1}",
-    "#mdai-head .mdai-dot{width:9px;height:9px;border-radius:50%;background:#5ef08a;box-shadow:0 0 0 3px rgba(94,240,138,.25)}",
-    "#mdai-head b{font-size:15px;font-weight:700;line-height:1.1}",
-    "#mdai-head span{display:block;font-size:11px;opacity:.85;font-weight:400}",
-    "#mdai-close{margin-left:auto;background:rgba(255,255,255,.18);border:none;color:var(--mdai-on-accent);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:18px;line-height:1}",
-    "#mdai-close:hover{background:rgba(255,255,255,.32)}",
+    "#mdai-head .mdai-dot{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.22),0 0 10px rgba(52,211,153,.45);flex:0 0 auto}",
+    "#mdai-head b{font-size:15px;font-weight:700;line-height:1.15;color:var(--mdai-text)}",
+    "#mdai-head span{display:block;font-size:11px;color:var(--mdai-dim);font-weight:400;margin-top:1px}",
+    "#mdai-close{margin-left:auto;background:var(--mdai-surface);border:1px solid var(--mdai-border);color:var(--mdai-dim);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;display:grid;place-items:center;transition:background .15s,color .15s,border-color .15s}",
+    "#mdai-close:hover{background:var(--mdai-surface2);color:var(--mdai-text);border-color:rgba(255,255,255,.2)}",
+    'html[data-theme="light"] #mdai-close:hover{border-color:rgba(15,23,42,.2)}',
 
 
-    // กล่องข้อความ
-    "#mdai-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--mdai-surface2)}",
+    // กล่องข้อความ — โปร่งใสให้สีเบลอขอบล่างส่องทะลุขึ้นมานุ่ม ๆ
+    "#mdai-msgs{position:relative;z-index:1;flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:transparent}",
+    "#mdai-msgs::-webkit-scrollbar{width:4px}",
+    "#mdai-msgs::-webkit-scrollbar-thumb{background:var(--mdai-border);border-radius:4px}",
     ".mdai-row{display:flex;max-width:85%}",
     ".mdai-row.me{align-self:flex-end}.mdai-row.ai{align-self:flex-start}",
     ".mdai-bubble{padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}",
-    ".me .mdai-bubble{background:linear-gradient(135deg,var(--mdai-accent),var(--mdai-accent2));color:var(--mdai-on-accent);border-bottom-right-radius:4px;box-shadow:0 4px 16px -6px rgba(0,181,214,.6)}",
+    ".me .mdai-bubble{background:linear-gradient(135deg,#0099bd,#2563eb);color:#fff;border-bottom-right-radius:4px;box-shadow:0 6px 18px -6px rgba(0,181,214,.45)}",
     ".ai .mdai-bubble{background:var(--mdai-surface);color:var(--mdai-text);border:1px solid var(--mdai-border);border-bottom-left-radius:4px}",
 
     // markdown ในคำตอบ (Gemini ตอบมาเป็น **ตัวหนา** / `โค้ด` / ลิงก์)
@@ -213,7 +242,7 @@
     "padding:1px 5px;border-radius:5px;background:var(--mdai-surface2);border:1px solid var(--mdai-border)}",
     ".mdai-bubble a{color:var(--mdai-accent2);text-decoration:underline;text-underline-offset:2px}",
     ".me .mdai-bubble a,.me .mdai-bubble code{color:inherit}",
-    ".ai .mdai-bubble.err{border-color:#d7263d;color:#d7263d}",
+    ".ai .mdai-bubble.err{border-color:var(--mdai-err);color:var(--mdai-err)}",
 
     // ชิปคำถามตัวอย่าง (Suggestion Chips)
     ".mdai-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;padding:0 2px}",
@@ -255,11 +284,12 @@
     '.mdai-think[data-open="1"] .mdai-think-text{animation:mdai-fade-up .32s cubic-bezier(.23,1,.32,1) both}',
     "@keyframes mdai-fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}",
 
-    // ช่องพิมพ์ = การ์ดมน มีแถบเครื่องมืออยู่ในตัว
-    "#mdai-form{padding:12px;background:var(--mdai-surface)}",
-    "#mdai-composer{position:relative;box-sizing:border-box;padding:10px 12px 8px;border:2px solid var(--mdai-border);border-radius:24px;background:var(--mdai-surface2);",
+    // ช่องพิมพ์ = การ์ดกระจกมน โปร่งรับแสงสีเบลอขอบล่าง (z:3 เพื่อให้ #mdai-mmenu ลอยเหนือข้อความ)
+    "#mdai-form{position:relative;z-index:3;padding:10px 12px 12px;background:transparent}",
+    "#mdai-composer{position:relative;box-sizing:border-box;padding:10px 12px 8px;border:1px solid var(--mdai-border);border-radius:20px;background:var(--mdai-composer-bg);",
     "transition:border-color .2s cubic-bezier(.2,0,0,1),box-shadow .28s cubic-bezier(.2,0,0,1)}",
-    "#mdai-composer.mdai-focus{border-color:var(--mdai-accent2);box-shadow:0 2px 8px rgba(8,8,8,.06),0 16px 40px -14px rgba(0,181,214,.5)}",
+    "#mdai-composer.mdai-focus{border-color:rgba(0,229,255,.52);box-shadow:0 4px 20px -8px rgba(0,229,255,.32)}",
+    'html[data-theme="light"] #mdai-composer.mdai-focus{border-color:rgba(9,137,172,.55);box-shadow:0 6px 20px -8px rgba(9,137,172,.26)}',
 
     // ช่องพิมพ์ + ป้าย placeholder ที่หมุนสลับ
     "#mdai-field{position:relative;min-height:26px}",
@@ -272,7 +302,51 @@
     "#mdai-input{display:block;box-sizing:border-box;width:100%;resize:none;border:0;background:transparent;padding:0 2px;font:inherit;font-size:14px;line-height:26px;",
     "color:var(--mdai-text);max-height:110px;outline:none}",
 
+    // การ์ดไฟล์แนบ (ในช่องพิมพ์ และในข้อความที่ส่งไปแล้ว)
+    "#mdai-panel .mdai-files{list-style:none;margin:0;padding:0;display:grid;grid-auto-rows:max-content;gap:8px}",
+    "#mdai-panel #mdai-files{max-height:min(188px,20vh);overflow-y:auto;overscroll-behavior:contain;margin-bottom:8px}",
+    "#mdai-panel #mdai-files:empty{display:none}",
+    // จอเตี้ย: รายการไฟล์ยอมหดก่อน ปุ่มส่งต้องไม่ตกขอบแผง · มือถือแนวนอนเหลือที่น้อยมาก จึงตัดข้อความประกอบออกด้วย
+    "#mdai-form,#mdai-composer{display:flex;flex-direction:column;min-height:0}#mdai-composer>*{flex-shrink:0}#mdai-panel #mdai-files{flex-shrink:1}",
+    "@media(max-height:480px){#mdai-fhint,#mdai-fmsg:not(.err){display:none !important}#mdai-msgs{padding-top:4px;padding-bottom:4px}}",
+    "#mdai-files::-webkit-scrollbar{width:4px}#mdai-files::-webkit-scrollbar-thumb{background:var(--mdai-dim);border-radius:4px}",
+    "#mdai-msgs,#mdai-files{scrollbar-color:auto}", // stats/explore ตั้งสีแถบเลื่อนที่ html → Chrome จะเมิน ::-webkit-scrollbar ข้างบน
+    "#mdai-panel .mdai-row .mdai-files{width:250px;max-width:100%}",
+    "#mdai-panel .mdai-file{position:relative;display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;box-sizing:border-box;margin:0;padding:8px;",
+    "border:1px solid var(--mdai-border);border-radius:14px;background:var(--mdai-surface);animation:mdai-file-in .2s cubic-bezier(.23,1,.32,1)}",
+    "@keyframes mdai-file-in{from{opacity:0;transform:scale(.97)}}",
+    "#mdai-panel .mdai-ftile{flex:0 0 40px;width:40px;height:40px;box-sizing:border-box;border-radius:8px;object-fit:cover;",
+    "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;",
+    "background:rgba(127,127,127,.14);background:color-mix(in srgb,currentColor 12%,transparent)}",
+    ".mdai-ftile svg{width:16px;height:16px}",
+    ".mdai-ftile b{font-size:8px;line-height:1;font-weight:600;letter-spacing:.04em}",
+    '.mdai-file[data-kind="image"] .mdai-ftile{color:var(--mdai-k-image)}.mdai-file[data-kind="document"] .mdai-ftile{color:var(--mdai-k-document)}',
+    '.mdai-file[data-kind="pdf"] .mdai-ftile{color:var(--mdai-k-pdf)}.mdai-file[data-kind="file"] .mdai-ftile{color:var(--mdai-k-file)}',
+    ".mdai-fbody{flex:1;min-width:0}",
+    ".mdai-fname{font-size:13px;line-height:20px;color:var(--mdai-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".mdai-fsub{font-size:12px;line-height:17px;color:var(--mdai-dim)}",
+    '.mdai-file[data-status="error"] .mdai-fsub{color:var(--mdai-err)}',
+    "#mdai-panel .mdai-fbtn{position:relative;flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:8px;",
+    "background:transparent;color:var(--mdai-dim);cursor:pointer;transition:background-color .15s,color .15s}",
+    "#mdai-panel .mdai-fbtn:hover{background:var(--mdai-surface2);color:var(--mdai-text)}",
+    ".mdai-fbtn svg{width:15px;height:15px}",
+    ".mdai-fbtn::after{content:'';position:absolute;inset:-8px -5px}", // ขยายพื้นที่แตะบนมือถือ ไม่เปลี่ยนหน้าตา
+    ".mdai-fbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--mdai-surface2)}",
+    ".mdai-fbar i{display:block;height:100%;background:var(--mdai-accent2);transform-origin:left;transition:transform .3s linear}",
+    '.mdai-file:not([data-status="reading"]) .mdai-fbar{display:none}',
+
+    // ข้อความใต้รายการไฟล์ + ตอนลากไฟล์มาเหนือแผง
+    "#mdai-fmsg,#mdai-fhint{margin-bottom:6px;font-size:12px;line-height:17px;color:var(--mdai-dim)}",
+    "#mdai-fmsg:empty{display:none}",
+    "#mdai-fmsg{color:var(--mdai-text)}#mdai-fmsg.err{color:var(--mdai-err)}",
+    "#mdai-composer.mdai-drop{border-color:var(--mdai-accent2);border-style:dashed}",
+
     // แถบเครื่องมือด้านล่างในกล่องพิมพ์
+    "#mdai-attach{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 8px;border:0;border-radius:10px;background:transparent;",
+    "color:var(--mdai-dim);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background-color .2s,color .2s}",
+    "#mdai-attach:hover{background:var(--mdai-surface);color:var(--mdai-text)}",
+    "#mdai-attach svg{width:16px;height:16px;flex:0 0 auto}",
+    "@media(max-width:360px){#mdai-attach span{display:none}}",
     "#mdai-bar{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--mdai-border)}",
     "#mdai-mwrap{flex:1;min-width:0}",
     "#mdai-mtrigger{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:10px;background:transparent;",
@@ -283,9 +357,10 @@
     '#mdai-mtrigger[aria-expanded="true"] svg{transform:rotate(180deg)}',
 
     // เมนูเลือกโมเดล — ยึดกับ #mdai-composer (mwrap ตั้งใจไม่ใส่ position) จะได้ลอยเหนือการ์ดทั้งใบ ไม่บังช่องพิมพ์
-    "#mdai-mmenu{position:absolute;left:0;bottom:calc(100% + 18px);z-index:20;display:none;min-width:210px;max-width:min(280px,calc(100vw - 64px));",
-    "padding:6px;border:2px solid var(--mdai-border);border-radius:16px;background:var(--mdai-surface);transform-origin:bottom left;",
-    "box-shadow:0 8px 30px -8px rgba(8,8,8,.3),0 2px 8px -2px rgba(8,8,8,.12)}",
+    "#mdai-mmenu{position:absolute;left:0;bottom:calc(100% + 14px);z-index:20;display:none;min-width:210px;max-width:min(280px,calc(100vw - 64px));",
+    "padding:6px;border:1px solid var(--mdai-border);border-radius:14px;background:var(--mdai-menu-bg);transform-origin:bottom left;",
+    "-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);",
+    "box-shadow:0 12px 34px -8px rgba(0,0,0,.45),0 2px 8px -2px rgba(0,0,0,.18)}",
     "#mdai-mmenu.mdai-open{display:block;animation:mdai-menu-in .2s cubic-bezier(.2,0,0,1)}",
     "@keyframes mdai-menu-in{from{opacity:0;transform:translateY(6px) scale(.96);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}",
     "#mdai-mmenu button{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:11px;background:transparent;",
@@ -307,7 +382,7 @@
     "#mdai-send:disabled{opacity:.5;cursor:not-allowed;transform:none}",
     "#mdai-send svg{width:18px;height:18px}",
     "@media(max-width:480px){#mdai-panel{right:10px;left:10px;width:auto;height:76vh}}",
-    "@media(prefers-reduced-motion:reduce){#mdai-fab-slot,#mdai-fab,#mdai-panel,#mdai-fab-slot.mdai-anim{transition:none}.mdai-typing i,#mdai-panel.mdai-show,#mdai-panel::before,#mdai-head::before,.mdai-hint-cursor,#mdai-ph span,#mdai-mmenu.mdai-open,.mdai-think-live,.mdai-think-done,.mdai-think-text{animation:none}.mdai-think-live{color:var(--mdai-dim);-webkit-text-fill-color:currentColor}.mdai-think-body{transition:none}#mdai-composer,#mdai-send,#mdai-mtrigger svg{transition:none}}",
+    "@media(prefers-reduced-motion:reduce){#mdai-fab-slot,#mdai-fab,#mdai-panel,#mdai-fab-slot.mdai-anim{transition:none}.mdai-typing i,.mdai-hint-cursor,#mdai-ph span,#mdai-mmenu.mdai-open,.mdai-think-live,.mdai-think-done,.mdai-think-text,#mdai-panel .mdai-file{animation:none}.mdai-think-live{color:var(--mdai-dim);-webkit-text-fill-color:currentColor}.mdai-think-body{transition:none}#mdai-composer,#mdai-send,#mdai-mtrigger svg,.mdai-fbar i{transition:none}}",
   ].join("");
 
   // ---------- สร้าง DOM ----------
@@ -368,9 +443,15 @@
         '<button id="mdai-close" aria-label="ปิด">×</button></div>' +
         '<div id="mdai-msgs"></div>' +
         '<form id="mdai-form"><div id="mdai-composer">' +
+        '<ul id="mdai-files" class="mdai-files" aria-label="ไฟล์แนบ"></ul>' +
+        '<div id="mdai-fmsg" role="status"></div>' +
+        '<div id="mdai-fhint" style="display:none">ไฟล์จะถูกส่งไปให้ AI อ่าน อย่าแนบเอกสารที่มีข้อมูลส่วนตัว</div>' +
         '<div id="mdai-field"><div id="mdai-ph" aria-hidden="true"><span></span></div>' +
         '<textarea id="mdai-input" rows="1" aria-label="พิมพ์คำถาม" autocomplete="off"></textarea></div>' +
-        '<div id="mdai-bar"><div id="mdai-mwrap">' +
+        '<div id="mdai-bar">' +
+        '<button type="button" id="mdai-attach" aria-label="แนบไฟล์" title="แนบรูป PDF หรือไฟล์ข้อความ">' + ICO_CLIP + "<span>แนบไฟล์</span></button>" +
+        '<input type="file" id="mdai-finput" multiple tabindex="-1" aria-hidden="true" style="display:none" accept="' + FILE_ACCEPT + '">' +
+        '<div id="mdai-mwrap">' +
         '<button type="button" id="mdai-mtrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="mdai-mmenu">' +
         '<span id="mdai-mlabel"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
         'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
@@ -699,13 +780,20 @@
     function paintMenu() {
       mLabel.textContent = modelLabel();
       var btns = mMenu.querySelectorAll("button");
+      var gemOnly = !!needGemini();
       for (var i = 0; i < btns.length; i++) {
         btns[i].setAttribute(
           "aria-selected",
           btns[i].getAttribute("data-id") === model ? "true" : "false"
         );
+        // มีไฟล์แนบที่ต้องใช้ Gemini อยู่ → ปิดรุ่นที่อ่านไม่ได้ไว้ก่อน
+        var locked = gemOnly && !MODELS[i].files;
+        btns[i].disabled = locked || !!MODELS[i].soon;
+        btns[i].querySelector("i").textContent =
+          MODELS[i].label + (MODELS[i].soon ? " (ยังไม่พร้อม)" : locked ? " (อ่านไฟล์นี้ไม่ได้)" : "");
       }
     }
+    paintModel = paintMenu;
 
     mTrigger.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -719,7 +807,8 @@
       var btn = e.target.closest ? e.target.closest("button[data-id]") : null;
       if (!btn) return;
       saveModel(btn.getAttribute("data-id"));
-      paintMenu();
+      modelBefore = ""; // เลือกเองแล้ว ไม่ต้องคืนรุ่นเดิมตอนเอาไฟล์ออก
+      syncModel();
       closeMenu();
       mTrigger.focus();
     });
@@ -754,12 +843,12 @@
     var input = panel.querySelector("#mdai-input");
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      send(input.value);
+      submit(input.value);
     });
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        send(input.value);
+        submit(input.value);
       }
     });
     input.addEventListener("input", function () {
@@ -776,6 +865,48 @@
     input.addEventListener("blur", function () {
       composer.classList.remove("mdai-focus");
       phSync();
+    });
+
+    // ช่องพิมพ์สูงขึ้นเมื่อมีไฟล์ → เลื่อนกล่องข้อความตาม ไม่งั้นคำตอบล่าสุดโดนดันตกขอบล่าง
+    var msgsBox = panel.querySelector("#mdai-msgs"), msgsH = 0;
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        var h = msgsBox.clientHeight;
+        if (h && h < msgsH) msgsBox.scrollTop += msgsH - h;
+        msgsH = h;
+      }).observe(msgsBox);
+    }
+
+    // ---- แนบไฟล์: กดปุ่ม / วางจากคลิปบอร์ด / ลากมาวางในแผง ----
+    var fileInput = panel.querySelector("#mdai-finput");
+    panel.querySelector("#mdai-attach").addEventListener("click", function () { fileInput.click(); });
+    fileInput.addEventListener("change", function () {
+      addFiles(fileInput.files);
+      fileInput.value = ""; // ให้เลือกไฟล์เดิมซ้ำได้
+    });
+    input.addEventListener("paste", function (e) {
+      var cd = e.clipboardData;
+      // ก๊อปจาก Excel/Word จะมีรูปพ่วงมากับข้อความ → ปล่อยให้วางเป็นข้อความตามปกติ
+      if (!cd || !cd.files.length || cd.getData("text/plain")) return;
+      e.preventDefault();
+      addFiles(cd.files);
+    });
+    function dragsFiles(e) {
+      return !!e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, "Files") !== -1;
+    }
+    panel.addEventListener("dragover", function (e) {
+      if (!dragsFiles(e)) return;
+      e.preventDefault();
+      composer.classList.add("mdai-drop");
+    });
+    panel.addEventListener("dragleave", function (e) {
+      if (!panel.contains(e.relatedTarget)) composer.classList.remove("mdai-drop");
+    });
+    panel.addEventListener("drop", function (e) {
+      composer.classList.remove("mdai-drop");
+      if (!dragsFiles(e)) return;
+      e.preventDefault();
+      addFiles(e.dataTransfer.files);
     });
 
     document.addEventListener("keydown", function (e) {
@@ -816,6 +947,386 @@
 
     window._mdai_startTypewriter = startTypewriter;
     window._mdai_stopTypewriter = stopTypewriter;
+  }
+
+  // ---------- ไฟล์แนบ ----------
+  // อ่านไฟล์ในเบราว์เซอร์ทั้งหมด แล้วส่งไปกับคำถามเป็น JSON ก้อนเดียว — ไม่มีที่เก็บไฟล์ และ proxy ไม่ต้องแก้
+  //   รูป            → ย่อเป็น JPEG ส่งเป็น image_url (Gemini เท่านั้น)
+  //   PDF / ข้อความ  → ดึงตัวหนังสือออกมาต่อท้ายคำถาม
+  var FILE_ACCEPT = "image/*,text/*,.pdf,.md,.csv,.tsv,.json,.xml";
+  var MAX_FILES = 5;
+  var MAX_BYTES = 20 * 1048576;
+  var TOTAL_CHARS = 120000;  // ตัวอักษรรวมทุกไฟล์ในคำขอเดียว (รายงานไทยราว 35 หน้า)
+  var THAI_TOKENS = 7000;    // ไฟล์ยาวกว่านี้ให้ Gemini อ่าน — ThaiLLM ต้องเหลือที่ให้คำสั่งระบบ คำตอบ และคำถามถัด ๆ ไป
+  var IMAGE_PIXELS = 2e6;    // ย่อรูปให้ไม่เกิน ~2 ล้านพิกเซล (ภาพหน้าจอ 1920×1080 แทบไม่ถูกย่อ)
+  var IMAGE_CHARS = 1e6;     // ความยาวรูปหลังเข้ารหัส — 5 รูปรวมกันต้องไม่เกิน 6 MB ที่ Netlify รับต่อคำขอ
+  var PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
+  var WAIT_READING = "รออ่านไฟล์ให้เสร็จก่อน";
+  var NOT_READABLE = "อ่านไฟล์ชนิดนี้ไม่ได้ รับเฉพาะรูป PDF และไฟล์ข้อความ";
+
+  // ไอคอน Lucide (ISC) — ชุดกลาง js/icons.js มีไม่ครบและสร้างอัตโนมัติ จึงฝังไว้ที่นี่
+  function ico(paths) {
+    return (
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>"
+    );
+  }
+  var ICO_CLIP = ico('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>');
+  var ICO_RETRY = ico('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>');
+  var ICO_X = ico('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+  var SHEET = '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>';
+  var SHEET_TEXT = ico(SHEET + '<path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>');
+  var ICO_KIND = {
+    image: ico('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>'),
+    document: SHEET_TEXT,
+    pdf: SHEET_TEXT + "<b>PDF</b>",
+    file: ico(SHEET),
+  };
+
+  var pending = [];      // ไฟล์ที่อยู่ในช่องพิมพ์ ยังไม่ส่ง
+  var fileErr = "";      // คำเตือนตัวแดงใต้รายการไฟล์
+  var fileSeq = 0;
+  var modelBefore = "";  // รุ่นที่ผู้ใช้เลือกไว้ก่อนเราสลับเป็น Gemini ให้ (คืนเมื่อเอาไฟล์ออก)
+  var paintModel = null; // build() จะกำหนดให้ ใช้วาดปุ่ม/เมนูโมเดลใหม่
+  var imageQueue = Promise.resolve(); // ย่อรูปทีละรูป — รูปจากมือถือใหญ่ เปิดพร้อมกันหลายรูปแล้วแรมเต็ม
+
+  function readsFiles(id) {
+    return MODELS.some(function (m) { return m.id === id && m.files; });
+  }
+
+  // ชนิดไฟล์ ("" = อ่านไม่ได้) — document/file ต่างกันแค่สีและไอคอน
+  function kindOf(f) {
+    var n = String(f.name || "").toLowerCase();
+    if (/^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|bmp|svg|avif|heic|heif)$/.test(n)) return "image";
+    if (f.type === "application/pdf" || /\.pdf$/.test(n)) return "pdf";
+    if (/\.(txt|md)$/.test(n)) return "document";
+    if (/\.(csv|tsv|json|xml)$/.test(n) || /^text\//.test(f.type)) return "file";
+    return "";
+  }
+
+  function sizeOf(b) {
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return Math.round(b / 1024) + " KB";
+    return (b / 1048576).toFixed(1) + " MB";
+  }
+
+  // ประมาณโทเคนของ ThaiLLM (เทียบกับ proxy จริง 12 ธ.ค. 69: ตาราง 8,000 ตัวอักษร = 6,064 โทเคน)
+  // ตัวเลข เครื่องหมาย และช่องว่าง นับตัวละโทเคน
+  function tokensOf(s) {
+    var th = (s.match(/[\u0E00-\u0E7F]/g) || []).length;
+    var en = (s.match(/[A-Za-z]/g) || []).length;
+    return Math.ceil(th * 0.6 + en * 0.35 + (s.length - th - en));
+  }
+
+  // ข้อผิดพลาดที่เขียนให้ผู้ใช้อ่าน · again = กดลองใหม่แล้วมีโอกาสสำเร็จ (ไม่งั้นไม่โชว์ปุ่มลองใหม่)
+  function shownError(text, again) {
+    var e = new Error(text);
+    e.shown = true;
+    e.again = !!again;
+    return e;
+  }
+
+  function readBuffer(it) {
+    return new Promise(function (ok, no) {
+      var r = new FileReader();
+      r.onprogress = function (e) {
+        if (it.kind !== "pdf" && e.lengthComputable && e.total) progress(it, e.loaded / e.total);
+      };
+      r.onload = function () { ok(r.result); };
+      r.onerror = function () { no(shownError("อ่านไฟล์ไม่สำเร็จ", true)); };
+      r.readAsArrayBuffer(it.file);
+    });
+  }
+
+  function decodeText(buf) {
+    var b = new Uint8Array(buf);
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(buf);
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    } catch (err) {
+      return new TextDecoder("windows-874").decode(buf); // CSV ของหน่วยงานไทยจำนวนมากยังเป็นรหัสนี้
+    }
+  }
+
+  // ตัดให้พอดีที่เหลือ โดยตัดที่ท้ายบรรทัด — ตัดกลางตัวเลขแล้ว AI จะอ่าน 4242 เป็น 42
+  function cutText(s, room) {
+    if (s.length <= room) return s;
+    var at = s.lastIndexOf("\n", room);
+    return s.slice(0, at > room * 0.8 ? at : room);
+  }
+
+  // ฟอนต์ไทยรุ่นเก่าใน PDF เก็บสระ/วรรณยุกต์ที่ขยับตำแหน่งไว้ที่ U+F700–F71A → แปลงกลับเป็นตัวปกติ
+  var THAI_PUA =
+    "\u0E10\u0E34\u0E35\u0E36\u0E37\u0E48\u0E49\u0E4A\u0E4B\u0E4C\u0E48\u0E49\u0E4A\u0E4B\u0E4C" +
+    "\u0E0D\u0E31\u0E4D\u0E47\u0E48\u0E49\u0E4A\u0E4B\u0E4C\u0E38\u0E39\u0E3A";
+  function fixThaiPdf(s) {
+    return s
+      .replace(/[\uF700-\uF71A]/g, function (c) { return THAI_PUA.charAt(c.charCodeAt(0) - 0xf700); })
+      .replace(/[\u0E4D\u0E33]([\u0E48-\u0E4B]?)\u0E32/g, "$1\u0E33"); // สระอำที่แตกเป็นสองตัว ("ทำา") → ตัวเดียว
+  }
+
+  var pdfJs = null, pdfTries = 0;
+  function loadPdfJs() {
+    if (!pdfJs) {
+      // โหลดเฉพาะตอนมีคนแนบ PDF · ?r= กันเบราว์เซอร์จำผล "โหลดไม่ขึ้น" ไว้ตอนกดลองใหม่
+      pdfJs = import(PDFJS + "pdf.min.mjs" + (pdfTries++ ? "?r=" + pdfTries : "")).then(function (lib) {
+        lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+        return lib;
+      });
+      pdfJs.catch(function () { pdfJs = null; });
+    }
+    return pdfJs;
+  }
+
+  function readPdf(it, buf) {
+    return loadPdfJs()
+      .catch(function () { throw shownError("โหลดตัวอ่าน PDF ไม่ขึ้น", true); })
+      .then(function (lib) {
+        var task = lib.getDocument({ data: buf, isEvalSupported: false });
+        return task.promise
+          .catch(function (e) {
+            if (e && e.name === "PasswordException") throw shownError("PDF นี้ติดรหัสผ่าน");
+            if (e && e.name === "InvalidPDFException") throw shownError("เปิด PDF นี้ไม่ได้ ไฟล์อาจเสีย");
+            throw e;
+          })
+          .then(function (doc) {
+            var text = "", n = 0;
+            function next() {
+              if (it.gone || n >= doc.numPages || text.length >= TOTAL_CHARS) {
+                return { text: fixThaiPdf(text), read: n, pages: doc.numPages };
+              }
+              return doc.getPage(++n)
+                .then(function (p) { return p.getTextContent(); })
+                .then(function (c) {
+                  c.items.forEach(function (s) { text += s.str + (s.hasEOL ? "\n" : ""); });
+                  text += "\n";
+                  progress(it, n / doc.numPages);
+                  return next();
+                });
+            }
+            return next();
+          })
+          .finally(function () { task.destroy(); });
+      });
+  }
+
+  function loadImage(it) {
+    var url = URL.createObjectURL(it.file);
+    return new Promise(function (ok, no) {
+      var im = new Image();
+      im.onload = function () { ok(im); };
+      im.onerror = function () { no(shownError("เปิดรูปนี้ไม่ได้ ลองบันทึกเป็น JPG หรือ PNG")); };
+      im.src = url;
+    })
+      .then(function (im) {
+        var w = im.naturalWidth || 1000, h = im.naturalHeight || 1000;
+        var k = Math.min(1, Math.sqrt(IMAGE_PIXELS / (w * h)));
+        var c = document.createElement("canvas"), out;
+        do {
+          c.width = Math.max(1, Math.round(w * k));
+          c.height = Math.max(1, Math.round(h * k));
+          var g = c.getContext("2d");
+          g.fillStyle = "#fff"; // JPEG ไม่มีพื้นโปร่งใส ไม่รองขาวไว้จะกลายเป็นสีดำ
+          g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(im, 0, 0, c.width, c.height);
+          out = c.toDataURL("image/jpeg", 0.85);
+          k *= 0.75;
+        } while (out.length > IMAGE_CHARS);
+        it.image = out;
+      })
+      .finally(function () { URL.revokeObjectURL(url); });
+  }
+
+  // อ่านไฟล์หนึ่งไฟล์ → ได้ it.image หรือ it.text (+ it.info ถ้าใช้ได้แค่บางส่วน)
+  function loadFile(it) {
+    if (!it.kind) throw shownError(NOT_READABLE);
+    if (it.size > MAX_BYTES) throw shownError("ไฟล์ใหญ่เกิน 20 MB");
+    if (it.kind === "image") return loadImage(it);
+    return readBuffer(it)
+      .then(function (buf) {
+        return it.kind === "pdf" ? readPdf(it, buf) : { text: decodeText(buf) };
+      })
+      .then(function (r) {
+        var all = r.text.trim();
+        if (it.kind === "pdf") {
+          // PDF ที่สแกนมามีแต่รูป (บางแอปแปะลายน้ำสั้น ๆ ไว้ทุกหน้า) → เฉลี่ยไม่ถึง 25 ตัวต่อหน้า ถือว่าไม่มีข้อความ
+          if (all.replace(/\s/g, "").length < 25 * r.read) throw shownError("PDF นี้เป็นภาพสแกน ไม่มีตัวหนังสือ ลองแคปหน้าจอแล้วแนบเป็นรูปแทน");
+        } else if (all.indexOf("\u0000") !== -1) throw shownError(NOT_READABLE);
+        if (!all) throw shownError("ไฟล์นี้ว่างเปล่า");
+
+        var room = TOTAL_CHARS;
+        pending.forEach(function (x) { if (x !== it) room -= (x.text || "").length; });
+        if (room < 1000) throw shownError("ตัวหนังสือรวมกันยาวเกินไปแล้ว เอาไฟล์อื่นออกก่อน", true);
+        it.text = cutText(all, room);
+        it.tokens = tokensOf(it.text);
+        it.info =
+          r.read < r.pages ? "อ่าน " + r.read + " จาก " + r.pages + " หน้า"
+          : it.text.length < all.length ? "ใช้เฉพาะช่วงต้น"
+          : "";
+      });
+  }
+
+  function progress(it, pct) {
+    it.pct = pct;
+    if (!it.gone) paintFile(it.li, it);
+  }
+
+  function readFile(it) {
+    it.status = "reading";
+    it.pct = 0;
+    paintFile(it.li, it);
+    function job() {
+      if (it.gone) return;
+      return Promise.resolve(it).then(loadFile)
+        .then(
+          function () { it.status = "ready"; },
+          function (err) {
+            var shown = err && err.shown;
+            it.status = "error";
+            it.err = shown ? err.message : "อ่านไฟล์ไม่สำเร็จ";
+            it.again = !shown || err.again;
+          }
+        )
+        .then(function () {
+          if (it.gone) return;
+          if (fileErr === WAIT_READING) fileErr = "";
+          paintFile(it.li, it);
+          syncModel();
+        });
+    }
+    if (it.kind === "image") imageQueue = imageQueue.then(job, job);
+    else job();
+  }
+
+  // ---- การ์ดไฟล์ (editable = อยู่ในช่องพิมพ์ มีปุ่มลองใหม่/เอาออก) ----
+  function fileCard(it, editable) {
+    var kind = it.kind || "file", id = "mdai-fn" + ++fileSeq;
+    var li = el(
+      '<li class="mdai-file" data-kind="' + kind + '">' +
+        '<span class="mdai-ftile" aria-hidden="true">' + ICO_KIND[kind] + "</span>" +
+        '<div class="mdai-fbody"><div class="mdai-fname" id="' + id + '" translate="no"></div><div class="mdai-fsub"></div></div>' +
+        (editable
+          ? '<button type="button" class="mdai-fbtn" data-act="retry" aria-label="ลองใหม่" title="ลองใหม่" aria-describedby="' + id + '">' + ICO_RETRY + "</button>" +
+            '<button type="button" class="mdai-fbtn" data-act="remove" aria-label="เอาออก" title="เอาออก" aria-describedby="' + id + '">' + ICO_X + "</button>" +
+            '<span class="mdai-fbar" aria-hidden="true"><i></i></span>'
+          : "") +
+      "</li>"
+    );
+    var name = li.querySelector(".mdai-fname");
+    name.textContent = name.title = it.name;
+    li.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      if (!b) return;
+      fileErr = "";
+      if (b.getAttribute("data-act") === "retry") readFile(it);
+      else detach(it);
+      syncModel();
+    });
+    if (it.status) paintFile(li, it);
+    return li;
+  }
+
+  function paintFile(li, it) {
+    var sub = li.querySelector(".mdai-fsub");
+    li.setAttribute("data-status", it.status);
+    if (it.status === "error") sub.setAttribute("role", "alert");
+    else sub.removeAttribute("role");
+    sub.textContent =
+      it.status === "error" ? it.err
+      : it.status === "ready" ? sizeOf(it.size) + (it.info ? " · " + it.info : "")
+      : it.pct ? "อ่านแล้ว " + Math.round(it.pct * 100) + "%"
+      : "กำลังอ่าน…";
+    var bar = li.querySelector(".mdai-fbar i"), again = li.querySelector('[data-act="retry"]');
+    if (bar) bar.style.transform = "scaleX(" + (it.pct || 0) + ")";
+    if (again) again.style.display = it.status === "error" && it.again ? "" : "none";
+    var tile = li.querySelector(".mdai-ftile");
+    if (it.image && tile.tagName !== "IMG") {
+      var im = document.createElement("img");
+      im.className = "mdai-ftile";
+      im.alt = "";
+      im.src = it.image;
+      li.replaceChild(im, tile);
+    }
+  }
+
+  function addFiles(list) {
+    fileErr = "";
+    for (var i = 0; i < list.length; i++) {
+      if (pending.length >= MAX_FILES) {
+        fileErr = "แนบได้ครั้งละไม่เกิน " + MAX_FILES + " ไฟล์";
+        break;
+      }
+      attach({ file: list[i], name: list[i].name, size: list[i].size, kind: kindOf(list[i]) });
+    }
+    syncModel();
+  }
+
+  function attach(it) {
+    var box = document.getElementById("mdai-files");
+    it.li = fileCard(it, true);
+    pending.push(it);
+    box.appendChild(it.li);
+    box.scrollTop = box.scrollHeight;
+    if (it.status !== "ready") readFile(it); // ready = ไฟล์ที่คืนมาหลังส่งไม่สำเร็จ ไม่ต้องอ่านซ้ำ
+  }
+
+  function detach(it) {
+    it.gone = true;
+    pending = pending.filter(function (x) { return x !== it; });
+    it.li.remove();
+    document.getElementById("mdai-attach").focus();
+  }
+
+  // ไฟล์ที่รอส่งต้องให้ Gemini อ่านไหม: "image" | "long" | ""
+  function needGemini() {
+    var image = false, tokens = 0;
+    pending.forEach(function (it) {
+      if (it.status === "error") return;
+      if (it.kind === "image") image = true;
+      tokens += it.tokens || 0;
+    });
+    return image ? "image" : tokens > THAI_TOKENS ? "long" : "";
+  }
+
+  // สลับเป็น Gemini เมื่อรุ่นที่เลือกไว้อ่านไฟล์ไม่ได้ และคืนให้เมื่อเอาไฟล์ออก (ไม่จำลงเครื่อง) + วาดข้อความใต้รายการไฟล์
+  function syncModel() {
+    var why = needGemini();
+    if (why && !readsFiles(model)) {
+      modelBefore = model;
+      model = FILE_MODEL;
+    } else if (!why && modelBefore) {
+      model = modelBefore;
+      modelBefore = "";
+    }
+    if (paintModel) paintModel();
+
+    var msg = document.getElementById("mdai-fmsg");
+    msg.className = fileErr ? "err" : "";
+    msg.textContent =
+      fileErr ||
+      (!modelBefore ? ""
+        : why === "image" ? "ThaiLLM อ่านรูปไม่ได้ เลยสลับเป็น Gemini (Google) ให้แล้ว"
+        : "ไฟล์ยาวเกินที่ ThaiLLM อ่านไหว เลยสลับเป็น Gemini (Google) ให้แล้ว");
+    document.getElementById("mdai-fhint").style.display = pending.length ? "" : "none";
+  }
+
+  // กดส่งจากช่องพิมพ์: ไฟล์ต้องพร้อมทุกไฟล์ก่อน แล้วค่อยส่งไปพร้อมคำถาม (พิมพ์คำถามหรือไม่ก็ได้)
+  function submit(text) {
+    if (busy) return;
+    var waiting = false, broken = false;
+    pending.forEach(function (it) {
+      if (it.status === "reading") waiting = true;
+      if (it.status === "error") broken = true;
+    });
+    fileErr = waiting ? WAIT_READING : broken ? "มีไฟล์ที่อ่านไม่ได้ เอาออกก่อนแล้วค่อยส่ง" : "";
+    if (fileErr || (!text.trim() && !pending.length)) return syncModel();
+    var files = pending, before = modelBefore;
+    pending = [];
+    modelBefore = ""; // อยู่ที่ Gemini ต่อ จะได้ถามต่อเรื่องไฟล์เดิมได้ จนกว่าผู้ใช้จะเปลี่ยนเอง
+    files.forEach(function (it) { it.li.remove(); });
+    syncModel();
+    send(text, files, before);
   }
 
   // ---------- การทำงาน ----------
@@ -1052,9 +1563,73 @@
     if (r) r.remove();
   }
 
-  function send(text) {
+  // ประวัติเก็บไฟล์ไว้เป็นชิ้น (m.files) แล้วค่อยแปลงเป็นข้อความ/รูปตอนส่ง เพราะแต่ละรุ่นรับได้ไม่เท่ากัน
+  // ไล่จากข้อความล่าสุดย้อนขึ้นไป ไฟล์ใหม่ได้ที่ก่อน ไฟล์ที่ใส่ไม่พอก็บอก AI ตรง ๆ ว่าไม่ได้ส่งให้ จะได้ไม่เดา
+  function buildPayload(maxTokens, tail) {
+    var recent = messages.slice(-12).reverse(); // proxy ใช้แค่ 12 ข้อความท้าย
+    var gemini = readsFiles(model);
+    var images = gemini ? MAX_FILES : 0;
+    var room = TOTAL_CHARS;
+    if (!gemini) {
+      room = 14384 - maxTokens; // ThaiLLM รับทั้งคำขอ 16,384 โทเคน หักคำสั่งระบบ ~2,000
+      recent.forEach(function (m) { room -= tokensOf(m.content); });
+    }
+    return recent.map(function (m, i) {
+      var text = m.content, pics = [];
+      (m.files || []).forEach(function (f) {
+        var cost = f.image ? 0 : gemini ? f.text.length : f.tokens;
+        var fits = f.image ? images > 0 : cost <= room;
+        if (!fits) {
+          text += "\n\n[ไฟล์แนบ: " + f.name + " — ระบบไม่ได้ส่งเนื้อหาไฟล์นี้มาให้]";
+        } else if (f.image) {
+          images--;
+          text += "\n\n[รูปแนบ: " + f.name + "]";
+          pics.push({ type: "image_url", image_url: { url: f.image } });
+        } else {
+          room -= cost;
+          text += "\n\n[เนื้อหาจากไฟล์แนบ: " + f.name + (f.info ? " — " + f.info : "") + ']\n"""\n' + f.text + '\n"""';
+        }
+      });
+      if (i === 0) text += tail;
+      return { role: m.role, content: pics.length ? [{ type: "text", text: text }].concat(pics) : text };
+    }).reverse();
+  }
+
+  // Gemini ตอบ 503 "คนใช้เยอะ" เป็นช่วง ๆ (วัด 12 ธ.ค. 69: ราวครึ่งหนึ่งของคำขอ) ส่วนรุ่น "ล่าสุด" มักค้างจนหมดเวลา
+  // → ลองใหม่ให้เองด้วย FILE_MODEL ไม่เกิน 2 ครั้ง และไม่เริ่มรอบใหม่ถ้ารอมาเกิน 35 วินาทีแล้ว
+  function callProxy(body, tries) {
+    return fetch(PROXY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function (r) {
+      return r.text().then(function (raw) {
+        var data = null;
+        try { data = JSON.parse(raw); } catch (err) {} // หมดเวลาที่ Netlify จะได้หน้า HTML ไม่ใช่ JSON
+        if (r.ok && data) return data;
+        if (r.status < 502 || r.status > 504 || !readsFiles(body.model)) {
+          throw new Error((data && data.error) || "HTTP " + r.status);
+        }
+        if (tries >= 2 || Date.now() - thinkStart > 35000) {
+          throw shownError("Gemini ยังไม่ตอบ คนอาจใช้เยอะอยู่ ลองส่งอีกครั้งในอีกสักครู่ครับ");
+        }
+        if (model === body.model && model !== FILE_MODEL) {
+          model = FILE_MODEL; // ให้ชื่อรุ่นในช่องพิมพ์ตรงกับตัวที่ตอบจริง
+          syncModel();
+        }
+        body.model = FILE_MODEL;
+        document.querySelector("#mdai-think-row .mdai-think-label").textContent = "ยังไม่ตอบ กำลังลองใหม่ด้วย Gemini 3.6 Flash…";
+        return new Promise(function (ok) { setTimeout(ok, tries ? 5000 : 2000); })
+          .then(function () { return callProxy(body, tries + 1); });
+      });
+    });
+  }
+
+  // before = รุ่นที่ผู้ใช้เลือกไว้ก่อนเราสลับให้ (ส่งไฟล์ไม่สำเร็จแล้วผู้ใช้เอาไฟล์ออก จะได้กลับไปรุ่นเดิม)
+  function send(text, files, before) {
     text = (text || "").trim();
-    if (!text || busy) return;
+    files = files || [];
+    if ((!text && !files.length) || busy) return;
 
     var sug = document.getElementById("mdai-sug");
     if (sug) sug.remove();
@@ -1068,8 +1643,19 @@
     input.value = "";
     input.style.height = "auto";
     if (phSync) phSync();
-    addBubble("me", text);
-    messages.push({ role: "user", content: text });
+    if (files.length) {
+      var row = el('<div class="mdai-row me"><ul class="mdai-files" aria-label="ไฟล์แนบ"></ul></div>');
+      files.forEach(function (it) { row.firstChild.appendChild(fileCard(it)); });
+      document.getElementById("mdai-msgs").appendChild(row);
+    }
+    if (text) addBubble("me", text);
+    var onlyImages = files.every(function (it) { return it.image; });
+    var sent = {
+      role: "user",
+      content: text || (onlyImages ? "ช่วยอธิบายรูปที่แนบมาให้หน่อย" : "ช่วยสรุปไฟล์ที่แนบมาให้หน่อย"),
+      files: files,
+    };
+    messages.push(sent);
 
     busy = true;
     document.getElementById("mdai-send").disabled = true;
@@ -1077,26 +1663,13 @@
     showTyping();
 
     // เว็บโหมดอังกฤษ (ปุ่ม TH|EN) → ขอให้ตอบเป็นอังกฤษ (ใส่เฉพาะในคำขอรอบนี้ ไม่เก็บลงประวัติ)
-    var payload = messages;
-    if (window.MDI18N && MDI18N.lang === "en") {
-      payload = messages.slice(0, -1).concat({ role: "user", content: text + "\n\n(Please reply in English.)" });
-    }
+    var en = window.MDI18N && MDI18N.lang === "en";
+    // คุยเรื่องไฟล์ต้องเผื่อคำตอบยาวขึ้น ไม่งั้นสรุปขาดกลางประโยค (Gemini นับโทเคนตอนคิดรวมด้วย · proxy ให้ไม่เกิน 4096)
+    var withFiles = messages.some(function (m) { return m.files && m.files.length; });
+    var maxTokens = !withFiles ? MAX_TOKENS : readsFiles(model) ? 4096 : 2048;
+    var payload = buildPayload(maxTokens, en ? "\n\n(Please reply in English.)" : "");
 
-    fetch(PROXY_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        model
-          ? { messages: payload, model: model, max_tokens: MAX_TOKENS, temperature: TEMPERATURE }
-          : { messages: payload, max_tokens: MAX_TOKENS, temperature: TEMPERATURE }
-      ),
-    })
-      .then(function (r) {
-        return r.json().then(function (data) {
-          if (!r.ok) throw new Error(data.error || "HTTP " + r.status);
-          return data;
-        });
-      })
+    callProxy({ messages: payload, model: model, max_tokens: maxTokens, temperature: TEMPERATURE }, 0)
       .then(function (data) {
         hideTyping();
         var msg = (data.choices && data.choices[0] && data.choices[0].message) || {};
@@ -1119,7 +1692,16 @@
             true
           );
         } else {
-          addBubble("ai", "เกิดข้อผิดพลาด: " + err.message, true);
+          addBubble("ai", err.shown ? err.message : "เกิดข้อผิดพลาด: " + err.message, true);
+        }
+        // ส่งไม่สำเร็จ → คืนไฟล์กับคำถามให้ในช่องพิมพ์ กดส่งซ้ำได้เลย (เว้นแต่ผู้ใช้เริ่มพิมพ์หรือแนบอย่างอื่นไปแล้ว)
+        if (files.length && !pending.length && !input.value && messages[messages.length - 1] === sent) {
+          messages.pop();
+          files.forEach(attach);
+          modelBefore = before;
+          syncModel();
+          input.value = text;
+          input.dispatchEvent(new Event("input"));
         }
       })
       .finally(function () {
