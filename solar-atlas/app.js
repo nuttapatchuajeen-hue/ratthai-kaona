@@ -19,7 +19,7 @@ const S = {
   focus: 'earth',
   orbits: true, labels: true, moons: true, belt: true, kuiper: true, oort: true,
   stars: true, galaxy: true, grid: false, trails: false,
-  asteroids: true, comets: true, dwarfs: true, craft: true, sats: true, starlink: false, figures: false, deep: true, exo: true,
+  asteroids: false, comets: false, dwarfs: false, craft: true, sats: true, starlink: false, figures: false, deep: true, exo: true,
   shadows: true, cosmic: true, cmb: true, ism: true, darkmatter: false, helio: false,
   enlarge: false,
   lightMode: 0,                      // 0 = ธรรมชาติ (Natural) · 1 = สว่างทั่ว (Flood) · 2 = เงาจริง (Shadow)
@@ -392,9 +392,11 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = skyCam.aspect = galCam.aspect = w / h;
+  _lastOffX = -1;
   camera.updateProjectionMatrix();
   skyCam.updateProjectionMatrix();
   galCam.updateProjectionMatrix();
+  markHudDirty();
 }
 
 /* ── ดาวฤกษ์พื้นหลัง + แถบทางช้างเผือก (สร้างเองทั้งหมด) ───────────── */
@@ -1806,10 +1808,12 @@ function requestBodyHD(id, includeFamily) {
         const bp = HD_BUMP[id];
         if (bp) {
           mat.bumpMap = tx;
-          mat.bumpScale = bp[0];
+          rec._bumpK = bp[0] * 0.35;
+          mat.bumpScale = rec._bumpK * rec.R * ((S.enlarge && id !== 'sun') ? 25 : 1);
           mat.roughness = bp[1];
         } else {
           mat.bumpMap = null;
+          rec._bumpK = 0;
           mat.roughness = 0.86;
         }
         mat.needsUpdate = true;
@@ -1858,18 +1862,19 @@ function applyLightMode() {
     }
   }
   if (sunLight && ambLight) {
+    sunLight.color.setHex(0xfff5e6);
     if (m === 1) {                     // สว่างทั่ว (Flood)
-      sunLight.intensity = 1.45;
+      sunLight.intensity = 1.5;
       ambLight.intensity = 1.85;
       ambLight.color.setHex(0xdce6f5);
     } else if (m === 2) {              // เงาจริง (Shadow)
-      sunLight.intensity = 2.55;
+      sunLight.intensity = 2.6;
       ambLight.intensity = 0.08;
       ambLight.color.setHex(0x162033);
     } else {                           // ธรรมชาติ (Natural)
-      sunLight.intensity = 2.15;
-      ambLight.intensity = 0.52;
-      ambLight.color.setHex(0x2d3a56);
+      sunLight.intensity = 2.25;
+      ambLight.intensity = 0.56;
+      ambLight.color.setHex(0x32415c);
     }
   }
   const btn = $('#btnLight');
@@ -1899,7 +1904,7 @@ function makeBody(def, isMoon) {
     : new THREE.SphereGeometry(1, 24, 16);
   const map = small ? texShared(def._tex) : tex(def._tex);
   def._map = map;                       // เก็บไว้สลับตอนวาดฉบับเต็ม
-  let mat, earthPack = null;
+  let mat, earthPack = null, bumpK = 0;
   if (def.id === 'sun') {
     mat = createSunMaterial(map);
   } else if (def.id === 'earth') {
@@ -1908,7 +1913,9 @@ function makeBody(def, isMoon) {
   } else {
     mat = new THREE.MeshStandardMaterial({ map, roughness: 0.94, metalness: 0 });
     if (def.kind !== 'planet' || ['mercury', 'mars', 'venus'].includes(def.id)) {
-      mat.bumpMap = map; mat.bumpScale = 0.012;
+      mat.bumpMap = map;
+      bumpK = rocky ? 0.0055 : 0.0065;
+      mat.bumpScale = bumpK * R;
     }
   }
   const mesh = new THREE.Mesh(geo, mat);
@@ -1916,7 +1923,7 @@ function makeBody(def, isMoon) {
   spin.add(mesh);
 
   const rec = {
-    def, isMoon, holder, spin, mesh, R, rockGeo: !!rocky,
+    def, isMoon, holder, spin, mesh, R, rockGeo: !!rocky, _bumpK: bumpK,
     world: V(), parent: def.parent || null,
     axis: axisVector(def.tilt != null ? def.tilt : 0, def.axisNode || 0)
   };
@@ -1948,15 +1955,26 @@ function makeBody(def, isMoon) {
     atmoRecs.push(rec);
   }
 
-  if (def.id === 'sun') {                      // แสงเรือง
+  if (def.id === 'sun') {                      // แสงเรือง 2 ชั้น: โคโรนาชั้นในตอนซูมใกล้ + แสงฟุ้งขาว–ทองนุ่มคลีนตอนมองไกล (สไตล์ NASA Eyes)
     const gt = new THREE.CanvasTexture(glowTexture([
-      [0, 'rgba(255,226,170,.95)'], [0.16, 'rgba(255,178,84,.55)'],
-      [0.42, 'rgba(255,140,50,.16)'], [1, 'rgba(255,120,40,0)']], 256));
+      [0, 'rgba(255,244,218,.96)'], [0.15, 'rgba(255,204,116,.62)'],
+      [0.38, 'rgba(255,152,62,.20)'], [0.68, 'rgba(255,118,38,.05)'], [1, 'rgba(255,100,30,0)']], 256));
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: gt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    sp.scale.setScalar(R * 7);
+    sp.scale.setScalar(R * 6.5);
     holder.add(sp);
     rec.glow = sp;
+
+    const dg = new THREE.CanvasTexture(glowTexture([
+      [0, 'rgba(255,253,246,1)'], [0.07, 'rgba(255,246,216,.95)'],
+      [0.18, 'rgba(255,222,150,.62)'], [0.36, 'rgba(255,184,88,.24)'],
+      [0.64, 'rgba(255,146,56,.06)'], [1, 'rgba(255,130,40,0)']], 256));
+    const glare = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dg, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    glare.renderOrder = 6;
+    glare.frustumCulled = false;
+    holder.add(glare);
+    rec.glare = glare;
   }
 
   if (def.active) {                            // ดาวหาง: หัวฟุ้ง + หางชี้ออกจากดวงอาทิตย์
@@ -2086,6 +2104,8 @@ function orbitLine(rec) {
   line.frustumCulled = false;
   scene.add(line);
   rec.line = line;
+  rec._baseOp = mat.opacity;
+  rec._hl = 0;
   rec.lineSeg = seg;
   rec.lineT = -1e9;
   return line;
@@ -2223,22 +2243,32 @@ function faceParent(rec) {
   rec.spin.rotateY(Math.atan2(-_fpA.dot(_fpF), _fpA.dot(_fpE)));
 }
 
-function updateScene() {
+const UP_Y = new THREE.Vector3(0, 1, 0);
+const _tDirScaled = new THREE.Vector3();
+let hoverId = null;
+function updateScene(dt) {
   const d = days(S.time);
+  const hlAlpha = dt > 0 ? 1 - Math.exp(-dt / 0.085) : 1;
+  const curFoc = trans.on ? trans.to : S.focus;
   for (const id in REG) {
     const rec = REG[id], def = rec.def;
     if (rec.goto) { toScene(rec.world, rec.holder.position); gotoPose(rec); continue; }
     toScene(rec.world, rec.holder.position);
     const scale = (S.enlarge && id !== 'sun') ? 25 : 1;
-    if (!rec.craft && !rec.far) rec.mesh.scale.setScalar(rec.R * scale);
+    if (!rec.craft && !rec.far) {
+      rec.mesh.scale.setScalar(rec.R * scale);
+      if (rec._bumpK && rec.mesh.material && rec.mesh.material.bumpMap) {
+        rec.mesh.material.bumpScale = rec._bumpK * rec.R * scale;
+      }
+    }
     if (rec.clouds) rec.clouds.scale.setScalar(rec.R * scale * 1.007);
     if (rec.atmo) rec.atmo.scale.setScalar(rec.R * scale * (rec.atmoScale || 1.046));
     if (rec.ring) rec.ring.scale.setScalar(scale);
-    if (rec.glow) rec.glow.scale.setScalar(rec.R * 7);
+    if (rec.glow) rec.glow.scale.setScalar(rec.R * 6.5);
     const rotH = def.rotH != null ? def.rotH : (def.period != null ? def.period * 24 : null);
     if (id === 'earth') earthOrient(S.time, rec.spin.quaternion);
     else if (!rec.craft && !rec.far) {
-      rec.spin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rec.axis);
+      rec.spin.quaternion.setFromUnitVectors(UP_Y, rec.axis);
       if (rec.isMoon && rec.parent) faceParent(rec);        // หันด้านเดิมเข้าหาดาวแม่
       else if (rotH) rec.spin.rotateY((2 * Math.PI * d / (rotH / 24)) % (2 * Math.PI));
     }
@@ -2258,11 +2288,17 @@ function updateScene() {
       // เป็นเส้นเปิดที่ต้องยืดตามตัววัตถุซึ่งวิ่งออกไปเรื่อย ๆ
       const openPath = def.el && def.el.e >= 1;
       if ((!def.el || openPath) && Math.abs(S.time - rec.lineT) > (def.ecl ? 1.7e8 : rec.isMoon ? 3.15e10 : 1.6e11)) refreshOrbit(rec, S.time);
-      rec.line.visible = S.orbits && (rec.craft ? shown : def.el ? smallLineShown(rec) : shown);
-      // หรี่เส้นวงโคจรดาวเคราะห์น้อย/ดาวหางที่ไม่ถูกเลือกให้บางลง ไม่พันทับแถบฝุ่นและดาวเคราะห์หลัก
-      if (def.el && !rec.craft && rec.line.visible) {
-        const isFoc = def.id === (trans.on ? trans.to : S.focus);
-        rec.line.material.opacity = isFoc ? 0.56 : 0.095;
+      const isHov = id === hoverId;
+      const isFoc = def.id === curFoc;
+      rec.line.visible = S.orbits && (isHov ? true : rec.craft ? shown : def.el ? smallLineShown(rec) : shown);
+      // ไฮไลต์เส้นวงโคจรแบบนุ่มเมื่อชี้เมาส์ (hover) หรือกำลังโฟกัส (สไตล์ NASA Eyes)
+      if (rec.line.visible) {
+        const base = (def.el && !rec.craft) ? 0.095 : (rec._baseOp != null ? rec._baseOp : 0.42);
+        const goal = isHov ? Math.min(0.95, Math.max(0.78, base * 2.2))
+                   : isFoc ? Math.min(0.76, Math.max(0.56, base * 1.48))
+                   : base;
+        rec._hl = (rec._hl || base) + (goal - (rec._hl || base)) * hlAlpha;
+        rec.line.material.opacity = rec._hl;
       }
     }
     rec.holder.visible = shown;
@@ -2280,6 +2316,25 @@ function updateScene() {
     craftLight.target.position.set(0, 0, 0);
   } else craftLight.intensity = 0;
   const atHome = !(fo && fo.far);                // ไปดูหลุมดำ/ซากซูเปอร์โนวาอยู่: ของในระบบสุริยะไม่เกี่ยวแล้ว
+  // อัปเดตแสงฟุ้งระยะไกลของดวงอาทิตย์ (สไตล์นุ่มคลีนแบบ NASA Eyes: คงประกายขาว–ทองในทุกระยะระบบสุริยะ และจางเมื่อออกสู่อวกาศระหว่างดาว)
+  const sunRec = REG.sun;
+  if (sunRec && sunRec.glare) {
+    const sunCamDist = Math.max(1e-6, sunRec.holder.position.distanceTo(camera.position));
+    const sunKm = sunCamDist * KMU;
+    const farK = step01(log10(12 * R_SUN), log10(75 * R_SUN), log10(Math.max(1, sunKm)));
+    const outFade = (1 - step01(log10(600 * AU), log10(25000 * AU), log10(Math.max(1, sunKm)))) * (1 - galFade) * (1 - deepFade);
+    const op = atHome ? farK * outFade * 0.96 : 0;
+    if (op > 0.01) {
+      const fovK = innerHeight / (2 * Math.tan(camera.fov * DEG / 2));
+      const sunAU = Math.max(0.35, sunKm / AU);
+      const px = Math.max(20, Math.min(92, 78 - 16 * log10(sunAU)));
+      sunRec.glare.visible = true;
+      sunRec.glare.material.opacity = op;
+      sunRec.glare.scale.setScalar(Math.max(sunRec.R * 7.2, (px / fovK) * sunCamDist));
+    } else {
+      sunRec.glare.visible = false;
+    }
+  }
   gridGroup.visible = S.grid && atHome && camState.dist < 900 * AU;
   gridGroup.position.set(-origin.x / KMU, -origin.y / KMU, -origin.z / KMU);
   updateHelio(atHome);
@@ -2403,7 +2458,7 @@ function updateComets() {
       tUp.crossVectors(tDir, tSide).normalize();
       t.visible = true;
       t.material.opacity = (0.30 + 0.55 * act) * Math.min(1, tailPx / 3);
-      t.matrix.makeBasis(tDir.clone().multiplyScalar(len), tSide, tUp);
+      t.matrix.makeBasis(_tDirScaled.copy(tDir).multiplyScalar(len), tSide, tUp);
       t.matrix.setPosition(0, 0, 0);
       t.matrixWorldNeedsUpdate = true;
     }
@@ -2837,24 +2892,25 @@ function satLabels(W, H, fid, fovK, hideAll) {
   const one = (rec, isF) => {
     const node = rec.label;
     if (!node) return;
-    if (hideAll || !S.labels || !rec.ok || (!S.sats && !isF)) { node.hidden = true; return; }
+    if (hideAll || !S.labels || !rec.ok || (!S.sats && !isF)) { setNodeHidden(node, true); return; }
     toScene(rec.world, projV);
     const camDist = projV.distanceTo(camera.position);
     projV.project(camera);
-    if (projV.z > 1 || projV.x < -1.25 || projV.x > 1.25 || projV.y < -1.25 || projV.y > 1.25) { node.hidden = true; return; }
+    if (projV.z > 1 || projV.x < -1.25 || projV.x > 1.25 || projV.y < -1.25 || projV.y > 1.25) { setNodeHidden(node, true); return; }
     const sx = (projV.x * 0.5 + 0.5) * W, sy = (-projV.y * 0.5 + 0.5) * H;
     const rpx = rec.R / Math.max(1e-12, camDist) * fovK;
     const ly = sy - Math.max(9, rpx + 11);
     const hw = labelWidth(rec.def.nm[S.lang], 6.2) / 2 + 4;
     if (isF) labelBoxes.push(sx, ly, hw, 9);
     else if (Math.hypot(rec.rel.x, rec.rel.y, rec.rel.z) / dE * fovK < 30 ||
-             satBehindEarth(rec.world, ox, oy, oz, E) || !satClaim(sx, ly, hw, 9)) { node.hidden = true; return; }
-    node.hidden = false;
-    node.style.left = sx.toFixed(1) + 'px';
-    node.style.top = ly.toFixed(1) + 'px';
+             satBehindEarth(rec.world, ox, oy, oz, E) || !satClaim(sx, ly, hw, 9)) { setNodeHidden(node, true); return; }
+    setNodeHidden(node, false);
+    posLabel(node, sx, ly);
     node.classList.toggle('on', isF);
     node.classList.toggle('dim', rec.approx && !isF);
-    rec.labelRing.style.display = rpx > 16 ? 'none' : '';
+    node.classList.toggle('hovered', rec.def.id === hoverId);
+    const hideRing = rpx > 16;
+    if (rec._ringHidden !== hideRing) { rec._ringHidden = hideRing; rec.labelRing.style.display = hideRing ? 'none' : ''; }
   };
   if (fRec) one(fRec, true);                       // ดวงที่เจาะจงจองที่ก่อน
   for (const rec of satRecs) if (rec !== fRec) one(rec, false);
@@ -2976,7 +3032,8 @@ function satLive(box, rec) {
     out.push([t.satLight, satSunlit(rec) ? t.satSunlit : t.satShadow]);
     out.push([t.satAcc, (rec.approx ? t.satAccApprox : t.satAccGood).replace('{d}', satAgo(S.time - rec.ep))]);
   }
-  box.innerHTML = out.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  const html = out.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  if (html !== box._lastHtml) { box.innerHTML = html; box._lastHtml = html; }
 }
 
 /* ── ฝูงสตาร์ลิงก์: จุดละหนึ่งดวง ────────────────────────────────────────
@@ -3153,7 +3210,12 @@ function setFocus(id, instant) {
   requestBodyHD(id, true);                                // ภาพดาวเทียม 2K จริงของดาวและบริวาร
   requestShapeModel(id);                               // รูปทรงจริงของวัตถุจิ๋ว
   if (REG[id] && REG[id].far) requestFarModel(id);      // โมเดลจริงโหลดตอนนี้
-  if (id === S.focus && !trans.on) { camState.dist = defaultDist(id); return; }
+  if (id === S.focus && !trans.on) {
+    const dd = defaultDist(id);
+    if (instant || lessMotion()) camState.dist = dd;
+    else zoomToDist(dd);
+    return;
+  }
   if (instant) {
     S.focus = id; camState.dist = defaultDist(id); trans.on = false;
   } else {
@@ -3221,24 +3283,62 @@ function camDirOut(out) {
     .addScaledVector(camB[1], ce * Math.sin(camState.az))
     .addScaledVector(camB[2], Math.sin(camState.el));
 }
-/* วางกล้องไว้ทางทิศ (x, y, z) ของเป้า — ทิศในพิกัดสุริยวิถี แปลงเข้ากรอบปัจจุบันให้เอง */
-function setCamDir(x, y, z) {
+/* วางกล้องไว้ทางทิศ (x, y, z) ของเป้า — ทิศในพิกัดสุริยวิถี แปลงเข้ากรอบปัจจุบันให้เอง
+   smooth = true → หมุนไหลนุ่มด้วย camMoveTo แทนการดีดมุมทันที */
+function camAnglesForDir(x, y, z) {
   _cbV.set(x, y, z).normalize();
-  camState.az = Math.atan2(_cbV.dot(camB[1]), _cbV.dot(camB[0]));
-  camState.el = clampEl(Math.asin(Math.max(-1, Math.min(1, _cbV.dot(camB[2])))));
+  return {
+    az: Math.atan2(_cbV.dot(camB[1]), _cbV.dot(camB[0])),
+    el: clampEl(Math.asin(Math.max(-1, Math.min(1, _cbV.dot(camB[2])))))
+  };
+}
+function setCamDir(x, y, z, smooth, targetDist) {
+  const { az, el } = camAnglesForDir(x, y, z);
+  const d = targetDist != null ? targetDist : camState.dist;
+  if (smooth && !trans.on && !lessMotion()) {
+    camMoveTo(d, az, el);
+  } else {
+    camState.az = az;
+    camState.el = el;
+    if (targetDist != null) camState.dist = d;
+  }
 }
 
 const camDir = new THREE.Vector3();
-function applyCamera() {
+let railShift = 0, _lastOffX = -1;
+function applyCamOffset(cam, W, H, offX) {
+  if (offX > 0.25) cam.setViewOffset(W, H, -offX, 0, W, H);
+  else if (cam.view && cam.view.enabled) cam.clearViewOffset();
+}
+function applyCamera(dt) {
   const d = Math.max(1e-9, camState.dist / KMU);   // 1e-9 หน่วย = 1 มิลลิเมตร
   syncCamBasis();
   camera.position.copy(camDirOut(_cbV)).multiplyScalar(d);
   camera.near = Math.max(1e-9, d * 2e-4);      // 1e-9 หน่วย ≈ 1 มิลลิเมตร
   camera.far = Math.max(1e7, d * 1e6);
+  // เลื่อนกึ่งกลางฉากไปทางขวาเล็กน้อยเมื่อแผงซ้ายเปิดบนจอคอม (ยกเว้นหลุมดำเคอร์ที่ใช้ raymarch เต็มจอ)
+  const W = innerWidth, H = innerHeight;
+  const railEl = $('#rail');
+  const wantShift = (W > 900 && railEl && !railEl.classList.contains('closed') &&
+    !document.body.classList.contains('zen') && !kerrBh(trans.on ? trans.to : S.focus)) ? 1 : 0;
+  const sa = (dt > 0 && !lessMotion()) ? (1 - Math.exp(-dt / 0.14)) : 1;
+  railShift += (wantShift - railShift) * sa;
+  if (Math.abs(wantShift - railShift) < 0.002) railShift = wantShift;
+  const offX = Math.round(railShift * Math.min(148, W * 0.115) * 4) * 0.25;
+  const offChanged = Math.abs(offX - _lastOffX) > 0.05;
+  if (offChanged) {
+    _lastOffX = offX;
+    applyCamOffset(camera, W, H, offX);
+    applyCamOffset(skyCam, W, H, offX);
+    applyCamOffset(galCam, W, H, offX);
+    applyCamOffset(starCam, W, H, offX);
+    applyCamOffset(deepCam, W, H, offX);
+  }
   camera.updateProjectionMatrix();
-  // ทิศ "บน" ของจอค่อย ๆ หมุนตามกรอบใหม่ ภาพจึงไม่กระตุกตอนบินเข้า/ออกจากหลุมดำ
+  // ทิศ "บน" ของจอค่อย ๆ หมุนตามกรอบใหม่แบบไม่ขึ้นกับ FPS (60Hz/120Hz/144Hz ลื่นเท่ากัน)
   if (camUp.dot(camB[2]) < -0.98) camUp.add(camB[0]);
-  camUp.lerp(camB[2], 0.06).normalize();
+  const upAlpha = dt > 0 ? 1 - Math.exp(-dt / 0.24) : 1;
+  camUp.lerp(camB[2], upAlpha).normalize();
   if (camUp.distanceToSquared(camB[2]) < 1e-8) camUp.copy(camB[2]);
   camera.up.copy(camUp);
   camera.lookAt(0, 0, 0);
@@ -3259,76 +3359,139 @@ function applyCamera() {
 
 function initControls() {
   const cv = $('#gl');
-  // นิ้ว/เมาส์ที่กดอยู่บนฉาก — หมุนเฉพาะตอนเหลือนิ้วเดียว (สองนิ้ว = บีบซูม ถ้าหมุนแทรกด้วย px/py จะสลับนิ้วไปมาจนภาพกระตุก)
+  // รวมทั้งลากหมุน (1 นิ้ว/เมาส์) และบีบซูม (2 นิ้ว) ไว้ใน Pointer Events ชุดเดียว — ลื่นและไม่กระโดดตอนวาง/ยกนิ้ว
   const ptrs = new Map();
-  let drag = false, px = 0, py = 0, moved = 0, lastT = 0;
+  let drag = false, px = 0, py = 0, moved = 0, lastT = 0, pinch = 0, lastHoverCheck = 0;
+  const pinchDist = () => {
+    const it = ptrs.values();
+    const a = it.next().value, b = it.next().value;
+    return (a && b) ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
   cv.addEventListener('pointerdown', e => {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     camGlide.on = false;                          // แตะฉาก = หยุดไหลทันที เหมือนเอามือจับลูกโลกที่หมุนอยู่
+    camMove.on = false; camMove.pend = null;      // ผู้ใช้จับกล้อง = คืนการควบคุมทันที ไม่ดึงมือกลับ
     glideSamples.length = 0;
-    if (ptrs.size === 1) { drag = true; moved = 0; px = e.clientX; py = e.clientY; lastT = e.timeStamp; }
-    else { drag = false; moved = 99; }            // นิ้วที่สองลง = กำลังบีบซูม ไม่ใช่คลิกเลือก
-    cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
+    if (ptrs.size === 1) {
+      drag = true; moved = 0; px = e.clientX; py = e.clientY; lastT = e.timeStamp; pinch = 0;
+      camDrag.active = true; camDrag.tAz = camState.az; camDrag.tEl = camState.el;
+      camDrag.vAz = 0; camDrag.vEl = 0;
+    } else {
+      drag = false; moved = 99; camDrag.active = false;
+      pinch = ptrs.size === 2 ? pinchDist() : 0;  // นิ้วที่สองลง = เริ่มบีบซูม
+    }
+    cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); cv.classList.remove('hover');
   });
   cv.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId);
-    if (!p) return;
+    if (!p) {
+      // ชี้เมาส์บนฉาก (ไม่ได้ลาก) → ตรวจหาวัตถุใกล้เคอร์เซอร์แบบประหยัด (30Hz) เพื่อเปลี่ยนเมาส์และไฮไลต์วงโคจร
+      if (e.pointerType !== 'touch' && e.timeStamp - lastHoverCheck > 32) {
+        lastHoverCheck = e.timeStamp;
+        const hid = hoverPickAt(e.clientX, e.clientY);
+        if (hid !== hoverId) {
+          hoverId = hid;
+          cv.classList.toggle('hover', !!hid);
+        }
+      }
+      return;
+    }
     p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2) {
+      const d = pinchDist();
+      if (pinch > 2 && d > 2) zoomEaseBy(pinch / d);
+      pinch = d;
+      return;
+    }
     if (!drag || ptrs.size !== 1) return;
     const dx = e.clientX - px, dy = e.clientY - py;
     px = e.clientX; py = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
-    const el0 = camState.el;
-    camState.az -= dx * 0.0052;
-    camState.el = Math.max(-1.5, Math.min(1.5, el0 + dy * 0.0052));
-    glideSample(e.timeStamp, e.timeStamp - lastT, -dx * 0.0052, camState.el - el0);
+    if (moved > 3 && trans.on) {
+      // ระหว่างบินไปหาเป้า: ผู้ใช้ลากหมุนดูรอบ ๆ ได้อย่างอิสระโดยไม่โดนมุมปลายทางเขียนทับ
+      trans.azGoal = null; trans.elGoal = null;
+    }
+    const dAz = -dx * 0.0052, dElRaw = dy * 0.0052;
+    if (lessMotion()) {
+      const el0 = camState.el;
+      camState.az += dAz;
+      camState.el = clampEl(el0 + dElRaw);
+      glideSample(e.timeStamp, e.timeStamp - lastT, dAz, camState.el - el0);
+    } else {
+      const el0 = camDrag.tEl;
+      camDrag.tAz += dAz;
+      camDrag.tEl = clampEl(el0 + dElRaw);
+      glideSample(e.timeStamp, e.timeStamp - lastT, dAz, camDrag.tEl - el0);
+    }
     lastT = e.timeStamp;
+  });
+  cv.addEventListener('pointerleave', () => {
+    if (!ptrs.size) { hoverId = null; cv.classList.remove('hover'); }
   });
   const end = e => {
     if (!ptrs.has(e.pointerId)) return;
     const solo = ptrs.size === 1;
     ptrs.delete(e.pointerId);
     if (e.type === 'pointerup' && drag && solo) {
+      camDrag.active = false;
       if (moved < 4) pickAt(e.clientX, e.clientY);
       else glideStart(e.timeStamp);               // ปล่อยระหว่างลาก = ฉากไหลต่อแล้วค่อย ๆ ช้าลง
     }
-    if (ptrs.size === 1) {                        // ยกนิ้วหนึ่งจากสองนิ้ว: นิ้วที่เหลือหมุนต่อได้โดยภาพไม่กระโดด
+    if (ptrs.size === 2) {
+      pinch = pinchDist();
+      drag = false; camDrag.active = false;
+    } else if (ptrs.size === 1) {                 // ยกนิ้วหนึ่งจากสองนิ้ว: นิ้วที่เหลือหมุนต่อได้โดยภาพไม่กระโดด
       const q = ptrs.values().next().value;
-      drag = true; moved = 99; px = q.x; py = q.y; lastT = e.timeStamp; glideSamples.length = 0;
-    } else if (!ptrs.size) { drag = false; cv.classList.remove('dragging'); }
+      drag = true; moved = 99; pinch = 0; px = q.x; py = q.y; lastT = e.timeStamp; glideSamples.length = 0;
+      camDrag.active = true; camDrag.tAz = camState.az; camDrag.tEl = camState.el;
+      camDrag.vAz = 0; camDrag.vEl = 0;
+    } else if (!ptrs.size) {
+      drag = false; pinch = 0; camDrag.active = false; cv.classList.remove('dragging');
+    }
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', e => {
+  // ผูก wheel บน #stage (คลุมทั้ง #gl และ #labels) เพื่อไม่ให้ป้ายชื่อที่ลอยผ่านเคอร์เซอร์มาบังการเลื่อนล้อซูม
+  ($('#stage') || cv).addEventListener('wheel', e => {
     e.preventDefault();
-    // ล้อเมาส์ปกติส่ง deltaY ทีละ ~100 พิกเซล · Firefox บางเครื่องส่งเป็นบรรทัด (×33) หรือเป็นหน้า (×800)
+    // ล้อเมาส์ปกติส่ง deltaY ทีละ ~100 พิกเซล · จำกัดเพดานไม่ให้สะบัด trackpad พุ่งข้ามหลาย AU
     const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1;
-    zoomEaseBy(Math.exp(e.deltaY * k * 0.0019));
+    const dy = Math.max(-260, Math.min(260, e.deltaY * k));
+    zoomEaseBy(Math.exp(dy * 0.0018));
   }, { passive: false });
-  // นิ้วสองนิ้วบนจอสัมผัส — ซูมตามนิ้วตรง ๆ ไม่หน่วง
-  let pinch = 0;
-  cv.addEventListener('touchmove', e => {
-    if (e.touches.length !== 2) return;
-    const dx = e.touches[0].clientX - e.touches[1].clientX, dy = e.touches[0].clientY - e.touches[1].clientY;
-    const d = Math.hypot(dx, dy);
-    if (pinch) zoomBy(pinch / d);
-    pinch = d;
-  }, { passive: true });
-  cv.addEventListener('touchend', () => { pinch = 0; });
+}
+
+function hoverPickAt(cx, cy) {
+  let best = null, bestD = 26;
+  for (const rec of labelRecs) {
+    const node = rec.label;
+    if (!node || node.hidden) continue;
+    const lx = node._lx, ly = node._ly;
+    if (lx != null && ly != null && Math.hypot(lx - cx, ly - cy) < bestD) {
+      bestD = Math.hypot(lx - cx, ly - cy); best = rec.def.id;
+    }
+    toScene(rec.world, projV).project(camera);
+    if (projV.z > 1) continue;
+    const x = (projV.x * 0.5 + 0.5) * innerWidth, y = (-projV.y * 0.5 + 0.5) * innerHeight;
+    const d = Math.hypot(x - cx, y - cy);
+    if (d < bestD) { bestD = d; best = rec.def.id; }
+  }
+  return best;
 }
 
 function zoomBy(f) {
   const minD = focusRadius(trans.on ? trans.to : S.focus) * 1.22;
-  zoomAnim.on = false; viewWish = null;               // ผู้ใช้ซูมเอง = ยกเลิกที่สั่งไว้
+  zoomAnim.on = false; viewWish = null; camMove.on = false;
   camState.dist = Math.max(minD, Math.min(MAX_DIST, camState.dist * f));
 }
 
 /* ── กล้องลื่นแบบ NASA Eyes ─────────────────────────────────────────────
-   ลากหมุนแล้วปล่อย: ฉากไหลต่อด้วยความเร็วตอนปล่อย แล้วหน่วงลงแบบเอกซ์โพเนนเชียล (τ = 0.3 วิ)
-   ซูมด้วยล้อ/ปุ่ม +−: ตั้ง "ระยะเป้าหมาย" แล้วระยะจริงไหลตามไป (τ = 0.11 วิ) — หมุนล้อรัว ๆ ก็สะสมต่อกัน
-   อะไรก็ตามที่เขียนทับ camState ระหว่างนั้น (บินไปหาเป้า · ปุ่มมุมมอง · ซูมอัตโนมัติ · บีบนิ้ว) = ตัดการไหลทิ้งทันที
-   เครื่องที่ตั้ง "ลดการเคลื่อนไหว" ไว้ → แบบเดิม (ปล่อยแล้วหยุด · ซูมทันที) */
-const GLIDE_TAU = 0.3, GLIDE_VMAX = 5, ZOOM_TAU = 0.11;
+   · ระหว่างลาก: เป้ามุม (camDrag.tAz/tEl) ถูกหน่วงด้วย τ = 0.042 วิ → ตัดอาการขั้นบันไดของเมาส์ 125Hz
+   · หลังปล่อยมือ: ส่งต่อความเร็วเข้า camGlide (τ = 0.34 วิ) ให้ฉากไหลเนียนแล้วค่อย ๆ หยุด
+   · ซูมด้วยล้อ/ปุ่ม +−/บีบนิ้ว: ตั้งระยะเป้าหมายในสเกลลอการิทึม แล้วไหลตามด้วย τ = 0.135 วิ
+   · เครื่องที่ตั้ง "ลดการเคลื่อนไหว" → ตอบสนองตรงทันทีโดยไม่ไหลต่อ */
+const DRAG_TAU = 0.042, GLIDE_TAU = 0.34, GLIDE_VMAX = 5.2, ZOOM_TAU = 0.135;
+const camDrag = { active: false, tAz: 0, tEl: 0, vAz: 0, vEl: 0 };
 const camGlide = { on: false, vAz: 0, vEl: 0, az: 0, el: 0 };    // az/el = ค่าที่เขียนไว้เฟรมก่อน ไว้จับว่ามีใครแทรก
 const zoomEase = { on: false, goal: 0, last: 0 };                 // goal = ln(ระยะเป้าหมาย กม.)
 const glideSamples = [];                                          // [เวลา ms, ห่างจากครั้งก่อน ms, Δaz, Δel] ต่อกันเป็นแถวเดียว
@@ -3339,42 +3502,62 @@ function glideSample(t, dt, dAz, dEl) {
   if (glideSamples.length > 96) glideSamples.splice(0, glideSamples.length - 96);
 }
 function glideStart(tUp) {
-  // ความเร็วเฉลี่ยช่วง 100 ms สุดท้ายก่อนปล่อย · ถ้านิ่งไปเกิน 60 ms ก่อนปล่อย = วางมือเฉย ๆ ไม่ได้ปัด
+  // ความเร็วเฉลี่ยช่วง 90 ms สุดท้ายก่อนปล่อย ผสานกับความเร็วจริงของตัวหน่วงตอนปล่อย
   let sAz = 0, sEl = 0, sT = 0, lastT = -Infinity;
   for (let i = 0; i < glideSamples.length; i += 4) {
-    if (tUp - glideSamples[i] > 100) continue;
+    if (tUp - glideSamples[i] > 90) continue;
     sT += glideSamples[i + 1]; sAz += glideSamples[i + 2]; sEl += glideSamples[i + 3];
     lastT = glideSamples[i];
   }
   glideSamples.length = 0;
-  if (lessMotion() || tUp - lastT > 60 || !(sT > 0)) return;
+  if (lessMotion() || tUp - lastT > 65 || !(sT > 0)) return;
   const k = 1000 / Math.max(sT, 16);
-  let vAz = sAz * k, vEl = sEl * k;
+  let vAz = sAz * k * 0.65 + camDrag.vAz * 0.35;
+  let vEl = sEl * k * 0.65 + camDrag.vEl * 0.35;
   const v = Math.hypot(vAz, vEl);
-  if (v < 0.05) return;
+  if (v < 0.04) return;
   if (v > GLIDE_VMAX) { vAz *= GLIDE_VMAX / v; vEl *= GLIDE_VMAX / v; }
   Object.assign(camGlide, { on: true, vAz, vEl, az: camState.az, el: camState.el });
 }
 function zoomEaseBy(f) {
-  if (trans.on || lessMotion()) { zoomBy(f); return; }     // ระหว่างบินไปหาเป้า ระยะถูกการบินคุมอยู่แล้ว
-  const minD = focusRadius(S.focus) * 1.22;
-  zoomAnim.on = false; viewWish = null;                    // ผู้ใช้ซูมเอง = ยกเลิกที่สั่งไว้
+  if (lessMotion()) { zoomBy(f); return; }
+  const targetId = trans.on ? trans.to : S.focus;
+  const minD = focusRadius(targetId) * 1.22;
+  // ระหว่างบินไปหาเป้า: ปรับระยะปลายทาง (trans.d1) ให้ตอบสนองล้อเมาส์ทันที แทนการโดนเขียนทับ
+  if (trans.on) {
+    trans.d1 = Math.max(minD, Math.min(MAX_DIST, trans.d1 * f));
+    if (trans.t > 0.78) {
+      S.focus = trans.to; trans.on = false; syncCrumb();
+      zoomEase.goal = Math.log(trans.d1); zoomEase.on = true; zoomEase.last = camState.dist;
+    }
+    return;
+  }
+  zoomAnim.on = false; viewWish = null; camMove.on = false;
   const from = zoomEase.on ? zoomEase.goal : Math.log(camState.dist);
   zoomEase.goal = Math.max(Math.log(minD), Math.min(Math.log(MAX_DIST), from + Math.log(f)));
   if (!zoomEase.on) { zoomEase.on = true; zoomEase.last = camState.dist; }
 }
 function updateCamGlide(dt) {
+  if (camDrag.active && !lessMotion() && dt > 0) {
+    const a = 1 - Math.exp(-dt / DRAG_TAU);
+    const dAz = (camDrag.tAz - camState.az) * a;
+    const dEl = (camDrag.tEl - camState.el) * a;
+    camState.az += dAz;
+    camState.el = clampEl(camState.el + dEl);
+    camDrag.vAz = dAz / dt;
+    camDrag.vEl = dEl / dt;
+  }
   if (camGlide.on) {
-    if (trans.on || camState.az !== camGlide.az || camState.el !== camGlide.el) camGlide.on = false;
+    if (camDrag.active || trans.on || camState.az !== camGlide.az || camState.el !== camGlide.el) camGlide.on = false;
     else {
       const k = Math.exp(-dt / GLIDE_TAU), s = GLIDE_TAU * (1 - k);   // ไหลในเฟรมนี้ = ∫ v·e^(−t/τ) ช่วง dt
       const el = camState.el + camGlide.vEl * s;
       camState.az += camGlide.vAz * s;
-      camState.el = Math.max(-1.5, Math.min(1.5, el));
+      camState.el = clampEl(el);
       if (camState.el !== el) camGlide.vEl = 0;           // ชนขีดก้ม/เงยสุดแล้ว ไม่ไหลต่อในแนวตั้ง
       camGlide.vAz *= k; camGlide.vEl *= k;
       camGlide.az = camState.az; camGlide.el = camState.el;
-      if (Math.abs(camGlide.vAz) + Math.abs(camGlide.vEl) < 0.004) camGlide.on = false;
+      if (Math.abs(camGlide.vAz) + Math.abs(camGlide.vEl) < 0.003) camGlide.on = false;
     }
   }
   if (zoomEase.on) {
@@ -3463,11 +3646,21 @@ function viewExo(i, opt) {
   const away = focusLy() > 2;
   if (away) setFocus("sun");
   selectExo(i);
-  if (o.aim !== false) aimAtExo(i);
-  if (away) { viewWish = { kind: "exo", i: i, dist: EXO_VIEW }; return; }
+  if (away) {
+    if (o.aim !== false) aimAtExo(i, false);
+    viewWish = { kind: "exo", i: i, dist: EXO_VIEW };
+    return;
+  }
   const need = o.aim === false ? starFadeR < 0.25      // คลิกบนแผนที่: ขยับให้เฉพาะตอนจุดจางจนดูไม่ออก
                                : camState.dist < EXO_BAND[0] || camState.dist > EXO_BAND[1];
-  if (need) zoomToDist(EXO_VIEW);
+  if (o.aim !== false) {
+    const h = EXO[i];
+    const dx = h.x - starEye.x, dy = h.y - starEye.y, dz = h.z - starEye.z;
+    const r = Math.hypot(dx, dy, dz) || 1;
+    setCamDir(-dx / r, -dy / r, -dz / r, true, need ? EXO_VIEW : camState.dist);
+  } else if (need) {
+    zoomToDist(EXO_VIEW);
+  }
 }
 
 /* เลือกกาแล็กซีแล้วพาไปดู — ไม่ต้องบินกลับ เพราะฉากไกลอิงตำแหน่งจริงของกล้อง */
@@ -3475,19 +3668,30 @@ function viewDeep(i, opt) {
   const o = opt || {}, g = deepSprites[i].o;
   if (!S.deep) { S.deep = true; renderView(); }
   selectDeep(i);
-  if (o.aim !== false) aimAtDeep(g);
-  if (focusLy() / MLY >= 0.2) return;                  // จอดอยู่นอกกาแล็กซีแล้ว เห็นฉากไกลอยู่แล้ว
+  if (focusLy() / MLY >= 0.2) {                        // จอดอยู่นอกกาแล็กซีแล้ว เห็นฉากไกลอยู่แล้ว
+    if (o.aim !== false) aimAtDeep(g, true);
+    return;
+  }
   const cur = eyeMly();
   const d = deepViewDist(g), dm = d / LY / MLY;
   const big = dm > 2;                                  // กระจุก/โครงสร้างขนาดใหญ่ ต้องถอยไกลกว่ากาแล็กซีเดี่ยว
   const need = o.aim === false ? cur < (big ? dm * 0.5 : 0.5)
                                : cur < (big ? dm * 0.5 : 0.8) || cur > Math.max(4, (g.mly || 1) * 1.2, dm * 3);
-  if (!need) return;
   if (o.aim !== false) {
-    const off = deepAimOffset(g, d);                   // เบนให้พ้นวงทางช้างเผือก ไม่งั้นเป้าไปซ่อนอยู่ข้างหลัง
-    camState.el = Math.max(-1.5, Math.min(1.5, camState.el + (camState.el > 0 ? -off : off)));
+    const p = deepEye;
+    const dx = g.x - p.x, dy = g.y - p.y, dz = g.z - p.z;
+    const r = Math.hypot(dx, dy, dz) || 1;
+    const ang = camAnglesForDir(-dx / r, -dy / r, -dz / r);
+    if (need) {
+      const off = deepAimOffset(g, d);                 // เบนให้พ้นวงทางช้างเผือก ไม่งั้นเป้าไปซ่อนอยู่ข้างหลัง
+      ang.el = clampEl(ang.el + (ang.el > 0 ? -off : off));
+      camMoveTo(d, ang.az, ang.el);
+    } else {
+      camMoveTo(camState.dist, ang.az, ang.el);
+    }
+  } else if (need) {
+    zoomToDist(d);
   }
-  zoomToDist(d);
 }
 
 /* ── บินไปยืนข้างดาวดวงอื่น ────────────────────────────────────────────
@@ -3617,8 +3821,10 @@ function flyTo(kind, i, opt) {
 /* กลุ่มดาวไม่ใช่ "ที่" แต่เป็นรูปที่มองจากตรงนี้ — พาถอยออกไปพอให้เห็นเป็นโครงสามมิติแทน */
 function flyToCons(i) {
   if (!S.figures || !S.stars) { S.figures = true; S.stars = true; renderView(); }
-  aimAtCons(i);
-  zoomToDist(45 * LY);
+  const c = CONSTELLATIONS[i];
+  const dx = c.x - starEye.x, dy = c.y - starEye.y, dz = c.z - starEye.z;
+  const r = Math.hypot(dx, dy, dz) || 1;
+  setCamDir(-dx / r, -dy / r, -dz / r, true, 45 * LY);
 }
 
 function goHome() {
@@ -3649,12 +3855,21 @@ function gotoScale(k) {
   zoomAnim.on = false; viewWish = null;
   if (k >= 2 && S.focus !== 'sun' && !trans.on) setFocus('sun');
   const d = ladderDist(k);
-  if (trans.on) trans.d1 = d; else camState.dist = d;
-  if (Math.abs(log10(Math.max(1, d) / Math.max(1, prevD))) > 1.15) triggerWarpPulse(0.65);
-  if (k === 2 || k === 3) camState.el = Math.max(camState.el, 0.42);
+  let targetAz = camState.az, targetEl = camState.el;
+  if (k === 2 || k === 3) targetEl = Math.max(targetEl, 0.42);
   // ขั้นกาแล็กซี: หันกล้องไปทางขั้วเหนือของทางช้างเผือก จะได้เห็นแขนกังหันเต็มใบ
-  if (k === 6) { camState.az = Math.PI; camState.el = 0.90; }
-  if (k >= 7) { camState.el = Math.max(camState.el, 0.35); }
+  if (k === 6) { targetAz = Math.PI; targetEl = 0.90; }
+  if (k >= 7) targetEl = Math.max(targetEl, 0.35);
+  if (Math.abs(log10(Math.max(1, d) / Math.max(1, prevD))) > 1.15) triggerWarpPulse(0.65);
+  if (trans.on) {
+    trans.d1 = d;
+    trans.az0 = camState.az; trans.azGoal = targetAz;
+    trans.el0 = camState.el; trans.elGoal = targetEl;
+  } else if (lessMotion()) {
+    camState.dist = d; camState.az = targetAz; camState.el = targetEl;
+  } else {
+    camMoveTo(d, targetAz, targetEl);
+  }
 }
 
 /* ── ป้ายชื่อ ──────────────────────────────────────────────────────── */
@@ -3665,11 +3880,14 @@ function buildLabels() {
     const node = el('button', 'lbl' + (rec.isMoon ? ' moon' : rec.def.craft ? ' craft' : rec.far ? ' bhn' : rec.sat ? ' sat' : (rec.def.el ? ' small' : '')));
     node.style.color = '#' + rec.def.color.toString(16).padStart(6, '0');
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
-    node.querySelector('.nm').textContent = rec.def.nm[S.lang];
+    const nm = node.querySelector('.nm');
+    nm.textContent = rec.def.nm[S.lang];
     node.addEventListener('click', ev => { ev.stopPropagation(); setFocus(id); });
+    node.addEventListener('pointerenter', () => { hoverId = id; });
+    node.addEventListener('pointerleave', () => { if (hoverId === id) hoverId = null; });
     labelLayer.appendChild(node);
     rec.label = node;
-    rec.labelName = node.querySelector('.nm');
+    rec.labelName = nm;
     rec.labelRing = node.querySelector('.ring');
     labelRecs.push(rec);
   }
@@ -3687,38 +3905,39 @@ function updateLabels() {
   // ป้องกันป้ายดาวเคราะห์น้อยซ้อนทับดวงอาทิตย์ โลก และดาวเคราะห์หลัก
   const place = (rec, checkOverlap) => {
     const node = rec.label;
-    if (!S.labels || (rec.isMoon && !S.moons)) { node.hidden = true; return; }
-    if (rec.def.el && !rec.holder.visible) { node.hidden = true; return; }
-    if ((wide || farFoc) && rec.def.id !== 'sun') { node.hidden = true; return; }
-    if (rec.def.id === 'sun' && (galFade > 0.5 || deepFade > 0.3)) { node.hidden = true; return; }
+    if (!S.labels || (rec.isMoon && !S.moons)) { setNodeHidden(node, true); return; }
+    if (rec.def.el && !rec.holder.visible) { setNodeHidden(node, true); return; }
+    if ((wide || farFoc) && rec.def.id !== 'sun') { setNodeHidden(node, true); return; }
+    if (rec.def.id === 'sun' && (galFade > 0.5 || deepFade > 0.3)) { setNodeHidden(node, true); return; }
     toScene(rec.world, projV);
     const camDist = projV.distanceTo(camera.position);
     projV.project(camera);
     if (projV.z > 1 || projV.x < -1.25 || projV.x > 1.25 || projV.y < -1.25 || projV.y > 1.25) {
-      node.hidden = true; return;
+      setNodeHidden(node, true); return;
     }
     const scale = (S.enlarge && rec.def.id !== 'sun') ? 25 : 1;
     const rpx = (rec.R * scale) / Math.max(1e-9, camDist) * fovK;
     if (rec.isMoon && rec.def.id !== focus) {                 // ซ่อนดวงจันทร์เมื่ออยู่ชิดดาวแม่เกินไป
       toScene(worldOf(rec.parent), tmp).project(camera);
       const sep = Math.hypot((projV.x - tmp.x) * W * 0.5, (projV.y - tmp.y) * H * 0.5);
-      if (sep < 24) { node.hidden = true; return; }
+      if (sep < 24) { setNodeHidden(node, true); return; }
     }
     const lx = (projV.x * 0.5 + 0.5) * W, ly = (-projV.y * 0.5 + 0.5) * H - Math.max(11, rpx + 13);
     const lw = labelWidth(rec.def.nm[S.lang], 7.6) + 18;
     if (checkOverlap && !claimLabel(lx, ly, lw, 20)) {
-      node.hidden = true; return;
+      setNodeHidden(node, true); return;
     }
     if (!checkOverlap) {
       labelBoxes.push(lx, ly, lw / 2, 10);
     }
-    node.hidden = false;
-    node.style.left = lx.toFixed(1) + 'px';
-    node.style.top = ly.toFixed(1) + 'px';
+    setNodeHidden(node, false);
+    posLabel(node, lx, ly);
     if (rpx > 14) { labelDiscs.push(labelBoxes.length); labelBoxes.push(lx, (-projV.y * 0.5 + 0.5) * H, rpx, rpx); }   // จานดาวบังดาวฤกษ์ข้างหลัง
     node.classList.toggle('on', rec.def.id === focus);
     node.classList.toggle('dim', rpx < 0.7 && rec.def.id !== focus);
-    rec.labelRing.style.display = rpx > 16 ? 'none' : '';
+    node.classList.toggle('hovered', rec.def.id === hoverId);
+    const hideRing = rpx > 16;
+    if (rec._ringHidden !== hideRing) { rec._ringHidden = hideRing; rec.labelRing.style.display = hideRing ? 'none' : ''; }
   };
 
   // รอบ 1: เป้าหมายที่เลือก (ขึ้นเสมอ) + ดาวเคราะห์หลักและดวงอาทิตย์ (เช็กการชนกันเองเมื่อซูมออกไกล ไม่ให้ทับเป็นก้อน)
@@ -4202,6 +4421,7 @@ function buildStarLabels() {
   for (let i = 0; i < STAR_LABELS; i++) {
     const node = el('button', 'lbl star');
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
+    node._nm = node.querySelector('.nm');
     node.hidden = true;
     node.addEventListener('click', ev => {
       ev.stopPropagation();
@@ -4215,27 +4435,33 @@ function buildStarLabels() {
 const _sv = new THREE.Vector3();
 function updateStarLabels() {
   const W = innerWidth, H = innerHeight;
-  if (!S.stars || starFadeR < 0.05) {
-    for (const n of starLabels) n.hidden = true;
+  // ซ่อนป้ายดาวฤกษ์พื้นหลังขณะอยู่ในระบบสุริยะ (ไม่ให้ทับวงโคจรดาวเคราะห์) แล้วค่อยเฟดขึ้นเมื่อซูมออกไกลกว่า 60 AU
+  const starLblFade = (focusLy() > 0.05) ? 1
+    : step01(log10(60 * AU), log10(380 * AU), log10(Math.max(1, camState.dist)));
+  const showAny = S.stars && S.labels && starFadeR >= 0.05 && (starLblFade > 0.02 || starSel >= 0);
+  if (!showAny) {
+    for (const n of starLabels) setNodeHidden(n, true);
     return;
   }
   const farOut = camState.dist / LY > 20;
   const cand = [];
-  for (let i = 0; i < STARS.length; i++) {
-    const s = STARS[i];
-    if (!s.th && !s.named2) {
-      if (!/^[A-Za-z’' .-]+$/.test(s.n)) continue;      // ข้ามดาวที่มีแต่รหัสแคตาล็อก
-      s.named2 = true;
+  if (starLblFade > 0.02) {
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i];
+      if (!s.th && !s.named2) {
+        if (!/^[A-Za-z’' .-]+$/.test(s.n)) continue;      // ข้ามดาวที่มีแต่รหัสแคตาล็อก
+        s.named2 = true;
+      }
+      if (farOut && !s.th && bayerOf(s)) continue;            // ออกไปไกลแล้ว ป้ายรหัสดาวมีแต่รก
+      const r = Math.hypot(s.x - starEye.x, s.y - starEye.y, s.z - starEye.z);
+      const m = starAppMag(starAbsMag(s), r);
+      if (m > 4.4) continue;                                   // จางเกินกว่าจะเขียนชื่อ
+      _sv.set(s.x, s.y, s.z).project(starCam);
+      if (_sv.z > 1 || Math.abs(_sv.x) > 1.05 || Math.abs(_sv.y) > 1.05) continue;
+      cand.push({ i, m, x: (_sv.x * 0.5 + 0.5) * W, y: (-_sv.y * 0.5 + 0.5) * H });
     }
-    if (farOut && !s.th && bayerOf(s)) continue;            // ออกไปไกลแล้ว ป้ายรหัสดาวมีแต่รก
-    const r = Math.hypot(s.x - starEye.x, s.y - starEye.y, s.z - starEye.z);
-    const m = starAppMag(starAbsMag(s), r);
-    if (m > 4.4) continue;                                   // จางเกินกว่าจะเขียนชื่อ
-    _sv.set(s.x, s.y, s.z).project(starCam);
-    if (_sv.z > 1 || Math.abs(_sv.x) > 1.05 || Math.abs(_sv.y) > 1.05) continue;
-    cand.push({ i, m, x: (_sv.x * 0.5 + 0.5) * W, y: (-_sv.y * 0.5 + 0.5) * H });
+    cand.sort((a, b) => a.m - b.m);
   }
-  cand.sort((a, b) => a.m - b.m);
   if (starSel >= 0 && !cand.some(c => c.i === starSel)) {     // ดวงที่เลือกไว้ต้องเห็นเสมอ
     const s = STARS[starSel];
     _sv.set(s.x, s.y, s.z).project(starCam);
@@ -4251,16 +4477,17 @@ function updateStarLabels() {
     if (!claimLabel(c.x, c.y - 13, labelWidth(txt, 6.7), 17)) continue;
     const node = starLabels[k++];
     node._si = c.i;
-    node.hidden = false;
-    node.style.left = c.x.toFixed(1) + 'px';
-    node.style.top = (c.y - 13).toFixed(1) + 'px';
-    node.style.color = '#' + (SP_TINT[s.c] || 0xffd9a0).toString(16).padStart(6, '0');
-    node.querySelector('.nm').textContent = txt;
+    setNodeHidden(node, false);
+    posLabel(node, c.x, c.y - 13);
+    const col = '#' + (SP_TINT[s.c] || 0xffd9a0).toString(16).padStart(6, '0');
+    if (node._col !== col) { node._col = col; node.style.color = col; }
+    if (node._txt !== txt) { node._txt = txt; node._nm.textContent = txt; }
     node.classList.toggle('bay', !!bay);
     node.classList.toggle('on', c.i === starSel);
-    node.style.opacity = String(Math.max(0.3, Math.min(1, (4.6 - c.m) / 3)) * starFadeR);
+    const op = ((c.i === starSel ? 1 : Math.max(0.3, Math.min(1, (4.6 - c.m) / 3)) * starLblFade) * starFadeR).toFixed(2);
+    if (node._op !== op) { node._op = op; node.style.opacity = op; }
   }
-  for (; k < STAR_LABELS; k++) starLabels[k].hidden = true;
+  for (; k < STAR_LABELS; k++) setNodeHidden(starLabels[k], true);
 }
 
 /* คลิกที่ว่าง ๆ แล้วโดนดาวดวงไหน */
@@ -4293,7 +4520,7 @@ function aimAtStar(i) {
   const s = STARS[i];
   const dx = s.x - starEye.x, dy = s.y - starEye.y, dz = s.z - starEye.z;
   const r = Math.hypot(dx, dy, dz) || 1;
-  setCamDir(-dx / r, -dy / r, -dz / r);
+  setCamDir(-dx / r, -dy / r, -dz / r, true);
 }
 
 /* ── แผงข้อมูลของดาว ─────────────────────────────────────────────────── */
@@ -4387,7 +4614,60 @@ function fmtLum(x) {
    กล่องเก็บเป็น [x กลาง, y กลาง, ครึ่งกว้าง, ครึ่งสูง] เรียงต่อกันในอาร์เรย์เดียว       */
 const labelBoxes = [];
 const labelDiscs = [];                // ตำแหน่ง (ในอาร์เรย์ข้างบน) ของกล่องที่เป็น "จานดาว" — ป้ายดาวเทียมวางทับได้ (ดู satClaim)
-function resetLabelBoxes() { labelBoxes.length = 0; labelDiscs.length = 0; }
+/* ตำแหน่งป้ายแบบ GPU Compositor (translate3d) — ไม่กระตุ้น Layout/Reflow และเก็บ _lx/_ly ไว้ให้ snapshot() ใช้ */
+function setNodeHidden(node, hide) {
+  if (node.hidden !== hide) node.hidden = hide;
+}
+function posLabel(node, x, y, leftAnchor) {
+  const rx = Math.round(x * 2) * 0.5, ry = Math.round(y * 2) * 0.5;
+  node._lx = rx; node._ly = ry;
+  if (node._px !== rx || node._py !== ry || node._la !== !!leftAnchor) {
+    node._px = rx; node._py = ry; node._la = !!leftAnchor;
+    node.style.transform = leftAnchor
+      ? `translate3d(${rx}px,${ry}px,0) translate(-5px,-50%)`
+      : `translate3d(${rx}px,${ry}px,0) translate(-50%,-50%)`;
+  }
+}
+/* แคชขอบเขตของ HUD (Topbar · แถบเวลา · มาตราส่วน · แผงข้าง · ปุ่มขวา) อัปเดตเฉพาะตอนย่อ/ขยายหรือ resize — ไม่เรียก getBoundingClientRect ในลูปเฟรม */
+const hudRects = { boxes: [], topSafe: 66, botSafe: 9999, dirty: true };
+function markHudDirty() { hudRects.dirty = true; }
+function refreshHudRects() {
+  hudRects.dirty = false;
+  const W = innerWidth, H = innerHeight;
+  const boxes = hudRects.boxes;
+  boxes.length = 0;
+  hudRects.topSafe = 66;
+  hudRects.botSafe = H - 64;
+  if (document.body.classList.contains('zen')) return;
+  const addRect = (elNode, padX, padY) => {
+    if (!elNode || elNode.hidden) return null;
+    const r = elNode.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return null;
+    if (r.right <= 0 || r.left >= W || r.bottom <= 0 || r.top >= H) return null;
+    boxes.push((r.left + r.right) * 0.5, (r.top + r.bottom) * 0.5, r.width * 0.5 + padX, r.height * 0.5 + padY);
+    return r;
+  };
+  addRect($('#topbar'), 4, 4);
+  const cr = addRect($('#console'), 8, 6);
+  if (cr && cr.height > 10) {
+    if (cr.top < H * 0.45) hudRects.topSafe = Math.max(hudRects.topSafe, cr.bottom + 14);
+    else hudRects.botSafe = Math.min(hudRects.botSafe, cr.top - 14);
+  }
+  addRect($('#scaleBar'), 10, 8);
+  addRect($('#rrail'), 8, 8);
+  const rail = $('#rail');
+  if (rail && !rail.classList.contains('closed')) addRect(rail, 6, 4);
+  else addRect($('#railPill'), 6, 4);
+  const pop = $('#layersPop');
+  if (pop && pop.classList.contains('open')) addRect(pop, 6, 6);
+}
+function resetLabelBoxes() {
+  if (hudRects.dirty) refreshHudRects();
+  labelBoxes.length = 0;
+  labelDiscs.length = 0;
+  const hb = hudRects.boxes;
+  for (let i = 0; i < hb.length; i++) labelBoxes.push(hb[i]);
+}
 function labelWidth(txt, perChar) { return 18 + txt.length * perChar; }
 function claimLabel(x, y, w, h) {
   const hw = w / 2, hh = h / 2;
@@ -4466,6 +4746,7 @@ function buildConsLabels() {
   for (let i = 0; i < CONS_LABELS; i++) {
     const node = el('button', 'lbl cons');
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
+    node._nm = node.querySelector('.nm');
     node.hidden = true;
     node.addEventListener('click', ev => {
       ev.stopPropagation();
@@ -4480,7 +4761,7 @@ function aimAtCons(i) {
   const c = CONSTELLATIONS[i];
   const dx = c.x - starEye.x, dy = c.y - starEye.y, dz = c.z - starEye.z;
   const r = Math.hypot(dx, dy, dz) || 1;
-  setCamDir(-dx / r, -dy / r, -dz / r);
+  setCamDir(-dx / r, -dy / r, -dz / r, true);
 }
 
 const _cv = new THREE.Vector3();
@@ -4495,8 +4776,8 @@ function updateConstellations() {
     consLines.material.opacity = (0.24 + 0.61 * out) * reach;
     if (on) shadeConsLines(out, dly);
   }
-  if (!on) {
-    for (const n of consLabels) n.hidden = true;
+  if (!on || !S.labels) {
+    for (const n of consLabels) setNodeHidden(n, true);
     return;
   }
   const W = innerWidth, H = innerHeight;
@@ -4511,7 +4792,7 @@ function updateConstellations() {
   cand.sort((a, b) => a.b - b.b);
   const limit = far ? CONS_LABELS : 16;
   const perChar = far ? (th ? 6.4 : 11.2) : (th ? 5.2 : 7.2);
-  const alpha = String((0.62 + 0.3 * out) * reach);
+  const alpha = ((0.62 + 0.3 * out) * reach).toFixed(2);
   let k = 0;
   for (const c of cand) {
     if (k >= limit) break;
@@ -4520,16 +4801,14 @@ function updateConstellations() {
     if (!claimLabel(c.x, c.y, labelWidth(txt, perChar), far ? 22 : 16)) continue;
     const node = consLabels[k++];
     node._ci = c.i;
-    node.hidden = false;
+    setNodeHidden(node, false);
     node.classList.toggle('far', far);
     node.classList.toggle('th', th);
-    node.style.left = c.x.toFixed(1) + 'px';
-    node.style.top = c.y.toFixed(1) + 'px';
-    const nm = node.querySelector('.nm');
-    if (nm.textContent !== txt) nm.textContent = txt;
-    node.style.opacity = alpha;
+    posLabel(node, c.x, c.y);
+    if (node._txt !== txt) { node._txt = txt; node._nm.textContent = txt; }
+    if (node._op !== alpha) { node._op = alpha; node.style.opacity = alpha; }
   }
-  for (; k < CONS_LABELS; k++) consLabels[k].hidden = true;
+  for (; k < CONS_LABELS; k++) setNodeHidden(consLabels[k], true);
 }
 
 /* ลำดับการจองที่ของป้าย: ในระบบสุริยะให้ชื่อดาวฤกษ์มาก่อน
@@ -4602,6 +4881,7 @@ function buildGalaxyMarks() {
   for (let i = 0; i < galMarks.length; i++) {
     const node = el('button', 'lbl gal' + (galMarks[i].big ? ' big' : ''));
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
+    node._nm = node.querySelector('.nm');
     node.hidden = true;
     labelLayer.appendChild(node);
     node.addEventListener('click', ev => { ev.stopPropagation(); selectDeep(0); });   // กดป้ายในกาแล็กซี = ดูข้อมูลทางช้างเผือก
@@ -4620,23 +4900,24 @@ function updateGalaxyMarks() {
     // วงนี้ผ่านตัวเราพอดี มองจากใกล้ ๆ จึงกลายเป็นเส้นตรงพาดทั้งจอ ให้โผล่เมื่อถอยไกลจนเห็นเป็นวง
     galSunRing.material.opacity = 0.22 * galFade * step01(log10(800), log10(5000), log10(Math.max(1e-12, camState.dist / LY)));
   }
-  if (!show) {
-    for (const n of galMarkNodes) n.hidden = true;
+  if (!show || !S.labels) {
+    for (const n of galMarkNodes) setNodeHidden(n, true);
     return;
   }
   const W = innerWidth, H = innerHeight;
+  const gOp = Math.min(1, galFade * 1.5).toFixed(2);
   for (let i = 0; i < galMarks.length; i++) {
     const m = galMarks[i], node = galMarkNodes[i];
-    if (m.key === 'gHalo' && (!galHalo || galHalo.material.uniforms.fade.value < 0.08)) { node.hidden = true; continue; }
+    if (m.key === 'gHalo' && (!galHalo || galHalo.material.uniforms.fade.value < 0.08)) { setNodeHidden(node, true); continue; }
     _gv.copy(m.v).project(galCam);
-    if (_gv.z > 1 || _gv.z < -1 || Math.abs(_gv.x) > 1 || Math.abs(_gv.y) > 1) { node.hidden = true; continue; }
+    if (_gv.z > 1 || _gv.z < -1 || Math.abs(_gv.x) > 1 || Math.abs(_gv.y) > 1) { setNodeHidden(node, true); continue; }
     const gx = (_gv.x * 0.5 + 0.5) * W, gy = (-_gv.y * 0.5 + 0.5) * H;
-    if (!claimLabel(gx, gy, labelWidth(t[m.key], 7.6) + 14, 18)) { node.hidden = true; continue; }
-    node.hidden = false;
-    node.style.left = gx.toFixed(1) + 'px';
-    node.style.top = gy.toFixed(1) + 'px';
-    node.querySelector('.nm').textContent = t[m.key];
-    node.style.opacity = String(Math.min(1, galFade * 1.5));
+    const txt = t[m.key];
+    if (!claimLabel(gx, gy, labelWidth(txt, 7.6) + 14, 18)) { setNodeHidden(node, true); continue; }
+    setNodeHidden(node, false);
+    posLabel(node, gx, gy);
+    if (node._txt !== txt) { node._txt = txt; node._nm.textContent = txt; }
+    if (node._op !== gOp) { node._op = gOp; node.style.opacity = gOp; }
   }
 }
 
@@ -4980,6 +5261,7 @@ function buildDeep() {
     const idx = deepSprites.length - 1;
     const node = el('button', 'lbl deep' + (o.home || o.de || o.t === 'cluster' || LSS_TYPES.has(o.t) ? ' big' : ''));
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
+    node._nm = node.querySelector('.nm');
     node.hidden = true;
     node.addEventListener('click', ev => { ev.stopPropagation(); flyTo('g', idx); });
     labelLayer.appendChild(node);
@@ -5056,6 +5338,7 @@ function buildDeep() {
   const obsNode = el('button', 'lbl deep big');
   obsNode.id = 'obsLabel';
   obsNode.innerHTML = '<span class="ring"></span><span class="nm"></span>';
+  obsNode._nm = obsNode.querySelector('.nm');
   obsNode.hidden = true;
   labelLayer.appendChild(obsNode);
 
@@ -5358,11 +5641,11 @@ function buildWeb() {
   setTimeout(run, 0);
 }
 
-function aimAtDeep(o) {
+function aimAtDeep(o, smooth) {
   const p = deepEye;
   const dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z;
   const r = Math.hypot(dx, dy, dz) || 1;
-  setCamDir(-dx / r, -dy / r, -dz / r);
+  setCamDir(-dx / r, -dy / r, -dz / r, smooth);
 }
 
 function selectDeep(i) {
@@ -5507,22 +5790,26 @@ function updateDeep() {
     obsShell.material.side = deepEye.length() < OBS_RADIUS ? THREE.BackSide : THREE.FrontSide;
     const node = $('#obsLabel');
     if (node) {
-      if (!on || sh < 0.01) node.hidden = true;
+      if (!on || !S.labels || sh < 0.01) setNodeHidden(node, true);
       else {
         _dv.set(0, 0, OBS_RADIUS).project(deepCam);
-        if (_dv.z > 1 || Math.abs(_dv.x) > 1 || Math.abs(_dv.y) > 1) node.hidden = true;
+        if (_dv.z > 1 || Math.abs(_dv.x) > 1 || Math.abs(_dv.y) > 1) setNodeHidden(node, true);
         else {
           const x = (_dv.x * 0.5 + 0.5) * innerWidth, y = (-_dv.y * 0.5 + 0.5) * innerHeight;
-          node.hidden = !claimLabel(x, y, labelWidth(L().obsEdge, 6.4) + 14, 18);
-          node.style.left = x.toFixed(1) + 'px';
-          node.style.top = y.toFixed(1) + 'px';
-          node.querySelector('.nm').textContent = L().obsEdge;
-          node.style.opacity = String(sh);
+          const obsTxt = L().obsEdge;
+          const ok = claimLabel(x, y, labelWidth(obsTxt, 6.4) + 14, 18);
+          setNodeHidden(node, !ok);
+          if (ok) {
+            posLabel(node, x, y);
+            if (node._txt !== obsTxt) { node._txt = obsTxt; (node._nm || node.querySelector('.nm')).textContent = obsTxt; }
+            const op = sh.toFixed(2);
+            if (node._op !== op) { node._op = op; node.style.opacity = op; }
+          }
         }
       }
     }
   }
-  if (!on || deepFade < 0.3) { for (const n of deepNodes) n.hidden = true; return; }
+  if (!on || !S.labels || deepFade < 0.3) { for (const n of deepNodes) setNodeHidden(n, true); return; }
 
   // ป้ายชื่อ: เรียงความสำคัญ (ที่เลือกอยู่ · ทางช้างเผือก · มีคำบรรยาย · ใหญ่บนจอ) แล้วจองที่ร่วมกับป้ายอื่น
   const W = innerWidth, H = innerHeight, t = L();
@@ -5558,16 +5845,15 @@ function updateDeep() {
     }
     if (!ok) continue;
     vis[c.i] = 1; shown++;
-    node.hidden = false;
-    node.style.left = c.x.toFixed(1) + 'px';
-    node.style.top = c.y.toFixed(1) + 'px';
-    const nm = node.querySelector('.nm');
-    if (nm.textContent !== txt) nm.textContent = txt;
+    setNodeHidden(node, false);
+    posLabel(node, c.x, c.y);
+    if (node._txt !== txt) { node._txt = txt; node._nm.textContent = txt; }
     node.classList.toggle('on', c.i === deepSel);
-    node.style.opacity = String(o.home ? Math.max(deepFade * homeFade, 0.35 * deepFade)
-      : LSS_TYPES.has(o.t) && c.i !== deepSel ? deepFade * deepSprites[c.i].sp.userData.lssA : deepFade);
+    const op = (o.home ? Math.max(deepFade * homeFade, 0.35 * deepFade)
+      : LSS_TYPES.has(o.t) && c.i !== deepSel ? deepFade * deepSprites[c.i].sp.userData.lssA : deepFade).toFixed(2);
+    if (node._op !== op) { node._op = op; node.style.opacity = op; }
   }
-  for (let i = 0; i < deepNodes.length; i++) if (!vis[i]) deepNodes[i].hidden = true;
+  for (let i = 0; i < deepNodes.length; i++) if (!vis[i]) setNodeHidden(deepNodes[i], true);
 }
 
 /* ── แผงข้อมูลกาแล็กซี ── */
@@ -7107,22 +7393,14 @@ function reserveFarImages() {
 function updateFarLabels() {
   const W = innerWidth, H = innerHeight, focus = trans.on ? trans.to : S.focus;
   const galView = galFade > 0.35 && deepFade < 0.5;
-  // คำนวณระยะปลอดภัยด้านบน/ล่าง เพื่อไม่ให้ป้ายชื่อหลุมดำอย่าง M87* ลอยไปทับแถบเวลา "เวลาจริง"
-  let topSafe = 66, botSafe = H - 64;
-  const cons = $('#console');
-  if (cons && !cons.hidden && !document.body.classList.contains('zen')) {
-    const cr = cons.getBoundingClientRect();
-    if (cr.height > 10) {
-      if (cr.top < H * 0.45) topSafe = Math.max(topSafe, cr.bottom + 14);
-      else botSafe = Math.min(botSafe, cr.top - 14);
-    }
-  }
+  // ใช้ระยะปลอดภัยที่แคชไว้ใน hudRects แทนการเรียก getBoundingClientRect ทุกเฟรม (ลด layout thrashing)
+  const topSafe = hudRects.topSafe, botSafe = hudRects.botSafe;
   for (const rec of farRecs) {
     const node = rec.label, def = rec.def, isF = def.id === focus;
     if (!node) continue;
-    if (!S.labels || !(isF || rec.holder.visible || (galView && def.dly < 2e5))) { node.hidden = true; continue; }
+    if (!S.labels || !(isF || rec.holder.visible || (galView && def.dly < 2e5))) { setNodeHidden(node, true); continue; }
     toScene(rec.world, projV).project(camera);
-    if (projV.z > 1 || projV.z < -1 || Math.abs(projV.x) > 1.1 || Math.abs(projV.y) > 1.1) { node.hidden = true; continue; }
+    if (projV.z > 1 || projV.z < -1 || Math.abs(projV.x) > 1.1 || Math.abs(projV.y) > 1.1) { setNodeHidden(node, true); continue; }
     const off = rec.scr ? rec.scr.off : 11;
     const cy = (-projV.y * 0.5 + 0.5) * H;
     let lx = (projV.x * 0.5 + 0.5) * W, ly = cy - off;
@@ -7134,12 +7412,13 @@ function updateFarLabels() {
     }
     const w = labelWidth(def.nm[S.lang], 6.6) + 10;
     if (isF) labelBoxes.push(lx, ly, w / 2, 9);
-    else if (!claimLabel(lx, ly, w, 18)) { node.hidden = true; continue; }
-    node.hidden = false;
-    node.style.left = lx.toFixed(1) + 'px';
-    node.style.top = ly.toFixed(1) + 'px';
+    else if (!claimLabel(lx, ly, w, 18)) { setNodeHidden(node, true); continue; }
+    setNodeHidden(node, false);
+    posLabel(node, lx, ly);
     node.classList.toggle('on', isF);
-    rec.labelRing.style.display = rec.holder.visible ? 'none' : '';
+    node.classList.toggle('hovered', def.id === hoverId);
+    const hideRing = !!rec.holder.visible;
+    if (rec._ringHidden !== hideRing) { rec._ringHidden = hideRing; rec.labelRing.style.display = hideRing ? 'none' : ''; }
   }
 }
 
@@ -7298,6 +7577,7 @@ function buildExo() {
   for (let i = 0; i < EXO_LABELS; i++) {
     const node = el('button', 'lbl exo');
     node.innerHTML = `<span class="ring"></span><span class="nm"></span>`;
+    node._nm = node.querySelector('.nm');
     node.hidden = true;
     node.addEventListener('click', ev => { ev.stopPropagation(); if (node._ei != null) flyTo('x', node._ei); });
     labelLayer.appendChild(node);
@@ -7309,23 +7589,30 @@ function exoName(h) { return h.alt || h.n; }
 
 const _ev = new THREE.Vector3();
 function updateExo() {
-  const on = S.exo && starFadeR > 0.05;
+  // ซ่อนวงและป้ายดาวเคราะห์นอกระบบขณะอยู่ในระบบสุริยะ (ไม่ให้ทับวงโคจรดาวเคราะห์) แล้วค่อยเฟดขึ้นเมื่อซูมออกพ้นขอบระบบสุริยะ
+  const exoVis = (focusLy() > 0.05) ? 1
+    : step01(log10(140 * AU), log10(1000 * AU), log10(Math.max(1, camState.dist)));
+  const on = S.exo && starFadeR > 0.05 && (exoVis > 0.02 || exoSel >= 0);
   if (exoPts) {
     exoPts.visible = on;
-    exoPts.material.uniforms.fade.value = starFadeR * 0.9;
-    exoPts.material.uniforms.scale.value = Math.min(2, (innerHeight / 900) * (renderer.getPixelRatio() || 1));
+    if (on) {
+      exoPts.material.uniforms.fade.value = starFadeR * 0.9 * (exoSel >= 0 ? Math.max(0.55, exoVis) : exoVis);
+      exoPts.material.uniforms.scale.value = Math.min(2, (innerHeight / 900) * (renderer.getPixelRatio() || 1));
+    }
   }
-  if (!on) { for (const n of exoLabels) n.hidden = true; return; }
+  if (!on || !S.labels) { for (const n of exoLabels) setNodeHidden(n, true); return; }
   const W = innerWidth, H = innerHeight;
   const cand = [];
-  for (let i = 0; i < EXO.length; i++) {
-    const h = EXO[i];
-    _ev.set(h.x, h.y, h.z).project(starCam);
-    if (_ev.z > 1 || Math.abs(_ev.x) > 1 || Math.abs(_ev.y) > 1) continue;
-    // เรียงความสำคัญ: ดาวเคราะห์เยอะก่อน แล้วค่อยใกล้ก่อน
-    cand.push({ i, k: -h.p.length * 100 + h.d, x: (_ev.x * 0.5 + 0.5) * W, y: (-_ev.y * 0.5 + 0.5) * H });
+  if (exoVis > 0.02) {
+    for (let i = 0; i < EXO.length; i++) {
+      const h = EXO[i];
+      _ev.set(h.x, h.y, h.z).project(starCam);
+      if (_ev.z > 1 || Math.abs(_ev.x) > 1 || Math.abs(_ev.y) > 1) continue;
+      // เรียงความสำคัญ: ดาวเคราะห์เยอะก่อน แล้วค่อยใกล้ก่อน
+      cand.push({ i, k: -h.p.length * 100 + h.d, x: (_ev.x * 0.5 + 0.5) * W, y: (-_ev.y * 0.5 + 0.5) * H });
+    }
+    cand.sort((a, b) => a.k - b.k);
   }
-  cand.sort((a, b) => a.k - b.k);
   if (exoSel >= 0 && !cand.some(c => c.i === exoSel)) {
     const h = EXO[exoSel];
     _ev.set(h.x, h.y, h.z).project(starCam);
@@ -7345,14 +7632,14 @@ function updateExo() {
     if (!ok) continue;
     const node = exoLabels[k++];
     node._ei = c.i;
-    node.hidden = false;
-    node.style.left = c.x.toFixed(1) + 'px';
-    node.style.top = ly.toFixed(1) + 'px';
-    node.querySelector('.nm').textContent = txt;
+    setNodeHidden(node, false);
+    posLabel(node, c.x, ly);
+    if (node._txt !== txt) { node._txt = txt; node._nm.textContent = txt; }
     node.classList.toggle('on', c.i === exoSel);
-    node.style.opacity = String(starFadeR);
+    const op = ((c.i === exoSel ? 1 : exoVis) * starFadeR).toFixed(2);
+    if (node._op !== op) { node._op = op; node.style.opacity = op; }
   }
-  for (; k < EXO_LABELS; k++) exoLabels[k].hidden = true;
+  for (; k < EXO_LABELS; k++) setNodeHidden(exoLabels[k], true);
 }
 
 function pickExo(cx, cy) {
@@ -7378,11 +7665,11 @@ function selectExo(i) {
   renderInfo();
 }
 
-function aimAtExo(i) {
+function aimAtExo(i, smooth) {
   const h = EXO[i];
   const dx = h.x - starEye.x, dy = h.y - starEye.y, dz = h.z - starEye.z;
   const r = Math.hypot(dx, dy, dz) || 1;
-  setCamDir(-dx / r, -dy / r, -dz / r);
+  setCamDir(-dx / r, -dy / r, -dz / r, smooth);
 }
 
 /* กำลังส่องสว่างของดาวแม่ เทียบดวงอาทิตย์ */
@@ -8254,6 +8541,8 @@ function renderInfo() {
 
 let liveT = 0;
 function updateLive() {
+  const rail = $('#rail'), pane = $('#pane-info');
+  if (!rail || rail.classList.contains('closed') || !pane || pane.hidden) return;
   const box = $('#liveOut');
   if (!box) return;
   const t = L();
@@ -8290,7 +8579,8 @@ function updateLive() {
     const vLabel = (def.el && def.el.e >= 1) ? t.speedNow : t.speed;
     out.push([vLabel, `${nf(dist(a, b) / 120, 2)}<u>${t.kms}</u>`]);
   }
-  box.innerHTML = out.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  const html = out.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  if (html !== box._lastHtml) { box.innerHTML = html; box._lastHtml = html; }
 }
 
 /* ── เครื่องมือ ────────────────────────────────────────────────────── */
@@ -8481,13 +8771,20 @@ function renderView() {
 function camPreset(kind) {
   const bh = kerrBh(trans.on ? trans.to : S.focus);
   if (kind === 'near') gotoScale(1);
-  else if (kind === 'top') camState.el = 1.45;
+  else if (kind === 'top') {
+    if (lessMotion()) camState.el = 1.45;
+    else camMoveTo(camState.dist, camState.az, 1.45);
+  }
   else if (kind === 'earth' && bh) {
     // มุมจากโลก: กล้องอยู่ฝั่งเดียวกับโลก เห็นจานเกือบตรงหน้าแบบภาพของ EHT
     syncCamBasis();
-    setCamDir(-bh._world.x, -bh._world.y, -bh._world.z);
+    setCamDir(-bh._world.x, -bh._world.y, -bh._world.z, true);
   }
-  else camState.el = bh ? BH_SIDE_EL : 0.05;        // หลุมดำ: เงยจากระนาบจานนิดหน่อย จะเห็นจานด้านหลังม้วนข้ามหัว
+  else {
+    const goalEl = bh ? BH_SIDE_EL : 0.05;             // หลุมดำ: เงยจากระนาบจานนิดหน่อย จะเห็นจานด้านหลังม้วนข้ามหัว
+    if (lessMotion()) camState.el = goalEl;
+    else camMoveTo(camState.dist, camState.az, goalEl);
+  }
 }
 
 /* ── แท็บ “ท้องฟ้า”: มองจากจุดที่ยืนอยู่บนโลก + ปฏิทินเหตุการณ์ ────────── */
@@ -8852,9 +9149,9 @@ function layoutRailGlow() {
   if (TC_OFFSET) $('#railComet').style.offsetPath = `path('${top}')`;
 }
 
+const TZ_IANA = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
 function getTzDisplay(d, lang) {
-  let tzId = '';
-  try { tzId = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const tzId = TZ_IANA;
   const off = -d.getTimezoneOffset();
   const sign = off >= 0 ? '+' : '-';
   const hrs = Math.floor(Math.abs(off) / 60);
@@ -8929,6 +9226,12 @@ function updateScaleBar() {
   if (num + unit !== SB.txt) { SB.txt = num + unit; SB.val.innerHTML = `<b>${num}</b><span>${unit}</span>`; }
 }
 
+const HUD_RGB_MAP = { 'st-live': '84,224,182', 'st-fwd': '255,180,84', 'st-rev': '180,146,255', 'st-pause': '150,164,184' };
+let hudRgbStr = '84,224,182';
+const _scCache = {};
+function _setTxt(id, val) {
+  if (_scCache[id] !== val) { _scCache[id] = val; const n = $(id); if (n) n.textContent = val; }
+}
 function syncConsole() {
   const t = L(), r = RATES[S.rateIdx];
   const d = new Date(S.time);
@@ -8937,31 +9240,32 @@ function syncConsole() {
   const dateStr = fmtDate(S.time);
   const timeStr = utc ? `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`
                       : `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
-  $('#cDate').textContent = dateStr;
-  $('#cTime').textContent = timeStr;
-  $('#cTz').textContent = utc ? 'UTC' : getTzDisplay(d, S.lang);
+  const tzDesc = getTzDisplay(d, S.lang);
+  _setTxt('#cDate', dateStr);
+  _setTxt('#cTime', timeStr);
+  _setTxt('#cTz', utc ? 'UTC' : tzDesc);
   // เล่นอยู่: ตัวใหญ่ = อัตรา · หยุด: ตัวใหญ่ = "หยุด" แล้วบอกอัตราที่จะเดินต่อไว้ตัวเล็ก
-  $('#rateVal').textContent = S.playing ? neg + r[S.lang][0] : t.paused;
-  $('#rateUnit').textContent = S.playing ? r[S.lang][1] : neg + r[S.lang][0] + (S.rateIdx ? ' ' + r[S.lang][1] : '');
+  _setTxt('#rateVal', S.playing ? neg + r[S.lang][0] : t.paused);
+  _setTxt('#rateUnit', S.playing ? r[S.lang][1] : neg + r[S.lang][0] + (S.rateIdx ? ' ' + r[S.lang][1] : ''));
   const liveOn = S.live && S.playing && S.rateIdx === 0 && S.sign > 0;
-  $('#liveDot').classList.toggle('on', liveOn);
-  $('#liveDot span').textContent = t.live;
-  // ซิงก์แถบเวลาย่อ (.tc-mini)
-  const mDot = $('#miniLiveDot'), mLbl = $('#miniLiveLbl'), mTxt = $('#tcMiniTxt');
-  if (mDot) mDot.classList.toggle('on', liveOn);
-  if (mLbl) mLbl.textContent = t.live;
-  if (mTxt) {
-    const rateNote = !S.playing ? ` · ${t.paused}` : (S.rateIdx ? ` · ${neg}${r[S.lang][0]}` : '');
-    mTxt.textContent = `${dateStr} · ${timeStr.slice(0, 5)}${rateNote}`;
+  if (_scCache.liveOn !== liveOn) {
+    _scCache.liveOn = liveOn;
+    $('#liveDot').classList.toggle('on', liveOn);
+    const mDot = $('#miniLiveDot');
+    if (mDot) mDot.classList.toggle('on', liveOn);
+    $('#console').classList.toggle('is-live', liveOn);
   }
+  _setTxt('#liveDot span', t.live);
+  _setTxt('#miniLiveLbl', t.live);
+  const rateNote = !S.playing ? ` · ${t.paused}` : (S.rateIdx ? ` · ${neg}${r[S.lang][0]}` : '');
+  _setTxt('#tcMiniTxt', `${dateStr} · ${timeStr.slice(0, 5)}${rateNote}`);
   // สีทั้งแถบตามสถานะ: มิ้นต์ = เวลาจริง · ส้ม = เร่งไปข้างหน้า · ม่วง = ย้อน · เทา = หยุด
   const con = $('#console');
   const st = !S.playing ? 'st-pause' : S.sign < 0 ? 'st-rev' : S.rateIdx > 0 ? 'st-fwd' : 'st-live';
   if (st !== TC.st) {
     con.classList.remove('st-live', 'st-fwd', 'st-rev', 'st-pause'); con.classList.add(st);
-    // สีเส้นแสงรอบแผงซ้าย/ปุ่มขวาตามสถานะเดียวกัน (<html data-tc> → --hud-rgb ใน style.css)
     document.documentElement.dataset.tc = st.slice(3);
-    // เปลี่ยนสถานะ → แสงตามโดม (และเส้นแสงข้างจอ) วาบขึ้นแล้วจางกลับ (ครั้งแรกตอนโหลดหน้าไม่วาบ)
+    hudRgbStr = HUD_RGB_MAP[st] || '84,224,182';
     const halo = $('#tcSvg .tc-halo');
     if (TC.st && halo && halo.animate) {
       halo.animate([{ opacity: 1, strokeWidth: '20px' }, { strokeWidth: '9px' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' });
@@ -8972,26 +9276,29 @@ function syncConsole() {
   // ความเร็วดาวหางบนโดม: เวลาจริงช้าสงบ 6.5 วิ/รอบ · ยิ่งเร่งยิ่งเร็ว (ขั้น 9 = 1.3 วิ) · เส้นข้างจอใช้ค่าเดียวกัน ×2.4
   const spd = (S.rateIdx ? Math.max(1.3, 5.2 - 0.44 * S.rateIdx) : 6.5).toFixed(2) + 's';
   if (spd !== TC.spd) { con.style.setProperty('--tc-spd', spd); document.documentElement.style.setProperty('--hud-spd', spd); TC.spd = spd; }
-  con.classList.toggle('is-live', liveOn);
-  $('#play').innerHTML = S.playing ? PAUSE_ICON : PLAY_ICON;
-  $('#scrub').value = String(S.sign * S.rateIdx);
-  placeTimeKnob();
-  $('#scaleTxt').textContent = fmtSpan(camState.dist);
-  $('#viewLbl').textContent = t.viewDist;
-  if (S.tzMode === 'utc') {
-    $('#jump').value = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
-  } else {
-    $('#jump').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (_scCache.playing !== S.playing) {
+    _scCache.playing = S.playing;
+    $('#play').innerHTML = S.playing ? PAUSE_ICON : PLAY_ICON;
   }
-
-  // .clock มีสองชิ้น (ตัวเลขเวลาแถวบน + ป้ายเขตเวลาแถวล่าง) — กดชิ้นไหนก็สลับ UTC ได้
-  const tzDesc = getTzDisplay(d, S.lang);
-  let iana = '';
-  try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+  const scrubVal = String(S.sign * S.rateIdx);
+  if (_scCache.scrub !== scrubVal) { _scCache.scrub = scrubVal; $('#scrub').value = scrubVal; }
+  placeTimeKnob();
+  _setTxt('#scaleTxt', fmtSpan(camState.dist));
+  _setTxt('#viewLbl', t.viewDist);
+  const jumpEl = $('#jump');
+  if (jumpEl && document.activeElement !== jumpEl) {
+    const jv = utc
+      ? `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
+      : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (_scCache.jump !== jv) { _scCache.jump = jv; jumpEl.value = jv; }
+  }
   const tzTitle = S.tzMode === 'utc'
     ? (S.lang === 'th' ? `เวลาสากล (UTC) · คลิกเพื่อสลับเป็นเวลาเครื่อง (${tzDesc})` : `UTC · Click to switch to local time (${tzDesc})`)
-    : (S.lang === 'th' ? `เวลาเครื่องผู้ใช้: ${tzDesc}${iana ? ' · ' + iana : ''} · คลิกเพื่อสลับเป็นเวลาสากล (UTC)` : `Device Local Time: ${tzDesc}${iana ? ' · ' + iana : ''} · Click to switch to UTC`);
-  document.querySelectorAll('.clock').forEach(el => { el.title = tzTitle; });
+    : (S.lang === 'th' ? `เวลาเครื่องผู้ใช้: ${tzDesc}${TZ_IANA ? ' · ' + TZ_IANA : ''} · คลิกเพื่อสลับเป็นเวลาสากล (UTC)` : `Device Local Time: ${tzDesc}${TZ_IANA ? ' · ' + TZ_IANA : ''} · Click to switch to UTC`);
+  if (_scCache.tzTitle !== tzTitle) {
+    _scCache.tzTitle = tzTitle;
+    document.querySelectorAll('.clock').forEach(el => { el.title = tzTitle; });
+  }
 }
 function setRate(v) {
   S.sign = v < 0 ? -1 : 1;
@@ -9044,6 +9351,7 @@ function renderModelThumb(id) {
 
   const group = new THREE.Group();
   const def = rec.def;
+  const toDispose = [];
 
   if (rec.craft) {
     if (rec.mesh) {
@@ -9086,11 +9394,12 @@ function renderModelThumb(id) {
       });
       if (rec.mesh.material && rec.mesh.material.bumpMap) {
         mat.bumpMap = rec.mesh.material.bumpMap;
-        mat.bumpScale = 0.025;
+        mat.bumpScale = rec._bumpK || 0.006;
       }
     }
+    toDispose.push(mat);
 
-    const meshClone = new THREE.Mesh(rec.mesh.geometry.clone(), mat);
+    const meshClone = new THREE.Mesh(rec.mesh.geometry, mat);
     meshClone.scale.set(1, 1, 1);
 
     if (rec.rockGeo || rec.usingShape || (def && (def.kind === 'asteroid' || def.kind === 'comet' || def.kind === 'tno' || def.kind === 'dwarf'))) {
@@ -9107,7 +9416,9 @@ function renderModelThumb(id) {
         roughness: 1,
         opacity: 0.85
       });
-      const cm = new THREE.Mesh(new THREE.SphereGeometry(1.02, 36, 24), cloudMat);
+      const cloudGeo = new THREE.SphereGeometry(1.02, 28, 18);
+      toDispose.push(cloudMat, cloudGeo);
+      const cm = new THREE.Mesh(cloudGeo, cloudMat);
       cm.rotation.set(0.2, -0.15, 0);
       group.add(cm);
     }
@@ -9121,13 +9432,17 @@ function renderModelThumb(id) {
       });
       const ringGeo = rec.ring.geometry.clone();
       if (rec.R && rec.R > 0) ringGeo.scale(1 / rec.R, 1 / rec.R, 1 / rec.R);
+      toDispose.push(ringMat, ringGeo);
       const rm = new THREE.Mesh(ringGeo, ringMat);
       rm.rotation.set(Math.PI * 0.38, 0, 0.22);
       group.add(rm);
     }
   }
 
-  if (!group.children.length) return null;
+  if (!group.children.length) {
+    for (const o of toDispose) o.dispose();
+    return null;
+  }
 
   thumbScene.add(group);
 
@@ -9135,6 +9450,7 @@ function renderModelThumb(id) {
   const sphere = new THREE.Sphere();
   box.getBoundingSphere(sphere);
 
+  let dataUrl = null;
   if (sphere.radius > 0) {
     group.position.sub(sphere.center);
     const radius = Math.max(sphere.radius || 1, 0.001);
@@ -9147,15 +9463,44 @@ function renderModelThumb(id) {
     thumbRenderer.clear();
     thumbRenderer.render(thumbScene, thumbCamera);
 
-    const dataUrl = thumbRenderer.domElement.toDataURL('image/png');
+    dataUrl = thumbRenderer.domElement.toDataURL('image/png');
     MODEL_THUMB_CACHE[id] = dataUrl;
     if (rec && rec.def) rec.def._discURL = dataUrl;
-    thumbScene.remove(group);
-    return dataUrl;
   }
 
   thumbScene.remove(group);
-  return null;
+  for (const o of toDispose) o.dispose();
+  return dataUrl;
+}
+
+/* คิวเรนเดอร์รูปโมเดล 3 มิติแบบไม่บล็อกเฟรม: ทยอยทำทีละ 1 วัตถุตอนกล้องนิ่งในเวลาว่าง */
+const _thumbQueue = [];
+let _thumbTimer = 0;
+function enqueueThumb(id) {
+  if (!id || MODEL_THUMB_CACHE[id] || _thumbQueue.includes(id)) return;
+  _thumbQueue.push(id);
+  pumpThumbQueue();
+}
+function pumpThumbQueue() {
+  if (_thumbTimer || !_thumbQueue.length) return;
+  const sched = window.requestIdleCallback || (fn => setTimeout(fn, 48));
+  _thumbTimer = sched(() => {
+    _thumbTimer = 0;
+    if (!_thumbQueue.length) return;
+    // ถ้ากำลังลาก ซูม หรือบินอยู่ → เลื่อนไปก่อนเพื่อรักษา 60–120fps
+    if (trans.on || camGlide.on || zoomEase.on || camMove.on || (typeof camDrag !== 'undefined' && camDrag.active)) {
+      _thumbTimer = setTimeout(() => { _thumbTimer = 0; pumpThumbQueue(); }, 180);
+      return;
+    }
+    const id = _thumbQueue.shift();
+    if (id && !MODEL_THUMB_CACHE[id]) {
+      const url = renderModelThumb(id);
+      if (url) {
+        document.querySelectorAll(`img[data-thumb-id="${id}"]`).forEach(img => { img.src = url; });
+      }
+    }
+    if (_thumbQueue.length) pumpThumbQueue();
+  }, { timeout: 220 });
 }
 
 function updateModelThumb(id) {
@@ -9371,7 +9716,8 @@ function renderFind(filter) {
       if (SHAPE_SRC[id] && !REG[id].shapeDone) requestShapeModel(id);
       if (GLTF_SRC[id] && !REG[id].gltfDone) requestCraftModel(id);
 
-      const thumbUrl = renderModelThumb(id) || d._discURL;
+      const thumbUrl = MODEL_THUMB_CACHE[id] || d._discURL;
+      if (!MODEL_THUMB_CACHE[id]) enqueueThumb(id);
       const b = el('button', 'hit');
       b.setAttribute('data-id', id);
 
@@ -9446,7 +9792,8 @@ function applyLang() {
   $('#aboutBody').innerHTML = ABOUT[S.lang];
   $('#hint').textContent = t.hint;
   for (const rec of labelRecs) rec.labelName.textContent = rec.def.nm[S.lang];
-  syncCrumb(); syncConsole(); renderInfo(); renderTools(); renderView(); renderLayersPop(); renderFind($('#q').value);
+  syncCrumb(); syncConsole(); renderInfo(); renderTools(); renderView(); renderLayersPop();
+  if (!$('#findSheet').hidden) renderFind($('#q').value);
   if (!$('#pane-sky').hidden) renderSky(); else $('#pane-sky').innerHTML = '';
   if (SIG.on) renderSignalCard();
   updateRailToggle();
@@ -9476,7 +9823,7 @@ function toast(msg) {
 const LAYER_KEYS = ['orbits', 'labels', 'moons', 'belt', 'kuiper', 'oort', 'stars', 'galaxy', 'grid', 'trails',
                     'asteroids', 'comets', 'dwarfs', 'craft', 'sats', 'starlink', 'figures', 'deep', 'exo', 'shadows', 'cosmic', 'cmb', 'ism', 'darkmatter', 'helio'];
 const LAYER_DEF = { orbits: 1, labels: 1, moons: 1, belt: 1, kuiper: 1, oort: 1, stars: 1, galaxy: 1, grid: 0, trails: 0,
-                    asteroids: 1, comets: 1, dwarfs: 1, craft: 1, sats: 1, starlink: 0, figures: 0, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 0, helio: 0 };
+                    asteroids: 0, comets: 0, dwarfs: 0, craft: 1, sats: 1, starlink: 0, figures: 0, deep: 1, exo: 1, shadows: 1, cosmic: 1, cmb: 1, ism: 1, darkmatter: 0, helio: 0 };
 let hashDist = 0;
 let pendingGo = null;                 // เป้าที่ลิงก์สั่งให้ไปยืน
 let pendingSig = null;                // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่: id เรื่องเล่า หรือ id ยาน
@@ -9598,7 +9945,8 @@ function drawLabelsOnto(g, k) {
   for (const rec of labelRecs) {
     const node = rec.label;
     if (node.hidden) continue;
-    const cx = parseFloat(node.style.left) * k, cy = parseFloat(node.style.top) * k;
+    const cx = (node._lx != null ? node._lx : parseFloat(node.style.left)) * k;
+    const cy = (node._ly != null ? node._ly : parseFloat(node.style.top)) * k;
     if (!isFinite(cx) || !isFinite(cy)) continue;
     const moon = rec.isMoon;
     const size = (moon ? 9.5 : 11) * k;
@@ -9635,7 +9983,8 @@ function drawStarLabelsOnto(g, k) {
   g.textAlign = 'center';
   for (const node of starLabels.concat(consLabels, galMarkNodes, deepNodes)) {
     if (node.hidden) continue;
-    const cx = parseFloat(node.style.left) * k, cy = parseFloat(node.style.top) * k;
+    const cx = (node._lx != null ? node._lx : parseFloat(node.style.left)) * k;
+    const cy = (node._ly != null ? node._ly : parseFloat(node.style.top)) * k;
     if (!isFinite(cx) || !isFinite(cy)) continue;
     const far = node.classList.contains('far'), th = node.classList.contains('th');
     const size = (far ? (th ? 12.5 : 12) : 9.5) * k;
@@ -9701,8 +10050,9 @@ function renderLayersPop() {
   if (!list) return;
   const t = L();
   const quick = [
-    ['orbits', t.vOrbits], ['labels', t.vLabels], ['sats', t.vSats],
-    ['craft', t.vCraft], ['moons', t.vMoons], ['figures', t.vFigures],
+    ['orbits', t.vOrbits], ['labels', t.vLabels], ['moons', t.vMoons],
+    ['craft', t.vCraft], ['sats', t.vSats], ['asteroids', t.vAsteroids],
+    ['comets', t.vComets], ['dwarfs', t.vDwarfs], ['figures', t.vFigures],
     ['starlink', t.vStarlink], ['trails', t.vTrails]
   ];
   list.innerHTML = '';
@@ -9730,14 +10080,26 @@ function renderLayersPop() {
   }
 }
 
+let _layersHideT = 0;
 function setLayersPop(open) {
   const pop = $('#layersPop'), btn = $('#btnLayers');
   if (!pop || !btn) return;
-  if (open) renderLayersPop();
-  pop.hidden = !open;
+  clearTimeout(_layersHideT);
   btn.classList.toggle('on', open);
   btn.setAttribute('aria-expanded', String(open));
-  if (open) holoReveal($('#layersPopList'));
+  if (open) {
+    renderLayersPop();
+    pop.hidden = false;
+    requestAnimationFrame(() => {
+      pop.classList.add('open');
+      markHudDirty();
+      holoReveal($('#layersPopList'));
+    });
+  } else {
+    pop.classList.remove('open');
+    markHudDirty();
+    _layersHideT = setTimeout(() => { if (!pop.classList.contains('open')) pop.hidden = true; }, 230);
+  }
 }
 
 function updateConsoleToggle() {
@@ -9763,6 +10125,7 @@ function initUI() {
     if (wasActive && !isClosed && window.innerWidth <= 900) {
       r.classList.add('closed');
       updateRailToggle();
+      markHudDirty();
       return;
     }
 
@@ -9772,6 +10135,8 @@ function initUI() {
     if (b.dataset.tab === 'sky' && !$('#skyList')) renderSky();
     r.classList.remove('closed');
     updateRailToggle();
+    markHudDirty();
+    if (b.dataset.tab === 'info') updateLive();
     syncTabPill();
     holoReveal($('#pane-' + b.dataset.tab));
   }));
@@ -9783,7 +10148,9 @@ function initUI() {
       const willOpen = r.classList.contains('closed');
       r.classList.toggle('closed');
       updateRailToggle();
+      markHudDirty();
       if (willOpen) {
+        updateLive();
         syncTabPill();
         const act = document.querySelector('.tabs button.on');
         if (act) holoReveal($('#pane-' + act.dataset.tab));
@@ -9795,6 +10162,8 @@ function initUI() {
     rPill.addEventListener('click', () => {
       $('#rail').classList.remove('closed');
       updateRailToggle();
+      markHudDirty();
+      updateLive();
       syncTabPill();
       const act = document.querySelector('.tabs button.on');
       if (act) holoReveal($('#pane-' + act.dataset.tab));
@@ -9829,18 +10198,19 @@ function initUI() {
 
   // แถบเวลา HUD: ลิ้นชัก "ตัวควบคุมเวลา" + ย่อทั้งโดมเป็นแถบบาง (.minimized)
   const con = $('#console');
-  $('#consoleToggle').addEventListener('click', () => { con.classList.toggle('open'); updateConsoleToggle(); });
+  $('#consoleToggle').addEventListener('click', () => { con.classList.toggle('open'); updateConsoleToggle(); setTimeout(markHudDirty, 280); markHudDirty(); });
   if ($('#consoleMin')) {
     $('#consoleMin').addEventListener('click', () => {
       con.classList.remove('open');
       con.classList.add('minimized');
       updateConsoleToggle();
+      markHudDirty();
     });
   }
   if ($('#consoleExpand')) {
     $('#consoleExpand').addEventListener('click', () => {
       con.classList.remove('minimized');
-      requestAnimationFrame(() => { TC.w = 0; layoutTimeArc(); });
+      requestAnimationFrame(() => { TC.w = 0; layoutTimeArc(); markHudDirty(); });
     });
   }
   if ($('#miniLiveDot')) $('#miniLiveDot').addEventListener('click', goNow);
@@ -9914,12 +10284,12 @@ function initUI() {
   $('#zin').addEventListener('click', () => zoomEaseBy(0.45));
   $('#zout').addEventListener('click', () => zoomEaseBy(2.2));
   $('#topView').addEventListener('click', () => camPreset('top'));
-  $('#tglLbl').addEventListener('click', () => { S.labels = !S.labels; $('#tglLbl').classList.toggle('on', S.labels); renderView(); if (!$('#layersPop').hidden) renderLayersPop(); });
-  $('#tglOrb').addEventListener('click', () => { S.orbits = !S.orbits; $('#tglOrb').classList.toggle('on', S.orbits); renderView(); if (!$('#layersPop').hidden) renderLayersPop(); });
+  $('#tglLbl').addEventListener('click', () => { S.labels = !S.labels; $('#tglLbl').classList.toggle('on', S.labels); renderView(); if ($('#layersPop').classList.contains('open')) renderLayersPop(); });
+  $('#tglOrb').addEventListener('click', () => { S.orbits = !S.orbits; $('#tglOrb').classList.toggle('on', S.orbits); renderView(); if ($('#layersPop').classList.contains('open')) renderLayersPop(); });
   if ($('#btnLayers')) {
     $('#btnLayers').addEventListener('click', e => {
       e.stopPropagation();
-      setLayersPop($('#layersPop').hidden);
+      setLayersPop(!$('#layersPop').classList.contains('open'));
     });
   }
   if ($('#btnLight')) {
@@ -9939,11 +10309,13 @@ function initUI() {
       rr.classList.toggle('closed');
       if (rr.classList.contains('closed')) setLayersPop(false);
       updateRrailToggle();
+      setTimeout(markHudDirty, 280);
+      markHudDirty();
     });
   }
   document.addEventListener('pointerdown', e => {
     const pop = $('#layersPop');
-    if (pop && !pop.hidden && !pop.contains(e.target) && !$('#btnLayers').contains(e.target)) {
+    if (pop && pop.classList.contains('open') && !pop.contains(e.target) && !$('#btnLayers').contains(e.target)) {
       setLayersPop(false);
     }
   });
@@ -9951,7 +10323,20 @@ function initUI() {
     const on = document.body.classList.toggle('zen');
     if (on) setLayersPop(false);
     if ($('#btnZen')) $('#btnZen').classList.toggle('on', on);
+    markHudDirty();
   };
+  // อัปเดตขอบเขต HUD อัตโนมัติหลัง transition ของแผงจบ (เพื่อไม่ให้ป้ายลอยทับ UI)
+  for (const sel of ['#rail', '#console', '#rrail']) {
+    const node = $(sel);
+    if (node) node.addEventListener('transitionend', markHudDirty);
+  }
+  if (window.ResizeObserver) {
+    const hudRO = new ResizeObserver(markHudDirty);
+    for (const sel of ['#topbar', '#console', '#scaleBar', '#rrail', '#rail']) {
+      const node = $(sel);
+      if (node) hudRO.observe(node);
+    }
+  }
   if ($('#btnZen')) $('#btnZen').addEventListener('click', toggleZen);
   if ($('#zenRestore')) $('#zenRestore').addEventListener('click', toggleZen);
   $('#full').addEventListener('click', () => {
@@ -10143,26 +10528,26 @@ function tagText(tg, b, s) {
 function placeTag(tg, p, show, force) {
   const n = tg.n;
   if (!show || !scrOf(p, _sc) || _sc.x < -60 || _sc.y < -60 || _sc.x > innerWidth + 60 || _sc.y > innerHeight + 60) {
-    n.hidden = true; return false;
+    setNodeHidden(n, true); return false;
   }
   const w = Math.max(labelWidth(tg.tb || '', 6.6), tg.ts ? labelWidth(tg.ts, 6) : 0), h = tg.ts ? 28 : 16;
   const alts = [0, -(h / 2 + 10), 0, h / 2 + 12, w / 2 + 14, 0, -(w / 2 + 14), 0];
   for (let i = 0; i < alts.length; i += 2) {
     const x = _sc.x + alts[i], y = _sc.y + alts[i + 1];
     if (claimLabel(x, y, w, h)) {
-      n.hidden = false;
-      n.style.left = x.toFixed(1) + 'px'; n.style.top = y.toFixed(1) + 'px';
+      setNodeHidden(n, false);
+      posLabel(n, x, y);
       return true;
     }
   }
   if (force) {
     const x = _sc.x + alts[0], y = _sc.y + alts[1];
     labelBoxes.push(x, y, w / 2, h / 2);
-    n.hidden = false;
-    n.style.left = x.toFixed(1) + 'px'; n.style.top = y.toFixed(1) + 'px';
+    setNodeHidden(n, false);
+    posLabel(n, x, y);
     return true;
   }
-  n.hidden = true;
+  setNodeHidden(n, true);
   return false;
 }
 
@@ -10352,9 +10737,19 @@ function sigCamGo(id, d, az, el) {
   camMoveTo(d, az, el);
 }
 function camMoveTo(d, az, el) {
-  Object.assign(camMove, { on: true, t: 0, d0: camState.dist, d1: d, a0: camState.az, a1: camState.az + angTo(camState.az, az),
+  el = clampEl(el);
+  zoomAnim.on = false; zoomEase.on = false; camGlide.on = false;
+  const dA = angTo(camState.az, az), dE = el - camState.el;
+  const logGap = Math.abs(log10(Math.max(1e-9, d) / Math.max(1e-9, camState.dist)));
+  const angGap = Math.hypot(dA, dE);
+  if (lessMotion() || (logGap < 0.005 && angGap < 0.005)) {
+    camState.dist = d; camState.az = az; camState.el = el;
+    camMove.on = false;
+    return;
+  }
+  Object.assign(camMove, { on: true, t: 0, d0: camState.dist, d1: d, a0: camState.az, a1: camState.az + dA,
     e0: camState.el, e1: el, ld: camState.dist, la: camState.az, le: camState.el });
-  camMove.dur = Math.min(2.4, 0.9 + 0.12 * Math.abs(log10(d / camState.dist)));
+  camMove.dur = Math.min(2.2, Math.max(0.48, 0.42 + 0.22 * logGap + 0.28 * angGap));
 }
 /* หยุดเองเมื่อมีใครเขียนทับ camState (ผู้ใช้ลาก/ซูม · บินไปที่อื่น) — เทียบกับค่าที่เขียนไว้เฟรมก่อน */
 function updateCamMove(dt) {
@@ -10568,7 +10963,8 @@ function drawSigTagsOnto(g, k) {
   const mono = px => `${(px * k).toFixed(2)}px "IBM Plex Mono", ui-monospace, monospace`;
   for (const n of labelLayer.querySelectorAll('.sig-tag')) {
     if (n.hidden) continue;
-    const cx = parseFloat(n.style.left) * k, cy = parseFloat(n.style.top) * k;
+    const cx = (n._lx != null ? n._lx : parseFloat(n.style.left)) * k;
+    const cy = (n._ly != null ? n._ly : parseFloat(n.style.top)) * k;
     if (!isFinite(cx) || !isFinite(cy)) continue;
     if (n.classList.contains('hx')) {
       const sp = n.querySelector('span');
@@ -10930,7 +11326,7 @@ function updateHelioLabels() {
   const on = helio.k > 0.3 && S.labels, t = L();
   for (const kind of ['ts', 'hp']) {
     const tg = helio.names[kind], n = tg.n;
-    if (!on) { n.hidden = true; continue; }
+    if (!on) { setNodeHidden(n, true); continue; }
     const nm = kind === 'ts' ? t.tsName : t.hpName;
     if (tg.txt !== nm) { n.firstChild.textContent = nm; tg.txt = nm; }
     const w = labelWidth(nm, 7.4);
@@ -10943,19 +11339,19 @@ function updateHelioLabels() {
       if (scrOf(toScene(_sW, _hv), _sc) && _sc.x > 0 && _sc.x < innerWidth && _sc.y > 0 && _sc.y < innerHeight &&
           claimLabel(_sc.x, _sc.y, w, 16)) { ok = true; break; }
     }
-    if (ok) { n.hidden = false; n.style.left = _sc.x.toFixed(1) + 'px'; n.style.top = _sc.y.toFixed(1) + 'px'; }
-    else n.hidden = true;
+    if (ok) { setNodeHidden(n, false); posLabel(n, _sc.x, _sc.y); }
+    else setNodeHidden(n, true);
   }
   for (const m of helio.marks) {
-    if (!on) { m.n.hidden = true; continue; }
+    if (!on) { setNodeHidden(m.n, true); continue; }
     const s = t.hxFmt.replace('{c}', REG[m.id].def.nm[S.lang]).replace('{s}', m.kind === 'ts' ? t.tsName : t.hpName)
       .replace('{y}', String(new Date(m.ms).getUTCFullYear() + (S.lang === 'th' ? 543 : 0)));
     if (s !== m.txt) { m.span.textContent = s; m.txt = s; }
     const w = labelWidth(s, 5.7) + 4;
     if (scrOf(toScene(m.w, _hv), _sc) && _sc.x > -10 && _sc.x < innerWidth && _sc.y > 0 && _sc.y < innerHeight &&
         claimLabel(_sc.x - 5 + w / 2, _sc.y, w, 14)) {
-      m.n.hidden = false; m.n.style.left = _sc.x.toFixed(1) + 'px'; m.n.style.top = _sc.y.toFixed(1) + 'px';
-    } else m.n.hidden = true;
+      setNodeHidden(m.n, false); posLabel(m.n, _sc.x, _sc.y, true);
+    } else setNodeHidden(m.n, true);
   }
 }
 
@@ -11128,7 +11524,7 @@ function buildAll() {
     c._discURL = c._disc.toDataURL('image/png');
     if (c.special !== 'l2') {                  // ลำที่อยู่ L2 ไม่วาดวงโคจร เพราะมันเกาะไปกับโลก
       orbitLine(REG[c.id]);
-      REG[c.id].line.material.opacity = c.powered ? 0.2 : 0.34;
+      REG[c.id].line.material.opacity = REG[c.id]._baseOp = c.powered ? 0.2 : 0.34;
     }
     trailLine(REG[c.id]);
   }
@@ -11143,7 +11539,7 @@ function buildAll() {
     s._disc = discPreview(s._tex, 96);
     s._discURL = s._disc.toDataURL('image/png');
     orbitLine(REG[s.id]);
-    REG[s.id].line.material.opacity = 0.24;
+    REG[s.id].line.material.opacity = REG[s.id]._baseOp = 0.24;
     trailLine(REG[s.id]);
   }
   for (const m of MOONS) {
@@ -11164,14 +11560,14 @@ function buildAll() {
   updatePositions(S.time);
   setupShadows();
   for (const id in REG) if (REG[id].line) refreshOrbit(REG[id], S.time);
-  // ทยอยเรนเดอร์รูปโมเดล 3 มิติตามจริงไว้ล่วงหน้า
+  // ทยอยเรนเดอร์รูปโมเดล 3 มิติเฉพาะเวลาว่างทีละ 1 ชิ้น (ไม่บล็อกหน้าจอตอนเปิดเว็บ)
   setTimeout(() => {
-    for (const b of BODIES) { const u = renderModelThumb(b.id); if (u) b._discURL = u; }
-    for (const m of MOONS) { const u = renderModelThumb(m.id); if (u) m._discURL = u; }
-    for (const s of SMALL) { const u = renderModelThumb(s.id); if (u) s._discURL = u; }
-    for (const c of CRAFT) { const u = renderModelThumb(c.id); if (u) c._discURL = u; }
-    for (const s of SAT_LIST) { const u = renderModelThumb(s.id); if (u) s._discURL = u; }
-  }, 100);
+    for (const b of BODIES) enqueueThumb(b.id);
+    for (const m of MOONS) enqueueThumb(m.id);
+    for (const c of CRAFT) enqueueThumb(c.id);
+    for (const s of SMALL) enqueueThumb(s.id);
+    for (const s of SAT_LIST) enqueueThumb(s.id);
+  }, 1500);
 }
 
 let last = performance.now();
@@ -11194,10 +11590,10 @@ function loop(now) {
   updateCamGlide(dt);
   updateCamMove(dt);
   if (hostSky) hostSky.visible = false;        // เปิดใหม่เฉพาะเฟรมที่หลุมดำนอกกาแล็กซีโผล่อยู่
-  updateScene();
+  updateScene(dt);
   updateTrails();
   updateWarpFx(dt);
-  applyCamera();
+  applyCamera(dt);
   resetLabelBoxes();
   updateLabels();
   updateSignal(dt);                 // ต้องหลัง applyCamera (ใช้ทิศกล้องของเฟรมนี้) และหลังป้ายวัตถุ (ให้ป้ายวัตถุจองที่ก่อน)
@@ -11288,7 +11684,8 @@ async function boot() {
   syncConsole();
   // คอมไพล์เชเดอร์ของทุกฉากไว้ก่อน (รวมวัตถุที่ยังซ่อนอยู่) — ไม่งั้นจะไปค้างตอนซูมออกไปดูกาแล็กซีหรือบินไปหาหลุมดำครั้งแรก
   txt.textContent = S.lang === 'th' ? 'กำลังเตรียมกราฟิก' : 'Preparing graphics';
-  applyCamera();
+  refreshHudRects();
+  applyCamera(0);
   for (const [sc, cam] of [[scene, camera], [skyScene, skyCam], [starScene, starCam], [galScene, galCam], [deepScene, deepCam]]) {
     await yieldToPaint();
     renderer.compile(sc, cam);
@@ -11304,9 +11701,9 @@ async function boot() {
   {
     const keep = [camState.dist, camState.az, camState.el];
     camState.dist = 125000 * LY; camState.az = Math.PI; camState.el = 0.9;
-    updateOrigin(0); updateScene(); applyCamera(); updateDeep(); renderFrame();
+    updateOrigin(0); updateScene(0); applyCamera(0); updateDeep(); renderFrame();
     [camState.dist, camState.az, camState.el] = keep;
-    updateOrigin(0); updateScene(); applyCamera(); updateDeep();
+    updateOrigin(0); updateScene(0); applyCamera(0); updateDeep();
     await yieldToPaint();
   }
   if (pendingSig) {                 // ลิงก์ที่แชร์ตอนการ์ดสัญญาณเปิดอยู่ — เปิดการ์ดเดิมให้เลย
@@ -11359,13 +11756,14 @@ function attachSegPill(seg) {
 function holoReveal(root) {
   if (!root || lessMotion()) return;
   const kids = Array.from(root.children).filter(n => !n.hidden);
-  kids.forEach((n, i) => {
-    n.classList.remove('holo-in');
-    n.style.setProperty('--hi', Math.min(i, 10));
-    void n.offsetWidth;
-    n.classList.add('holo-in');
+  for (let i = 0; i < kids.length; i++) {
+    kids[i].classList.remove('holo-in');
+    kids[i].style.setProperty('--hi', Math.min(i, 8));
+  }
+  requestAnimationFrame(() => {
+    for (let i = 0; i < kids.length; i++) kids[i].classList.add('holo-in');
+    root.querySelectorAll('.seg.has-pill').forEach(syncSegPill);
   });
-  root.querySelectorAll('.seg.has-pill').forEach(s => requestAnimationFrame(() => syncSegPill(s)));
 }
 
 const WARP = {
@@ -11411,7 +11809,7 @@ function updateWarpFx(dt) {
   } else {
     WARP.pulse = 0;
   }
-  WARP.val += (target - WARP.val) * Math.min(1, dt * 11);
+  WARP.val += (target - WARP.val) * (dt > 0 ? 1 - Math.exp(-dt * 11) : 1);
   if (WARP.val < 0.002 && target === 0) WARP.val = 0;
 
   // ปรับมุมมองกล้อง (FOV kick) เล็กน้อยระหว่างวาร์ป แล้วคืนค่า 48° นุ่ม ๆ
@@ -11431,7 +11829,7 @@ function updateWarpFx(dt) {
   WARP.active = true;
   const g = WARP.ctx, w = WARP.w, h = WARP.h, cx = w * 0.5, cy = h * 0.5;
   const maxR = Math.hypot(cx, cy);
-  const hud = getComputedStyle(document.documentElement).getPropertyValue('--hud-rgb').trim() || '84,224,182';
+  const hud = hudRgbStr || '84,224,182';
   g.clearRect(0, 0, w, h);
 
   // เงาแสงขอบจอบาง ๆ ระหว่างเร่งความเร็ว
@@ -11492,18 +11890,21 @@ function initWowMotion() {
     });
   });
 
-  // 3. แสงสะท้อนกระจกตามเมาส์ (Cursor Spotlight) บน #rail และ #layersPop
+  // 3. แสงสะท้อนกระจกตามเมาส์ (แคช rect ตอนเมาส์เข้า + อัปเดตตัวแปรเฉพาะบน .glass-spot ไม่กระตุ้น recalc ทั้งแผง)
   for (const sel of ['#rail', '#layersPop']) {
     const box = $(sel);
     if (!box || box.querySelector(':scope > .glass-spot')) continue;
     const spot = el('div', 'glass-spot');
     spot.setAttribute('aria-hidden', 'true');
     box.appendChild(spot);
+    let cachedRect = null;
+    box.addEventListener('pointerenter', () => { cachedRect = box.getBoundingClientRect(); }, { passive: true });
+    addEventListener('resize', () => { cachedRect = null; });
     box.addEventListener('pointermove', e => {
       if (e.pointerType === 'touch') return;
-      const r = box.getBoundingClientRect();
-      box.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
-      box.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+      if (!cachedRect) cachedRect = box.getBoundingClientRect();
+      spot.style.setProperty('--mx', (e.clientX - cachedRect.left).toFixed(0) + 'px');
+      spot.style.setProperty('--my', (e.clientY - cachedRect.top).toFixed(0) + 'px');
     }, { passive: true });
   }
 
