@@ -8,14 +8,14 @@
   --bgm-cyan-glow: rgba(0, 229, 255, 0.4);
   --bgm-blue: #3B82F6;
   --bgm-gold: #FFB454;
-  --bgm-bg: rgba(6, 12, 20, 0.92);
-  --bgm-card-bg: rgba(8, 14, 23, 0.97);
-  --bgm-card-inner: rgba(14, 22, 34, 0.82);
-  --bgm-border: rgba(0, 229, 255, 0.25);
-  --bgm-border-subtle: rgba(255, 255, 255, 0.08);
+  --bgm-bg: rgba(10, 14, 22, 0.80);
+  --bgm-card-bg: rgba(10, 14, 22, 0.84);
+  --bgm-card-inner: rgba(255, 255, 255, 0.035);
+  --bgm-border: rgba(255, 255, 255, 0.10);
+  --bgm-border-subtle: rgba(255, 255, 255, 0.07);
   --bgm-text: #F1F6FB;
-  --bgm-dim: #7E97A9;
-  --bgm-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 229, 255, 0.15);
+  --bgm-dim: #8A9FB2;
+  --bgm-shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   font-family: 'IBM Plex Sans Thai', 'Rajdhani', system-ui, -apple-system, sans-serif;
   box-sizing: border-box;
 }
@@ -25,14 +25,14 @@ html[data-theme="light"] #cyber-bgm-root {
   --bgm-cyan-glow: rgba(0, 137, 169, 0.25);
   --bgm-blue: #2563EB;
   --bgm-gold: #B07F22;
-  --bgm-bg: rgba(245, 250, 254, 0.94);
-  --bgm-card-bg: rgba(255, 255, 255, 0.98);
-  --bgm-card-inner: rgba(240, 246, 252, 0.92);
-  --bgm-border: rgba(0, 137, 169, 0.28);
-  --bgm-border-subtle: rgba(0, 0, 0, 0.08);
+  --bgm-bg: rgba(248, 251, 255, 0.86);
+  --bgm-card-bg: rgba(248, 251, 255, 0.88);
+  --bgm-card-inner: rgba(15, 23, 42, 0.03);
+  --bgm-border: rgba(15, 23, 42, 0.11);
+  --bgm-border-subtle: rgba(15, 23, 42, 0.08);
   --bgm-text: #0A1822;
   --bgm-dim: #557285;
-  --bgm-shadow: 0 20px 60px -15px rgba(10, 30, 60, 0.25);
+  --bgm-shadow: 0 16px 42px -14px rgba(15, 23, 42, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 /* ── 1. FLOATING PILL / CONTROLLER SLOT ── */
@@ -63,38 +63,101 @@ html[data-theme="light"] #cyber-bgm-root {
   pointer-events: none;
 }
 
-/* ── 2. MINI FLOATING PILL BUTTON ── */
+/* ── 2. MINI FLOATING PILL BUTTON (กระจกโปร่ง + สีเบลอขอบล่าง + ขอบ 1px นุ่ม ๆ แทนขอบนีออน) ── */
 .cyber-bgm-pill {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   height: 46px;
   padding: 0 14px 0 12px;
   background: var(--bgm-bg);
-  border: 1px solid var(--bgm-border);
+  border: 0;
   border-radius: 999px;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
   box-shadow: var(--bgm-shadow);
   cursor: grab;
   pointer-events: auto;
-  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+  transition: box-shadow 0.25s, transform 0.25s;
   color: var(--bgm-text);
   overflow: hidden;
   box-sizing: border-box;
 }
 
+.cyber-bgm-pill > * {
+  position: relative;
+  z-index: 1;
+}
+
+.cyber-bgm-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(56% 52% at 18% 100%, rgba(168, 85, 247, 0.62), transparent 74%),
+    radial-gradient(54% 52% at 54% 100%, rgba(0, 212, 242, 0.62), transparent 74%),
+    radial-gradient(56% 52% at 88% 100%, rgba(59, 130, 246, 0.64), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 62%, rgba(255, 255, 255, 0.10) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.cyber-bgm-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.78;
+  transition: opacity 0.25s ease;
+  background:
+    radial-gradient(58% 72% at 18% 114%, rgba(168, 85, 247, 0.30), transparent 68%),
+    radial-gradient(54% 70% at 54% 116%, rgba(0, 212, 242, 0.28), transparent 68%),
+    radial-gradient(56% 72% at 88% 112%, rgba(59, 130, 246, 0.30), transparent 68%);
+}
+
+html[data-theme="light"] .cyber-bgm-pill::before {
+  background:
+    radial-gradient(56% 52% at 18% 100%, rgba(147, 51, 234, 0.44), transparent 74%),
+    radial-gradient(54% 52% at 54% 100%, rgba(6, 182, 212, 0.46), transparent 74%),
+    radial-gradient(56% 52% at 88% 100%, rgba(37, 99, 235, 0.46), transparent 74%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.07) 65%, rgba(15, 23, 42, 0.10) 100%);
+}
+
+html[data-theme="light"] .cyber-bgm-pill::after {
+  background:
+    radial-gradient(58% 72% at 18% 114%, rgba(147, 51, 234, 0.15), transparent 68%),
+    radial-gradient(54% 70% at 54% 116%, rgba(6, 182, 212, 0.16), transparent 68%),
+    radial-gradient(56% 72% at 88% 112%, rgba(37, 99, 235, 0.15), transparent 68%);
+}
+
 #cyber-bgm-slot.is-dragging .cyber-bgm-pill {
   cursor: grabbing !important;
-  transform: scale(1.04);
-  box-shadow: 0 16px 45px -6px rgba(0, 0, 0, 0.85), 0 0 28px var(--bgm-cyan-glow);
+  transform: scale(1.03);
+  box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
 
 .cyber-bgm-pill:hover {
-  border-color: var(--bgm-cyan);
-  box-shadow: 0 14px 40px -8px rgba(0, 0, 0, 0.8), 0 0 24px var(--bgm-cyan-glow);
-  transform: translateY(-2px);
+  box-shadow: 0 18px 44px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: translateY(-1.5px);
+}
+html[data-theme="light"] .cyber-bgm-pill:hover {
+  box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.cyber-bgm-pill:hover::after,
+.cyber-bgm-pill.is-playing::after {
+  opacity: 1;
 }
 
 .cyber-bgm-pill:active {
@@ -102,8 +165,10 @@ html[data-theme="light"] #cyber-bgm-root {
 }
 
 .cyber-bgm-pill.is-playing {
-  border-color: var(--bgm-cyan);
-  box-shadow: 0 8px 30px -6px rgba(0, 0, 0, 0.7), 0 0 18px var(--bgm-cyan-glow);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+html[data-theme="light"] .cyber-bgm-pill.is-playing {
+  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 /* ── ปุ่มย่อทรงกลมคาบขอบ ── */
@@ -269,9 +334,10 @@ html[data-theme="light"] #cyber-bgm-root {
 .bgm-pill-toggle-drawer:hover { color: var(--bgm-cyan); }
 .drawer-open .bgm-pill-toggle-drawer { transform: rotate(180deg); }
 
-/* ── 3. EXPANDED HI-FI DASHBOARD MODAL ── */
+/* ── 3. EXPANDED HI-FI DASHBOARD MODAL (กระจกโปร่ง + สีเบลอขอบล่าง + ขอบ 1px) ── */
 .cyber-bgm-card {
   position: fixed;
+  isolation: isolate;
   z-index: 99995;
   width: 740px;
   max-width: calc(100vw - 32px);
@@ -279,12 +345,12 @@ html[data-theme="light"] #cyber-bgm-root {
   overflow-x: hidden !important;
   overflow-y: auto;
   background: var(--bgm-card-bg);
-  border: 1px solid var(--bgm-border);
-  border-radius: 24px;
+  border: 0;
+  border-radius: 22px;
   padding: 20px;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow: var(--bgm-shadow), 0 0 45px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: var(--bgm-shadow);
   opacity: 0.001; /* greater than 0 so Blink compositor does not throttle iframe timers & DASH buffer */
   pointer-events: none;
   transform: translateY(12px) scale(0.98);
@@ -294,7 +360,61 @@ html[data-theme="light"] #cyber-bgm-root {
   gap: 18px;
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 229, 255, 0.35) rgba(255, 255, 255, 0.02);
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.cyber-bgm-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.cyber-bgm-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 6;
+  background:
+    radial-gradient(58% 28% at 16% 100%, rgba(168, 85, 247, 0.72), transparent 74%),
+    radial-gradient(54% 28% at 52% 100%, rgba(0, 229, 255, 0.66), transparent 74%),
+    radial-gradient(58% 28% at 88% 100%, rgba(59, 130, 246, 0.72), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 62%, rgba(255, 255, 255, 0.10) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.cyber-bgm-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(58% 36% at 16% 106%, rgba(168, 85, 247, 0.28), transparent 68%),
+    radial-gradient(54% 34% at 52% 108%, rgba(0, 212, 242, 0.24), transparent 68%),
+    radial-gradient(58% 36% at 88% 104%, rgba(59, 130, 246, 0.28), transparent 68%),
+    radial-gradient(46% 22% at 18% -4%, rgba(0, 229, 255, 0.11), transparent 62%);
+}
+
+html[data-theme="light"] .cyber-bgm-card::before {
+  background:
+    radial-gradient(58% 28% at 16% 100%, rgba(147, 51, 234, 0.46), transparent 74%),
+    radial-gradient(54% 28% at 52% 100%, rgba(6, 182, 212, 0.48), transparent 74%),
+    radial-gradient(58% 28% at 88% 100%, rgba(37, 99, 235, 0.48), transparent 74%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.07) 65%, rgba(15, 23, 42, 0.10) 100%);
+}
+
+html[data-theme="light"] .cyber-bgm-card::after {
+  background:
+    radial-gradient(58% 36% at 16% 106%, rgba(147, 51, 234, 0.14), transparent 68%),
+    radial-gradient(54% 34% at 52% 108%, rgba(6, 182, 212, 0.15), transparent 68%),
+    radial-gradient(58% 36% at 88% 104%, rgba(37, 99, 235, 0.14), transparent 68%);
 }
 
 .cyber-bgm-card::-webkit-scrollbar {

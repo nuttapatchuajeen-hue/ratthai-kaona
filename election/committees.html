@@ -73,10 +73,44 @@ html[data-theme="dark"] .vbtn.active{color:#06101a}
 /* grid */
 .cmt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(335px,1fr));gap:14px}
 @media(max-width:560px){.cmt-grid{grid-template-columns:1fr}}
-.cmt-card{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);
-  border-radius:16px;box-shadow:var(--shadow);padding:16px 16px 14px;overflow:hidden;transition:transform .14s,border-color .14s,box-shadow .14s}
-.cmt-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc,var(--orange))}
-.cmt-card:hover{transform:translateY(-2px);border-color:var(--orange-line);box-shadow:var(--shadow-lg)}
+.cmt-card{position:relative;isolation:isolate;display:flex;flex-direction:column;background:var(--card);border:0;
+  border-radius:16px;box-shadow:var(--shadow);padding:16px 16px 14px;overflow:hidden;
+  transition:transform .16s ease,box-shadow .18s ease}
+html[data-theme="dark"] .cmt-card{
+  background:rgba(11,16,24,.84);
+  box-shadow:0 14px 34px -16px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06)}
+.cmt-card>*{position:relative;z-index:1}
+/* ขอบ 1px ไล่สีตามพรรคด้านล่าง-ซ้าย (แทนแถบสีทึบหนา 5px แบบเดิม) */
+.cmt-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;
+  pointer-events:none;z-index:4;
+  background:
+    radial-gradient(66% 42% at 16% 100%,color-mix(in srgb,var(--pc,var(--orange)) 58%,transparent),transparent 74%),
+    radial-gradient(48% 34% at 88% 100%,color-mix(in srgb,var(--pc,var(--orange)) 24%,transparent),transparent 74%),
+    linear-gradient(180deg,rgba(15,23,42,.11) 0%,rgba(15,23,42,.07) 65%,rgba(15,23,42,.10) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  transition:opacity .18s ease}
+html[data-theme="dark"] .cmt-card::before{
+  background:
+    radial-gradient(66% 44% at 16% 100%,color-mix(in srgb,var(--pc,var(--orange)) 74%,transparent),transparent 74%),
+    radial-gradient(48% 36% at 56% 100%,rgba(34,211,238,.28),transparent 74%),
+    radial-gradient(54% 38% at 90% 100%,color-mix(in srgb,var(--pc,var(--orange)) 34%,rgba(99,102,241,.44)),transparent 74%),
+    linear-gradient(180deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.05) 62%,rgba(255,255,255,.08) 100%)}
+/* ชั้นแสงสีเบลอฟุ้งด้านล่างซ้ายตามสีพรรค (--pc) — ไม่ใช้ mix-blend-mode */
+.cmt-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.92;
+  background:
+    radial-gradient(66% 54% at 14% 110%,color-mix(in srgb,var(--pc,var(--orange)) 14%,transparent),transparent 68%),
+    radial-gradient(50% 42% at 88% 106%,color-mix(in srgb,var(--pc,var(--orange)) 7%,transparent),transparent 68%);
+  transition:opacity .18s ease}
+html[data-theme="dark"] .cmt-card::after{
+  background:
+    radial-gradient(68% 58% at 16% 110%,color-mix(in srgb,var(--pc,var(--orange)) 24%,transparent),transparent 68%),
+    radial-gradient(52% 44% at 62% 112%,rgba(20,174,212,.10),transparent 68%),
+    radial-gradient(54% 46% at 92% 106%,color-mix(in srgb,var(--pc,var(--orange)) 11%,rgba(79,108,240,.14)),transparent 70%)}
+.cmt-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+html[data-theme="dark"] .cmt-card:hover{
+  box-shadow:0 20px 44px -16px rgba(0,0,0,.85),0 0 0 1px color-mix(in srgb,var(--pc,var(--orange)) 26%,transparent)}
+.cmt-card:hover::after{opacity:1}
 .cmt-card .toprow{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
 .cmt-card .cnum{font-family:'Kanit';font-weight:700;font-size:.86rem;color:var(--muted);flex:0 0 auto;
   min-width:30px;height:24px;display:grid;place-items:center;background:var(--wash);border-radius:8px;padding:0 6px}
@@ -86,7 +120,8 @@ html[data-theme="dark"] .vbtn.active{color:#06101a}
 .cmt-card .tbadge.wisaman{color:#8a5a00;border-color:rgba(201,168,76,.5);background:rgba(201,168,76,.12)}
 html[data-theme="dark"] .cmt-card .tbadge.wisaman{color:#e7c977}
 
-.cmt-card .chair{display:flex;align-items:center;gap:11px;margin-top:auto;padding-top:12px;border-top:1px dashed var(--line)}
+.cmt-card .chair{display:flex;align-items:center;gap:11px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+html[data-theme="dark"] .cmt-card .chair{border-top-color:rgba(255,255,255,.07)}
 .cmt-card .av{width:38px;height:38px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;color:#fff;
   font-family:'Kanit';font-weight:600;font-size:1.05rem;background:var(--pc,var(--orange));box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line-2)}
 .cmt-card .chmeta{min-width:0;flex:1 1 auto}
@@ -156,8 +191,9 @@ html[data-theme="dark"] .td-act-btn{background:var(--card)}
 .cmt-card .seebio{margin-left:auto;flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;gap:3px;
   font-family:'Kanit';font-weight:500;font-size:.72rem;color:var(--orange-deep);background:var(--orange-soft);
   border:1px solid var(--orange-line);border-radius:999px;padding:4px 9px;white-space:nowrap;transition:.13s}
-.cmt-card:hover .seebio{background:var(--orange);color:#fff;border-color:transparent}
-html[data-theme="dark"] .cmt-card .seebio{background:var(--card)}
+.cmt-card:hover .seebio{background:color-mix(in srgb,var(--pc,var(--orange)) 18%,transparent);color:var(--ink);border-color:color-mix(in srgb,var(--pc,var(--orange)) 52%,transparent)}
+html[data-theme="dark"] .cmt-card .seebio{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.11);color:var(--ink-2)}
+html[data-theme="dark"] .cmt-card:hover .seebio{background:color-mix(in srgb,var(--pc,var(--orange)) 20%,transparent);color:#fff;border-color:color-mix(in srgb,var(--pc,var(--orange)) 58%,transparent)}
 /* รูปประธาน ในวงอวาตาร์ */
 .cmt-card .av{position:relative;overflow:hidden}
 .pf-av{position:relative;overflow:hidden}
@@ -169,14 +205,45 @@ html[data-theme="dark"] .cmt-card .seebio{background:var(--card)}
 html[data-theme="dark"] .pf-overlay{background:rgba(2,8,14,.72)}
 .pf-overlay.show{opacity:1}
 .pf-overlay[hidden]{display:none}
-.pf-modal{width:min(620px,100%);max-height:88vh;overflow:auto;position:relative;background:var(--card);
-  border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 80px -28px rgba(10,40,60,.55);
+.pf-modal{width:min(620px,100%);max-height:88vh;overflow:auto;position:relative;isolation:isolate;
+  background:rgba(250,252,255,.92);-webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%);
+  border:0;border-radius:20px;box-shadow:0 30px 80px -28px rgba(10,40,60,.45),inset 0 1px 0 rgba(255,255,255,.8);
   transform:translateY(14px) scale(.985);transition:transform .22s ease}
+html[data-theme="dark"] .pf-modal{
+  background:rgba(10,14,22,.86);
+  box-shadow:0 30px 80px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
 .pf-overlay.show .pf-modal{transform:none}
-.pf-modal::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--pc,var(--orange));border-radius:20px 20px 0 0}
+.pf-modal::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;
+  pointer-events:none;z-index:6;
+  background:
+    radial-gradient(64% 28% at 16% 100%,color-mix(in srgb,var(--pc,var(--orange)) 62%,transparent),transparent 74%),
+    radial-gradient(50% 24% at 86% 100%,rgba(59,130,246,.42),transparent 74%),
+    radial-gradient(48% 18% at 18% 0%,color-mix(in srgb,var(--pc,var(--orange)) 46%,transparent),transparent 74%),
+    linear-gradient(180deg,rgba(15,23,42,.12) 0%,rgba(15,23,42,.07) 65%,rgba(15,23,42,.10) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+html[data-theme="dark"] .pf-modal::before{
+  background:
+    radial-gradient(64% 28% at 16% 100%,color-mix(in srgb,var(--pc,var(--orange)) 76%,transparent),transparent 74%),
+    radial-gradient(50% 24% at 54% 100%,rgba(34,211,238,.50),transparent 74%),
+    radial-gradient(56% 24% at 88% 100%,rgba(99,102,241,.66),transparent 74%),
+    radial-gradient(48% 18% at 18% 0%,color-mix(in srgb,var(--pc,var(--orange)) 54%,transparent),transparent 74%),
+    linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.10) 100%)}
+.pf-modal::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(64% 34% at 16% 106%,color-mix(in srgb,var(--pc,var(--orange)) 16%,transparent),transparent 68%),
+    radial-gradient(54% 30% at 86% 106%,rgba(37,99,235,.10),transparent 68%),
+    radial-gradient(50% 22% at 16% 0%,color-mix(in srgb,var(--pc,var(--orange)) 11%,transparent),transparent 64%)}
+html[data-theme="dark"] .pf-modal::after{
+  background:
+    radial-gradient(64% 34% at 16% 106%,color-mix(in srgb,var(--pc,var(--orange)) 28%,transparent),transparent 68%),
+    radial-gradient(52% 30% at 54% 108%,rgba(20,184,212,.18),transparent 66%),
+    radial-gradient(56% 32% at 88% 104%,rgba(99,102,241,.24),transparent 68%),
+    radial-gradient(50% 22% at 16% 0%,color-mix(in srgb,var(--pc,var(--orange)) 15%,transparent),transparent 64%)}
+.pf-head,.pf-body{position:relative;z-index:1}
 .pf-close{position:absolute;top:13px;right:13px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line-2);
-  background:var(--paper);color:var(--muted);font-size:22px;line-height:1;cursor:pointer;z-index:3;transition:.13s}
-html[data-theme="dark"] .pf-close{background:var(--card)}
+  background:var(--paper);color:var(--muted);font-size:22px;line-height:1;cursor:pointer;z-index:8;transition:.13s}
+html[data-theme="dark"] .pf-close{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.10)}
 .pf-close:hover{background:var(--wash);color:var(--ink)}
 .pf-head{display:flex;gap:16px;align-items:center;padding:26px 24px 18px 24px;border-bottom:1px solid var(--line)}
 .pf-av{width:64px;height:64px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;color:#fff;
@@ -320,7 +387,7 @@ mdSyncToggle();
     <b>คณะกรรมาธิการสามัญประจำสภามี 35 คณะ</b> (คณะละ 15 คน) ตั้งเป็นการถาวรตาม<b>ข้อบังคับการประชุมสภาผู้แทนราษฎร พ.ศ. 2562 ข้อ 90</b>
     โดยจัดสรรประธานและกรรมาธิการตามสัดส่วนจำนวน สส. ของแต่ละพรรค · ส่วน<b>คณะกรรมาธิการวิสามัญ</b>ตั้งขึ้นเฉพาะกิจเพื่อพิจารณาหรือศึกษาเรื่องใดเรื่องหนึ่งเป็นการเฉพาะ
     — หน้านี้จึงรวม <b>35 สามัญ + 3 วิสามัญ = 38 คณะ</b><br>
-    ที่มา: รายชื่อคณะกรรมาธิการ สภาผู้แทนราษฎร ชุดที่ 27 · ดูเพิ่มเติมที่ <a href="https://www.parliament.go.th" target="_blank" rel="noopener">parliament.go.th</a> ·
+    ที่มา: รายชื่อคณะกรรมาธิการ สภาผู้แทนราษฎร ชุดที่ 27 · ดูเพิ่มเติมที่ <a class="hp-ext-link" href="https://www.parliament.go.th" target="_blank" rel="noopener">parliament.go.th</a> ·
     สังกัดพรรคหมายถึงพรรคต้นสังกัดของ <b>ประธานคณะกรรมาธิการ</b> เท่านั้น — สมาชิกในแต่ละคณะมาจากหลายพรรคตามสัดส่วนในสภา ·
     คณะกรรมาธิการวิสามัญที่ระบุ "คณะรัฐมนตรี" หมายถึงคณะที่ตั้งตามข้อเสนอของ ครม.
   </div>

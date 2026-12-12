@@ -43,10 +43,43 @@
     '#md-data-notice button:focus-visible,#md-src-modal a:focus-visible,#md-src-modal button:focus-visible' +
     '{outline:2px solid var(--dn-ac);outline-offset:2px}' +
 
-    /* การ์ดลอย — หน้าแผนที่เต็มจอที่ไม่มีหัวเว็บในลำดับเนื้อหา */
+    /* การ์ดลอย — กระจกโปร่งแสง + สีเบลอฟุ้งขอบล่าง + ขอบ 1px ไล่สีรับแสง (สไตล์ toast ตัวอย่าง · ไม่มี mix-blend-mode) */
     '#md-data-notice.mddn-float{position:fixed;top:var(--dn-top,78px);right:14px;z-index:58;' +
-    'width:min(460px,calc(100vw - 28px));flex-wrap:wrap;padding:10px 12px;border:1px solid var(--dn-bd);' +
-    'border-radius:14px;box-shadow:var(--dn-shadow)}' +
+    'width:min(460px,calc(100vw - 28px));flex-wrap:wrap;padding:12px 14px;border:0;' +
+    'border-radius:15px;overflow:hidden;isolation:isolate;background:rgba(248,251,255,.86);' +
+    '-webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%);' +
+    'box-shadow:0 16px 42px -14px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.82)}' +
+    'html[data-theme="dark"] #md-data-notice.mddn-float,html[data-theme="sunset"] #md-data-notice.mddn-float{' +
+    'background:rgba(10,14,21,.82);box-shadow:0 18px 48px -14px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.07)}' +
+    '#md-data-notice.mddn-float>*{position:relative;z-index:1}' +
+    '#md-data-notice.mddn-float::before,#md-src-modal .mddn-box::before{content:"";position:absolute;inset:0;' +
+    'border-radius:inherit;padding:1px;box-sizing:border-box;pointer-events:none;z-index:4;' +
+    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;' +
+    'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;' +
+    'background:radial-gradient(52% 48% at 14% 100%,rgba(147,51,234,.42),transparent 74%),' +
+    'radial-gradient(46% 48% at 44% 100%,color-mix(in srgb,var(--dn-ac,#0089A9) 46%,transparent),transparent 74%),' +
+    'radial-gradient(50% 48% at 74% 100%,rgba(6,182,212,.44),transparent 74%),' +
+    'radial-gradient(48% 48% at 94% 100%,rgba(37,99,235,.46),transparent 74%),' +
+    'linear-gradient(180deg,rgba(15,23,42,.12) 0%,rgba(15,23,42,.07) 65%,rgba(15,23,42,.10) 100%)}' +
+    'html[data-theme="dark"] #md-data-notice.mddn-float::before,html[data-theme="sunset"] #md-data-notice.mddn-float::before,' +
+    'html[data-theme="dark"] #md-src-modal .mddn-box::before,html[data-theme="sunset"] #md-src-modal .mddn-box::before{' +
+    'background:radial-gradient(52% 48% at 14% 100%,rgba(176,68,214,.72),transparent 74%),' +
+    'radial-gradient(46% 48% at 44% 100%,color-mix(in srgb,var(--dn-ac,#c9a84c) 62%,transparent),transparent 74%),' +
+    'radial-gradient(50% 48% at 72% 100%,rgba(20,196,226,.68),transparent 74%),' +
+    'radial-gradient(48% 48% at 94% 100%,rgba(74,108,247,.72),transparent 74%),' +
+    'linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.10) 100%)}' +
+    '#md-data-notice.mddn-float::after,#md-src-modal .mddn-box::after{content:"";position:absolute;inset:0;' +
+    'border-radius:inherit;pointer-events:none;z-index:0;' +
+    'background:radial-gradient(52% 62% at 14% 112%,rgba(147,51,234,.14),transparent 68%),' +
+    'radial-gradient(46% 58% at 44% 114%,color-mix(in srgb,var(--dn-ac,#0089A9) 14%,transparent),transparent 68%),' +
+    'radial-gradient(50% 62% at 72% 112%,rgba(6,182,212,.14),transparent 68%),' +
+    'radial-gradient(48% 60% at 94% 108%,rgba(37,99,235,.14),transparent 68%)}' +
+    'html[data-theme="dark"] #md-data-notice.mddn-float::after,html[data-theme="sunset"] #md-data-notice.mddn-float::after,' +
+    'html[data-theme="dark"] #md-src-modal .mddn-box::after,html[data-theme="sunset"] #md-src-modal .mddn-box::after{' +
+    'background:radial-gradient(52% 68% at 14% 112%,rgba(168,54,196,.30),transparent 68%),' +
+    'radial-gradient(46% 62% at 44% 114%,color-mix(in srgb,var(--dn-ac,#c9a84c) 24%,transparent),transparent 68%),' +
+    'radial-gradient(50% 66% at 72% 112%,rgba(16,180,214,.28),transparent 68%),' +
+    'radial-gradient(48% 64% at 94% 108%,rgba(64,102,240,.30),transparent 68%)}' +
     '#md-data-notice.mddn-float .mddn-tx{flex:1 1 300px}' +
     '#md-data-notice.mddn-float .mddn-more{margin-left:25px}' +
 
@@ -56,12 +89,17 @@
     '#md-data-notice .mddn-long{display:none}}' +
 
     /* กล่อง "ที่มาข้อมูล" */
-    '#md-src-modal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;' +
+    '#md-src-modal{position:fixed;inset:0;z-index:2147483000;background:rgba(4,8,14,.58);' +
+    '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;' +
     'align-items:center;justify-content:center;padding:20px}' +
     '#md-src-modal[hidden]{display:none}' +
-    '#md-src-modal .mddn-box{width:min(560px,100%);max-height:82vh;overflow-y:auto;background:var(--dn-box);' +
-    'color:var(--dn-tx);border:1px solid var(--dn-bd2);border-radius:16px;padding:20px 22px;' +
-    'box-shadow:0 12px 50px rgba(0,0,0,.5);font-size:12.5px;line-height:1.6}' +
+    '#md-src-modal .mddn-box{position:relative;isolation:isolate;width:min(560px,100%);max-height:82vh;' +
+    'overflow-y:auto;background:rgba(248,251,255,.92);-webkit-backdrop-filter:blur(22px) saturate(155%);' +
+    'backdrop-filter:blur(22px) saturate(155%);color:var(--dn-tx);border:0;border-radius:18px;padding:20px 22px;' +
+    'box-shadow:0 22px 58px -16px rgba(10,30,50,.32),inset 0 1px 0 rgba(255,255,255,.8);font-size:12.5px;line-height:1.6}' +
+    'html[data-theme="dark"] #md-src-modal .mddn-box,html[data-theme="sunset"] #md-src-modal .mddn-box{' +
+    'background:rgba(10,14,21,.86);box-shadow:0 24px 64px -16px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}' +
+    '#md-src-modal .mddn-box>*{position:relative;z-index:1}' +
     '#md-src-modal h3{margin:0 0 4px;font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;color:var(--dn-hi)}' +
     '#md-src-modal .mddn-sub{margin:0 0 14px;color:var(--dn-tx)}' +
     '#md-src-modal .mddn-warn{margin:0 0 14px;padding:9px 11px;border-radius:9px;color:var(--dn-hi);' +
