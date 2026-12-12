@@ -1,0 +1,192 @@
+/* ============================================================================
+   แผนที่ AI และเครื่องมือที่ใช้สร้างเว็บ (hub/about.html #ai-map)
+   คู่กับ hub/js/ai-map.js — ตอนไม่ได้กดอยู่นิ่งทั้งหมด (ไม่มี animation/transition บนผัง)
+   ============================================================================ */
+.aimap-section {
+  --am-ai: #00E5FF;
+  --am-tool: #FF8A57;
+  --am-src: #B9A2FF;
+  --am-part: #EAF3F8;
+  --am-paid: #FFD24A;
+  padding: 7rem 0 2rem;
+  position: relative;
+}
+.aimap-section .lab-lead { margin-top: 1rem; }
+.aimap-title {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.1;
+  color: var(--text-primary); text-transform: uppercase;
+}
+.aimap-title .accent {
+  display: block; font-family: var(--font-thai); font-weight: 900;
+  font-size: clamp(1.75rem, 4.2vw, 3.2rem); line-height: 1.25; text-transform: none;
+  color: var(--accent-cyan);
+}
+
+/* คำอธิบายสี */
+.aimap-legend {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; list-style: none;
+  margin-top: 1.6rem; font-size: 0.98rem; color: var(--text-body);
+}
+.aimap-legend li { display: inline-flex; align-items: center; gap: 0.55rem; }
+.aimap-legend b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aimap-key {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  background: #EAF2F7; box-shadow: 0 0 0 2px var(--am-ai);
+}
+.aimap-key.is-tool { box-shadow: 0 0 0 2px var(--am-tool); }
+.aimap-key.is-src { box-shadow: 0 0 0 2px var(--am-src); }
+.aimap-key.is-part { border-radius: 4px; background: #0B1722; box-shadow: 0 0 0 1.5px rgba(234, 243, 248, 0.6); }
+.aimap-key.is-paid, .aimap-fact.is-paid i {   /* รูปบัตรเครดิต เหมือนป้ายบนผัง */
+  width: 18px; height: 18px; border-radius: 50%; box-shadow: none;
+  background: var(--am-paid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill='%231C1400' d='M5.5 5.3h7A1.5 1.5 0 0 1 14 6.8v.3H4v-.3a1.5 1.5 0 0 1 1.5-1.5zM4 8.9h10v2.3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 4 11.2z'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+
+/* ผัง + การ์ด */
+.aimap-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.6rem;
+  margin-top: 1.4rem; align-items: stretch;
+}
+.aimap-stage {
+  position: relative; height: 660px; min-width: 0;
+  user-select: none; -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.aimap-stage.is-zoomed { touch-action: none; cursor: grab; }
+.aimap-stage.is-panning, .aimap-stage.is-panning * { cursor: grabbing !important; }
+.aimap-svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+
+.aimap-lane { fill: none; stroke: rgba(0, 229, 255, 0.12); stroke-width: 1; }
+.aimap-lane.is-outer { stroke: rgba(234, 243, 248, 0.12); }
+
+.aimap-edge { fill: none; stroke-linecap: round; stroke-width: 1; }
+.aimap-edge.k-trunk { stroke: var(--am-ai); stroke-opacity: 0.38; stroke-width: 1.4; }
+.aimap-edge.k-role { stroke: var(--am-ai); stroke-opacity: 0.26; }
+.aimap-edge.k-role.is-tool { stroke: var(--am-tool); }
+.aimap-edge.k-role.is-src { stroke: var(--am-src); }
+.aimap-edge.k-part { stroke: var(--am-ai); stroke-opacity: 0.07; }
+.aimap-edge.k-part.is-tool { stroke: var(--am-tool); stroke-opacity: 0.06; }
+.aimap-edge.k-part.is-src { stroke: var(--am-src); stroke-opacity: 0.08; }
+.has-focus .aimap-edge { stroke-opacity: 0.05; }
+.has-focus .aimap-edge.is-on { stroke-opacity: 0.9; stroke-width: 1.7; }
+
+.aimap-node { outline: none; }
+.aimap-stage.can-pick { cursor: pointer; }
+.aimap-node .hit { fill: transparent; }
+.aimap-node .body { stroke-width: 1.5; }
+.aimap-node .ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.aimap-node.t-center .body { fill: #06121B; stroke: var(--am-ai); stroke-width: 2; }
+.aimap-node.t-role { color: var(--am-ai); }
+.aimap-node.t-role .body { fill: #071923; stroke: rgba(0, 229, 255, 0.55); }
+.aimap-node.t-tool .body { fill: #EAF2F7; stroke: var(--am-ai); }
+.aimap-node.t-tool.is-dark .body { fill: #0D1116; }
+.aimap-node.t-tool.is-tool .body { stroke: var(--am-tool); }
+.aimap-node.t-tool.is-src .body { stroke: var(--am-src); }
+.aimap-paid { pointer-events: none; }
+.aimap-paid circle { fill: var(--am-paid); stroke: #03070B; stroke-width: 1.5; }
+.aimap-paid rect { fill: #1C1400; }
+.aimap-paid .stripe { fill: var(--am-paid); }
+.aimap-node.t-part { color: var(--am-part); }
+.aimap-node.t-part .body { fill: #0B1722; stroke: rgba(234, 243, 248, 0.42); }
+
+.aimap-node.is-hover .body { stroke-width: 2.6; }
+.aimap-node.t-part.is-hover .body, .aimap-node.t-role.is-hover .body { stroke: #fff; }
+.has-focus .aimap-node { opacity: 0.2; }
+.has-focus .aimap-node.is-on, .has-focus .aimap-node.is-hover { opacity: 1; }
+.aimap-node .halo { fill: none; stroke: none; }
+.aimap-node.is-sel .halo { stroke: #fff; stroke-width: 1.5; }
+.aimap-node:focus-visible .halo { stroke: var(--accent-cyan); stroke-width: 3; }
+
+.aimap-label {
+  font-family: var(--font-thai); font-weight: 500; font-size: calc(12.5px * var(--am-k, 1));
+  fill: #D5E3EC; text-anchor: middle; pointer-events: none;
+  paint-order: stroke; stroke: #03070B; stroke-width: 4px; stroke-linejoin: round;
+}
+.aimap-label.t-center { font-weight: 700; fill: #fff; }
+.aimap-label.t-role { fill: #8FEFFF; }
+.aimap-label.t-tool { display: none; font-weight: 700; fill: #fff; }
+.aimap-label.t-tool.is-shown { display: inline; }
+.has-focus .aimap-label { opacity: 0.22; }
+.has-focus .aimap-label.is-on, .has-focus .aimap-label.is-shown { opacity: 1; }
+.is-compact .aimap-label { font-size: 11px; stroke-width: 3px; }
+.is-compact .aimap-label.t-role, .is-compact .aimap-label.t-center { display: none; }
+.is-compact .aimap-label.t-role.is-shown { display: inline; }
+
+/* ปุ่มซูม */
+.aimap-zoom {
+  position: absolute; left: 0; top: 0; display: flex; gap: 6px; z-index: 2;
+}
+.aimap-zoom button {
+  width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer;
+  border-radius: 8px; border: 1px solid var(--line);
+  background: rgba(7, 13, 20, 0.85); color: var(--text-primary); font-size: 1.05rem;
+}
+.aimap-zoom button:hover:not(:disabled) { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.aimap-zoom button:disabled { opacity: 0.35; cursor: default; }
+
+/* การ์ดรายละเอียด */
+.aimap-card {
+  display: flex; flex-direction: column; align-self: center;
+  max-height: 540px; overflow: auto;   /* เตี้ยกว่าผัง หัวการ์ดจะได้ไม่ไปอยู่ใต้ป้าย SCROLL มุมขวาบน */
+  scrollbar-width: thin; scrollbar-color: rgba(0, 229, 255, 0.35) transparent;
+  padding: 1.5rem; border-radius: 14px; border: 1px solid var(--line);
+  background: rgba(7, 13, 20, 0.82);
+  font-family: var(--font-thai); color: var(--text-body);
+  font-size: 0.94rem; line-height: 1.7;
+}
+.aimap-card-top { display: flex; align-items: center; gap: 0.95rem; }
+.aimap-card-logo {
+  width: 54px; height: 54px; flex: none; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; background: #EAF2F7; box-shadow: 0 0 0 2px var(--am-ai);
+}
+.aimap-card-logo svg { width: 100%; height: 100%; display: block; }
+.aimap-card-logo.is-tool { box-shadow: 0 0 0 2px var(--am-tool); }
+.aimap-card-logo.is-src { box-shadow: 0 0 0 2px var(--am-src); }
+.aimap-card-logo.is-dark { background: #0D1116; }
+.aimap-card-logo.is-icon { background: #071923; color: var(--am-ai); box-shadow: 0 0 0 1.5px rgba(0, 229, 255, 0.55); font-size: 1.5rem; }
+.aimap-card-logo.is-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.aimap-card-logo.is-part { border-radius: 12px; color: var(--am-part); background: #0B1722; box-shadow: 0 0 0 1.5px rgba(234, 243, 248, 0.42); }
+.aimap-card h3 { font-weight: 700; font-size: 1.28rem; line-height: 1.35; color: #fff; text-wrap: balance; }
+.aimap-card-kind { font-size: 0.86rem; color: var(--text-muted); line-height: 1.5; }
+.aimap-card p { margin-top: 1rem; }
+.aimap-card h4 { margin-top: 1.25rem; font-weight: 500; font-size: 0.86rem; color: var(--text-muted); }
+.aimap-fact {
+  margin-top: 1rem; padding: 0.75rem 0.9rem; border-radius: 10px;
+  background: rgba(0, 229, 255, 0.07); color: var(--text-primary);
+}
+.aimap-fact.is-paid { display: flex; align-items: center; gap: 0.6rem; background: rgba(255, 210, 74, 0.1); }
+.aimap-fact.is-paid i { flex: none; width: 22px; height: 22px; }
+.aimap-fact.is-open { background: rgba(255, 255, 255, 0.045); color: var(--text-body); }
+.aimap-fact strong { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aimap-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); margin-top: 0.55rem; overflow: hidden; }
+.aimap-bar i { display: block; height: 100%; background: var(--am-ai); border-radius: 3px; }
+.aimap-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+.aimap-chip {
+  font: inherit; font-size: 0.86rem; line-height: 1.4; cursor: pointer;
+  min-height: 34px; padding: 0.3rem 0.75rem; border-radius: 8px;
+  color: var(--text-primary); background: transparent; border: 1px solid rgba(0, 229, 255, 0.38);
+}
+.aimap-chip.is-tool { border-color: rgba(255, 138, 87, 0.5); }
+.aimap-chip.is-src { border-color: rgba(185, 162, 255, 0.5); }
+.aimap-chip.is-part { border-color: rgba(234, 243, 248, 0.28); }
+.aimap-chip:hover { background: rgba(0, 229, 255, 0.14); }
+.aimap-card-foot { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; margin-top: 1.3rem; }
+.aimap-link {
+  font: inherit; font-weight: 500; color: var(--accent-cyan); cursor: pointer;
+  background: none; border: 0; padding: 0.35rem 0; text-underline-offset: 4px;
+}
+.aimap-link:hover { text-decoration: underline; }
+
+@media (max-width: 980px) {
+  .aimap-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .aimap-card { max-height: none; overflow: visible; align-self: stretch; }
+}
+@media (max-width: 640px) {
+  .aimap-section { padding: 5rem 0 1rem; }
+  .aimap-stage { height: 490px; margin-inline: -6vw; }
+  .aimap-zoom { left: 6vw; }
+  .aimap-zoom button { width: 44px; height: 44px; }
+  .aimap-stage:not(.is-zoomed) .aimap-zoom :disabled { display: none; }   /* ยังไม่ซูม = เหลือปุ่ม + ปุ่มเดียว ไม่บังป้ายชื่อ */
+  .aimap-chip { min-height: 40px; }
+  .aimap-card { min-height: 300px; padding: 1.25rem; }
+}
