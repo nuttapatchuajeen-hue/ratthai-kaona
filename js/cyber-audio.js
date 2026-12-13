@@ -282,7 +282,7 @@
     if (scripts.length > 0) {
       var src = scripts[0].getAttribute('src') || '';
       var idx = src.lastIndexOf('js/');
-      if (idx !== -1) return src.substring(0, idx) + 'css/cyber-audio.css?v=20260914_v14';
+      if (idx !== -1) return src.substring(0, idx) + 'css/cyber-audio.css?v=20261213_v15';
     }
     var p = window.location.pathname.replace(/\\/g, '/');
     var isSub = p.indexOf('/hub/') !== -1 ||
@@ -290,7 +290,7 @@
                 p.indexOf('/election/') !== -1 ||
                 p.indexOf('/stats/') !== -1 ||
                 p.indexOf('/solar-system-orrery/') !== -1;
-    return isSub ? '../css/cyber-audio.css?v=20260914_v14' : 'css/cyber-audio.css?v=20260914_v14';
+    return isSub ? '../css/cyber-audio.css?v=20261213_v15' : 'css/cyber-audio.css?v=20261213_v15';
   }
 
   // ── Helper คำนวณจำนวนเพลงในหมวด ──
@@ -382,7 +382,47 @@
 
   var ytLocalStartTime = 0;
   var ytLocalStartOffset = savedYtTime;
-  var ytIsCurrentlyPlaying = isYtPlaying;
+  var ytIsCurrentlyPlaying = false;
+  var ytWantPlay = (currentMode === 'yt' && isYtPlaying);
+  var ytPausedByControl = !ytWantPlay;
+  var ytIframeReady = false;
+  var ytStrayPlayCount = 0;
+
+  var bgmWantPlay = (currentMode === 'bgm' && savedPlaying);
+  var bgmPlayReqId = 0;
+  var loadedTrackIdx = -1;
+  var autoplayUnlockArmed = false;
+
+  function hasYtIframeLoaded() {
+    if (!dom.ytIframe) return false;
+    var attr = dom.ytIframe.getAttribute('src') || '';
+    return attr.indexOf('youtube.com/embed/') !== -1 || attr.indexOf('youtube-nocookie.com/embed/') !== -1;
+  }
+
+  function clearYtIframe() {
+    ytIframeReady = false;
+    ytStrayPlayCount = 0;
+    if (!dom.ytIframe) return;
+    dom.ytIframe.removeAttribute('data-vid');
+    if (hasYtIframeLoaded()) {
+      dom.ytIframe.src = 'about:blank';
+    } else {
+      dom.ytIframe.removeAttribute('src');
+    }
+  }
+
+  function ensureAudioLoaded(startPos) {
+    var base = getAudioBase();
+    var track = TRACKS[currentTrackIdx] || TRACKS[0];
+    var curAttr = audio.getAttribute('src') || '';
+    if (loadedTrackIdx !== currentTrackIdx || !curAttr || curAttr.indexOf(track.file) === -1) {
+      audio.src = base + track.file;
+      loadedTrackIdx = currentTrackIdx;
+      if (startPos && startPos > 0) {
+        try { audio.currentTime = startPos; } catch (e) {}
+      }
+    }
+  }
 
   function getYtEstimatedCurrentTime() {
     if (!ytIsCurrentlyPlaying || ytLocalStartTime <= 0) {
@@ -417,40 +457,74 @@
     var base = getAudioBase();
     var track = TRACKS[currentTrackIdx];
     audio.src = base + track.file;
+    loadedTrackIdx = currentTrackIdx;
 
     if (startPos && startPos > 0) {
-      audio.currentTime = startPos;
+      try { audio.currentTime = startPos; } catch (e) {}
     }
     updateUI();
   }
 
-  function playAudio() {
-    if (currentMode === 'yt' || ytIsCurrentlyPlaying || (dom.ytIframe && dom.ytIframe.src)) {
-      pauseYtVideo();
+  function playAudio(isUserInitiated) {
+    if (currentMode === 'yt' || ytIsCurrentlyPlaying || hasYtIframeLoaded()) {
+      switchToBgm();
     }
     currentMode = 'bgm';
+    bgmWantPlay = true;
+    ensureAudioLoaded();
     try {
       localStorage.setItem('cyber-audio-mode', 'bgm');
+      localStorage.setItem('cyber-yt-playing', 'false');
+      if (isUserInitiated) {
+        localStorage.setItem('cyber-bgm-playing', 'true');
+      }
     } catch (e) {}
-    audio.play().then(function () {
+    var reqId = ++bgmPlayReqId;
+    var playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(function () {
+        if (reqId !== bgmPlayReqId || !bgmWantPlay || currentMode !== 'bgm') {
+          audio.pause();
+          return;
+        }
+        isPlaying = true;
+        disarmAutoplayUnlock();
+        try {
+          localStorage.setItem('cyber-bgm-playing', 'true');
+        } catch (e) {}
+        updateUI();
+        startVisualizer();
+      }).catch(function (err) {
+        if (reqId !== bgmPlayReqId) return;
+        console.log('Autoplay blocked, waiting for user click:', err);
+        isPlaying = false;
+        if (bgmWantPlay && shouldAutoPlay() && currentMode === 'bgm') {
+          armAutoplayUnlock();
+        }
+        updateUI();
+      });
+    } else {
       isPlaying = true;
+      disarmAutoplayUnlock();
       try {
         localStorage.setItem('cyber-bgm-playing', 'true');
       } catch (e) {}
       updateUI();
       startVisualizer();
-    }).catch(function (err) {
-      console.log('Autoplay blocked, waiting for user click:', err);
-      isPlaying = false;
-      updateUI();
-    });
+    }
   }
 
   function pauseAudio() {
+    bgmPlayReqId++;
+    bgmWantPlay = false;
+    disarmAutoplayUnlock();
     audio.pause();
     isPlaying = false;
     try {
       localStorage.setItem('cyber-bgm-playing', 'false');
+      if (audio.currentTime > 0) {
+        sessionStorage.setItem('cyber-bgm-pos', audio.currentTime);
+      }
     } catch (e) {}
     updateUI();
   }
@@ -463,16 +537,16 @@
         if (targetVid) playYtVideo(targetVid, 0);
         return;
       }
-      if (!dom.ytIframe || !dom.ytIframe.src) {
-        playYtVideo(currentYtVideo, savedYtTime);
-      } else if (ytIsCurrentlyPlaying) {
+      if (ytIsCurrentlyPlaying) {
         pauseYtVideo();
+      } else if (!hasYtIframeLoaded()) {
+        playYtVideo(currentYtVideo, ytLocalStartOffset);
       } else {
         resumeYtVideo();
       }
       return;
     }
-    if (audio.paused) playAudio();
+    if (audio.paused) playAudio(true);
     else pauseAudio();
   }
 
@@ -494,7 +568,7 @@
     var pos = filtered.indexOf(currentTrackIdx);
     var nextIdx = (pos !== -1) ? filtered[(pos + 1) % filtered.length] : filtered[0];
     loadTrack(nextIdx, 0);
-    if (wasPlaying) playAudio();
+    if (wasPlaying) playAudio(true);
   }
 
   function prevTrack() {
@@ -515,7 +589,7 @@
     var pos = filtered.indexOf(currentTrackIdx);
     var prevIdx = (pos !== -1) ? filtered[(pos - 1 + filtered.length) % filtered.length] : filtered[filtered.length - 1];
     loadTrack(prevIdx, 0);
-    if (wasPlaying) playAudio();
+    if (wasPlaying) playAudio(true);
   }
 
   function setVolume(val) {
@@ -524,7 +598,7 @@
     audio.volume = val;
     isMuted = (val === 0);
     localStorage.setItem('cyber-bgm-volume', val);
-    if (dom.ytIframe && dom.ytIframe.contentWindow) {
+    if (hasYtIframeLoaded() && dom.ytIframe.contentWindow) {
       try {
         dom.ytIframe.contentWindow.postMessage(JSON.stringify({
           event: 'command',
@@ -540,7 +614,7 @@
     if (isMuted || audio.volume === 0) {
       isMuted = false;
       setVolume(prevVolume > 0.05 ? prevVolume : 0.35);
-      if (dom.ytIframe && dom.ytIframe.contentWindow) {
+      if (hasYtIframeLoaded() && dom.ytIframe.contentWindow) {
         try {
           dom.ytIframe.contentWindow.postMessage(JSON.stringify({
             event: 'command',
@@ -553,7 +627,7 @@
       prevVolume = audio.volume;
       isMuted = true;
       setVolume(0);
-      if (dom.ytIframe && dom.ytIframe.contentWindow) {
+      if (hasYtIframeLoaded() && dom.ytIframe.contentWindow) {
         try {
           dom.ytIframe.contentWindow.postMessage(JSON.stringify({
             event: 'command',
@@ -607,7 +681,9 @@
 
   function showYtErrorState(errCode) {
     ytIsCurrentlyPlaying = false;
+    ytWantPlay = false;
     ytLocalStartTime = 0;
+    disarmAutoplayUnlock();
     try {
       localStorage.setItem('cyber-yt-playing', 'false');
     } catch (e) {}
@@ -636,13 +712,26 @@
   }
 
   window.addEventListener('message', function (e) {
+    // รับข้อความเฉพาะจาก YouTube iframe ของเครื่องเล่นนี้เท่านั้น
+    // ป้องกันไม่ให้คลิป YouTube อื่นบนหน้าเว็บ (เช่น หน้าเลือกตั้ง/หน้าวิดีโอ) มาเปลี่ยนสถานะปุ่มเพลง
+    if (!dom.ytIframe || !dom.ytIframe.contentWindow || e.source !== dom.ytIframe.contentWindow) {
+      return;
+    }
+    if (currentMode !== 'yt' || !hasYtIframeLoaded()) {
+      return;
+    }
     try {
       var data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
       if (!data) return;
+      if (data.event === 'onReady' || data.event === 'initialDelivery' || data.event === 'infoDelivery') {
+        ytIframeReady = true;
+      }
       if (data.event === 'infoDelivery' && data.info) {
         if (typeof data.info.currentTime === 'number' && data.info.currentTime >= 0 && data.info.currentTime < 86400) {
           ytLocalStartOffset = data.info.currentTime;
-          ytLocalStartTime = Date.now();
+          if (ytIsCurrentlyPlaying) {
+            ytLocalStartTime = Date.now();
+          }
           if (dom.timeCur) dom.timeCur.textContent = formatTime(data.info.currentTime);
         }
         if (typeof data.info.duration === 'number' && data.info.duration > 0 && data.info.duration < 86400) {
@@ -650,9 +739,29 @@
           if (dom.timeDur) dom.timeDur.textContent = formatTime(data.info.duration);
         }
         if (data.info.playerState === 1) { // 1 = playing
+          // ถ้าผู้ใช้กดหยุดผ่านปุ่มของเราไว้แล้ว แต่ autoplay=1 ของ iframe เพิ่งยิงตามหลังมา → สั่งหยุดกลับทันที
+          if (ytPausedByControl) {
+            ytStrayPlayCount++;
+            if (ytStrayPlayCount >= 2) {
+              clearYtIframe();
+            } else {
+              try {
+                dom.ytIframe.contentWindow.postMessage(JSON.stringify({
+                  event: 'command',
+                  func: 'pauseVideo',
+                  args: []
+                }), '*');
+              } catch (err) {}
+            }
+            return;
+          }
+          ytStrayPlayCount = 0;
           ytIsCurrentlyPlaying = true;
+          ytWantPlay = true;
           ytLocalStartTime = Date.now();
-          try { localStorage.setItem('cyber-yt-playing', 'true'); } catch (e) {}
+          disarmAutoplayUnlock();
+          try { localStorage.setItem('cyber-yt-playing', 'true'); } catch (err) {}
+          if (dom.pillName && currentYtVideo) dom.pillName.textContent = '🔴 ' + currentYtVideo.title;
           if (dom.pillStatus) dom.pillStatus.textContent = 'YT PLAYING';
           if (dom.btnPlayPill) dom.btnPlayPill.innerHTML = ICO_PAUSE;
           if (dom.btnPlayCard) dom.btnPlayCard.innerHTML = ICO_PAUSE;
@@ -661,22 +770,29 @@
           if (dom.ytCover) dom.ytCover.style.display = 'none';
           startVisualizer();
         } else if (data.info.playerState === 3) { // 3 = buffering
+          if (ytPausedByControl) return;
           if (dom.pillStatus) dom.pillStatus.textContent = 'YT BUFFER';
         } else if (data.info.playerState === 2) { // 2 = paused
           ytLocalStartOffset = getYtEstimatedCurrentTime();
           ytIsCurrentlyPlaying = false;
+          ytWantPlay = false;
           ytLocalStartTime = 0;
+          disarmAutoplayUnlock();
           try {
             localStorage.setItem('cyber-yt-playing', 'false');
             localStorage.setItem('cyber-yt-time', ytLocalStartOffset);
-          } catch (e) {}
+            sessionStorage.setItem('cyber-yt-time', ytLocalStartOffset);
+          } catch (err) {}
+          if (dom.pillName && currentYtVideo) dom.pillName.textContent = '⏸ ' + currentYtVideo.title;
           if (dom.pillStatus) dom.pillStatus.textContent = 'YT PAUSED';
           if (dom.btnPlayPill) dom.btnPlayPill.innerHTML = ICO_PLAY;
           if (dom.btnPlayCard) dom.btnPlayCard.innerHTML = ICO_PLAY;
           if (dom.pill) dom.pill.classList.remove('is-playing');
           if (dom.slot) dom.slot.classList.remove('is-playing');
         } else if (data.info.playerState === 0) { // 0 = ended
-          nextTrack();
+          if (!ytPausedByControl) {
+            nextTrack();
+          }
         }
       }
       var hasRealError = data.event === 'onError' || (data.info && typeof data.info.errorCode === 'number' && data.info.errorCode > 0);
@@ -687,7 +803,7 @@
     } catch (err) {}
   });
 
-  window.addEventListener('beforeunload', function () {
+  function savePlaybackStateOnExit() {
     try {
       if (currentMode === 'yt' && currentYtVideo) {
         var finalTime = getYtEstimatedCurrentTime();
@@ -695,24 +811,45 @@
         localStorage.setItem('cyber-yt-video', JSON.stringify(currentYtVideo));
         localStorage.setItem('cyber-yt-time', finalTime);
         sessionStorage.setItem('cyber-yt-time', finalTime);
-        if (ytIsCurrentlyPlaying || (dom.ytIframe && dom.ytIframe.src)) {
-          localStorage.setItem('cyber-yt-playing', 'true');
+        localStorage.setItem('cyber-yt-playing', ytIsCurrentlyPlaying ? 'true' : 'false');
+      } else if (currentMode === 'bgm') {
+        if (!audio.paused && audio.currentTime > 0) {
+          sessionStorage.setItem('cyber-bgm-pos', audio.currentTime);
         }
       }
     } catch (e) {}
-  });
+  }
+
+  window.addEventListener('beforeunload', savePlaybackStateOnExit);
+  window.addEventListener('pagehide', savePlaybackStateOnExit);
+
+  function armAutoplayUnlock() {
+    if (autoplayUnlockArmed) return;
+    autoplayUnlockArmed = true;
+    document.addEventListener('click', unlockAutoplayOnGesture, true);
+    document.addEventListener('touchstart', unlockAutoplayOnGesture, true);
+    document.addEventListener('keydown', unlockAutoplayOnGesture, true);
+  }
+
+  function disarmAutoplayUnlock() {
+    if (!autoplayUnlockArmed) return;
+    autoplayUnlockArmed = false;
+    document.removeEventListener('click', unlockAutoplayOnGesture, true);
+    document.removeEventListener('touchstart', unlockAutoplayOnGesture, true);
+    document.removeEventListener('keydown', unlockAutoplayOnGesture, true);
+  }
 
   function unlockAutoplayOnGesture(e) {
-    if (e && e.target && e.target.closest && e.target.closest('.bgm-ctrl-hero, .bgm-pill-btn-play, .bgm-ctrl-secondary, .bgm-vol-btn, .bgm-vol-slider, .bgm-yt-item, .bgm-track-item, .bgm-tool-btn')) {
+    // ปล่อยให้ปุ่มภายในตัวเครื่องเล่นเพลงจัดการเอง ห้ามชิงสั่งเล่นทับปุ่มหยุด/เล่น
+    if (e && e.target && e.target.closest && e.target.closest('#cyber-bgm-root')) {
       return;
     }
-    var mode = localStorage.getItem('cyber-audio-mode') || 'bgm';
-    if (mode === 'yt') {
-      var isYtOn = localStorage.getItem('cyber-yt-playing') === 'true';
+    disarmAutoplayUnlock();
+    if (currentMode === 'yt') {
+      var isYtOn = ytWantPlay && !ytPausedByControl && localStorage.getItem('cyber-yt-playing') === 'true';
       if (isYtOn && currentYtVideo) {
-        if (!dom.ytIframe || !dom.ytIframe.src) {
-          var curT = parseFloat(sessionStorage.getItem('cyber-yt-time') || localStorage.getItem('cyber-yt-time') || '0');
-          playYtVideo(currentYtVideo, curT);
+        if (!hasYtIframeLoaded()) {
+          playYtVideo(currentYtVideo, ytLocalStartOffset);
         } else if (dom.ytIframe && dom.ytIframe.contentWindow) {
           try {
             dom.ytIframe.contentWindow.postMessage(JSON.stringify({
@@ -720,21 +857,15 @@
               func: 'playVideo',
               args: []
             }), '*');
-          } catch (e) {}
+          } catch (err) {}
         }
       }
     } else {
-      if (shouldAutoPlay() && audio.paused) {
-        playAudio();
+      if (bgmWantPlay && shouldAutoPlay() && audio.paused) {
+        playAudio(false);
       }
     }
-    document.removeEventListener('click', unlockAutoplayOnGesture);
-    document.removeEventListener('touchstart', unlockAutoplayOnGesture);
-    document.removeEventListener('keydown', unlockAutoplayOnGesture);
   }
-  document.addEventListener('click', unlockAutoplayOnGesture, { once: true });
-  document.addEventListener('touchstart', unlockAutoplayOnGesture, { once: true });
-  document.addEventListener('keydown', unlockAutoplayOnGesture, { once: true });
 
   function formatTime(sec) {
     if (isNaN(sec) || sec < 0 || sec > 86400) return '0:00';
@@ -1014,12 +1145,9 @@
     });
   }
 
-  function playYtVideo(v, startTime) {
+  function playYtVideo(v, startTime, isAutoInit) {
     if (!v || !v.id) return;
     pauseAudio();
-    try {
-      audio.src = '';
-    } catch (e) {}
 
     currentMode = 'yt';
     currentYtVideo = v;
@@ -1029,6 +1157,15 @@
     ytLocalStartTime = Date.now();
     ytLocalStartOffset = startTime;
     ytIsCurrentlyPlaying = true;
+    ytWantPlay = true;
+    ytPausedByControl = false;
+    ytStrayPlayCount = 0;
+
+    if (isAutoInit) {
+      armAutoplayUnlock();
+    } else {
+      disarmAutoplayUnlock();
+    }
 
     try {
       localStorage.setItem('cyber-audio-mode', 'yt');
@@ -1040,6 +1177,10 @@
 
     if (dom.slot) dom.slot.classList.add('is-yt-active');
     if (dom.card) dom.card.classList.add('is-yt-active');
+    if (dom.btnModeYt) dom.btnModeYt.classList.add('active');
+    if (dom.btnModeBgm) dom.btnModeBgm.classList.remove('active');
+    if (dom.sectionBgm) dom.sectionBgm.style.display = 'none';
+    if (dom.sectionYt) dom.sectionYt.style.display = 'flex';
     if (dom.ytPlayerWrap) dom.ytPlayerWrap.style.display = 'block';
     if (dom.spectrumWrap) dom.spectrumWrap.style.display = 'none';
     if (dom.progressWrap) dom.progressWrap.style.display = 'none';
@@ -1059,11 +1200,13 @@
     if (dom.ytIframe) {
       dom.ytIframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       var curVid = dom.ytIframe.getAttribute('data-vid');
-      if (!curVid || curVid !== v.id || !dom.ytIframe.src) {
+      if (!curVid || curVid !== v.id || !hasYtIframeLoaded()) {
+        ytIframeReady = false;
         dom.ytIframe.setAttribute('data-vid', v.id);
         if (dom.ytCover) dom.ytCover.style.display = 'none';
         dom.ytIframe.src = embedUrl;
       } else if (dom.ytIframe.contentWindow) {
+        if (dom.ytCover) dom.ytCover.style.display = 'none';
         try {
           dom.ytIframe.contentWindow.postMessage(JSON.stringify({
             event: 'command',
@@ -1111,21 +1254,30 @@
   function pauseYtVideo() {
     ytLocalStartOffset = getYtEstimatedCurrentTime();
     ytIsCurrentlyPlaying = false;
+    ytWantPlay = false;
+    ytPausedByControl = true;
     ytLocalStartTime = 0;
+    disarmAutoplayUnlock();
     try {
       localStorage.setItem('cyber-yt-playing', 'false');
       sessionStorage.setItem('cyber-yt-time', ytLocalStartOffset);
       localStorage.setItem('cyber-yt-time', ytLocalStartOffset);
     } catch (e) {}
-    if (dom.ytIframe && dom.ytIframe.contentWindow) {
-      try {
-        dom.ytIframe.contentWindow.postMessage(JSON.stringify({
-          event: 'command',
-          func: 'pauseVideo',
-          args: []
-        }), '*');
-      } catch (e) {}
+    if (hasYtIframeLoaded()) {
+      if (!ytIframeReady) {
+        // iframe ยังโหลดไม่เสร็จ (autoplay=1 อาจดังตามหลัง) → ถอดออกทันทีเพื่อหยุดจริง 100%
+        clearYtIframe();
+      } else if (dom.ytIframe && dom.ytIframe.contentWindow) {
+        try {
+          dom.ytIframe.contentWindow.postMessage(JSON.stringify({
+            event: 'command',
+            func: 'pauseVideo',
+            args: []
+          }), '*');
+        } catch (e) {}
+      }
     }
+    if (dom.pillName && currentYtVideo) dom.pillName.textContent = '⏸ ' + currentYtVideo.title;
     if (dom.btnPlayPill) dom.btnPlayPill.innerHTML = ICO_PLAY;
     if (dom.btnPlayCard) dom.btnPlayCard.innerHTML = ICO_PLAY;
     if (dom.pillStatus) dom.pillStatus.textContent = 'YT PAUSED';
@@ -1140,9 +1292,21 @@
   }
 
   function resumeYtVideo() {
+    if (!currentYtVideo) return;
+    if (!hasYtIframeLoaded()) {
+      playYtVideo(currentYtVideo, ytLocalStartOffset);
+      return;
+    }
+    pauseAudio();
+    currentMode = 'yt';
     ytLocalStartTime = Date.now();
     ytIsCurrentlyPlaying = true;
+    ytWantPlay = true;
+    ytPausedByControl = false;
+    ytStrayPlayCount = 0;
+    disarmAutoplayUnlock();
     try {
+      localStorage.setItem('cyber-audio-mode', 'yt');
       localStorage.setItem('cyber-yt-playing', 'true');
     } catch (e) {}
     if (dom.ytIframe && dom.ytIframe.contentWindow) {
@@ -1156,6 +1320,7 @@
     }
     var errNotice = document.getElementById('bgmYtErrorNotice');
     if (errNotice) errNotice.style.display = 'none';
+    if (dom.pillName && currentYtVideo) dom.pillName.textContent = '🔴 ' + currentYtVideo.title;
     if (dom.btnPlayPill) dom.btnPlayPill.innerHTML = ICO_PAUSE;
     if (dom.btnPlayCard) dom.btnPlayCard.innerHTML = ICO_PAUSE;
     if (dom.pillStatus) dom.pillStatus.textContent = 'YT PLAYING';
@@ -1172,7 +1337,7 @@
     if (dom.ytPlayerWrap) dom.ytPlayerWrap.style.display = 'block';
     if (dom.spectrumWrap) dom.spectrumWrap.style.display = 'none';
     if (dom.progressWrap) dom.progressWrap.style.display = 'none';
-    if (dom.panelTag) dom.panelTag.textContent = 'YOUTUBE · 1080P STREAM';
+    if (dom.panelTag) dom.panelTag.textContent = 'YOUTUBE · STREAMING';
     if (dom.cardTrackName) dom.cardTrackName.textContent = v.title;
     if (dom.cardTrackGenre) dom.cardTrackGenre.textContent = v.channel;
     if (dom.cardTrackCat) {
@@ -1195,6 +1360,8 @@
     }
     if (dom.pillName) dom.pillName.textContent = '⏸ ' + v.title;
     if (dom.pillStatus) dom.pillStatus.textContent = 'YT PAUSED';
+    if (dom.pill) dom.pill.classList.remove('is-playing');
+    if (dom.slot) dom.slot.classList.remove('is-playing');
     if (dom.btnPlayPill) dom.btnPlayPill.innerHTML = ICO_PLAY;
     if (dom.btnPlayCard) dom.btnPlayCard.innerHTML = ICO_PLAY;
   }
@@ -1202,13 +1369,16 @@
   function stopYtVideo() {
     ytLocalStartOffset = getYtEstimatedCurrentTime();
     ytIsCurrentlyPlaying = false;
+    ytWantPlay = false;
+    ytPausedByControl = true;
     ytLocalStartTime = 0;
+    disarmAutoplayUnlock();
     try {
       localStorage.setItem('cyber-yt-playing', 'false');
       sessionStorage.setItem('cyber-yt-time', ytLocalStartOffset);
       localStorage.setItem('cyber-yt-time', ytLocalStartOffset);
     } catch (e) {}
-    if (dom.ytIframe) dom.ytIframe.src = '';
+    clearYtIframe();
     if (dom.slot) dom.slot.classList.remove('is-yt-active');
     if (dom.card) dom.card.classList.remove('is-yt-active');
     if (dom.ytPlayerWrap) dom.ytPlayerWrap.style.display = 'none';
@@ -1289,58 +1459,82 @@
   }
 
   function switchToBgm() {
+    if (ytIsCurrentlyPlaying) {
+      ytLocalStartOffset = getYtEstimatedCurrentTime();
+    }
+    ytIsCurrentlyPlaying = false;
+    ytWantPlay = false;
+    ytPausedByControl = true;
+    ytLocalStartTime = 0;
+    clearYtIframe();
     currentMode = 'bgm';
     try {
       localStorage.setItem('cyber-audio-mode', 'bgm');
       localStorage.setItem('cyber-yt-playing', 'false');
+      sessionStorage.setItem('cyber-yt-time', ytLocalStartOffset);
+      localStorage.setItem('cyber-yt-time', ytLocalStartOffset);
     } catch (e) {}
     if (dom.slot) dom.slot.classList.remove('is-yt-active');
     if (dom.card) dom.card.classList.remove('is-yt-active');
     if (dom.btnModeBgm) dom.btnModeBgm.classList.add('active');
     if (dom.btnModeYt) dom.btnModeYt.classList.remove('active');
-    if (dom.sectionBgm) dom.sectionBgm.style.display = 'block';
+    if (dom.sectionBgm) dom.sectionBgm.style.display = 'flex';
     if (dom.sectionYt) dom.sectionYt.style.display = 'none';
     if (dom.ytPlayerWrap) dom.ytPlayerWrap.style.display = 'none';
-    if (dom.ytIframe) dom.ytIframe.src = '';
     if (dom.ytExtLink) dom.ytExtLink.style.display = 'none';
     if (dom.spectrumWrap) dom.spectrumWrap.style.display = 'block';
     if (dom.progressWrap) dom.progressWrap.style.display = 'block';
     if (dom.panelTag) dom.panelTag.textContent = 'TH_AI_BGM · 48KHZ STEREO';
     if (dom.badgeHq) dom.badgeHq.textContent = 'HQ';
+    ensureAudioLoaded();
     updateUI();
     startVisualizer();
+    if (drawerOpen && typeof updateCardOrientation === 'function') {
+      requestAnimationFrame(updateCardOrientation);
+    }
   }
 
-  function switchToYt() {
+  function switchToYt(isInternalInit) {
     pauseAudio();
-    try {
-      audio.src = '';
-    } catch (e) {}
     currentMode = 'yt';
+    if (!currentYtVideo && savedYtVid && savedYtVid.id) {
+      currentYtVideo = savedYtVid;
+    }
     try {
       localStorage.setItem('cyber-audio-mode', 'yt');
+      if (!isInternalInit && !ytIsCurrentlyPlaying) {
+        localStorage.setItem('cyber-yt-playing', 'false');
+      }
     } catch (e) {}
     if (dom.slot) dom.slot.classList.add('is-yt-active');
     if (dom.card) dom.card.classList.add('is-yt-active');
     if (dom.btnModeYt) dom.btnModeYt.classList.add('active');
     if (dom.btnModeBgm) dom.btnModeBgm.classList.remove('active');
     if (dom.sectionBgm) dom.sectionBgm.style.display = 'none';
-    if (dom.sectionYt) dom.sectionYt.style.display = 'block';
+    if (dom.sectionYt) dom.sectionYt.style.display = 'flex';
     renderYtQueue();
 
     if (currentYtVideo) {
-      if (dom.panelTag) dom.panelTag.textContent = 'YOUTUBE · 1080P STREAM';
-      if (dom.cardTrackName) dom.cardTrackName.textContent = currentYtVideo.title;
-      if (dom.cardTrackGenre) dom.cardTrackGenre.textContent = currentYtVideo.channel;
-      if (dom.cardYear) dom.cardYear.textContent = 'YT';
-      if (dom.badgeHq) dom.badgeHq.textContent = 'HD';
-      if (dom.ytPlayerWrap) dom.ytPlayerWrap.style.display = 'block';
-      if (dom.spectrumWrap) dom.spectrumWrap.style.display = 'none';
-      if (dom.progressWrap) dom.progressWrap.style.display = 'none';
-      if (dom.ytExtLink) {
-        dom.ytExtLink.style.display = 'inline-flex';
-        dom.ytExtLink.href = 'https://www.youtube.com/watch?v=' + currentYtVideo.id;
+      if (!isInternalInit && !ytIsCurrentlyPlaying) {
+        showYtPausedState(currentYtVideo, ytLocalStartOffset);
+      } else {
+        if (dom.panelTag) dom.panelTag.textContent = 'YOUTUBE · STREAMING';
+        if (dom.cardTrackName) dom.cardTrackName.textContent = currentYtVideo.title;
+        if (dom.cardTrackGenre) dom.cardTrackGenre.textContent = currentYtVideo.channel;
+        if (dom.cardYear) dom.cardYear.textContent = 'YT';
+        if (dom.badgeHq) dom.badgeHq.textContent = 'HD';
+        if (dom.ytPlayerWrap) dom.ytPlayerWrap.style.display = 'block';
+        if (dom.spectrumWrap) dom.spectrumWrap.style.display = 'none';
+        if (dom.progressWrap) dom.progressWrap.style.display = 'none';
+        if (dom.ytExtLink) {
+          dom.ytExtLink.style.display = 'inline-flex';
+          dom.ytExtLink.href = 'https://www.youtube.com/watch?v=' + currentYtVideo.id;
+        }
       }
+    }
+    updateUI();
+    if (drawerOpen && typeof updateCardOrientation === 'function') {
+      requestAnimationFrame(updateCardOrientation);
     }
   }
 
@@ -1399,6 +1593,7 @@
       '<div id="cyber-bgm-slot" class="' + (isTucked ? 'is-tucked' : '') + '">',
       '  <!-- EXPANDED HI-FI DASHBOARD MODAL -->',
       '  <div class="cyber-bgm-card" id="bgmCard">',
+      '    <div class="bgm-card-inner" id="bgmCardInner">',
       '    <!-- LEFT PANEL: ANALYZER & PLAYER -->',
       '    <div class="bgm-left-panel">',
       '      <div class="bgm-panel-topbar">',
@@ -1514,6 +1709,7 @@
       '        <div class="bgm-queue-list" id="bgmYtQueueList"></div>',
       '      </div>',
       '    </div>',
+      '    </div>',
       '  </div>',
       '  <!-- FLOATING ROW WITH PILL & MINIMIZE BUTTON -->',
       '  <div class="cyber-bgm-row">',
@@ -1542,6 +1738,7 @@
     dom.slot = document.getElementById('cyber-bgm-slot');
     dom.pill = document.getElementById('bgmPill');
     dom.card = document.getElementById('bgmCard');
+    dom.cardInner = document.getElementById('bgmCardInner');
     dom.btnMin = document.getElementById('bgmBtnMin');
     dom.pillStatus = document.getElementById('bgmPillStatus');
     dom.pillName = document.getElementById('bgmPillName');
@@ -1582,11 +1779,19 @@
     dom.ytIframe = document.getElementById('bgmYtIframe');
     if (dom.ytIframe) {
       dom.ytIframe.addEventListener('load', function () {
+        if (!hasYtIframeLoaded()) return;
         try {
           if (dom.ytIframe && dom.ytIframe.contentWindow) {
             dom.ytIframe.contentWindow.postMessage(JSON.stringify({
               event: 'listening'
             }), '*');
+            if (currentMode !== 'yt' || ytPausedByControl) {
+              dom.ytIframe.contentWindow.postMessage(JSON.stringify({
+                event: 'command',
+                func: 'pauseVideo',
+                args: []
+              }), '*');
+            }
           }
         } catch (e) {}
       });
@@ -1600,8 +1805,8 @@
         if (e.target.closest('#bgmYtErrorExtBtn')) return;
         e.stopPropagation();
         if (currentYtVideo) {
-          if (!dom.ytIframe || !dom.ytIframe.src) {
-            playYtVideo(currentYtVideo, savedYtTime);
+          if (!hasYtIframeLoaded()) {
+            playYtVideo(currentYtVideo, ytLocalStartOffset);
           } else {
             resumeYtVideo();
           }
@@ -1792,19 +1997,20 @@
       var rect = dom.slot.getBoundingClientRect();
       var winW = window.innerWidth;
       var winH = window.innerHeight;
+      var edge = winW <= 768 ? 12 : 16;
 
-      var cardW = Math.min(740, winW - 32);
-      var cardH = Math.min(dom.card.offsetHeight || 440, winH - 32);
+      var cardW = Math.min(740, winW - edge * 2);
+      var cardH = Math.min(dom.card.offsetHeight || 440, winH - edge * 2);
 
       // คำนวณแกน X (ซ้าย-ขวา): พยายามให้ตรงกับปุ่ม pill และ clamp ให้อยู่ในขอบจอ
       var idealLeft = (rect.left > winW / 2) ? (rect.right - cardW) : rect.left;
-      var clampLeft = Math.max(16, Math.min(winW - cardW - 16, idealLeft));
+      var clampLeft = Math.max(edge, Math.min(winW - cardW - edge, idealLeft));
 
       // คำนวณแกน Y (บน-ล่าง): 
       // ถ้าปุ่มอยู่ครึ่งล่างของจอ -> วาง card เหนือปุ่ม (rect.top - cardH - 12)
       // ถ้าปุ่มอยู่ครึ่งบนของจอ -> วาง card ใต้ปุ่ม (rect.bottom + 12)
       var idealTop = (rect.top > winH / 2) ? (rect.top - cardH - 12) : (rect.bottom + 12);
-      var clampTop = Math.max(16, Math.min(winH - cardH - 16, idealTop));
+      var clampTop = Math.max(edge, Math.min(winH - cardH - edge, idealTop));
 
       dom.card.style.left = clampLeft + 'px';
       dom.card.style.top = clampTop + 'px';
@@ -2020,7 +2226,7 @@
       var filtered = getFilteredTrackIndices(selectedCategory);
       var targetIdx = (filtered.length > 0) ? filtered[0] : 0;
       loadTrack(targetIdx, 0);
-      playAudio();
+      playAudio(true);
     });
 
     dom.queueItems.forEach(function (item) {
@@ -2028,7 +2234,7 @@
         e.stopPropagation();
         var idx = parseInt(item.getAttribute('data-idx') || '0', 10);
         loadTrack(idx, 0);
-        playAudio();
+        playAudio(true);
       });
     });
 
@@ -2073,6 +2279,10 @@
     });
 
     audio.addEventListener('play', function () {
+      if (currentMode !== 'bgm' || !bgmWantPlay) {
+        audio.pause();
+        return;
+      }
       isPlaying = true;
       updateUI();
       startVisualizer();
@@ -2080,11 +2290,50 @@
 
     audio.addEventListener('pause', function () {
       isPlaying = false;
-      updateUI();
+      if (currentMode === 'bgm') {
+        updateUI();
+      }
+    });
+
+    // แยกการเลื่อนเมาส์ในแผงเพลงไม่ให้ทะลุไปรบกวนหน้าเว็บหลัก และช่วยให้แถบหมวด/ชิปเลื่อนแนวนอนด้วยล้อเมาส์ได้
+    if (dom.card) {
+      dom.card.addEventListener('wheel', function (e) {
+        e.stopPropagation();
+      }, { passive: true });
+    }
+    [dom.catTabs, dom.ytChips].forEach(function (strip) {
+      if (!strip) return;
+      strip.addEventListener('wheel', function (e) {
+        if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          strip.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
     });
 
     // Apply initial category filter
     filterCategory(selectedCategory);
+  }
+
+  function scrollActiveTrackIntoView() {
+    if (!drawerOpen) return;
+    var listEl = (currentMode === 'yt') ? dom.ytQueueList : dom.queueList;
+    if (!listEl) return;
+    var activeEl = listEl.querySelector('.active');
+    if (!activeEl) return;
+    if (window.innerWidth <= 768 && dom.cardInner) {
+      // โหมดจอแคบใช้ .bgm-card-inner เป็นตัวเลื่อนเดี่ยว — ไม่เลื่อนหนีตัวเล่นด้านบนเมื่อเพิ่งเปิดแผง
+      return;
+    }
+    var top = activeEl.offsetTop;
+    var bottom = top + activeEl.offsetHeight;
+    var viewTop = listEl.scrollTop;
+    var viewBottom = viewTop + listEl.clientHeight;
+    if (top < viewTop) {
+      listEl.scrollTop = Math.max(0, top - 6);
+    } else if (bottom > viewBottom) {
+      listEl.scrollTop = bottom - listEl.clientHeight + 6;
+    }
   }
 
   function setDrawer(open) {
@@ -2102,6 +2351,10 @@
     }
     if (drawerOpen) {
       startVisualizer();
+      requestAnimationFrame(function () {
+        if (typeof updateCardOrientation === 'function') updateCardOrientation();
+        scrollActiveTrackIntoView();
+      });
     }
   }
 
@@ -2173,18 +2426,27 @@
   function updateUI() {
     if (!dom.slot) return;
 
-    if (currentMode === 'yt' && currentYtVideo) {
-      var isYtActive = ytIsCurrentlyPlaying || (dom.ytIframe && dom.ytIframe.src);
-      dom.pillName.textContent = '🔴 ' + currentYtVideo.title;
-      dom.pillStatus.textContent = isYtActive ? 'YT PLAYING' : 'YT PAUSED';
-      dom.pill.classList.toggle('is-playing', isYtActive);
-      dom.slot.classList.toggle('is-playing', isYtActive);
-      dom.btnPlayPill.innerHTML = isYtActive ? ICO_PAUSE : ICO_PLAY;
-      dom.btnPlayCard.innerHTML = isYtActive ? ICO_PAUSE : ICO_PLAY;
-      if (dom.cardTrackName) dom.cardTrackName.textContent = currentYtVideo.title;
-      if (dom.cardTrackGenre) dom.cardTrackGenre.textContent = currentYtVideo.channel;
-      if (dom.volSlider) dom.volSlider.value = audio.volume;
-      if (dom.btnMute) dom.btnMute.innerHTML = (audio.volume === 0 || isMuted) ? ICO_VOL_MUTE : ICO_VOL_HIGH;
+    if (currentMode === 'yt') {
+      if (currentYtVideo) {
+        var isYtActive = ytIsCurrentlyPlaying;
+        dom.pillName.textContent = (isYtActive ? '🔴 ' : '⏸ ') + currentYtVideo.title;
+        dom.pillStatus.textContent = isYtActive ? 'YT PLAYING' : 'YT PAUSED';
+        dom.pill.classList.toggle('is-playing', isYtActive);
+        dom.slot.classList.toggle('is-playing', isYtActive);
+        dom.btnPlayPill.innerHTML = isYtActive ? ICO_PAUSE : ICO_PLAY;
+        dom.btnPlayCard.innerHTML = isYtActive ? ICO_PAUSE : ICO_PLAY;
+        if (dom.cardTrackName) dom.cardTrackName.textContent = currentYtVideo.title;
+        if (dom.cardTrackGenre) dom.cardTrackGenre.textContent = currentYtVideo.channel;
+      } else {
+        dom.pillName.textContent = 'YouTube';
+        dom.pillStatus.textContent = 'YT PAUSED';
+        dom.pill.classList.remove('is-playing');
+        dom.slot.classList.remove('is-playing');
+        dom.btnPlayPill.innerHTML = ICO_PLAY;
+        dom.btnPlayCard.innerHTML = ICO_PLAY;
+      }
+      if (dom.volSlider) dom.volSlider.value = currentVolume;
+      if (dom.btnMute) dom.btnMute.innerHTML = (currentVolume === 0 || isMuted) ? ICO_VOL_MUTE : ICO_VOL_HIGH;
       return;
     }
 
@@ -2217,24 +2479,82 @@
     dom.btnMute.innerHTML = (audio.volume === 0 || isMuted) ? ICO_VOL_MUTE : ICO_VOL_HIGH;
   }
 
+  function syncFromStorage() {
+    var mode = localStorage.getItem('cyber-audio-mode') || 'bgm';
+    var storedYt = null;
+    try { storedYt = JSON.parse(localStorage.getItem('cyber-yt-video') || 'null'); } catch (e) {}
+    var storedYtPlaying = localStorage.getItem('cyber-yt-playing') === 'true';
+    var storedBgmPlaying = shouldAutoPlay();
+    var storedTrack = parseInt(localStorage.getItem('cyber-bgm-track') || String(currentTrackIdx), 10);
+    if (!isNaN(storedTrack) && storedTrack >= 0 && storedTrack < TRACKS.length) {
+      currentTrackIdx = storedTrack;
+    }
+
+    if (mode === 'yt' && storedYt && storedYt.id) {
+      currentYtVideo = storedYt;
+      var ytTime = parseFloat(sessionStorage.getItem('cyber-yt-time') || localStorage.getItem('cyber-yt-time') || '0');
+      if (isNaN(ytTime) || ytTime < 0 || ytTime > 86400) ytTime = 0;
+      ytLocalStartOffset = ytTime;
+      switchToYt(true);
+      if (storedYtPlaying) {
+        playYtVideo(currentYtVideo, ytTime, true);
+      } else {
+        pauseYtVideo();
+        clearYtIframe();
+        showYtPausedState(currentYtVideo, ytTime);
+        updateUI();
+      }
+    } else {
+      if (currentMode === 'yt' || hasYtIframeLoaded() || ytIsCurrentlyPlaying) {
+        switchToBgm();
+      }
+      var bgmPos = parseFloat(sessionStorage.getItem('cyber-bgm-pos') || '0');
+      if (isNaN(bgmPos) || bgmPos < 0) bgmPos = 0;
+      ensureAudioLoaded(bgmPos);
+      if (storedBgmPlaying) {
+        if (audio.paused) playAudio(false);
+      } else {
+        pauseAudio();
+      }
+    }
+  }
+
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) {
+      syncFromStorage();
+    }
+  });
+
   // ── INIT ──
   function init() {
     buildDOM();
 
     if (currentMode === 'yt' && currentYtVideo) {
-      switchToYt();
+      switchToYt(true);
       var isYtOn = localStorage.getItem('cyber-yt-playing') === 'true';
       if (isYtOn) {
-        playYtVideo(currentYtVideo, savedYtTime);
+        playYtVideo(currentYtVideo, savedYtTime, true);
       } else {
+        ytIsCurrentlyPlaying = false;
+        ytWantPlay = false;
+        ytPausedByControl = true;
         showYtPausedState(currentYtVideo, savedYtTime);
         updateUI();
       }
     } else {
+      ytIsCurrentlyPlaying = false;
+      ytWantPlay = false;
+      ytPausedByControl = true;
+      try {
+        if (localStorage.getItem('cyber-yt-playing') === 'true') {
+          localStorage.setItem('cyber-yt-playing', 'false');
+        }
+      } catch (e) {}
       loadTrack(currentTrackIdx, savedPos);
       if (savedPlaying) {
-        playAudio();
+        playAudio(false);
       } else {
+        bgmWantPlay = false;
         updateUI();
         startVisualizer();
       }

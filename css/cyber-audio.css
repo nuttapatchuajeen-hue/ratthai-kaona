@@ -47,7 +47,6 @@ html[data-theme="light"] #cyber-bgm-root {
   gap: 8px;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
   pointer-events: none;
 }
 
@@ -79,6 +78,7 @@ html[data-theme="light"] #cyber-bgm-root {
   -webkit-backdrop-filter: blur(20px) saturate(155%);
   box-shadow: var(--bgm-shadow);
   cursor: grab;
+  touch-action: none;
   pointer-events: auto;
   transition: box-shadow 0.25s, transform 0.25s;
   color: var(--bgm-text);
@@ -341,13 +341,12 @@ html[data-theme="light"] .cyber-bgm-pill.is-playing {
   z-index: 99995;
   width: 740px;
   max-width: calc(100vw - 32px);
-  max-height: min(520px, calc(100vh - 32px));
-  overflow-x: hidden !important;
-  overflow-y: auto;
+  max-height: min(500px, calc(100vh - 32px));
+  overflow: hidden !important;
   background: var(--bgm-card-bg);
   border: 0;
   border-radius: 22px;
-  padding: 20px;
+  padding: 0;
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow: var(--bgm-shadow);
@@ -355,17 +354,29 @@ html[data-theme="light"] .cyber-bgm-pill.is-playing {
   pointer-events: none;
   transform: translateY(12px) scale(0.98);
   transition: opacity 0.25s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
-  display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
-  gap: 18px;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .cyber-bgm-card > * {
   position: relative;
   z-index: 1;
+}
+
+/* Inner layout wrapper — keeps card ::before/::after border & ambient glow locked to outer frame */
+.bgm-card-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 18px;
+  padding: 20px;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(500px, calc(100vh - 32px));
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .cyber-bgm-card::before {
@@ -417,18 +428,60 @@ html[data-theme="light"] .cyber-bgm-card::after {
     radial-gradient(58% 36% at 88% 104%, rgba(37, 99, 235, 0.14), transparent 68%);
 }
 
-.cyber-bgm-card::-webkit-scrollbar {
-  width: 5px;
+.bgm-card-inner::-webkit-scrollbar,
+.bgm-left-panel::-webkit-scrollbar {
+  width: 6px;
 }
 
-.cyber-bgm-card::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
+.bgm-card-inner::-webkit-scrollbar-button,
+.bgm-left-panel::-webkit-scrollbar-button,
+.bgm-queue-list::-webkit-scrollbar-button,
+.bgm-category-tabs::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.bgm-card-inner::-webkit-scrollbar-track,
+.bgm-left-panel::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
   border-radius: 99px;
 }
 
-.cyber-bgm-card::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--bgm-cyan), var(--bgm-blue));
+.bgm-card-inner::-webkit-scrollbar-thumb,
+.bgm-left-panel::-webkit-scrollbar-thumb {
+  background: rgba(0, 229, 255, 0.38);
   border-radius: 99px;
+}
+
+.bgm-card-inner::-webkit-scrollbar-thumb:hover,
+.bgm-left-panel::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.72);
+}
+
+html[data-theme="light"] .bgm-card-inner::-webkit-scrollbar-track,
+html[data-theme="light"] .bgm-left-panel::-webkit-scrollbar-track,
+html[data-theme="light"] .bgm-queue-list::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .bgm-card-inner::-webkit-scrollbar-thumb,
+html[data-theme="light"] .bgm-left-panel::-webkit-scrollbar-thumb,
+html[data-theme="light"] .bgm-queue-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 137, 169, 0.42);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .bgm-card-inner,
+  .bgm-left-panel,
+  .bgm-queue-list {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 229, 255, 0.42) rgba(255, 255, 255, 0.03);
+  }
+  .bgm-category-tabs {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 229, 255, 0.35) transparent;
+  }
 }
 
 .drawer-open .cyber-bgm-card {
@@ -442,13 +495,17 @@ html[data-theme="light"] .cyber-bgm-card::after {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   box-sizing: border-box;
   background: var(--bgm-card-inner);
   border: 1px solid var(--bgm-border-subtle);
   border-radius: 18px;
   padding: 16px 18px 18px;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 /* Top Tech Bar */
@@ -754,9 +811,20 @@ html[data-theme="light"] .cyber-bgm-card::after {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   width: 100%;
   overflow: hidden;
   box-sizing: border-box;
+}
+
+.bgm-section-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .bgm-queue-header {
@@ -803,15 +871,16 @@ html[data-theme="light"] .cyber-bgm-card::after {
   display: flex;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   padding-bottom: 6px;
   margin-bottom: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 229, 255, 0.35) transparent;
   -webkit-overflow-scrolling: touch;
   box-sizing: border-box;
 }
@@ -891,6 +960,7 @@ html[data-theme="light"] .cyber-bgm-card::after {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  flex-shrink: 0;
   width: 100%;
   padding: 7px 12px;
   background: rgba(255, 255, 255, 0.05);
@@ -913,23 +983,26 @@ html[data-theme="light"] .cyber-bgm-card::after {
 
 /* Queue List Container with Cyber Scrollbar */
 .bgm-queue-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  overflow-x: hidden !important;
-  max-height: 250px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  max-height: 300px;
   min-width: 0;
   width: 100%;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 229, 255, 0.4) rgba(255, 255, 255, 0.03);
-  scroll-behavior: smooth;
+  padding: 2px 8px 4px 2px;
   box-sizing: border-box;
 }
 
 .bgm-queue-list::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .bgm-queue-list::-webkit-scrollbar-track {
@@ -938,9 +1011,8 @@ html[data-theme="light"] .cyber-bgm-card::after {
 }
 
 .bgm-queue-list::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--bgm-cyan), var(--bgm-blue));
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.65), rgba(59, 130, 246, 0.65));
   border-radius: 99px;
-  box-shadow: 0 0 8px var(--bgm-cyan-glow);
 }
 
 .bgm-queue-list::-webkit-scrollbar-thumb:hover {
@@ -952,6 +1024,7 @@ html[data-theme="light"] .cyber-bgm-card::after {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
   padding: 8px 10px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid transparent;
@@ -960,7 +1033,7 @@ html[data-theme="light"] .cyber-bgm-card::after {
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
-  transition: all 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .bgm-queue-item.is-filtered-out {
@@ -969,8 +1042,7 @@ html[data-theme="light"] .cyber-bgm-card::after {
 
 .bgm-queue-item:hover {
   background: rgba(0, 229, 255, 0.08);
-  border-color: rgba(0, 229, 255, 0.2);
-  transform: translateX(3px);
+  border-color: rgba(0, 229, 255, 0.28);
 }
 
 .bgm-queue-item.active {
@@ -1211,14 +1283,37 @@ html[data-theme="light"] .bgm-cat-tab.active .bgm-cat-count {
   }
   .cyber-bgm-card {
     width: calc(100vw - 24px);
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 16px;
-    max-height: 82vh;
+    max-width: calc(100vw - 24px);
+    max-height: min(82vh, calc(100vh - 84px));
+    padding: 0;
+    overflow: hidden !important;
+  }
+  /* Single unified scroll container on narrow/mobile viewports — no nested scrollbars */
+  .bgm-card-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 12px 16px 16px;
+    max-height: min(82vh, calc(100vh - 84px));
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bgm-left-panel,
+  .bgm-right-panel,
+  .bgm-section-wrap,
+  .bgm-yt-section {
+    flex: 0 0 auto;
+    overflow: visible;
   }
   .bgm-queue-list {
-    max-height: 180px;
+    flex: 0 0 auto;
+    max-height: none;
+    overflow-x: visible;
+    overflow-y: visible;
+    padding: 2px 2px 4px 2px;
   }
   .bgm-spectrum-wrap {
     height: 80px;
@@ -1275,18 +1370,22 @@ html[data-theme="light"] .bgm-cat-tab.active .bgm-cat-count {
 .bgm-yt-section {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: 8px;
   width: 100%;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .bgm-yt-search-wrap {
   position: relative;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 6px;
   width: 100%;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   box-sizing: border-box;
 }
 
@@ -1390,9 +1489,13 @@ html[data-theme="light"] .bgm-cat-tab.active .bgm-cat-count {
 .bgm-yt-chips {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
   padding-bottom: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -1429,12 +1532,13 @@ html[data-theme="light"] .bgm-cat-tab.active .bgm-cat-count {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
   padding: 7px 9px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid transparent;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
@@ -1443,7 +1547,6 @@ html[data-theme="light"] .bgm-cat-tab.active .bgm-cat-count {
 .bgm-yt-item:hover {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 68, 68, 0.35);
-  transform: translateX(2px);
 }
 
 .bgm-yt-item.is-active,
