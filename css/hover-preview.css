@@ -238,6 +238,15 @@
   padding: 7px;
 }
 
+.hp-card[data-mode="web"] .hp-media img.hp-web-avatar {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(var(--hp-accent), 0.72);
+}
+
 .hp-web-fallback {
   display: none;
   width: 58px;
@@ -288,18 +297,26 @@
   display: flex;
 }
 
-/* ลิงก์เว็บไซต์ในย่อหน้า (เช่น สภาผู้แทนราษฎร / วุฒิสภา) — เส้นใต้ไล่สีเมื่อโฮเวอร์ */
-a.hp-ext-link {
+/* ลิงก์เว็บไซต์ในย่อหน้า (เช่น สภาผู้แทนราษฎร / วุฒิสภา / การ์ดเครดิต) — เส้นใต้ไล่สีเมื่อโฮเวอร์ */
+a.hp-ext-link,
+a.cr-card-link {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-weight: 600;
   text-decoration: none !important;
-  border-bottom: 1.5px dashed rgba(var(--hp-link-rgb, 217, 72, 15), 0.55);
+  border-bottom: 1.5px dashed rgba(var(--hp-link-rgb, 0, 180, 216), 0.5);
   padding-bottom: 1px;
   transition: color 0.22s ease, border-color 0.22s ease;
 }
 
-a.hp-ext-link::after {
+a.hp-ext-link {
+  display: inline-block;
+  border-bottom-color: rgba(var(--hp-link-rgb, 217, 72, 15), 0.55);
+}
+
+a.hp-ext-link::after,
+a.cr-card-link::after {
   content: '';
   position: absolute;
   left: 0;
@@ -312,12 +329,16 @@ a.hp-ext-link::after {
 }
 
 a.hp-ext-link:hover,
-a.hp-ext-link:focus-visible {
+a.hp-ext-link:focus-visible,
+a.cr-card-link:hover,
+a.cr-card-link:focus-visible {
   border-bottom-color: transparent;
 }
 
 a.hp-ext-link:hover::after,
-a.hp-ext-link:focus-visible::after {
+a.hp-ext-link:focus-visible::after,
+a.cr-card-link:hover::after,
+a.cr-card-link:focus-visible::after {
   width: 100%;
 }
 

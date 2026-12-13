@@ -12,131 +12,350 @@
 <link rel="apple-touch-icon" href="../hub/images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../css/bb8-toggle.css">
+<link rel="stylesheet" href="../css/hover-preview.css">
 <style>
-/* ===== CREDITS PAGE ===== */
-.cr-wrap{max-width:1100px;margin:0 auto;padding:84px 20px 96px}
-@media(max-width:860px){.cr-wrap{padding:16px 12px 110px}}
+/* ===== CREDITS PAGE — Editorial Archival Directory (ไม่ใช้การ์ด 3 คอลัมน์และป้ายสีเขียวซ้ำซาก) ===== */
+.cr-wrap{
+  --cr-rule:rgba(10,24,34,.10);
+  --cr-rule-strong:rgba(10,24,34,.18);
+  --cr-hover:rgba(10,24,34,.026);
+  max-width:1120px;margin:0 auto;padding:96px 24px 104px;
+  counter-reset:cr-sec;
+}
+html[data-theme="dark"] .cr-wrap{
+  --cr-rule:rgba(255,255,255,.08);
+  --cr-rule-strong:rgba(255,255,255,.15);
+  --cr-hover:rgba(255,255,255,.028);
+}
+@media(max-width:860px){.cr-wrap{padding:22px 14px 110px}}
 
-.cr-head .bt{font-family:'Kanit';font-weight:600;font-size:1.35rem;line-height:1.12}
-.cr-head .bt small{display:block;font-family:'Sarabun';font-weight:400;font-size:.78rem;color:var(--muted);margin-top:5px;line-height:1.5}
-@media(max-width:860px){.cr-head .bt{font-size:1.08rem}}
+/* Masthead */
+.cr-head{
+  position:relative;padding-bottom:22px;margin-bottom:4px;
+  border-bottom:1px solid var(--cr-rule-strong);
+}
+.cr-eyebrow{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.71rem;font-weight:500;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;
+}
+.cr-head .bt{
+  font-family:'Kanit';font-weight:600;font-size:clamp(1.55rem,2.7vw,2.1rem);
+  line-height:1.15;letter-spacing:-.02em;color:var(--ink);
+}
+.cr-head .bt small{
+  display:block;font-family:'Sarabun';font-weight:400;font-size:.88rem;
+  color:var(--muted);margin-top:8px;line-height:1.65;max-width:68ch;letter-spacing:0;
+}
+@media(max-width:860px){.cr-head .bt{font-size:1.35rem}}
 
-.cr-stats{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 16px}
-.cr-stat{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 15px}
-.cr-stat .n{font-family:'Kanit';font-weight:700;font-size:1.6rem;line-height:1;color:var(--ink)}
-.cr-stat .l{font-size:.76rem;color:var(--muted);margin-top:4px}
-.cr-stat.ok .n{color:#1a9c5b}
-.cr-stat.warn .n{color:#c9761b}
+/* แถบค้นหาสดแบบเส้นบาง */
+.cr-searchrow{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-top:18px;
+}
+.cr-search{
+  position:relative;flex:1 1 280px;max-width:440px;
+}
+.cr-search svg{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  width:15px;height:15px;color:var(--muted);pointer-events:none;
+}
+.cr-search input{
+  width:100%;padding:9px 34px 9px 36px;border-radius:8px;
+  border:1px solid var(--cr-rule-strong);background:transparent;color:var(--ink);
+  font-family:'Sarabun';font-size:.88rem;outline:none;
+  transition:border-color .16s ease,background-color .16s ease;
+}
+.cr-search input::placeholder{color:var(--muted);opacity:.78}
+.cr-search input:focus{border-color:var(--ink);background:var(--cr-hover)}
+html[data-theme="dark"] .cr-search input:focus{border-color:rgba(255,255,255,.36)}
+.cr-search-clr{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  width:24px;height:24px;border:0;border-radius:6px;background:transparent;
+  color:var(--muted);font-size:14px;cursor:pointer;display:none;place-items:center;
+}
+.cr-search-clr.show{display:grid}
+.cr-search-clr:hover{color:var(--ink);background:var(--cr-hover)}
+.cr-total{
+  font-family:'IBM Plex Mono','Sarabun',sans-serif;font-size:.76rem;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
 
-/* กล่องอธิบาย — สไตล์ Editorial Strip */
-.cr-note{background:color-mix(in srgb,var(--card) 55%,transparent);border:0;
-  border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);
-  border-radius:0;box-shadow:none;padding:14px 16px;margin-bottom:22px;
-  font-size:.85rem;line-height:1.65;color:var(--muted)}
-.cr-note b{color:var(--ink)}
+/* แถบเลือกหมวดหมู่ — สไตล์ดัชนีข้อความเส้นบาง ไม่มีปุ่มแคปซูลซ้อนและไม่มีอีโมจิ */
+.cr-tabs{
+  display:flex;flex-wrap:wrap;gap:2px 18px;
+  margin:0 0 36px;padding:6px 0 0;
+  border-bottom:1px solid var(--cr-rule);
+}
+.cr-tab{
+  position:relative;padding:10px 1px 11px;border:0;border-bottom:2px solid transparent;
+  margin-bottom:-1px;border-radius:0;background:transparent;color:var(--muted);
+  font-family:'Kanit';font-size:.84rem;font-weight:500;cursor:pointer;
+  transition:color .15s ease,border-color .15s ease;white-space:nowrap;
+}
+.cr-tab:hover{color:var(--ink)}
+.cr-tab.active{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+html[data-theme="dark"] .cr-tab.active{color:#F4F8FC;border-bottom-color:#38BDF8}
+
+/* สีเน้นเฉพาะหมวด (ใช้อย่างประหยัด: จุดเล็ก + เลขหมวด + สีเบลอจาง ๆ ตอน hover แถว) */
+.cr-sec[data-cat="opendata"]      { --sec-ac:#0089A9 }
+.cr-sec[data-cat="ytdev"]         { --sec-ac:#D1345B }
+.cr-sec[data-cat="climate"],
+.cr-sec[data-cat="nasa"]          { --sec-ac:#0284C7 }
+.cr-sec[data-cat="bkkcity"]       { --sec-ac:#7C3AED }
+.cr-sec[data-cat="nationalstats"],
+.cr-sec[data-cat="stem"]          { --sec-ac:#0F8A64 }
+.cr-sec[data-cat="sso"],
+.cr-sec[data-cat="referendum"],
+.cr-sec[data-cat="election"]      { --sec-ac:#C86418 }
+.cr-sec[data-cat="gov"]           { --sec-ac:#9A7418 }
+.cr-sec[data-cat="libs"]          { --sec-ac:#0891B2 }
+.cr-sec[data-cat="images"]        { --sec-ac:#64748B }
+html[data-theme="dark"] .cr-sec[data-cat="opendata"]      { --sec-ac:#22D3EE }
+html[data-theme="dark"] .cr-sec[data-cat="ytdev"]         { --sec-ac:#FB7185 }
+html[data-theme="dark"] .cr-sec[data-cat="climate"],
+html[data-theme="dark"] .cr-sec[data-cat="nasa"]          { --sec-ac:#38BDF8 }
+html[data-theme="dark"] .cr-sec[data-cat="bkkcity"]       { --sec-ac:#A78BFA }
+html[data-theme="dark"] .cr-sec[data-cat="nationalstats"],
+html[data-theme="dark"] .cr-sec[data-cat="stem"]          { --sec-ac:#34D399 }
+html[data-theme="dark"] .cr-sec[data-cat="sso"],
+html[data-theme="dark"] .cr-sec[data-cat="referendum"],
+html[data-theme="dark"] .cr-sec[data-cat="election"]      { --sec-ac:#FB923C }
+html[data-theme="dark"] .cr-sec[data-cat="gov"]           { --sec-ac:#D4AF37 }
+html[data-theme="dark"] .cr-sec[data-cat="libs"]          { --sec-ac:#22D3EE }
+html[data-theme="dark"] .cr-sec[data-cat="images"]        { --sec-ac:#94A3B8 }
 
 /* หมวด */
-.cr-sec{margin-bottom:30px}
-.cr-sec>h2{font-family:'Kanit';font-weight:600;font-size:1.05rem;color:var(--ink);
-  margin:0 0 4px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.cr-sec>h2 .cnt{font-family:'Sarabun';font-weight:400;font-size:.75rem;color:var(--muted);
-  background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-html[data-theme="dark"] .cr-sec>h2 .cnt{background:var(--card)}
-.cr-sec>p.sub{font-size:.79rem;color:var(--muted);margin:0 0 12px;line-height:1.55}
+.cr-sec{margin-bottom:52px;scroll-margin-top:88px}
+.cr-wrap>.cr-sec[data-cat]{counter-increment:cr-sec}
+.cr-sec>h2{
+  font-family:'Kanit';font-weight:600;font-size:1.18rem;letter-spacing:-.015em;
+  color:var(--ink);margin:0 0 6px;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+}
+.cr-wrap>.cr-sec[data-cat]>h2::before{
+  content:counter(cr-sec,decimal-leading-zero);
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.76rem;font-weight:500;
+  color:var(--sec-ac,var(--muted));letter-spacing:.04em;flex:0 0 auto;
+}
+.cr-sec>h2 .cnt{
+  margin-left:auto;font-family:'IBM Plex Mono','Sarabun',sans-serif;font-weight:400;
+  font-size:.74rem;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;
+}
+.cr-sec>p.sub{
+  font-size:.84rem;color:var(--muted);margin:0 0 16px;line-height:1.62;max-width:74ch;
+}
 
-/* ตารางเครดิต */
-.cr-list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-  box-shadow:var(--shadow);overflow:hidden}
-.cr-row{display:grid;grid-template-columns:52px 1fr auto;gap:13px;align-items:center;
-  padding:10px 14px;border-top:1px solid var(--line)}
+/* ===== รายการแหล่งอ้างอิง — บรรณานุกรมเส้นบาง 3 แทร็ก (เลขลำดับ | ชื่อ+หน่วยงาน | คำอธิบาย+ลิงก์) ===== */
+.cr-grid{
+  display:flex;flex-direction:column;gap:0;
+  border-top:1px solid var(--cr-rule-strong);
+  counter-reset:cr-item;
+}
+.cr-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;
+  grid-template-columns:36px minmax(240px,320px) minmax(0,1fr);
+  grid-template-areas:
+    "num head body"
+    "num head foot";
+  column-gap:24px;row-gap:8px;align-items:start;
+  padding:19px 14px;
+  background:transparent;border:0;border-bottom:1px solid var(--cr-rule);
+  border-radius:0;box-shadow:none;
+  counter-increment:cr-item;
+  transition:background-color .18s ease;
+}
+.cr-card::before{
+  grid-area:num;
+  content:counter(cr-item,decimal-leading-zero);
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.73rem;font-weight:500;
+  color:var(--muted);opacity:.56;padding-top:4px;font-variant-numeric:tabular-nums;
+  transition:color .18s ease,opacity .18s ease;
+}
+/* สีเบลอจาง ๆ เฉพาะขอบล่างซ้ายตอน hover แถว (ไม่เรืองแสงค้างทั้งหน้า) */
+.cr-card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;
+  background:
+    radial-gradient(48% 125% at 10% 108%,color-mix(in srgb,var(--sec-ac,#0089A9) 13%,transparent),transparent 72%),
+    linear-gradient(90deg,var(--cr-hover),transparent 85%);
+  transition:opacity .22s ease;
+}
+html[data-theme="dark"] .cr-card::after{
+  background:
+    radial-gradient(48% 125% at 10% 108%,color-mix(in srgb,var(--sec-ac,#22D3EE) 18%,transparent),transparent 72%),
+    linear-gradient(90deg,var(--cr-hover),transparent 85%);
+}
+.cr-card:hover::after{opacity:1}
+.cr-card:hover::before{color:var(--sec-ac,var(--ink));opacity:1}
+.cr-card-head,.cr-card-body,.cr-card-foot{position:relative;z-index:1}
+
+.cr-card-head{
+  grid-area:head;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;
+}
+.cr-card-lead{display:flex;align-items:flex-start;gap:11px;min-width:0;width:100%}
+.cr-card-icon{
+  width:36px;height:36px;border-radius:8px;object-fit:contain;background:#fff;
+  border:1px solid var(--cr-rule);padding:3px;flex-shrink:0;margin-top:1px;
+}
+.cr-card-avatar{
+  width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--paper);
+  border:1px solid var(--cr-rule-strong);flex-shrink:0;margin-top:1px;
+}
+.cr-card-title{
+  font-family:'Kanit';font-weight:600;font-size:.96rem;color:var(--ink);
+  line-height:1.32;letter-spacing:-.005em;
+}
+.cr-card-org{font-size:.78rem;color:var(--muted);margin-top:2px;line-height:1.45}
+
+/* ป้ายประเภทข้อมูลในการ์ด — ลดจากแคปซูลเขียวเรืองแสงเป็นข้อความ mono เงียบ ๆ คู่จุดเล็ก */
+.cr-card .lic{
+  display:inline-flex;align-items:center;gap:6px;margin-top:2px;
+  padding:0;border:0;border-radius:0;background:transparent !important;
+  font-family:'IBM Plex Mono','Sarabun',sans-serif;font-size:.70rem;font-weight:500;
+  letter-spacing:.02em;color:var(--muted) !important;white-space:normal;line-height:1.35;
+}
+.cr-card .lic::before{
+  content:"";width:5px;height:5px;border-radius:50%;flex:0 0 auto;
+  background:var(--sec-ac,var(--muted));opacity:.75;
+}
+
+.cr-card-body{
+  grid-area:body;font-size:.855rem;color:var(--ink-2);line-height:1.66;max-width:68ch;
+}
+.cr-card-body b{color:var(--ink);font-weight:600}
+
+.cr-card-foot{
+  grid-area:foot;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin-top:2px;padding-top:0;border-top:0;
+}
+.cr-tag{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.73rem;font-weight:400;
+  color:var(--muted);opacity:.78;padding:0;border-radius:0;background:transparent;border:0;
+}
+a.cr-card-link{
+  font-family:'Kanit';font-size:.80rem;font-weight:500;color:var(--ink);
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+  border-bottom:1px solid var(--cr-rule-strong);padding-bottom:2px;
+  transition:color .15s ease,border-color .15s ease;
+}
+a.cr-card-link::after{
+  height:1px;bottom:-1px;border-radius:0;
+  background:var(--sec-ac,var(--ink));
+}
+.cr-card:hover a.cr-card-link,
+a.cr-card-link:hover{
+  color:var(--sec-ac,var(--green));border-bottom-color:var(--sec-ac,var(--green));
+}
+
+@media(max-width:780px){
+  .cr-card{
+    grid-template-columns:26px minmax(0,1fr);
+    grid-template-areas:
+      "num head"
+      "num body"
+      "num foot";
+    column-gap:12px;row-gap:8px;padding:16px 4px;
+  }
+  .cr-sec>h2 .cnt{margin-left:0}
+}
+
+/* ===== แถบสถิติ + ตารางตรวจสอบลิขสิทธิ์ภาพ (#crImageSec) ===== */
+.cr-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:18px 0 18px;
+  border-top:1px solid var(--cr-rule-strong);border-bottom:1px solid var(--cr-rule-strong);
+}
+@media(max-width:640px){.cr-stats{grid-template-columns:repeat(2,1fr)}}
+.cr-stat{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  padding:14px 16px;
+}
+.cr-stat+.cr-stat{border-left:1px solid var(--cr-rule)}
+@media(max-width:640px){
+  .cr-stat:nth-child(3){border-left:0;border-top:1px solid var(--cr-rule)}
+  .cr-stat:nth-child(4){border-top:1px solid var(--cr-rule)}
+}
+.cr-stat .n{font-family:'Kanit';font-weight:700;font-size:1.75rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.cr-stat .l{font-size:.76rem;color:var(--muted);margin-top:5px}
+.cr-stat.ok .n{color:#158a4f}
+html[data-theme="dark"] .cr-stat.ok .n{color:#34D399}
+.cr-stat.warn .n{color:#b3660f}
+html[data-theme="dark"] .cr-stat.warn .n{color:#F59E42}
+
+/* กล่องหมายเหตุ — สไตล์ Editorial Strip */
+.cr-note{
+  background:transparent;border:0;border-left:2px solid var(--cr-rule-strong);
+  border-radius:0;box-shadow:none;padding:4px 0 4px 14px;margin-bottom:26px;
+  font-size:.83rem;line-height:1.68;color:var(--muted);max-width:78ch;
+}
+.cr-note b{color:var(--ink)}
+
+/* ตารางเครดิตภาพ */
+.cr-list{
+  background:transparent;border:0;border-top:1px solid var(--cr-rule-strong);
+  border-bottom:1px solid var(--cr-rule);border-radius:0;box-shadow:none;overflow:hidden;
+}
+.cr-row{
+  display:grid;grid-template-columns:46px 1fr auto;gap:14px;align-items:center;
+  padding:11px 10px;border-top:1px solid var(--cr-rule);
+  transition:background-color .15s ease;
+}
 .cr-row:first-child{border-top:0}
-.cr-thumb{width:52px;height:52px;border-radius:11px;object-fit:cover;background:var(--paper);
-  border:1px solid var(--line)}
-.cr-thumb.logo{object-fit:contain;padding:5px;background:#fff}
+.cr-row:hover{background:var(--cr-hover)}
+.cr-thumb{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--paper);border:1px solid var(--cr-rule)}
+.cr-thumb.logo{object-fit:contain;padding:4px;background:#fff}
 .cr-meta{min-width:0}
-.cr-meta .nm{font-family:'Kanit';font-weight:500;font-size:.92rem;color:var(--ink);
-  line-height:1.25;overflow-wrap:anywhere}
+.cr-meta .nm{font-family:'Kanit';font-weight:500;font-size:.92rem;color:var(--ink);line-height:1.25;overflow-wrap:anywhere}
 .cr-meta .by{font-size:.75rem;color:var(--muted);margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
 .cr-meta .by a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .cr-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 0 auto}
-.lic{font-family:'Sarabun';font-size:.71rem;font-weight:600;white-space:nowrap;
-  padding:3px 9px;border-radius:999px;text-decoration:none;
-  background:rgba(26,156,91,.12);color:#158a4f;border:1px solid rgba(26,156,91,.3)}
-html[data-theme="dark"] .lic{background:rgba(45,200,120,.14);color:#5fd99b;border-color:rgba(45,200,120,.3)}
-.lic.unk{background:rgba(201,118,27,.13);color:#b3660f;border-color:rgba(201,118,27,.34)}
-html[data-theme="dark"] .lic.unk{background:rgba(240,160,60,.15);color:#f0a03c;border-color:rgba(240,160,60,.34)}
-/* ป้าย "ถอดออกแล้ว" — รูปถูกนำออกจากเว็บ ไม่ใช่รายการที่รอตรวจ */
-.lic.out{background:rgba(120,130,145,.14);color:#5d6b7a;border-color:rgba(120,130,145,.32)}
-html[data-theme="dark"] .lic.out{background:rgba(150,165,180,.13);color:#93a3b3;border-color:rgba(150,165,180,.26)}
-/* แถวที่ไม่มีรูปย่อ (ไฟล์ถูกถอดออกแล้ว) */
+
+/* ป้ายสถานะลิขสิทธิ์ในตารางตรวจสอบภาพ (สงวนไว้เฉพาะสถานะตรวจสอบจริง โทนสุขุม) */
+.lic{
+  font-family:'IBM Plex Mono','Sarabun',sans-serif;font-size:.70rem;font-weight:500;white-space:nowrap;
+  padding:2px 8px;border-radius:4px;text-decoration:none;
+  background:rgba(21,138,79,.08);color:#158a4f;border:1px solid rgba(21,138,79,.22);
+}
+html[data-theme="dark"] .lic{background:rgba(52,211,153,.09);color:#6ee7b7;border-color:rgba(52,211,153,.22)}
+.lic.unk{background:rgba(180,102,15,.09);color:#a85d0a;border-color:rgba(180,102,15,.26)}
+html[data-theme="dark"] .lic.unk{background:rgba(245,158,66,.10);color:#fbbf24;border-color:rgba(245,158,66,.26)}
+.lic.out{background:rgba(120,130,145,.10);color:#5d6b7a;border-color:rgba(120,130,145,.24)}
+html[data-theme="dark"] .lic.out{background:rgba(150,165,180,.09);color:#93a3b3;border-color:rgba(150,165,180,.20)}
+
 .cr-row.norm{grid-template-columns:1fr auto}
 @media(max-width:640px){.cr-row.norm{grid-template-columns:1fr}.cr-row.norm .cr-right{grid-column:1}}
-.cr-src{font-size:.7rem;color:var(--muted);text-decoration:none;opacity:.85}
-.cr-src:hover{text-decoration:underline}
+.cr-src{font-size:.71rem;color:var(--muted);text-decoration:none;opacity:.85}
+.cr-src:hover{text-decoration:underline;color:var(--ink)}
 @media(max-width:640px){
-  .cr-row{grid-template-columns:44px 1fr;gap:11px;padding:10px 12px}
-  .cr-thumb{width:44px;height:44px}
+  .cr-row{grid-template-columns:42px 1fr;gap:11px;padding:10px 4px}
+  .cr-thumb{width:42px;height:42px}
   .cr-right{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;flex-wrap:wrap}
 }
 
-/* หมวดที่ยังไม่มีข้อมูล */
-.cr-todo{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;
-  padding:12px 14px;border-top:1px solid var(--line)}
+.cr-todo{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 10px;border-top:1px solid var(--cr-rule)}
 .cr-todo:first-child{border-top:0}
 .cr-todo .tn{font-family:'Kanit';font-weight:500;font-size:.92rem;color:var(--ink)}
-.cr-todo .td{font-size:.75rem;color:var(--muted);margin-top:3px;line-height:1.5}
-.cr-loading{padding:22px 16px;text-align:center;color:var(--muted);font-size:.85rem}
+.cr-todo .td{font-size:.76rem;color:var(--muted);margin-top:3px;line-height:1.5}
+.cr-loading{padding:24px 16px;text-align:center;color:var(--muted);font-size:.85rem}
+.cr-empty-search{
+  display:none;padding:42px 16px;text-align:center;color:var(--muted);font-size:.9rem;
+  border-top:1px solid var(--cr-rule);border-bottom:1px solid var(--cr-rule);margin-bottom:32px;
+}
+.cr-empty-search.show{display:block}
 
-/* ปุ่มกางรายการยาว */
-.cr-more{display:block;width:100%;margin-top:10px;padding:11px 14px;cursor:pointer;
+.cr-more{
+  display:block;width:100%;margin-top:0;padding:11px 14px;cursor:pointer;
   font-family:'Sarabun';font-size:.82rem;font-weight:600;color:var(--muted);
-  background:var(--card);border:1px dashed var(--line-2);border-radius:var(--radius);
-  transition:color .15s,border-color .15s}
-.cr-more:hover{color:var(--ink);border-color:var(--orange)}
+  background:transparent;border:0;border-bottom:1px solid var(--cr-rule);border-radius:0;
+  transition:color .15s,background-color .15s;
+}
+.cr-more:hover{color:var(--ink);background:var(--cr-hover)}
 .cr-hidden{display:none}
-.cr-list + .cr-more{border-top-left-radius:0;border-top-right-radius:0}
-
-/* แถบเลือกหมวด */
-.cr-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 28px}
-.cr-tab{
-  padding:8px 16px;border-radius:999px;border:1px solid var(--line);
-  background:var(--card);color:var(--muted);font-family:'Kanit';font-size:.86rem;font-weight:500;
-  cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:6px;
-}
-.cr-tab:hover{background:var(--orange-soft);color:var(--ink)}
-.cr-tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;border-color:var(--green)}
-
-/* การ์ดข้อมูลอ้างอิง */
-.cr-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:14px}
-.cr-card{
-  background:var(--card);border:1px solid var(--line);border-radius:14px;
-  padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;
-  transition:transform .15s, border-color .15s;
-}
-.cr-card:hover{transform:translateY(-2px);border-color:var(--line-2)}
-.cr-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.cr-card-title{font-family:'Kanit';font-weight:600;font-size:1rem;color:var(--ink);line-height:1.25}
-.cr-card-org{font-size:.76rem;color:var(--muted);margin-top:3px}
-.cr-card-body{font-size:.82rem;color:var(--ink-2);line-height:1.55}
-.cr-card-body b{color:var(--ink)}
-.cr-card-foot{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.cr-card-link{
-  font-family:'Kanit';font-size:.75rem;font-weight:500;color:var(--green);
-  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
-}
-.cr-card-link:hover{text-decoration:underline}
-.cr-tag{
-  font-family:'Sarabun';font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:6px;
-  background:var(--wash);color:var(--muted);border:1px solid var(--line);
-}
-.cr-card-lead{display:flex;align-items:center;gap:12px;min-width:0}
-.cr-card-icon{width:46px;height:46px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line);padding:3px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.cr-card-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--paper);border:2px solid var(--line);flex-shrink:0;box-shadow:0 2px 4px rgba(0,0,0,.08)}
 .cr-hidden-cat{display:none !important}
+.cr-hidden-item{display:none !important}
 </style>
   <script src="../js/icons.js"></script>
   <script src="../js/preloader.js"></script>
@@ -159,36 +378,52 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
     </div>
   </div>
 </label>
+<script>
+function mdApplyTheme(t){var h=document.documentElement;h.setAttribute('data-theme',t);try{localStorage.setItem('md-theme',t);}catch(e){}}
+function mdSyncToggle(){var dark=document.documentElement.getAttribute('data-theme')==='dark',cb=document.querySelector('.bb8-toggle__checkbox');if(cb)cb.checked=dark;}
+mdSyncToggle();
+</script>
 
 <div class="cr-wrap">
 
   <div class="cr-head">
+    <div class="cr-eyebrow">COLOPHON · DATA SOURCES &amp; LICENSES</div>
     <div class="bt">แหล่งที่มาข้อมูลและสัญญาอนุญาตทั้งหมด
-      <small>รวบรวมแหล่งอ้างอิงข้อมูลทางวิชาการ สถิติการเลือกตั้ง โครงสร้างภาครัฐ โครงการอวกาศระดับ NASA และสัญญาอนุญาตทรัพย์สินทางปัญญาของทั้งเว็บไซต์ “รัฐไทยก้าวหน้า” และโปรเจกต์ทั้งหมด</small>
+      <small>รวบรวมแหล่งอ้างอิงข้อมูลทางวิชาการ สถิติการเลือกตั้ง โครงสร้างภาครัฐ โครงการอวกาศ และสัญญาอนุญาตทรัพย์สินทางปัญญาของเว็บไซต์ “รัฐไทยก้าวหน้า”</small>
+    </div>
+    <div class="cr-searchrow">
+      <div class="cr-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="crSearch" placeholder="ค้นหาชื่อแหล่งข้อมูล หน่วยงาน หรือโดเมน…" autocomplete="off" aria-label="ค้นหาแหล่งที่มาข้อมูล" />
+        <button type="button" class="cr-search-clr" id="crSearchClr" aria-label="ล้างคำค้น">×</button>
+      </div>
+      <div class="cr-total" id="crTotal"></div>
     </div>
   </div>
 
   <!-- แถบเลือกหมวดหมู่ -->
   <div class="cr-tabs" id="crTabs">
     <button type="button" class="cr-tab active" data-cat="all">ทั้งหมด</button>
-    <button type="button" class="cr-tab" data-cat="opendata">🔍 การหาข้อมูล & ชุดข้อมูลเปิด</button>
-    <button type="button" class="cr-tab" data-cat="ytdev">💡 สื่อ เทค &amp; ครีเอเตอร์ YT</button>
-    <button type="button" class="cr-tab" data-cat="climate">🌍 ศูนย์ข้อมูลโลก &amp; สภาพภูมิอากาศ (NASA Climate)</button>
-    <button type="button" class="cr-tab" data-cat="bkkcity">🗺️ กรุงเทพฯ ทะลุมิติ (แผนที่ 3 มิติ)</button>
-    <button type="button" class="cr-tab" data-cat="nationalstats">📊 สถิติประเทศไทย &amp; นโยบายสาธารณะ</button>
-    <button type="button" class="cr-tab" data-cat="stem">🔬 แบบจำลอง STEM &amp; วิทยาการคำนวณ</button>
-    <button type="button" class="cr-tab" data-cat="sso">🛡️ บอร์ดประกันสังคม 2569 (ล่าสุด)</button>
-    <button type="button" class="cr-tab" data-cat="referendum">🗳️ ประชามติ 2569</button>
-    <button type="button" class="cr-tab" data-cat="election">🏛️ รัฐสภา & การเลือกตั้ง</button>
-    <button type="button" class="cr-tab" data-cat="gov">👑 ครม. & โครงสร้าง 20 กระทรวง</button>
-    <button type="button" class="cr-tab" data-cat="nasa">🛰️ อวกาศ & นาซา (NASA)</button>
-    <button type="button" class="cr-tab" data-cat="images">📸 สัญญาอนุญาตภาพถ่าย</button>
-    <button type="button" class="cr-tab" data-cat="libs">💻 โอเพนซอร์ส & ฟอนต์</button>
+    <button type="button" class="cr-tab" data-cat="opendata">ข้อมูลเปิดภาครัฐ</button>
+    <button type="button" class="cr-tab" data-cat="ytdev">สื่อ เทค &amp; YT</button>
+    <button type="button" class="cr-tab" data-cat="climate">ภูมิอากาศโลก</button>
+    <button type="button" class="cr-tab" data-cat="bkkcity">กรุงเทพฯ 3 มิติ</button>
+    <button type="button" class="cr-tab" data-cat="nationalstats">สถิติประเทศไทย</button>
+    <button type="button" class="cr-tab" data-cat="stem">แบบจำลอง STEM</button>
+    <button type="button" class="cr-tab" data-cat="sso">ประกันสังคม 2569</button>
+    <button type="button" class="cr-tab" data-cat="referendum">ประชามติ 2569</button>
+    <button type="button" class="cr-tab" data-cat="election">รัฐสภา &amp; เลือกตั้ง</button>
+    <button type="button" class="cr-tab" data-cat="gov">ครม. &amp; 20 กระทรวง</button>
+    <button type="button" class="cr-tab" data-cat="nasa">อวกาศ NASA</button>
+    <button type="button" class="cr-tab" data-cat="images">ลิขสิทธิ์ภาพถ่าย</button>
+    <button type="button" class="cr-tab" data-cat="libs">โอเพนซอร์ส &amp; ฟอนต์</button>
   </div>
+
+  <div class="cr-empty-search" id="crEmptySearch">ไม่พบแหล่งข้อมูลที่ตรงกับคำค้น — ลองใช้คำอื่นหรือสลับกลับไปที่หมวด “ทั้งหมด”</div>
 
   <!-- 1. หมวดการหาข้อมูลและข้อมูลเปิดภาครัฐ (จากภาพอ้างอิง) -->
   <div class="cr-sec cr-sec-data" data-cat="opendata">
-    <h2>🔍 การหาข้อมูล และชุดข้อมูลเปิดภาครัฐ (Open Data & Research)<span class="cnt">7 แหล่งข้อมูล</span></h2>
+    <h2>การหาข้อมูล และชุดข้อมูลเปิดภาครัฐ (Open Data &amp; Research)<span class="cnt">7 แหล่งข้อมูล</span></h2>
     <p class="sub">แหล่งสืบค้นข้อมูลปฐมภูมิ ความโปร่งใส บัญชีข้อมูลภาครัฐ และสารานุกรมที่ใช้ในการรวบรวมข้อมูลทั่วทั้งเว็บไซต์</p>
     <div class="cr-grid">
 
@@ -337,7 +572,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 2. หมวดหาข้อมูลในการพัฒนาเว็บไซต์และไอเดีย YT (จากภาพอ้างอิง) -->
   <div class="cr-sec cr-sec-data" data-cat="ytdev">
-    <h2>💡 สื่อ สำนักข่าว เทคโนโลยี และไอเดียพัฒนาเว็บ (News, Tech &amp; YT Inspiration)<span class="cnt">72 ช่องและแหล่งความรู้ระดับโลก</span></h2>
+    <h2>สื่อ สำนักข่าว เทคโนโลยี และไอเดียพัฒนาเว็บ (News, Tech &amp; YT Inspiration)<span class="cnt">72 แหล่งความรู้</span></h2>
     <p class="sub">รวบรวมสำนักข่าว สื่อเศรษฐกิจ ช่องวิทยาศาสตร์ ฟิสิกส์ การเงิน เทคโนโลยี AI และครีเอเตอร์สาย Dev ที่ใช้เป็นแหล่งศึกษาความรู้และแรงบันดาลใจพัฒนาเว็บไซต์</p>
     <div class="cr-grid">
 
@@ -1786,7 +2021,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 3. หมวดศูนย์ข้อมูลโลก & สภาพภูมิอากาศ (NASA GISTEMP, NOAA & World Data — จากหน้า stats/explore.html) -->
   <div class="cr-sec cr-sec-data" data-cat="climate" id="climate">
-    <h2>🌍 ศูนย์ข้อมูลโลก สภาพภูมิอากาศ และสถิติวิทยาศาสตร์ (NASA &amp; World Climate Data)<span class="cnt">8 แหล่งข้อมูล + 4 ไอเดียเทคนิค</span></h2>
+    <h2>ศูนย์ข้อมูลโลก สภาพภูมิอากาศ และสถิติวิทยาศาสตร์ (NASA &amp; World Climate Data)<span class="cnt">8 แหล่งข้อมูล · 4 แนวคิดเทคนิค</span></h2>
     <p class="sub">ใช้ในหน้าศูนย์ข้อมูลโลก (stats/explore.html) — ขับเคลื่อนแผนที่โลกร้อน 1880–2025, แบบจำลอง CO₂, และการวิเคราะห์สภาพภูมิอากาศระดับโลก</p>
     <div class="cr-grid">
 
@@ -1927,10 +2162,10 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
       </div>
 
       <!-- การ์ดไอเดียและสถาปัตยกรรมเทคนิค -->
-      <div class="cr-card" style="border-top:2px solid var(--green)">
+      <div class="cr-card">
         <div class="cr-card-head">
           <div>
-            <div class="cr-card-title">💡 ไอเดีย: Canvas 2D NetCDF Fast Grid Engine</div>
+            <div class="cr-card-title">Canvas 2D NetCDF Fast Grid Engine</div>
             <div class="cr-card-org">เทคนิคการเรนเดอร์ใน stats/climate-map.js</div>
           </div>
           <span class="lic">Engineering Concept</span>
@@ -1944,10 +2179,10 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
         </div>
       </div>
 
-      <div class="cr-card" style="border-top:2px solid var(--green)">
+      <div class="cr-card">
         <div class="cr-card-head">
           <div>
-            <div class="cr-card-title">💡 ไอเดีย: Live Time-Travel &amp; Dual-Year Compare</div>
+            <div class="cr-card-title">Live Time-Travel &amp; Dual-Year Compare</div>
             <div class="cr-card-org">Interactive UI/UX สำหรับวิเคราะห์ 146 ปี</div>
           </div>
           <span class="lic">Interactive Design</span>
@@ -1961,10 +2196,10 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
         </div>
       </div>
 
-      <div class="cr-card" style="border-top:2px solid var(--green)">
+      <div class="cr-card">
         <div class="cr-card-head">
           <div>
-            <div class="cr-card-title">💡 ไอเดีย: Missing-Value Neighbor Interpolation</div>
+            <div class="cr-card-title">Missing-Value Neighbor Interpolation</div>
             <div class="cr-card-org">อัลกอริทึมเติมเต็มข้อมูลในอดีต (1880s)</div>
           </div>
           <span class="lic">Algorithm Concept</span>
@@ -1978,10 +2213,10 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
         </div>
       </div>
 
-      <div class="cr-card" style="border-top:2px solid var(--green)">
+      <div class="cr-card">
         <div class="cr-card-head">
           <div>
-            <div class="cr-card-title">💡 ไอเดีย: 1-Byte Quantized NetCDF Compression</div>
+            <div class="cr-card-title">1-Byte Quantized NetCDF Compression</div>
             <div class="cr-card-org">เทคนิคบีบอัดข้อมูลสภาพอากาศข้ามเครือข่าย</div>
           </div>
           <span class="lic">Optimization Concept</span>
@@ -2000,7 +2235,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 3.5 หมวดกรุงเทพฯ ทะลุมิติ (stats/bkk-city.html) — แผนที่ 3 มิติ ภัยพิบัติ น้ำท่วม และน้ำทะเลหนุน -->
   <div class="cr-sec cr-sec-data" data-cat="bkkcity" id="bkkcity">
-    <h2>🗺️ กรุงเทพฯ ทะลุมิติ — แผนที่ 3 มิติ ภัยพิบัติ น้ำท่วม และน้ำทะเลหนุน<span class="cnt">24 แหล่งข้อมูล</span></h2>
+    <h2>กรุงเทพฯ ทะลุมิติ — แผนที่ 3 มิติ ภัยพิบัติ น้ำท่วม และน้ำทะเลหนุน<span class="cnt">24 แหล่งข้อมูล</span></h2>
     <p class="sub">ใช้ในหน้ากรุงเทพฯ ทะลุมิติ (stats/bkk-city.html) — แผนที่เมือง 3 มิติ รถไฟฟ้า สนามบิน ท่าเรือ รถเมล์ ชั้นฝน &amp; น้ำท่วม แม่น้ำและน้ำเหนือ จำลองน้ำท่วม 3 มิติ (รวมโหมดน้ำทะเลหนุน 2050–2100 แบบแผนที่ NYT/Climate Central) แผ่นดินไหว ดินถล่ม ฝุ่น PM2.5 สารพิษในแม่น้ำ กล้อง CCTV และปั๊มน้ำมัน · รายละเอียดรายชั้นดูได้จากปุ่ม ⓘ บนหน้าแผนที่</p>
     <div class="cr-grid">
 
@@ -2417,7 +2652,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 4. หมวดสถิติประเทศไทย เศรษฐกิจ สังคม และนโยบายสาธารณะ (จากหน้า stats/explore.html) -->
   <div class="cr-sec cr-sec-data" data-cat="nationalstats" id="nationalstats">
-    <h2>📊 สถิติประเทศไทย เศรษฐกิจ สังคม และนโยบายสาธารณะ (National Statistics &amp; Economy)<span class="cnt">13 แหล่งข้อมูลระดับชาติ</span></h2>
+    <h2>สถิติประเทศไทย เศรษฐกิจ สังคม และนโยบายสาธารณะ (National Statistics &amp; Economy)<span class="cnt">13 แหล่งข้อมูล</span></h2>
     <p class="sub">ใช้ในหน้าศูนย์ข้อมูลและสถิติ (stats/explore.html) — ครอบคลุมการคลังภาครัฐ, หนี้สาธารณะ, สถิติประชากร, สังคมสูงวัย, สาธารณสุข, การศึกษา, พลังงาน, เศรษฐกิจ และผังเมืองกรุงเทพฯ</p>
     <div class="cr-grid">
 
@@ -2647,7 +2882,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 5. หมวดแบบจำลอง STEM & วิทยาการคำนวณ (จากหน้า stats/explore.html) -->
   <div class="cr-sec cr-sec-data" data-cat="stem" id="stem">
-    <h2>🔬 วิทยาการคำนวณ คณิตศาสตร์ &amp; แบบจำลองฟิสิกส์ (STEM Simulation Labs)<span class="cnt">11 แบบจำลองและหลักสูตร</span></h2>
+    <h2>วิทยาการคำนวณ คณิตศาสตร์ &amp; แบบจำลองฟิสิกส์ (STEM Simulation Labs)<span class="cnt">11 แบบจำลองและหลักสูตร</span></h2>
     <p class="sub">ใช้ในห้องทดลองคณิตศาสตร์และแบบจำลองวิทยาศาสตร์ (stats/explore.html) — ทฤษฎีฟิสิกส์ดาราศาสตร์, กลศาสตร์ควอนตัม, สัมพัทธภาพ, ระบาดวิทยา, วิทยาการรหัสลับ, และหลักสูตรคณิตศาสตร์ สสวท.</p>
     <div class="cr-grid">
 
@@ -2843,7 +3078,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 1. หมวดอวกาศ & NASA -->
   <div class="cr-sec cr-sec-data" data-cat="nasa">
-    <h2>🛰️ โครงการอวกาศและดาราศาสตร์ (NASA & Space Resources)<span class="cnt">5 แหล่งข้อมูล</span></h2>
+    <h2>โครงการอวกาศและดาราศาสตร์ (NASA &amp; Space Resources)<span class="cnt">5 แหล่งข้อมูล</span></h2>
     <p class="sub">ใช้ในแบบจำลองระบบสุริยะ 3 มิติ (Solar Atlas และ Solar System Orrery) — นำเข้าโมเดลและข้อมูลดิบดาราศาสตร์จากองค์การบริหารการบินและอวกาศแห่งชาติ สหรัฐอเมริกา (NASA)</p>
     <div class="cr-grid">
       
@@ -2937,7 +3172,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 2a. หมวดเลือกตั้งบอร์ดประกันสังคม 2569 -->
   <div class="cr-sec cr-sec-data" data-cat="sso">
-    <h2>🛡️ เลือกตั้งคณะกรรมการประกันสังคม 2569 (SSO Board 2569 — ล่าสุด)<span class="cnt">2 แหล่งข้อมูล</span></h2>
+    <h2>เลือกตั้งคณะกรรมการประกันสังคม 2569 (SSO Board 2569)<span class="cnt">2 แหล่งข้อมูล</span></h2>
     <p class="sub">ใช้ในหน้าผลนับคะแนนเลือกตั้งบอร์ดประกันสังคม 11 ตุลาคม 2569 (sso.html)</p>
     <div class="cr-grid">
 
@@ -2980,7 +3215,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 2. หมวดประชามติ 2569 -->
   <div class="cr-sec cr-sec-data" data-cat="referendum">
-    <h2>🗳️ ประชามติรัฐธรรมนูญ 2569 (Referendum 2569)<span class="cnt">3 แหล่งข้อมูล</span></h2>
+    <h2>ประชามติรัฐธรรมนูญ 2569 (Referendum 2569)<span class="cnt">3 แหล่งข้อมูล</span></h2>
     <p class="sub">ใช้ในหน้าสรุปผลประชามติร่างรัฐธรรมนูญฉบับใหม่ 14 กุมภาพันธ์ 2569 (referendum.html)</p>
     <div class="cr-grid">
 
@@ -3040,7 +3275,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 3. หมวดการเลือกตั้งและรัฐสภา -->
   <div class="cr-sec cr-sec-data" data-cat="election">
-    <h2>🏛️ รัฐสภา การเลือกตั้ง และประวัติศาสตร์การเมืองไทย<span class="cnt">9 แหล่งข้อมูล</span></h2>
+    <h2>รัฐสภา การเลือกตั้ง และประวัติศาสตร์การเมืองไทย<span class="cnt">9 แหล่งข้อมูล</span></h2>
     <p class="sub">ใช้ในหน้าผลเลือกตั้ง ส.ส. รายเขต, บัญชีรายชื่อ, คะแนนพรรค, รัฐสภา, กรรมาธิการ, ผู้ว่าฯ กทม. และไทม์ไลน์ 2476-2569</p>
     <div class="cr-grid">
 
@@ -3202,7 +3437,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 4. หมวด ครม. & โครงสร้างรัฐ -->
   <div class="cr-sec cr-sec-data" data-cat="gov">
-    <h2>👑 ทำเนียบคณะรัฐมนตรี และโครงสร้าง 20 กระทรวง<span class="cnt">2 แหล่งข้อมูลหลัก</span></h2>
+    <h2>ทำเนียบคณะรัฐมนตรี และโครงสร้าง 20 กระทรวง<span class="cnt">2 แหล่งข้อมูลหลัก</span></h2>
     <p class="sub">ใช้ในหน้าชุดคณะรัฐมนตรี (cabinet/index.html) และแผนผังโครงสร้างรัฐไทย (structure.html)</p>
     <div class="cr-grid">
 
@@ -3245,7 +3480,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 5. หมวดซอฟต์แวร์ & ฟอนต์ -->
   <div class="cr-sec cr-sec-data" data-cat="libs">
-    <h2>💻 เทคโนโลยี ซอฟต์แวร์ และฟอนต์โอเพนซอร์ส<span class="cnt">5 ไลบรารี</span></h2>
+    <h2>เทคโนโลยี ซอฟต์แวร์ และฟอนต์โอเพนซอร์ส<span class="cnt">5 ไลบรารี</span></h2>
     <p class="sub">ชุดเครื่องมือและฟอนต์ที่ใช้ขับเคลื่อนระบบการแสดงผลแบบ Interactive ทั้งเว็บ</p>
     <div class="cr-grid">
 
@@ -3339,7 +3574,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
 
   <!-- 6. หมวดสัญญาอนุญาตภาพถ่าย (Dynamic Image Verification) -->
   <div id="crImageSec" class="cr-sec" data-cat="images">
-    <h2>📸 สัญญาอนุญาตภาพถ่ายและเครื่องหมาย (Image & Logo Licenses)</h2>
+    <h2>สัญญาอนุญาตภาพถ่ายและเครื่องหมาย (Image &amp; Logo Licenses)</h2>
     <p class="sub">ภาพบุคคลส่วนใหญ่มาจากวิกิมีเดียคอมมอนส์ (Wikimedia Commons) ภายใต้สัญญาอนุญาตแบบครีเอทีฟคอมมอนส์ ส่วนโลโก้พรรคใช้ตามหลักการใช้งานโดยชอบธรรม (Fair Use) เพื่อการศึกษาและนำเสนอข้อมูลเท่านั้น</p>
     
     <div class="cr-stats" id="crStats"></div>
@@ -3374,8 +3609,11 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
   }
 
   function row(imgSrc, c, isLogo){
+    const pvAttrs = imgSrc
+      ? ` data-preview-img="${esc(imgSrc)}" data-preview-mode="${isLogo ? 'logo' : 'portrait'}" data-preview-accent="${isLogo ? 'cyan' : 'gold'}" data-preview-tag="${esc(c.license || 'เครดิตภาพ')}" data-preview-title="${esc(c.name)}" data-preview-sub="ผู้สร้างสรรค์: ${esc(c.artist || 'ไม่ระบุ')}"`
+      : '';
     const thumb = imgSrc
-      ? `<img class="cr-thumb${isLogo?' logo':''}" src="${esc(imgSrc)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`
+      ? `<img class="cr-thumb${isLogo?' logo':''}" src="${esc(imgSrc)}" alt="" loading="lazy" decoding="async"${pvAttrs} onerror="this.style.visibility='hidden'">`
       : `<div class="cr-thumb"></div>`;
     const src = c.source
       ? `<a class="cr-src" href="${esc(c.source)}" target="_blank" rel="noopener">ดูหน้าต้นทาง ↗</a>` : '';
@@ -3537,20 +3775,66 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
       <div class="cr-stat"><div class="n">${removedCount}</div><div class="l">ถอดออกจากเว็บแล้ว</div></div>`;
   });
 
-  /* ---------- ตัวจัดการแท็บสลับหมวดหมู่ (Tabs Filter) ---------- */
+  /* ---------- ตัวจัดการแท็บสลับหมวดหมู่ + ค้นหาสด (Tabs & Live Filter) ---------- */
   const tabContainer = document.getElementById('crTabs');
+  const searchInput = document.getElementById('crSearch');
+  const searchClr = document.getElementById('crSearchClr');
+  const totalEl = document.getElementById('crTotal');
+  const emptyEl = document.getElementById('crEmptySearch');
+  const allDataSecs = Array.from(document.querySelectorAll('.cr-sec[data-cat]'));
+  const allCards = Array.from(document.querySelectorAll('.cr-sec .cr-card'));
+  allCards.forEach(c => { c.dataset.hay = (c.textContent || '').toLowerCase(); });
+
   if(tabContainer){
+    let currentCat = 'all';
+
+    function applyFilter(){
+      const q = (searchInput ? searchInput.value.trim().toLowerCase() : '');
+      if(searchClr) searchClr.classList.toggle('show', q.length > 0);
+
+      let shownCards = 0;
+      let shownSecs = 0;
+
+      allDataSecs.forEach(sec => {
+        const secCat = sec.dataset.cat;
+        const catMatch = (currentCat === 'all' || secCat === currentCat);
+        if(!catMatch){
+          sec.classList.add('cr-hidden-cat');
+          return;
+        }
+        const cards = sec.querySelectorAll('.cr-card');
+        if(cards.length === 0){
+          // หมวดภาพถ่าย (dynamic) — แสดงเมื่อไม่ได้พิมพ์ค้นหา หรือเมื่อคำค้นตรงกับหัวหมวด/เนื้อหา
+          const imgMatch = !q || (sec.textContent || '').toLowerCase().includes(q);
+          sec.classList.toggle('cr-hidden-cat', !imgMatch);
+          if(imgMatch) shownSecs++;
+          return;
+        }
+        let secHits = 0;
+        cards.forEach(c => {
+          const hit = !q || (c.dataset.hay || '').includes(q);
+          c.classList.toggle('cr-hidden-item', !hit);
+          if(hit){ secHits++; shownCards++; }
+        });
+        sec.classList.toggle('cr-hidden-cat', secHits === 0);
+        if(secHits > 0) shownSecs++;
+      });
+
+      if(emptyEl) emptyEl.classList.toggle('show', shownSecs === 0);
+      if(totalEl){
+        totalEl.textContent = q
+          ? `พบ ${shownCards} แหล่งข้อมูล`
+          : `ทั้งหมด ${allCards.length} แหล่งอ้างอิง · 13 หมวด`;
+      }
+    }
+
     function activateCat(cat){
       const btn = tabContainer.querySelector(`.cr-tab[data-cat="${cat}"]`);
       if(!btn) return;
+      currentCat = cat;
       tabContainer.querySelectorAll('.cr-tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-
-      document.querySelectorAll('.cr-sec[data-cat]').forEach(sec => {
-        const secCat = sec.dataset.cat;
-        const match = (cat === 'all' || secCat === cat);
-        sec.classList.toggle('cr-hidden-cat', !match);
-      });
+      applyFilter();
     }
 
     tabContainer.addEventListener('click', e => {
@@ -3558,6 +3842,16 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
       if(!btn) return;
       activateCat(btn.dataset.cat);
     });
+
+    if(searchInput){
+      searchInput.addEventListener('input', applyFilter);
+    }
+    if(searchClr){
+      searchClr.addEventListener('click', () => {
+        if(searchInput){ searchInput.value = ''; searchInput.focus(); }
+        applyFilter();
+      });
+    }
 
     const fromHash = () => {
       const h = window.location.hash.replace('#', '');
@@ -3567,7 +3861,7 @@ html[data-theme="dark"] .cr-tab.active{background:var(--green);color:#020508;bor
       }
       return false;
     };
-    fromHash();
+    if(!fromHash()) applyFilter();
     // ลิงก์ภายในหน้า (เช่น การ์ดที่ชี้ไป #ytdev) — เปลี่ยน hash แล้วสลับแท็บให้ด้วย
     window.addEventListener('hashchange', () => { if(fromHash()) tabContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   }

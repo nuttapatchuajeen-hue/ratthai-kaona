@@ -111,6 +111,34 @@
     }
   };
 
+  /* ไอคอน SVG ตามหมวดสำหรับกรณีที่เว็บปลายทางไม่มี favicon หรือส่งกลับเป็นลูกโลก 16px */
+  var CAT_ICONS = {
+    gov:     '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V11M19 21V11M9 21v-7M15 21v-7M3 11h18M4 11a8 8 0 0 1 16 0M12 3v2"/></svg>',
+    finance: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>',
+    health:  '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M9.5 11.5h5M12 9v5"/></svg>',
+    data:    '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>',
+    edu:     '<svg viewBox="0 0 24 24"><path d="M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/></svg>',
+    map:     '<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>',
+    space:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M2 12h2M20 12h2M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
+    code:    '<svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg>'
+  };
+
+  /* สีเน้นตามหมวดในการ์ดหน้า Credits (data-cat) */
+  var CREDIT_CAT_STYLE = {
+    opendata:      { color: '#0089A9', icon: CAT_ICONS.data },
+    ytdev:         { color: '#FF2E4D', icon: CAT_ICONS.code },
+    climate:       { color: '#38BDF8', icon: CAT_ICONS.space },
+    bkkcity:       { color: '#A855F7', icon: CAT_ICONS.map },
+    nationalstats: { color: '#10B981', icon: CAT_ICONS.finance },
+    stem:          { color: '#10B981', icon: CAT_ICONS.edu },
+    nasa:          { color: '#38BDF8', icon: CAT_ICONS.space },
+    sso:           { color: '#FF6A13', icon: CAT_ICONS.gov },
+    referendum:    { color: '#FF6A13', icon: CAT_ICONS.gov },
+    election:      { color: '#FF6A13', icon: CAT_ICONS.gov },
+    gov:           { color: '#C9A227', icon: CAT_ICONS.gov },
+    libs:          { color: '#00B4D8', icon: CAT_ICONS.code }
+  };
+
   /* แมปโดเมนกระทรวง → ตราสัญลักษณ์ SVG ในโปรเจกต์ */
   var GOV_DOMAIN_SVG = {
     'opm.go.th': 'opm.svg', 'mdes.go.th': 'mdes.svg', 'mof.go.th': 'mof.svg',
@@ -314,6 +342,58 @@
       };
     }
 
+    /* ลิงก์ภายในการ์ดแหล่งที่มา (.cr-card ใน election/credits.html) — ดึงชื่อ หน่วยงาน ป้าย และโลโก้/อวาตาร์จากการ์ดโดยตรง */
+    var crCard = el.closest('.cr-card');
+    if (crCard) {
+      var crTitleEl = crCard.querySelector('.cr-card-title');
+      var crOrgEl = crCard.querySelector('.cr-card-org');
+      var crLicEl = crCard.querySelector('.lic');
+      var crIconEl = crCard.querySelector('.cr-card-avatar, .cr-card-icon');
+      var crSec = crCard.closest('.cr-sec[data-cat]');
+      var catKey = crSec ? crSec.getAttribute('data-cat') : '';
+      var catStyle = CREDIT_CAT_STYLE[catKey] || {};
+      var isAvatar = !!(crIconEl && crIconEl.classList.contains('cr-card-avatar'));
+      var crLocalImg = crIconEl ? crIconEl.getAttribute('src') : '';
+      var crGovSvg = GOV_DOMAIN_SVG[cleanHost] || '';
+      var crMeta = lookupWebMeta(url.hostname);
+
+      var crImg = crLocalImg
+        ? crLocalImg
+        : (crGovSvg && ROOT
+            ? (ROOT + 'hub/images/ministries/' + crGovSvg)
+            : ('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(url.hostname) + '&sz=128'));
+
+      var crColor = (crMeta && crMeta.color) || catStyle.color || '#00B4D8';
+      if (cleanHost === '21st.dev') crColor = '#00E5FF';
+      else if (/\.go\.th$/i.test(cleanHost) && !crMeta) crColor = catKey === 'nationalstats' ? '#10B981' : '#C9A227';
+      else if (/\.ac\.th$/i.test(cleanHost)) crColor = '#6366F1';
+
+      var crFallbackIcon = (crMeta && crMeta.icon) || catStyle.icon || '';
+      if (/nhso|moph|who\.int|health/i.test(cleanHost)) crFallbackIcon = CAT_ICONS.health;
+      else if (/pdmo|bb\.go|rd\.go|bot\.or|nesdc|worldbank|imf/i.test(cleanHost)) crFallbackIcon = CAT_ICONS.finance;
+      else if (/\.ac\.th$/i.test(cleanHost)) crFallbackIcon = CAT_ICONS.edu;
+      else if (/\.go\.th$/i.test(cleanHost)) crFallbackIcon = crFallbackIcon || CAT_ICONS.gov;
+
+      var crPath = (url.pathname && url.pathname !== '/') ? url.pathname.replace(/\/$/, '') : '';
+      if (crPath.length > 26) crPath = crPath.slice(0, 25) + '…';
+
+      return {
+        img: crImg,
+        title: (crTitleEl && crTitleEl.textContent.trim()) || linkText || cleanHost,
+        sub: (crOrgEl && crOrgEl.textContent.trim()) || (crMeta && crMeta.sub) || url.hostname,
+        tag: (crLicEl && crLicEl.textContent.trim()) || (crMeta && crMeta.tag) || 'แหล่งข้อมูลอ้างอิง',
+        mode: 'web',
+        accent: 'cyan',
+        color: crColor,
+        side: el.getAttribute('data-preview-side') || '',
+        host: cleanHost + crPath,
+        localImg: !!(crLocalImg || (crGovSvg && ROOT)),
+        localSvg: !!(crGovSvg && ROOT),
+        isAvatar: isAvatar,
+        fallbackIcon: crFallbackIcon
+      };
+    }
+
     var meta = lookupWebMeta(url.hostname);
     var govSvg = GOV_DOMAIN_SVG[cleanHost] || '';
     var imgSrc = govSvg && ROOT
@@ -323,11 +403,12 @@
     var tag = el.getAttribute('data-preview-tag') || (meta && meta.tag) || '';
     var color = el.getAttribute('data-preview-color') || (meta && meta.color) || '';
     var sub = el.getAttribute('data-preview-sub') || (meta && meta.sub) || '';
+    var fbIcon = (meta && meta.icon) || '';
 
     if (!tag) {
-      if (/\.go\.th$/i.test(cleanHost)) { tag = 'ราชการ .GO.TH'; color = color || '#C9A227'; sub = sub || 'เว็บไซต์หน่วยงานภาครัฐไทยอย่างเป็นทางการ'; }
-      else if (/\.or\.th$/i.test(cleanHost)) { tag = 'องค์กร .OR.TH'; color = color || '#00B4D8'; sub = sub || 'เว็บไซต์องค์กรและหน่วยงานในประเทศไทย'; }
-      else if (/\.ac\.th$/i.test(cleanHost)) { tag = 'สถาบันการศึกษา'; color = color || '#6366F1'; sub = sub || 'เว็บไซต์สถาบันการศึกษาในประเทศไทย'; }
+      if (/\.go\.th$/i.test(cleanHost)) { tag = 'ราชการ .GO.TH'; color = color || '#C9A227'; sub = sub || 'เว็บไซต์หน่วยงานภาครัฐไทยอย่างเป็นทางการ'; fbIcon = fbIcon || CAT_ICONS.gov; }
+      else if (/\.or\.th$/i.test(cleanHost)) { tag = 'องค์กร .OR.TH'; color = color || '#00B4D8'; sub = sub || 'เว็บไซต์องค์กรและหน่วยงานในประเทศไทย'; fbIcon = fbIcon || CAT_ICONS.data; }
+      else if (/\.ac\.th$/i.test(cleanHost)) { tag = 'สถาบันการศึกษา'; color = color || '#6366F1'; sub = sub || 'เว็บไซต์สถาบันการศึกษาในประเทศไทย'; fbIcon = fbIcon || CAT_ICONS.edu; }
       else { tag = 'เว็บไซต์ภายนอก'; color = color || '#00B4D8'; sub = sub || url.hostname; }
     }
 
@@ -348,8 +429,10 @@
       color: color,
       side: el.getAttribute('data-preview-side') || '',
       host: url.hostname,
+      localImg: !!(govSvg && ROOT),
       localSvg: !!(govSvg && ROOT),
-      fallbackIcon: (meta && meta.icon) || ''
+      isAvatar: false,
+      fallbackIcon: fbIcon
     };
   }
 
@@ -488,7 +571,8 @@
     imgEl.classList.remove('is-loading');
     /* Google faviconV2 คืนรูปลูกโลกขนาด 16x16 เมื่อหา favicon ไม่เจอ (HTTP 404) → สลับไปใช้ไอคอน/อักษรย่อของระบบแทนให้คมชัด */
     var isWeb = card.getAttribute('data-mode') === 'web';
-    var isTinyDefault = isWeb && !imgEl.classList.contains('hp-local-svg') && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16;
+    var isLocal = card.getAttribute('data-local-img') === '1';
+    var isTinyDefault = isWeb && !isLocal && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16;
     if (imgEl.naturalWidth === 0 || isTinyDefault) {
       card.classList.add('is-fallback');
     } else {
@@ -542,8 +626,10 @@
 
     card.setAttribute('data-mode', info.mode);
     card.setAttribute('data-accent', info.accent);
+    card.setAttribute('data-local-img', info.localImg ? '1' : '0');
     card.classList.remove('is-fallback');
-    imgEl.classList.toggle('hp-local-svg', !!info.localSvg);
+    imgEl.classList.toggle('hp-local-svg', !!info.localSvg && !info.isAvatar);
+    imgEl.classList.toggle('hp-web-avatar', !!info.isAvatar);
     var rgb = hexToRgb(info.color);
     if (rgb) card.style.setProperty('--hp-accent', rgb);
     else card.style.removeProperty('--hp-accent');
@@ -568,10 +654,10 @@
       imgEl.src = info.img;
       if (imgEl.complete) {
         imgEl.classList.remove('is-loading');
-        var tiny = info.mode === 'web' && !info.localSvg && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16;
+        var tiny = info.mode === 'web' && !info.localImg && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16;
         if (imgEl.naturalWidth === 0 || tiny) card.classList.add('is-fallback');
       }
-    } else if (info.mode === 'web' && !info.localSvg && imgEl.complete && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16) {
+    } else if (info.mode === 'web' && !info.localImg && imgEl.complete && imgEl.naturalWidth <= 16 && imgEl.naturalHeight <= 16) {
       card.classList.add('is-fallback');
     }
 
