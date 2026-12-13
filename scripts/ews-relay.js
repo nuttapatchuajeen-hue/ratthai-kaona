@@ -38,7 +38,8 @@ function ensureWorktree() {
 }
 
 (async () => {
-  const { ewsBundle } = require(path.join(REPO, 'api', 'warn.js'));
+  // API ทุกตัวย้ายไปอยู่ api/_lib/ ตั้งแต่รวมเป็นฟังก์ชัน Vercel ตัวเดียว (api/[name].js, fda2743)
+  const { ewsBundle } = require(path.join(REPO, 'api', '_lib', 'warn.js'));
   const t0 = Date.now();
   const b = await ewsBundle();
   const body = JSON.stringify(b);
