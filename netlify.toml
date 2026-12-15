@@ -12,7 +12,8 @@
 #   พักการ deploy จากโควตาเครดิต auto-deploy ค้างที่ main@b58bb3f
 #
 # ถ้าจะย้ายกลับ Netlify ตอนโควตาคืน ทำตามลำดับนี้:
-#   1) ปล่อยให้ Netlify build คอมมิตล่าสุดจนสำเร็จก่อน (auto publishing เปิดอยู่แล้ว)
+#   1) สั่งให้ Netlify build คอมมิตล่าสุด (push commit ที่มี [netlify] — ดูหัวข้อ "deploy เฉพาะเมื่อสั่ง" ด้านล่าง)
+#      แล้วรอจน build สำเร็จก่อน
 #   2) ยืนยันว่า thaigovernmentdata.netlify.app เสิร์ฟของใหม่จริง
 #   3) แล้วค่อยเปลี่ยน canonical/og 27 บรรทัด → thaigovernmentdata.netlify.app
 #   ห้ามสลับ canonical ก่อนข้อ 2 เด็ดขาด
@@ -26,8 +27,21 @@
 #   md-ai-proxy-nook.netlify.app = proxy ของผู้ช่วย AI และแบบประเมิน
 #   (js/ai-chat.js · hub/js/voices.js · hub/survey.html)
 # ไฟล์นี้ไม่ได้ตั้งค่าไซต์นั้น แก้ไฟล์นี้ไม่กระทบ AI chat หรือแบบประเมิน
+#
+# ── deploy เฉพาะเมื่อสั่ง (เพิ่ม 15 ธ.ค. 2026) ──────────────────────────────
+# แผน Free ได้ 300 เครดิต/เดือน deploy production ครั้งละ 15 เครดิต (~20 ครั้ง/เดือน)
+# แต่ main รับ push ถี่กว่านั้นมาก — 1–15 ก.ย. มี 152 commit จนเครดิตหมดและไซต์ถูกพัก
+# เครดิตหมด = ทุกโปรเจกต์ในทีมถูกพัก เข้าไม่ได้จนขึ้นรอบบิลใหม่
+#
+# กฎ ignore: Netlify build ก็ต่อเมื่อข้อความของ commit บนสุดใน push มีคำว่า [netlify]
+# (ตัวพิมพ์เล็ก/ใหญ่ได้) นอกนั้นยกเลิกก่อนเริ่ม build — Vercel กับ GitHub Pages ไม่เกี่ยว ยัง deploy เหมือนเดิม
+#   สั่ง deploy:  git commit --allow-empty -m "deploy [netlify]"  แล้ว push
+#   หรือเรียก build hook ของ Netlify (กฎ ignore ยกเลิก build จาก hook ไม่ได้)
+# exit 0 = ยกเลิก build, exit 1 = build ต่อ · Netlify คิด 15 เครดิตเฉพาะ deploy ที่สำเร็จ
+# (เอกสารไม่ได้เขียนตรง ๆ ว่า build ที่ถูกยกเลิกไม่เสียเครดิต แต่มันไม่ใช่ deploy ที่สำเร็จ)
 [build]
   publish = "."
+  ignore = "! git log -1 --pretty=%B | grep -qiF '[netlify]'"
 
 [[redirects]]
   from = "/api/yt-search"
