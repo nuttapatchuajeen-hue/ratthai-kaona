@@ -1541,7 +1541,8 @@ var NAV = [
       /* ── วิทย์ คณิต & AI ── */
       { id:"math", domain:"sci", ico:"<svg class='mdico'><use href='#i-calculator'></use></svg>", label:"คณิตศาสตร์ & โมเดลจำลอง", subs:[
           { pane:"math-lab",        ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"ห้องทดลอง 2D/3D & โจทย์คณิต", existing:true },
-          { pane:"math-military",   ico:"<svg class='mdico'><use href='#i-medal'></use></svg>", label:"การทหาร & ยุทธการ", existing:true },
+          { pane:"math-military",          ico:"<svg class='mdico'><use href='#i-medal'></use></svg>",   label:"การทหาร & ยุทธการ", existing:true },
+          { pane:"math-tactical-explorer", ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"เจาะลึกยุทธการ & ระบบอาวุธ (Immersive)", existing:true },
           { pane:"math-space",      ico:"<svg class='mdico'><use href='#i-rocket'></use></svg>", label:"อวกาศ & กลศาสตร์วงโคจร", existing:true },
           { pane:"math-ai",         ico:"<svg class='mdico'><use href='#i-bot'></use></svg>", label:"ปัญญาประดิษฐ์ & แมชชีนเลิร์นนิง", existing:true },
           { pane:"math-crypto",     ico:"<svg class='mdico'><use href='#i-shield'></use></svg>", label:"วิทยาการรหัสลับ & ไซเบอร์", existing:true },

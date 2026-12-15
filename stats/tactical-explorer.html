@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>ยุทธการรวมเหล่า · Immersive Exploration (10 ซีน · 48 โหนด)</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../hub/images/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#04070D;
+    --ink:#F3F6FA;
+    --ink-soft:rgba(232, 240, 248, .84);
+    --ink-muted:rgba(210, 224, 240, .58);
+    --glass:rgba(16, 24, 38, .56);
+    --glass-hover:rgba(26, 38, 60, .8);
+    --glass-dark:rgba(12, 16, 24, .76);
+    --line:rgba(255, 255, 255, .14);
+    --line-hi:rgba(130, 224, 255, .48);
+    --accent:#7CE8FF;
+    --warm:#FFB870;
+    --sans:"IBM Plex Sans Thai", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html,body{
+    margin:0; width:100%; height:100%; overflow:hidden;
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+
+  /* ===== FULL-BLEED CINEMATIC ARTWORK STAGE ===== */
+  #stage{
+    position:fixed; inset:0; overflow:hidden; background:#03060B;
+    transition:filter .55s ease;
+  }
+  body[data-filter="mono"] #stage{
+    filter:grayscale(100%) contrast(1.16) brightness(0.96);
+  }
+  body[data-filter="nvg"] #stage{
+    filter:sepia(100%) hue-rotate(84deg) saturate(2.1) contrast(1.12) brightness(0.92);
+  }
+
+  #parallaxWrap{
+    position:absolute; inset:0; will-change:transform;
+  }
+  .scene-layer{
+    position:absolute; inset:-4%; width:108%; height:108%;
+    background-size:cover; background-position:center center;
+    will-change:transform, opacity;
+    transition:opacity .72s cubic-bezier(.22,.8,.26,1), transform .88s cubic-bezier(.22,.8,.26,1);
+  }
+  #scenePrev{opacity:0; pointer-events:none; z-index:1}
+  #sceneCur{opacity:1; z-index:2}
+
+  #fxCanvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:3; opacity:.62;
+  }
+  /* Subtle radial light bloom that follows hovered hotspot on the artwork */
+  #hoverGlow{
+    position:fixed; inset:0; pointer-events:none; z-index:3; opacity:0;
+    transition:opacity .42s cubic-bezier(.22,.8,.26,1);
+    mix-blend-mode:screen;
+  }
+  #hoverGlow.on{opacity:1}
+
+  /* Delicate hairline SVG tether linking active info pill to its popover */
+  #tetherSvg{
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:11;
+  }
+
+  .scrim-bottom{
+    position:fixed; inset:0; pointer-events:none; z-index:4;
+    background:
+      radial-gradient(62% 58% at 14% 92%, rgba(3, 6, 12, .86) 0%, rgba(3, 6, 12, .44) 48%, transparent 78%),
+      linear-gradient(to bottom, rgba(3, 6, 12, .44) 0%, transparent 18%, transparent 78%, rgba(3, 6, 12, .54) 100%);
+  }
+
+  /* ===== TOP BAR (Gemini-Minimal Floating Controls) ===== */
+  .top-left{
+    position:fixed; top:18px; left:20px; z-index:20;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .top-right{
+    position:fixed; top:18px; right:20px; z-index:20;
+    display:flex; align-items:center; gap:10px;
+  }
+
+  .ico-circle{
+    width:44px; height:44px; border-radius:50%; border:1px solid var(--line);
+    background:var(--glass-dark); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:var(--ink); display:grid; place-items:center; cursor:pointer;
+    transition:background .18s ease, border-color .18s ease, transform .18s ease;
+    position:relative;
+  }
+  .ico-circle:hover{background:var(--glass-hover); border-color:var(--line-hi); transform:scale(1.04)}
+  .ico-circle svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+  .map-badge{
+    position:absolute; right:-5px; bottom:-4px;
+    min-width:21px; height:19px; padding:0 5px; border-radius:999px;
+    background:rgba(12, 22, 36, .92); border:1px solid rgba(124,232,255,.52);
+    color:var(--accent); font-size:10px; font-weight:700; display:grid; place-items:center;
+  }
+
+  .pill-nav{
+    height:44px; padding:0 17px; border-radius:999px; border:1px solid var(--line);
+    background:var(--glass-dark); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:var(--ink); font-family:var(--sans); font-size:13.5px; font-weight:500;
+    display:inline-flex; align-items:center; gap:8px; cursor:pointer; text-decoration:none;
+    transition:background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .pill-nav:hover{background:var(--glass-hover); border-color:var(--line-hi)}
+  .pill-nav.hidden{display:none}
+  .pill-crumb{
+    height:44px; padding:0 15px; border-radius:999px; border:1px solid var(--line);
+    background:var(--glass-dark); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-muted);
+  }
+  .pill-crumb.hidden{display:none}
+  .crumb-btn{
+    border:0; background:none; color:var(--ink-soft); font-family:var(--sans); font-size:13px;
+    cursor:pointer; padding:3px 6px; border-radius:8px; transition:background .15s, color .15s;
+  }
+  .crumb-btn:hover{background:rgba(255,255,255,.1); color:var(--accent)}
+  .crumb-cur{color:#fff; font-weight:600; padding:0 4px}
+
+  /* Minimal "..." Options Popover */
+  .opt-menu{
+    position:fixed; top:70px; right:20px; z-index:30; width:240px;
+    border-radius:16px; border:1px solid var(--line);
+    background:rgba(12, 17, 27, .92); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    padding:8px; box-shadow:0 20px 50px -12px rgba(0,0,0,.82);
+    display:none; flex-direction:column; gap:2px;
+  }
+  .opt-menu.open{display:flex; animation:popIn .18s ease}
+  .opt-label{font-size:11px; color:var(--ink-muted); padding:6px 10px 4px; font-weight:600; letter-spacing:.04em}
+  .opt-item{
+    border:0; background:transparent; color:var(--ink-soft); font-family:var(--sans);
+    font-size:13px; text-align:left; padding:8px 10px; border-radius:10px;
+    cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+    transition:background .15s ease, color .15s ease;
+  }
+  .opt-item:hover{background:rgba(255,255,255,.08); color:var(--ink)}
+  .opt-item.active{color:var(--accent); font-weight:600}
+  .opt-sep{height:1px; background:var(--line); margin:5px 6px}
+
+  /* ===== FLOATING FROSTED HOTSPOT PILLS (Gemini Hover-Lift & Glowing Chevron) ===== */
+  #hotspots{
+    position:fixed; inset:0; z-index:12; pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  body.hide-hotspots #hotspots{opacity:0; pointer-events:none}
+
+  .hs-pill{
+    position:absolute; transform:translate(-50%, -50%); pointer-events:auto;
+    display:inline-flex; align-items:center; gap:7px;
+    padding:7px 16px; border-radius:999px;
+    border:1px solid rgba(255, 255, 255, .14);
+    background:rgba(18, 28, 44, .52);
+    backdrop-filter:blur(14px) saturate(1.25); -webkit-backdrop-filter:blur(14px) saturate(1.25);
+    color:rgba(244, 248, 255, .93); font-family:var(--sans);
+    font-size:13.2px; font-weight:500; letter-spacing:.01em;
+    cursor:pointer; white-space:nowrap; overflow:visible;
+    box-shadow:0 10px 28px -8px rgba(0, 0, 0, .62);
+    opacity:0;
+    animation:pillIn .42s cubic-bezier(.2,.85,.25,1) forwards;
+    transition:
+      transform .32s cubic-bezier(.2,.85,.25,1),
+      background .28s ease,
+      border-color .28s ease,
+      box-shadow .32s ease,
+      opacity .28s ease,
+      filter .28s ease;
+  }
+  .hs-pill.is-drill{
+    border-color:rgba(255, 255, 255, .16);
+    background:linear-gradient(90deg, rgba(16, 24, 38, .42) 0%, rgba(18, 28, 46, .66) 100%);
+  }
+
+  /* Sibling pills softly step back when one hotspot is hovered */
+  #hotspots.has-hover .hs-pill:not(:hover):not(.is-active){
+    opacity:.44 !important;
+    filter:blur(.35px);
+  }
+
+  /* Directional liquid-glass gradient sweep on hover (exact Gemini feel) */
+  .hs-pill:hover, .hs-pill:focus-visible{
+    outline:none;
+    transform:translate(-50%, -50%) scale(1.06);
+    background:linear-gradient(90deg, rgba(18, 24, 36, .34) 0%, rgba(14, 20, 32, .80) 48%, rgba(10, 15, 25, .92) 100%);
+    border-color:rgba(255, 255, 255, .28);
+    box-shadow:0 14px 36px -8px rgba(0, 0, 0, .82), 0 0 26px -8px rgba(140, 228, 255, .42);
+  }
+  .hs-pill.is-drill:hover .hs-label,
+  .hs-pill.is-drill:focus-visible .hs-label{
+    font-style:italic;
+    background:linear-gradient(90deg, rgba(220,232,245,.55) 0%, #FFFFFF 45%, #FFFFFF 100%);
+    -webkit-background-clip:text; background-clip:text;
+    color:transparent;
+  }
+  .hs-pill.is-active{
+    background:rgba(22, 38, 62, .9);
+    border-color:rgba(140, 228, 255, .78);
+    box-shadow:0 12px 32px -6px rgba(0,0,0,.8), 0 0 24px -6px rgba(124,232,255,.55);
+  }
+
+  /* Small inline left chevron dims softly on hover as big glowing chevron rises above */
+  .hs-chev{
+    width:13px; height:13px; opacity:.86; flex:none; color:rgba(225,240,255,.88);
+    stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+    transition:opacity .24s ease, transform .24s ease;
+  }
+  .hs-pill.is-drill:hover .hs-chev,
+  .hs-pill.is-drill:focus-visible .hs-chev{
+    opacity:.22;
+    transform:translateY(-2px);
+  }
+
+  /* SIGNATURE FLOATING GLOWING DOUBLE-CHEVRON ABOVE HOVERED DRILL PILL */
+  .hs-hover-chev{
+    position:absolute; left:50%; bottom:calc(100% - 7px);
+    width:30px; height:24px; pointer-events:none;
+    transform:translate(-50%, 8px) scale(.82);
+    opacity:0;
+    color:#FFFFFF;
+    stroke:currentColor; fill:none; stroke-width:2.35;
+    stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(130,224,255,.78));
+    transition:opacity .26s cubic-bezier(.2,.85,.25,1), transform .32s cubic-bezier(.2,.85,.25,1);
+  }
+  .hs-pill.is-drill:hover .hs-hover-chev,
+  .hs-pill.is-drill:focus-visible .hs-hover-chev{
+    opacity:1;
+    transform:translate(-50%, -1px) scale(1);
+    animation:chevLift 1.55s ease-in-out infinite;
+  }
+  /* Click launch surge when diving into sub-scene */
+  .hs-pill.is-diving{
+    transform:translate(-50%, -50%) scale(1.14) !important;
+    opacity:0 !important;
+    transition:transform .38s cubic-bezier(.2,.8,.2,1), opacity .32s ease !important;
+  }
+  .hs-pill.is-diving .hs-hover-chev{
+    opacity:1;
+    transform:translate(-50%, -18px) scale(1.32) !important;
+    animation:none;
+  }
+
+  /* Soft luminous beacon ring for non-drill info hotspots on hover */
+  .hs-beacon{
+    position:absolute; left:50%; top:50%; width:100%; height:100%;
+    border-radius:999px; pointer-events:none;
+    transform:translate(-50%, -50%) scale(.92); opacity:0;
+    border:1.5px solid rgba(140, 228, 255, .65);
+    transition:opacity .25s ease;
+  }
+  .hs-pill:not(.is-drill):hover .hs-beacon{
+    opacity:1;
+    animation:beaconPulse 1.4s cubic-bezier(.2,.7,.3,1) infinite;
+  }
+
+  .hs-seen{
+    width:6px; height:6px; border-radius:50%; background:var(--accent); opacity:.85; flex:none;
+  }
+
+  @keyframes chevLift{
+    0%, 100%{transform:translate(-50%, -1px) scale(1)}
+    50%{transform:translate(-50%, -6px) scale(1.06)}
+  }
+  @keyframes beaconPulse{
+    0%{transform:translate(-50%,-50%) scale(.98); opacity:.72}
+    100%{transform:translate(-50%,-50%) scale(1.22, 1.55); opacity:0}
+  }
+  @keyframes pillIn{
+    from{opacity:0; transform:translate(-50%, calc(-50% + 10px)) scale(.94)}
+    to{opacity:1; transform:translate(-50%, -50%) scale(1)}
+  }
+  @keyframes storySwap{
+    from{opacity:0; transform:translateY(10px)}
+    to{opacity:1; transform:none}
+  }
+  .story-dock.entering{animation:storySwap .48s cubic-bezier(.2,.85,.25,1)}
+
+  /* Inline Frosted Popover Card */
+  .hs-popover{
+    position:fixed; z-index:24; width:min(336px, calc(100vw - 32px));
+    border-radius:18px; border:1px solid rgba(255,255,255,.16);
+    background:rgba(11, 17, 28, .86); backdrop-filter:blur(22px) saturate(1.2);
+    -webkit-backdrop-filter:blur(22px) saturate(1.2);
+    padding:15px 17px 16px;
+    box-shadow:0 24px 56px -14px rgba(0,0,0,.88);
+    display:none;
+  }
+  .hs-popover.open{display:block; animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
+  .pop-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px}
+  .pop-title{margin:0; font-size:15.5px; font-weight:600; color:#fff; line-height:1.3}
+  .pop-en{font-size:11.5px; color:var(--accent); opacity:.84; margin-top:2px}
+  .pop-close{
+    border:0; background:rgba(255,255,255,.08); color:var(--ink-soft);
+    width:26px; height:26px; border-radius:50%; cursor:pointer; flex:none;
+    display:grid; place-items:center; font-size:13px;
+  }
+  .pop-close:hover{background:rgba(255,255,255,.16); color:#fff}
+  .pop-body{margin:0; font-size:13.2px; line-height:1.66; color:var(--ink-soft)}
+  .pop-stat{
+    margin-top:11px; padding-top:10px; border-top:1px solid rgba(255,255,255,.1);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-size:11.8px; color:var(--ink-muted);
+  }
+  .pop-stat b{color:var(--accent); font-weight:600}
+
+  /* ===== BOTTOM-LEFT FLOATING TYPOGRAPHY ===== */
+  .story-dock{
+    position:fixed; left:28px; bottom:26px; z-index:18;
+    width:min(380px, calc(100vw - 56px));
+  }
+  .story-level{
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); opacity:.85; margin-bottom:4px; font-weight:600;
+  }
+  .story-head{
+    display:inline-flex; align-items:center; gap:12px; cursor:pointer;
+    background:none; border:0; padding:0; color:var(--ink); text-align:left;
+    font-family:var(--sans);
+  }
+  .story-title{
+    margin:0; font-size:clamp(25px, 2.9vw, 33px); font-weight:400; letter-spacing:-.01em;
+    line-height:1.15; text-shadow:0 4px 24px rgba(0,0,0,.75);
+  }
+  .story-chev{
+    width:20px; height:20px; stroke:rgba(255,255,255,.78); fill:none; stroke-width:1.9;
+    stroke-linecap:round; stroke-linejoin:round; transition:transform .28s ease;
+    margin-top:4px; flex:none;
+  }
+  .story-dock.collapsed .story-chev{transform:rotate(180deg)}
+
+  .story-body-wrap{
+    display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease;
+    opacity:1; margin-top:10px;
+  }
+  .story-dock.collapsed .story-body-wrap{grid-template-rows:0fr; opacity:0; margin-top:0}
+  .story-body-inner{overflow:hidden}
+  .story-text{
+    margin:0; font-size:14px; line-height:1.68; font-weight:400;
+    color:rgba(236, 242, 248, .88);
+    text-shadow:0 2px 16px rgba(0,0,0,.88);
+  }
+
+  /* ===== BOTTOM-RIGHT "ถาม AI" CAPSULE ===== */
+  .ask-wrap{
+    position:fixed; right:22px; bottom:22px; z-index:20;
+    width:min(344px, calc(100vw - 44px));
+    display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+  }
+  .ask-reply{
+    width:100%; border-radius:18px; border:1px solid var(--line);
+    background:rgba(12, 16, 25, .88); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    padding:14px 16px; box-shadow:0 20px 52px -14px rgba(0,0,0,.85);
+    display:none; max-height:260px; overflow-y:auto;
+  }
+  .ask-reply.open{display:block; animation:popIn .2s ease}
+  .ask-reply-head{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; font-weight:600; color:var(--accent); margin-bottom:6px;
+  }
+  .ask-reply-text{font-size:13.2px; line-height:1.66; color:var(--ink-soft)}
+  .ask-suggest{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px}
+  .ask-chip{
+    border:1px solid rgba(255,255,255,.12); background:rgba(14, 20, 32, .68);
+    backdrop-filter:blur(12px); color:rgba(235, 243, 250, .84);
+    font-family:var(--sans); font-size:12px; padding:5px 11px; border-radius:999px;
+    cursor:pointer; transition:all .16s ease;
+  }
+  .ask-chip:hover{border-color:var(--line-hi); color:#fff; background:rgba(26, 38, 60, .84)}
+
+  .ask-capsule{
+    width:100%; height:48px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(16, 19, 25, .8); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    display:flex; align-items:center; padding:0 8px 0 20px; gap:8px;
+    box-shadow:0 14px 36px -12px rgba(0,0,0,.78);
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .ask-capsule:focus-within{border-color:var(--line-hi); background:rgba(20, 26, 36, .92)}
+  .ask-input{
+    flex:1; min-width:0; border:0; background:transparent; outline:none;
+    color:var(--ink); font-family:var(--sans); font-size:14px;
+  }
+  .ask-input::placeholder{color:rgba(220, 230, 240, .54)}
+  .ask-btn{
+    width:34px; height:34px; border-radius:50%; border:0; background:transparent;
+    color:rgba(235, 242, 250, .82); display:grid; place-items:center; cursor:pointer;
+    transition:background .16s ease, color .16s ease;
+  }
+  .ask-btn:hover{background:rgba(255,255,255,.1); color:var(--accent)}
+  .ask-btn svg{width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8}
+
+  /* ===== INTERACTIVE ZOOM & PAN EXPLORATION MAP MODAL ===== */
+  .map-modal{
+    position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center;
+    background:rgba(4, 7, 13, .84); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    padding:18px;
+  }
+  .map-modal.open{display:flex; animation:fadeIn .22s ease}
+  .map-panel{
+    width:min(1160px, 98vw); height:min(760px, 90vh); border-radius:24px;
+    border:1px solid var(--line); background:rgba(9, 14, 23, .94);
+    box-shadow:0 32px 88px -20px rgba(0,0,0,.95);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .map-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap;
+  }
+  .map-head h2{margin:0; font-size:16.5px; font-weight:500; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .map-count{
+    font-size:12px; color:var(--accent); padding:3px 11px; border-radius:999px;
+    background:rgba(124,232,255,.12); border:1px solid rgba(124,232,255,.28);
+  }
+  .map-scenes-count{
+    font-size:12px; color:var(--warm); padding:3px 11px; border-radius:999px;
+    background:rgba(255,184,112,.1); border:1px solid rgba(255,184,112,.28);
+  }
+  .map-body{
+    position:relative; flex:1; overflow:hidden; cursor:grab;
+    background:radial-gradient(760px 480px at 50% 42%, rgba(124,232,255,.055), transparent 72%);
+  }
+  .map-body:active{cursor:grabbing}
+  #mapSvg{width:100%; height:100%; display:block; user-select:none}
+
+  .map-zoom-ctrls{
+    position:absolute; right:16px; bottom:16px; z-index:5;
+    display:flex; align-items:center; gap:6px;
+  }
+  .mz-btn{
+    height:34px; min-width:34px; padding:0 10px; border-radius:999px;
+    border:1px solid var(--line); background:rgba(14, 21, 34, .88);
+    color:var(--ink); font-family:var(--sans); font-size:13px; font-weight:600;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+    backdrop-filter:blur(10px); transition:all .15s ease;
+  }
+  .mz-btn:hover{border-color:var(--line-hi); color:var(--accent); background:rgba(24, 36, 56, .95)}
+
+  .map-foot{
+    padding:10px 22px; border-top:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    font-size:12px; color:var(--ink-muted);
+  }
+  .leg-row{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .leg-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px}
+
+  @keyframes popIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  @media (max-width: 780px){
+    .story-dock{left:18px; bottom:78px; width:calc(100vw - 36px)}
+    .story-title{font-size:23px}
+    .story-text{font-size:13px}
+    .ask-wrap{left:18px; right:18px; bottom:16px; width:auto}
+    .ask-suggest{display:none}
+    .hs-pill{font-size:11.8px; padding:6px 11px}
+    .pill-crumb{display:none}
+  }
+</style>
+</head>
+<body data-filter="cinematic">
+
+<!-- FULL-BLEED VISUAL STAGE -->
+<div id="stage">
+  <div id="parallaxWrap">
+    <div id="scenePrev" class="scene-layer"></div>
+    <div id="sceneCur" class="scene-layer"></div>
+  </div>
+  <div id="hoverGlow"></div>
+  <canvas id="fxCanvas"></canvas>
+</div>
+<div class="scrim-bottom"></div>
+<svg id="tetherSvg" aria-hidden="true"></svg>
+
+<!-- FLOATING HOTSPOTS & POPOVER -->
+<div id="hotspots"></div>
+<aside class="hs-popover" id="hsPopover" role="dialog" aria-live="polite">
+  <div class="pop-top">
+    <div>
+      <h3 class="pop-title" id="popTitle"></h3>
+      <div class="pop-en" id="popEn"></div>
+    </div>
+    <button class="pop-close" id="popClose" type="button" aria-label="ปิด">✕</button>
+  </div>
+  <p class="pop-body" id="popBody"></p>
+  <div class="pop-stat" id="popStat"></div>
+</aside>
+
+<!-- TOP-LEFT: NODE MAP BUTTON + MULTI-LEVEL BREADCRUMB -->
+<div class="top-left">
+  <button class="ico-circle" id="btnMap" type="button" title="แผนที่โหนดสำรวจ (10 ซีน · 48 จุด)">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="5.5" r="2.2"></circle>
+      <circle cx="6.2" cy="17.5" r="2.2"></circle>
+      <circle cx="17.8" cy="17.5" r="2.2"></circle>
+      <path d="M10.9 7.4L7.3 15.5M13.1 7.4L16.7 15.5"></path>
+    </svg>
+    <span class="map-badge" id="mapBadge">1</span>
+  </button>
+  <button class="pill-nav hidden" id="btnBack" type="button">
+    <span>←</span><span id="backLabel">ย้อนกลับ</span>
+  </button>
+  <div class="pill-crumb hidden" id="crumbBar"></div>
+</div>
+
+<!-- TOP-RIGHT: MORE OPTIONS (...) + EXIT -->
+<div class="top-right">
+  <button class="ico-circle" id="btnMore" type="button" title="ตัวเลือกมุมมอง" aria-expanded="false">
+    <svg viewBox="0 0 24 24">
+      <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+      <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+    </svg>
+  </button>
+  <a class="pill-nav" id="btnExitOrFull" href="explore.html"><span>ออก</span><span style="opacity:.8">✕</span></a>
+</div>
+
+<div class="opt-menu" id="optMenu" role="menu">
+  <div class="opt-label">โทนภาพ</div>
+  <button class="opt-item active" data-filter="cinematic" type="button"><span>Cinematic (ปกติ)</span><span>●</span></button>
+  <button class="opt-item" data-filter="mono" type="button"><span>Tactical Mono (ขาว-ดำ)</span><span></span></button>
+  <button class="opt-item" data-filter="nvg" type="button"><span>Night Vision</span><span></span></button>
+  <div class="opt-sep"></div>
+  <button class="opt-item" id="btnTogglePins" type="button"><span>ซ่อนป้าย Hotspot</span><span></span></button>
+  <button class="opt-item" id="btnResetProg" type="button"><span>เริ่มสำรวจใหม่</span><span></span></button>
+</div>
+
+<!-- BOTTOM-LEFT: FLOATING TYPOGRAPHY OVERLAY -->
+<section class="story-dock" id="storyDock">
+  <div class="story-level" id="storyLevel">LEVEL 1 · THEATER OVERVIEW</div>
+  <button class="story-head" id="storyToggle" type="button" aria-expanded="true">
+    <h1 class="story-title" id="storyTitle">ยุทธการรวมเหล่า</h1>
+    <svg class="story-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+  </button>
+  <div class="story-body-wrap">
+    <div class="story-body-inner">
+      <p class="story-text" id="storyText"></p>
+    </div>
+  </div>
+</section>
+
+<!-- BOTTOM-RIGHT: ASK AI CAPSULE -->
+<section class="ask-wrap">
+  <div class="ask-reply" id="askReply">
+    <div class="ask-reply-head">
+      <span id="askReplyTitle">คำอธิบายเพิ่มเติม</span>
+      <button class="pop-close" id="askReplyClose" type="button" style="width:22px;height:22px;font-size:11px">✕</button>
+    </div>
+    <div class="ask-reply-text" id="askReplyText"></div>
+  </div>
+  <div class="ask-suggest" id="askSuggest"></div>
+  <form class="ask-capsule" id="askForm">
+    <input class="ask-input" id="askInput" type="text" placeholder="ถาม AI เกี่ยวกับมุมมองนี้" autocomplete="off" />
+    <button class="ask-btn" type="submit" aria-label="ถาม">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 0 1 9 9" stroke-dasharray="3 3"></path>
+        <path d="M21 12a9 9 0 0 1-9 9" stroke-dasharray="3 3"></path>
+        <path d="M12 21a9 9 0 0 1-9-9" stroke-dasharray="3 3"></path>
+        <path d="M3 12a9 9 0 0 1 9-9" stroke-dasharray="3 3"></path>
+        <path d="M12 8.2l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z" fill="currentColor" stroke="none"></path>
+      </svg>
+    </button>
+  </form>
+</section>
+
+<!-- INTERACTIVE PAN/ZOOM EXPLORATION MAP MODAL -->
+<div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="แผนที่สำรวจ">
+  <div class="map-panel">
+    <div class="map-head">
+      <h2>
+        แผนที่การสำรวจ
+        <span class="map-scenes-count" id="mapSceneCount">ซีน 1 / 10</span>
+        <span class="map-count" id="mapCount">สำรวจแล้ว 1 / 48 จุด</span>
+      </h2>
+      <button class="pill-nav" id="btnCloseMap" type="button" style="height:36px;padding:0 14px;font-size:12.5px">ปิด ✕</button>
+    </div>
+    <div class="map-body" id="mapBody">
+      <svg id="mapSvg" viewBox="0 0 1600 900"></svg>
+      <div class="map-zoom-ctrls">
+        <button class="mz-btn" id="mzIn" type="button" title="ซูมเข้า">+</button>
+        <button class="mz-btn" id="mzOut" type="button" title="ซูมออก">−</button>
+        <button class="mz-btn" id="mzReset" type="button" title="จัดกึ่งกลาง">จัดกึ่งกลาง</button>
+      </div>
+    </div>
+    <div class="map-foot">
+      <div class="leg-row">
+        <span><i class="leg-dot" style="background:#FFB870"></i>ซีนเต็มจอ 3 มิติ (10 ซีน — กดซูมเข้าได้)</span>
+        <span><i class="leg-dot" style="background:#7CE8FF"></i>จุดรายละเอียดที่สำรวจแล้ว</span>
+        <span><i class="leg-dot" style="background:rgba(255,255,255,.35)"></i>ยังไม่สำรวจ</span>
+      </div>
+      <span>ลากเพื่อเลื่อนแผนที่ · เลื่อนลูกกลิ้งเพื่อซูม · คลิกโหนดใดก็ได้เพื่อวาร์ปทันที</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================================
+     1. 10 FULL-SCREEN SCENES (3 DRILL-DOWN LEVELS · 44 TOTAL EXPLORABLE NODES)
+     ========================================================================= */
+  var SCENES = {
+    /* -------------------- LEVEL 0: ROOT -------------------- */
+    theater: {
+      id: "theater", parent: null, levelTag: "LEVEL 1 / 3 · THEATER OVERVIEW",
+      title: "ยุทธการรวมเหล่า",
+      image: "tactical-assets/scene-theater.jpg",
+      text: "สนามรบยุคใหม่คือระบบนิเวศที่เชื่อม 4 เสาหลักเข้าด้วยกัน: ยานเกราะภาคพื้น ขีปนาวุธพิสัยไกล เครือข่ายข่าวกรองจากอวกาศ และแนวส่งกำลังบำรุง กดป้ายที่มีสัญลักษณ์ ⌃ เพื่อซูมเจาะลึกเข้าไปได้ถึง 3 ชั้น",
+      hotspots: [
+        { id:"missile",   type:"drill", target:"missile",   x:64, y:23, label:"ขีปนาวุธ & วิถีโค้ง" },
+        { id:"c4isr",     type:"drill", target:"c4isr",     x:42, y:27, label:"เครือข่าย C4ISR & เรดาร์" },
+        { id:"tank",      type:"drill", target:"tank",      x:39, y:63, label:"ยานเกราะประจัญบาน (MBT)" },
+        { id:"logistics", type:"drill", target:"logistics", x:74, y:66, label:"ยุทธภูมิ & แนวส่งกำลังบำรุง" }
+      ],
+      prompts: ["สงครามรวมเหล่าทำงานยังไง?", "ทำไมทั้ง 4 ระบบต้องพึ่งพากัน?"],
+      qa: {
+        "รวมเหล่า": "สงครามรวมเหล่า (Combined Arms) คือการให้รถถัง ขีปนาวุธ เครือข่าย C4ISR และสายส่งกำลังบำรุงปิดจุดอ่อนของกันและกัน รถถังยึดพื้นที่ ขีปนาวุธคุมระยะไกล โดรน/ดาวเทียมเปิดตาสนามรบ และโลจิสติกส์หล่อเลี้ยงการรบต่อเนื่อง",
+        "พึ่งพา": "รถถังที่ไม่มีเรดาร์และโดรนคุ้มกันจะตกเป็นเป้าขีปนาวุธได้ง่าย และกองทัพที่สายส่งน้ำมันขาดจะมีอำนาจรบเหลือศูนย์ภายในไม่กี่วัน ทุกเสาหลักจึงต้องทำงานประสานเป็นวงจรเดียว"
+      }
+    },
+
+    /* -------------------- LEVEL 1: BRANCH A (TANK) -------------------- */
+    tank: {
+      id: "tank", parent: "theater", levelTag: "LEVEL 2 / 3 · ARMORED WARFARE",
+      title: "ยานเกราะประจัญบาน",
+      image: "tactical-assets/scene-tank.jpg",
+      text: "รถถังหลักยุคใหม่สร้างขึ้นบนสมดุลของ 'สามเหลี่ยมเหล็ก' (อำนาจการยิง · การป้องกัน · ความคล่องตัว) กดป้าย ⌃ เพื่อซูมเจาะลึกเข้าไปดูโดมสกัดจรวด APS หรือผ่าตัดขวางชั้นเกราะ ERA",
+      hotspots: [
+        { id:"aps",       type:"drill", target:"aps",   x:56, y:20, label:"โดมป้องกันเชิงรุก (APS)" },
+        { id:"armor",     type:"drill", target:"armor", x:52, y:63, label:"ผ่าชั้นเกราะคอมโพสิต & ERA" },
+        {
+          id:"tank-fcs", type:"info", x:56, y:36, label:"ป้อมปืน & เซ็นเซอร์คุมยิง",
+          en:"Stabilized Fire Control System",
+          body:"ผสานกล้องตรวจจับความร้อน เลเซอร์วัดระยะ และไจโรสโคป 2 แกนที่ชดเชยแรงสั่นสะเทือนอัตโนมัติ ช่วยให้ยิงเป้าเคลื่อนไหวได้แม่นยำขณะรถถังวิ่งข้ามภูมิประเทศขรุขระด้วยความเร็ว 50 กม./ชม.",
+          statLabel:"ระบบรักษาเสถียรภาพ", statVal:"2-Axis Gyro"
+        },
+        {
+          id:"tank-gun", type:"info", x:78, y:47, label:"ปืนใหญ่ลำกล้องเรียบ 120 มม.",
+          en:"120mm Smoothbore & APFSDS",
+          body:"ยิงลูกดอกทังสเตนพลังงานจลน์ (APFSDS) ด้วยความเร็วปากลำกล้องกว่า 1,750 ม./วินาที (ราว 5 มัค) อาศัยพลังงานจลน์ล้วน ๆ (½mv²) เจาะทะลุเกราะเหล็กหนาในระยะ 3–4 กิโลเมตร",
+          statLabel:"พลังงานปากลำกล้อง", statVal:"~6.9 MJ"
+        },
+        {
+          id:"tank-engine", type:"info", x:36, y:41, label:"เครื่องยนต์ & ลายเซ็นความร้อน",
+          en:"1,500 HP Powerpack",
+          body:"เครื่องยนต์ 1,500 แรงม้าขับเคลื่อนน้ำหนักกว่า 60 ตันด้วยความเร็วสูงสุด ~70 กม./ชม. แต่ไอเสียร้อน 450–650°C แผ่รังสีตามกฎ T⁴ จึงต้องออกแบบช่องระบายลดความสว่างบนกล้อง Thermal",
+          statLabel:"แรงม้าต่อน้ำหนัก", statVal:"24–27 hp/ตัน"
+        }
+      ],
+      prompts: ["สามเหลี่ยมเหล็กของรถถังคืออะไร?", "รถถังยังสำคัญไหมในยุคโดรน?"],
+      qa: {
+        "สามเหลี่ยม": "Iron Triangle คือข้อจำกัดทางฟิสิกส์: เพิ่มเกราะหนาขึ้นน้ำหนักจะเพิ่มทำให้ช้าลง ถ้าจะให้ทั้งเกราะหนาและวิ่งเร็วต้องใช้เครื่องยนต์กำลังมหาศาลซึ่งกินน้ำมันและเพิ่มลายเซ็นความร้อน",
+        "โดรน": "รถถังยังคงเป็นกำลังเดียวที่ยึดและตรึงพื้นที่ภายใต้การยิงตรงได้ แต่ต้องติดตั้งโดม APS, เกราะป้องกันด้านบน และเครื่องรบกวนสัญญาณ EW ควบคู่กับหน่วยป้องกันภัยทางอากาศ"
+      }
+    },
+
+    /* -------------------- LEVEL 2: ARMOR CUTAWAY -------------------- */
+    armor: {
+      id: "armor", parent: "tank", levelTag: "LEVEL 3 / 3 · DEEP CUTAWAY",
+      title: "กายวิภาคเกราะคอมโพสิต & ERA",
+      image: "tactical-assets/scene-armor.jpg",
+      text: "แทนที่จะใช้เหล็กตันหนาหนัก รถถังยุคใหม่วางชั้นวัสดุต่างชนิดสลับกันเป็นแซนด์วิชเพื่อสลายพลังงานกระแทกในระดับไมโครวินาที ทั้งแรงระเบิดสวนจาก ERA ชั้นเซรามิกแข็งพิเศษ และแผ่นกันสะเก็ดด้านใน",
+      hotspots: [
+        {
+          id:"arm-apfsds", type:"info", x:83, y:21, label:"หัวเจาะทังสเตน APFSDS",
+          en:"Kinetic Energy Penetrator (~Mach 5)",
+          body:"ลูกดอกโลหะความหนาแน่นสูงไม่มีดินระเบิด อาศัยพลังงานจลน์ระดับ ~7 เมกะจูลบีบอัดเกราะด้วยความดันสูงกว่าความแข็งแรงของเหล็ก จนทั้งหัวเจาะและเกราะไหลตัวคล้ายของเหลว (Hydrodynamic Penetration)",
+          statLabel:"ความเร็วปะทะ", statVal:"1,650–1,780 ม./วิ"
+        },
+        {
+          id:"arm-slope", type:"info", x:57, y:25, label:"โครงสร้างเกราะลาดเอียง 60°",
+          en:"Sloped Armor Geometry",
+          body:"ตามตรีโกณมิติ ความหนาแนวราบ = t / cos(θ) การเอียงแผ่นเกราะ 60° ทำให้หัวกระสุนต้องเจาะผ่านเนื้อโลหะหนาขึ้นเป็น 2 เท่าโดยไม่ต้องเพิ่มน้ำหนักเหล็ก และยังช่วยเบี่ยงให้หัวเจาะหักงอ",
+          statLabel:"สูตรความหนาเสมือน", statVal:"t / cos(θ)"
+        },
+        {
+          id:"arm-era", type:"info", x:64, y:43, label:"แผ่นดินระเบิดปฏิกิริยา (ERA)",
+          en:"Explosive Reactive Armor",
+          body:"บล็อกเหล็กประกบแผ่นดินระเบิดบาง ๆ ด้านนอกสุด เมื่อหัวรบมากระทบจะจุดระเบิดดันแผ่นเหล็กสวนทางเพื่อตัดลำพลาสมา (HEAT) หรือสร้างแรงเฉือนให้ลูกดอกทังสเตนหักก่อนเข้าถึงเกราะหลัก",
+          statLabel:"ลดอำนาจเจาะ HEAT", statVal:"60–80%"
+        },
+        {
+          id:"arm-ceramic", type:"info", x:48, y:55, label:"แผ่นเซรามิกหกเหลี่ยมซับแรง",
+          en:"Hexagonal Ceramic Composite",
+          body:"กระเบื้องเซรามิกซิลิคอนคาร์ไบด์หรือโบรอนคาร์ไบด์มีความแข็งผิวสูงกว่าเหล็กมาก ช่วยบดปลายหัวเจาะให้ทู่และกระจายคลื่นกระแทกออกด้านข้าง ส่วนรูปทรงหกเหลี่ยมช่วยจำกัดความเสียหายเฉพาะแผ่นที่โดนยิง",
+          statLabel:"เทียบเท่าเหล็ก RHA", statVal:"700–1,100 มม."
+        },
+        {
+          id:"arm-spall", type:"info", x:36, y:51, label:"แผ่นกันสะเก็ดด้านใน (Spall Liner)",
+          en:"Aramid / Kevlar Inner Liner",
+          body:"ด่านสุดท้ายที่ปกป้องพลประจำรถ ทำจากเส้นใยอะรามิดหลายชั้นเพื่อดักจับสะเก็ดโลหะร้อนที่อาจหลุดกระเด็นจากผิวเกราะด้านในเมื่อเกิดแรงกระแทกรุนแรง",
+          statLabel:"หน้าที่หลัก", statVal:"จับสะเก็ดความเร็วสูง"
+        }
+      ],
+      prompts: ["ทำไมต้องใช้เซรามิกรูปหกเหลี่ยม?", "เกราะเอียงช่วยประหยัดน้ำหนักยังไง?"],
+      qa: {
+        "เซรามิก": "เซรามิกมีความแข็งผิวสูงมากแต่เปราะเมื่อแตก การแบ่งเป็นกระเบื้องหกเหลี่ยมเล็ก ๆ ช่วยให้เมื่อถูกยิงจะมีเพียงกระเบื้องจุดที่โดนเท่านั้นที่แตกละเอียด แผ่นรอบข้างยังคงสภาพพร้อมรับนัดต่อไปได้",
+        "เอียง": "ความหนาแนวนอนที่กระสุนต้องผ่านคือ t / cos(θ) ที่มุมเอียง 60° ค่า cos(60°) = 0.5 จึงได้ความหนาเพิ่มขึ้น 2 เท่าด้วยน้ำหนักเกราะที่คุ้มค่าที่สุด"
+      }
+    },
+
+    /* -------------------- LEVEL 2: APS INTERCEPTION -------------------- */
+    aps: {
+      id: "aps", parent: "tank", levelTag: "LEVEL 3 / 3 · HARD-KILL INTERCEPTION",
+      title: "โดมป้องกันเชิงรุก (APS)",
+      image: "tactical-assets/scene-aps.jpg",
+      text: "เปลี่ยนแนวคิดจาก 'ทนรับแรงชน' มาเป็น 'ทำลายก่อนถึงตัว' เรดาร์ความถี่สูงรอบป้อมปืนตรวจจับจรวดต่อต้านรถถังที่พุ่งเข้ามาและสั่งยิงกระสุนสกัดออกไประเบิดดักหน้ากลางอากาศภายในเวลาไม่ถึงเสี้ยววินาที",
+      hotspots: [
+        {
+          id:"aps-atgm", type:"info", x:24, y:38, label:"จรวดต่อต้านรถถัง ATGM",
+          en:"Incoming Anti-Tank Guided Missile",
+          body:"จรวดนำวิถีแบบหัวรบดินโพรงสองชั้น (Tandem HEAT) บินเข้าหาเป้าหมายด้วยความเร็ว 200–350 ม./วินาที ออกแบบมาเพื่อเจาะทั้งเกราะ ERA และเกราะหลักพร้อมกัน",
+          statLabel:"ความเร็วภัยคุกคาม", statVal:"200–350 ม./วิ"
+        },
+        {
+          id:"aps-burst", type:"info", x:38, y:45, label:"จุดสกัดกลางอากาศ (Hard-Kill)",
+          en:"Counter-Munition Fragmentation Burst",
+          body:"แท่นยิงขนาดเล็กบนป้อมปืนปล่อยลูกปรายระเบิดเฉพาะทิศ (MEFP) ออกไปสร้างม่านสะเก็ดทำลายหัวรบจรวดที่ระยะห่าง 3–10 เมตรก่อนชนตัวรถ โดยจำกัดมุมกระจายเพื่อลดอันตรายต่อทหารราบข้างเคียง",
+          statLabel:"ระยะสกัดกั้น", statVal:"3–10 เมตร"
+        },
+        {
+          id:"aps-radar", type:"info", x:64, y:18, label:"โดมเรดาร์มิลลิเมตรเวฟ 360°",
+          en:"4-Panel AESA Millimeter-Wave Radar",
+          body:"แผงเรดาร์ AESA 4 ด้านรอบป้อมปืนสแกนทรงกลม 360° ตลอดเวลา คำนวณความเร็ว ทิศทาง และเวลาตกกระทบ (Time-to-Impact) พร้อมแยกแยะว่าเป็นจรวดจริงหรือกระสุนปืนเล็กที่ไม่เป็นอันตราย",
+          statLabel:"เวลาตอบสนองรวม", statVal:"< 150 มิลลิวินาที"
+        },
+        {
+          id:"aps-optic", type:"info", x:72, y:45, label:"กล้องตรวจการณ์ & แจ้งเตือนเลเซอร์",
+          en:"Laser Warning Receiver (LWR)",
+          body:"ทันทีที่ศัตรูส่องเลเซอร์วัดระยะหรือนำวิถีมาที่รถถัง เซ็นเซอร์จะแจ้งพิกัดทิศทางให้ระบบคอมพิวเตอร์หันป้อมปืนและเตรียมการโต้กลับอัตโนมัติ",
+          statLabel:"มุมตรวจจับเลเซอร์", statVal:"360° รอบคัน"
+        },
+        {
+          id:"aps-smoke", type:"info", x:81, y:52, label:"ม่านควันลวงอินฟราเรด (Soft-Kill)",
+          en:"Multispectral Smoke Countermeasure",
+          body:"เครื่องยิงลูกระเบิดควันผสมอนุภาคโลหะขนาดจิ๋วที่ทึบต่อทั้งสายตา กล้องความร้อน และแสงเลเซอร์ สร้างกำแพงพรางตัวฉุกเฉินภายใน 2 วินาทีเพื่อให้รถถังถอยเปลี่ยนตำแหน่ง",
+          statLabel:"เวลาสร้างม่านควัน", statVal:"~2 วินาที"
+        }
+      ],
+      prompts: ["Hard-Kill กับ Soft-Kill ต่างกันยังไง?", "APS สกัดลูกดอกความเร็ว 5 มัคได้ไหม?"],
+      qa: {
+        "Hard-Kill": "Soft-Kill คือการลวงหรือตัดสายตาเซ็นเซอร์ศัตรู (เช่น ม่านควันทึบแสงอินฟราเรดหรือเครื่องกวนสัญญาณ) ส่วน Hard-Kill คือการยิงกระสุนออกไปทำลายตัวจรวดจริง ๆ กลางอากาศก่อนแตะเกราะ",
+        "5 มัค": "จรวด ATGM บินช้ากว่า (200–350 ม./วิ) จึงสกัดได้ทันแน่นอน ส่วนลูกดอก APFSDS เร็วกว่า 1,700 ม./วิ เหลือเวลาน้อยมาก รุ่นล่าสุดจึงพยายามยิงแรงระเบิดด้านข้างเพื่อทำให้ลูกดอกเสียมุมและหักก่อนกระทบเกราะ"
+      }
+    },
+
+    /* -------------------- LEVEL 1: BRANCH B (MISSILE) -------------------- */
+    missile: {
+      id: "missile", parent: "theater", levelTag: "LEVEL 2 / 3 · MISSILE & AIR DEFENSE",
+      title: "ขีปนาวุธ & โล่ป้องกันทางอากาศ",
+      image: "tactical-assets/scene-missile.jpg",
+      text: "แรงขับจากเชื้อเพลิงแข็งส่งขีปนาวุธพุ่งทะยานด้วยความเร็วเหนือเสียงหลายเท่า กดป้าย ⌃ เพื่อผ่าดูระบบนำวิถีภายในหัวรบ หรือซูมเข้าไปดูการทำงานของโล่ป้องกันภัยทางอากาศ 3 ชั้น",
+      hotspots: [
+        { id:"seeker", type:"drill", target:"seeker", x:63, y:29, label:"ผ่าโครงสร้างหัวรบ & ระบบนำวิถี" },
+        { id:"airdef", type:"drill", target:"airdef", x:73, y:74, label:"โล่ป้องกันภัยทางอากาศ 3 ชั้น" },
+        {
+          id:"msl-plume", type:"info", x:49, y:55, label:"คลื่นกระแทกไอพ่น (Shock Diamonds)",
+          en:"Supersonic Exhaust Plume",
+          body:"ลวดลายเพชรเรืองแสงเกิดจากลำก๊าซไอเสียความเร็วเหนือเสียงที่ขยายและบีบอัดตัวสลับกันจากความต่างความดันบรรยากาศ แต่ความร้อนมหาศาลนี้ทำให้ดาวเทียมเตือนภัยตรวจจับการปล่อยได้ทันที",
+          statLabel:"ความเร็ววิถีโค้ง", statVal:"Mach 5–15"
+        },
+        {
+          id:"msl-tel", type:"info", x:65, y:90, label:"ฐานยิงเคลื่อนที่ (TEL)",
+          en:"Shoot-and-Scoot Launcher",
+          body:"รถบรรทุกแท่นยิงเคลื่อนที่สามารถตั้งแท่น ปล่อยขีปนาวุธ และขับออกจากจุดยิงได้ภายใน 3–5 นาที เพื่อหนีการคำนวณวิถีย้อนกลับและการยิงโต้กลับของฝ่ายตรงข้าม",
+          statLabel:"เวลาเก็บฐานยิง", statVal:"3–5 นาที"
+        }
+      ],
+      prompts: ["Shoot-and-Scoot คืออะไร?", "ขีปนาวุธวิถีโค้งต่างจากขีปนาวุธร่อนยังไง?"],
+      qa: {
+        "Shoot": "Shoot-and-Scoot คือยุทธวิธียิงแล้วรีบเคลื่อนย้ายทันที เพราะเรดาร์ตรวจจับวิถีและดาวเทียมอินฟราเรดของฝ่ายตรงข้ามสามารถคำนวณย้อนกลับหาพิกัดฐานยิงได้ภายในไม่กี่สิบวินาที",
+        "ร่อน": "Ballistic พุ่งขึ้นสูงสู่ขอบอวกาศแล้วดิ่งลงเร็วระดับหลายมัค ส่วน Cruise บินต่ำเรี่ยพื้น 30–100 เมตรเพื่อซ่อนตัวหลังเส้นขอบฟ้าเรดาร์ ทำให้มีเวลาเตือนภัยสั้นมาก"
+      }
+    },
+
+    /* -------------------- LEVEL 2: MISSILE SEEKER CUTAWAY -------------------- */
+    seeker: {
+      id: "seeker", parent: "missile", levelTag: "LEVEL 3 / 3 · GUIDANCE CUTAWAY",
+      title: "ผ่าโครงสร้างหัวรบ & ระบบนำวิถี",
+      image: "tactical-assets/scene-seeker.jpg",
+      text: "ขีปนาวุธความแม่นยำสูงยุคใหม่ไม่พึ่งพาสัญญาณดาวเทียม GPS เพียงอย่างเดียว แต่รวมเอาตาอินฟราเรด-เรดาร์ สมองกลไจโรสโคปเฉื่อย (INS) และครีบควบคุมอากาศพลศาสตร์ความไวสูงเข้าด้วยกัน",
+      hotspots: [
+        {
+          id:"sk-eye", type:"info", x:82, y:31, label:"ตาอินฟราเรด & เรดาร์ Seeker",
+          en:"Dual-Mode Gimbaled Seeker",
+          body:"หัวแก้วแซฟไฟร์ทนความร้อนเสียดสีสูง ซ่อนกล้องถ่ายภาพความร้อน (IIR) และเรดาร์คลื่นมิลลิเมตรบนแท่นหมุนอิสระ คอยสแกนและแยกแยะรูปร่างเป้าหมายจริงออกจากเป้าลวงในวินาทีสุดท้าย",
+          statLabel:"ความแม่นยำ CEP", statVal:"< 1–3 เมตร"
+        },
+        {
+          id:"sk-ins", type:"info", x:65, y:39, label:"สมองกล INS & Proportional Nav",
+          en:"Inertial Navigation & Guidance Bay",
+          body:"ใช้ไจโรสโคปเลเซอร์วัดความเร่งและทิศทางได้เองแม้ GPS ถูกตัดขาด และคำนวณการเลี้ยวดักหน้าเป้าหมายด้วยกฎ Proportional Navigation (a = N · Vc · dλ/dt)",
+          statLabel:"ความถี่คำนวณวิถี", statVal:"100+ ครั้ง/วินาที"
+        },
+        {
+          id:"sk-warhead", type:"info", x:48, y:49, label:"ห้องหัวรบ & ชนวนเฉียดระเบิด",
+          en:"Warhead & Proximity Fuze",
+          body:"เลือกใช้หัวรบเจาะเกราะบังเกอร์หรือแบบสะเก็ดกระจาย พร้อมชนวนเลเซอร์/เรดาร์ที่เลือกจุดระเบิดเหนือเป้าหมายหรือหน่วงเวลาหลังเจาะทะลุได้แม่นยำระดับมิลลิวินาที",
+          statLabel:"โหมดชนวน", statVal:"Impact / Airburst"
+        },
+        {
+          id:"sk-motor", type:"info", x:29, y:57, label:"ห้องเผาไหม้เชื้อเพลิงแข็ง",
+          en:"Dual-Pulse Solid Rocket Motor",
+          body:"เชื้อเพลิงแข็งเก็บรักษาได้นานและพร้อมยิงทันที รุ่นใหม่แบ่งการจุดระเบิดเป็น 2 จังหวะ (Dual-Pulse) เพื่อเก็บพลังงานไว้เร่งความเร็วและหักหลบช่วงโค้งสุดท้ายก่อนถึงเป้า",
+          statLabel:"ความพร้อมยิง", statVal:"Instant Launch"
+        },
+        {
+          id:"sk-fins", type:"info", x:15, y:74, label:"ครีบหางควบคุมอากาศพลศาสตร์",
+          en:"High-G Control Fins",
+          body:"ครีบไทเทเนียมขับเคลื่อนด้วยเซอร์โวมอเตอร์กำลังสูง ทำให้ขีปนาวุธสามารถตีโค้งหักเลี้ยวด้วยแรงจีสูงกว่า 30–50G เพื่อไล่ตามเป้าหมายที่เคลื่อนที่เร็วอย่างเครื่องบินหรือขีปนาวุธด้วยกัน",
+          statLabel:"แรงเลี้ยวสูงสุด", statVal:"30–50 G"
+        }
+      ],
+      prompts: ["ถ้า GPS ถูกแจม ขีปนาวุธยังเข้าเป้าได้ไหม?", "Proportional Navigation ทำงานยังไง?"],
+      qa: {
+        "GPS": "ยังเข้าเป้าได้ครับ เพราะช่วงกลางใช้ระบบ INS (ไจโรสโคปเฉื่อย) ร่วมกับการถ่ายภาพพื้นดินเทียบแผนที่ (DSMAC/TERCOM) และช่วงสุดท้ายใช้ตาอินฟราเรด/เรดาร์ในหัวรบล็อกเป้าเองโดยไม่พึ่งดาวเทียม",
+        "Proportional": "แทนที่จะหันหัวไล่ตามหางเป้าหมาย (ซึ่งทำให้ต้องเลี้ยวโค้งแคบลงเรื่อย ๆ) สูตร Proportional Navigation จะคำนวณจุดดักหน้าโดยปรับอัตราเลี้ยวแปรผันกับอัตราการเปลี่ยนมุมสายตา ทำให้ประหยัดพลังงานและแม่นยำกว่ามาก"
+      }
+    },
+
+    /* -------------------- LEVEL 2: LAYERED AIR DEFENSE -------------------- */
+    airdef: {
+      id: "airdef", parent: "missile", levelTag: "LEVEL 3 / 3 · INTEGRATED AIR DEFENSE",
+      title: "โล่ป้องกันภัยทางอากาศ 3 ชั้น",
+      image: "tactical-assets/scene-airdef.jpg",
+      text: "ไม่มีระบบป้องกันใดที่สมบูรณ์แบบ 100% จึงต้องซ้อนโดมเรดาร์และจรวดสกัดเป็น 3 ชั้นจากระยะไกลถึงระยะประชิด เพื่อลดความน่าจะเป็นที่ภัยคุกคามจะหลุดรอดลงให้เหลือน้อยที่สุด",
+      hotspots: [
+        {
+          id:"ad-hit1", type:"info", x:52, y:22, label:"จุดปะทะ Hit-to-Kill (ชั้นนอก)",
+          en:"Exoatmospheric / Upper-Tier Intercept",
+          body:"แทนที่จะใช้ระเบิดใกล้เคียง จรวดสกัดความเร็วสูงพุ่งชนตรงตัวหัวรบขีปนาวุธวิถีโค้งด้วยความเร็วสัมพัทธ์กว่า 10 มัค ใช้พลังงานจลน์ทำลายหัวรบให้สลายกลางอากาศที่ความสูงหลายสิบกิโลเมตร",
+          statLabel:"วิธีทำลายเป้า", statVal:"Direct Hit-to-Kill"
+        },
+        {
+          id:"ad-hit2", type:"info", x:74, y:37, label:"จุดสกัดขีปนาวุธ (ชั้นกลาง)",
+          en:"Mid-Tier Ballistic & Cruise Intercept",
+          body:"รับมือภัยคุกคามที่หลุดจากชั้นนอกหรือขีปนาวุธร่อนที่บินหลบภูมิประเทศ โดยเรดาร์หลายจุดช่วยส่งต่อพิกัด (Cooperative Engagement) เพื่อยิงสกัดก่อนเข้าถึงเขตเมืองหรือฐานทัพ",
+          statLabel:"โอกาสหลุดรอด 3 ชั้น", statVal:"P = (1-P₁)(1-P₂)(1-P₃)"
+        },
+        {
+          id:"ad-outer", type:"info", x:41, y:44, label:"โดมชั้นนอก (พิสัยไกล)",
+          en:"Long-Range Area Defense (150–400 km)",
+          body:"เรดาร์กำลังส่งสูงตรวจจับเครื่องบินรบและขีปนาวุธวิถีโค้งตั้งแต่ระยะหลายร้อยกิโลเมตร ช่วยขยายพื้นที่คุ้มครองระดับภูมิภาคและบีบให้เครื่องบินฝ่ายตรงข้ามไม่สามารถเข้าใกล้ได้",
+          statLabel:"รัศมีป้องกัน", statVal:"150–400 กม."
+        },
+        {
+          id:"ad-mid", type:"info", x:49, y:55, label:"โดมชั้นกลาง (พิสัยกลาง)",
+          en:"Medium-Range Shield (40–100 km)",
+          body:"กำลังหลักในการสกัดขีปนาวุธร่อน อากาศยานไร้คนขับขนาดใหญ่ และจรวดหลายลำกล้อง สามารถติดตามและสั่งยิงสกัดเป้าหมายหลายสิบเป้าพร้อมกันในเวลาเดียวกัน",
+          statLabel:"รัศมีป้องกัน", statVal:"40–100 กม."
+        },
+        {
+          id:"ad-inner", type:"info", x:65, y:69, label:"โดมชั้นใน SHORAD & ฐานยิง",
+          en:"Short-Range Point Defense (5–15 km)",
+          body:"ด่านสุดท้ายคุ้มครองฐานทัพและโครงสร้างพื้นฐานสำคัญ ใช้ปืนกลนำวิถีเรดาร์ จรวดสกัดราคาประหยัด และเลเซอร์พลังงานสูงเพื่อแก้ปัญหาต้นทุนเมื่อต้องรับมือฝูงโดรนจำนวนมาก",
+          statLabel:"รัศมีป้องกัน", statVal:"5–15 กม."
+        }
+      ],
+      prompts: ["สูตร P(Leak) ของการซ้อน 3 ชั้นคิดยังไง?", "ทำไมต้องใช้ปืนกลหรือเลเซอร์ในชั้นใน?"],
+      qa: {
+        "Leak": "ถ้าแต่ละชั้นมีโอกาสสกัดสำเร็จ 80% (หลุด 20%) ชั้นเดียวจะหลุด 0.2 แต่เมื่อซ้อน 3 ชั้นอิสระต่อกัน โอกาสหลุดครบทั้ง 3 ชั้นจะเหลือเพียง 0.2 × 0.2 × 0.2 = 0.008 หรือแค่ 0.8% เท่านั้น",
+        "เลเซอร์": "เพราะความไม่สมมาตรด้านต้นทุน (Cost Exchange Ratio): การยิงจรวดสกัดราคาลูกละ 30–100 ล้านบาทเพื่อสอยโดรนราคาหลักแสนบาททำได้ไม่ยั่งยืน ชั้นในจึงต้องใช้กระสุนปืนกลอัจฉริยะและเลเซอร์ที่ต้นทุนต่อนัดถูกกว่ามาก"
+      }
+    },
+
+    /* -------------------- LEVEL 1: BRANCH C (C4ISR) -------------------- */
+    c4isr: {
+      id: "c4isr", parent: "theater", levelTag: "LEVEL 2 / 3 · COMMAND & SENSOR WEB",
+      title: "เครือข่ายข่าวกรอง C4ISR",
+      image: "tactical-assets/scene-c4isr.jpg",
+      text: "สมองและระบบประสาทที่เชื่อมดาวเทียมวงโคจรต่ำ ฝูงโดรนสเตลท์ และหน่วยภาคพื้นเข้าเป็นตาข่ายข้อมูลเดียว กดป้าย ⌃ เพื่อซูมลงไปดูสงครามฝูงโดรนและคลื่นรบกวนอิเล็กทรอนิกส์ (EW)",
+      hotspots: [
+        { id:"uav", type:"drill", target:"uav", x:56, y:63, label:"ฝูงโดรนสเตลท์ & สงครามคลื่น EW" },
+        {
+          id:"c4-sat", type:"info", x:46, y:22, label:"ดาวเทียมลาดตระเวน LEO & SAR",
+          en:"Low-Earth Orbit Recon Satellite",
+          body:"ใช้เรดาร์รูรับแสงสังเคราะห์ (SAR) มองทะลุเมฆ ควัน และความมืด พร้อมดาวเทียมสื่อสารวงโคจรต่ำที่ถ่ายทอดภาพสดและพิกัดสนามรบลงสู่ศูนย์บัญชาการได้แทบเรียลไทม์",
+          statLabel:"ความสูงวงโคจร", statVal:"400–600 กม."
+        },
+        {
+          id:"c4-link", type:"info", x:75, y:56, label:"ลิงก์ข้อมูล Mesh Data-Link",
+          en:"Sensor-to-Shooter Network",
+          body:"เชื่อมทุกหน่วยเข้าเป็นเครือข่ายแบบ Mesh — หากโดรนหนึ่งลำมองเห็นเป้าหมาย พิกัดจะถูกส่งตรงเข้าคอมพิวเตอร์คุมยิงของรถถังหรือฐานขีปนาวุธอีกหน่วยทันทีโดยลดขั้นตอนคนกลาง",
+          statLabel:"มูลค่าเครือข่าย", statVal:"Metcalfe's Law ∝ n²"
+        },
+        {
+          id:"c4-cmd", type:"info", x:74, y:81, label:"ศูนย์บัญชาการ & ตัวคูณกำลังรบ",
+          en:"Command Fusion Hub",
+          body:"รวบรวมข้อมูลจากอวกาศ อากาศ และภาคพื้นมาสร้างภาพสถานการณ์ร่วม (Common Operating Picture) ทำหน้าที่เป็นตัวคูณประสิทธิภาพ (α) ในสมการ Lanchester",
+          statLabel:"เวลาอัปเดตภาพรบ", statVal:"< 2 วินาที"
+        }
+      ],
+      prompts: ["C4ISR ย่อมาจากอะไร?", "เรดาร์ SAR บนดาวเทียมมองทะลุเมฆได้ยังไง?"],
+      qa: {
+        "C4ISR": "ย่อมาจาก Command (บัญชาการ), Control (ควบคุม), Communications (สื่อสาร), Computers (ประมวลผล), Intelligence (ข่าวกรอง), Surveillance (เฝ้าตรวจ) และ Reconnaissance (ลาดตระเวน)",
+        "SAR": "กล้องถ่ายภาพปกติใช้แสงที่ตามองเห็นจึงถูกเมฆและความมืดบังได้ แต่ SAR (Synthetic Aperture Radar) ยิงคลื่นไมโครเวฟลงไปสะท้อนพื้นผิวโลกแล้วนำสัญญาณมาสร้างภาพความละเอียดสูงระดับเซนติเมตรได้ทั้งกลางวันกลางคืนและทุกสภาพอากาศ"
+      }
+    },
+
+    /* -------------------- LEVEL 2: UAV SWARM & EW -------------------- */
+    uav: {
+      id: "uav", parent: "c4isr", levelTag: "LEVEL 3 / 3 · AUTONOMY & EW",
+      title: "ฝูงโดรนสเตลท์ & สงครามคลื่น EW",
+      image: "tactical-assets/scene-uav.jpg",
+      text: "สมรภูมิที่มองไม่เห็นด้วยตาเปล่าในสเปกตรัมแม่เหล็กไฟฟ้า: ฝูงโดรนอัตโนมัติประสานงานกันด้วยเครือข่าย AI ปะทะกับโดมคลื่นรบกวนความเข้มสูงจากสถานีสงครามอิเล็กทรอนิกส์ภาคพื้น",
+      hotspots: [
+        {
+          id:"uav-wing", type:"info", x:46, y:19, label:"โดรนแม่ข่ายปีกบินสเตลท์",
+          en:"Stealth Flying-Wing Mothership",
+          body:"รูปทรงไร้หางลดพื้นที่สะท้อนเรดาร์ (RCS) ทำหน้าที่เป็นศูนย์ทวนสัญญาณลอยฟ้า บินเฝ้าตรวจระยะไกล และประสานภารกิจให้กับฝูงโดรนขนาดเล็กด้านล่าง",
+          statLabel:"บทบาทหลัก", statVal:"Stealth Relay & Command"
+        },
+        {
+          id:"uav-swarm", type:"info", x:31, y:36, label:"ฝูงโดรนประสานงาน (Swarm AI)",
+          en:"Decentralized Autonomous Swarm",
+          body:"โดรนหลายสิบลำสื่อสารกันเองแบบกระจายศูนย์ แบ่งหน้าที่ลาดตระเวน ล่อเรดาร์ และชี้เป้า หากลำใดลำหนึ่งถูกทำลาย ลำที่เหลือจะจัดรูปขบวนทดแทนโดยอัตโนมัติ",
+          statLabel:"สถาปัตยกรรม", statVal:"Decentralized AI Mesh"
+        },
+        {
+          id:"uav-loss", type:"info", x:63, y:39, label:"แนวปะทะคลื่นรบกวน (J/S)",
+          en:"Signal Disruption Boundary",
+          body:"เมื่ออัตราส่วนกำลังคลื่นรบกวนต่อสัญญาณจริง (Jamming-to-Signal Ratio) เกินขีดจำกัด โดรนจะขาดการติดต่อกับผู้ควบคุม จึงต้องพึ่งระบบนำทางด้วยภาพจากกล้อง (Optical Nav) บนตัวเครื่องแทน",
+          statLabel:"เกณฑ์ตัดสัญญาณ", statVal:"J/S ∝ (R_t / R_j)²"
+        },
+        {
+          id:"uav-jam", type:"info", x:71, y:56, label:"โดม Jamming & GPS Spoofing",
+          en:"Electromagnetic Interference Dome",
+          body:"Jamming ส่งคลื่นกำลังแรงกลบสัญญาณควบคุมจนโดรนบินต่อไม่ได้ ส่วน Spoofing ส่งสัญญาณดาวเทียมปลอมหลอกให้โดรนเข้าใจพิกัดผิดและบินเบี่ยงออกนอกพื้นที่เป้าหมาย",
+          statLabel:"ย่านความถี่หลัก", statVal:"400 MHz – 5.8 GHz"
+        },
+        {
+          id:"uav-truck", type:"info", x:80, y:78, label:"สถานีสงครามอิเล็กทรอนิกส์เคลื่อนที่",
+          en:"Mobile Electronic Warfare Complex",
+          body:"จานสายอากาศทิศทางกำลังส่งสูงติดตั้งบนรถบรรทุก คอยดักฟัง วิเคราะห์คลื่นวิทยุของฝ่ายตรงข้าม และยิงลำคลื่นรบกวนเฉพาะย่านความถี่โดยไม่กวนสัญญาณของฝ่ายตัวเอง",
+          statLabel:"ระยะแผ่คลื่น", statVal:"20–100+ กม."
+        }
+      ],
+      prompts: ["Jamming กับ Spoofing ต่างกันยังไง?", "โดรนยุคใหม่รับมือการแจมคลื่นยังไง?"],
+      qa: {
+        "Jamming": "Jamming คือการส่งเสียงดังรบกวนในย่านคลื่นวิทยุจนสื่อสารไม่ได้ ส่วน Spoofing แนบเนียนกว่าคือการปลอมสัญญาณ GPS ให้โดรนเชื่อว่าตัวเองอยู่อีกพิกัดหนึ่งแล้วหลงทางไปเอง",
+        "รับมือ": "มี 3 วิธีหลัก: 1) Frequency Hopping สลับความถี่หนีนับร้อยครั้งต่อวินาที 2) Optical/AI Navigation ใช้กล้องบนตัวโดรนจำภาพพื้นดินแทน GPS และ 3) โดรนควบคุมผ่านสายไฟเบอร์ออปติกบางเฉียบที่ไม่แผ่คลื่นวิทยุเลย"
+      }
+    },
+
+    /* -------------------- LEVEL 1: BRANCH D (LOGISTICS) -------------------- */
+    logistics: {
+      id: "logistics", parent: "theater", levelTag: "LEVEL 2 / 3 · LOGISTICS & OPERATIONS MATH",
+      title: "ฐานส่งกำลังบำรุง & ยุทธการร่วม",
+      image: "tactical-assets/scene-logistics.jpg",
+      text: "คำกล่าวคลาสสิก 'มือสมัครเล่นคุยเรื่องยุทธวิธี มืออาชีพคุยเรื่องโลจิสติกส์' — กองพลยานเกราะต้องการเชื้อเพลิง กระสุน และอะไหล่หลายร้อยตันต่อวัน ผ่านเครือข่ายเส้นทางที่วางแผนด้วยคณิตศาสตร์ Operations Research",
+      hotspots: [
+        {
+          id:"log-heli", type:"info", x:33, y:28, label:"ฮับลำเลียงทางอากาศ (Heavy Lift)",
+          en:"Tactical Airlift & Medevac",
+          body:"เฮลิคอปเตอร์ลำเลียงหนักช่วยส่งกระสุนเร่งด่วน อะไหล่เครื่องยนต์ และส่งกลับสายแพทย์ข้ามภูมิประเทศภูเขาที่รถบรรทุกเข้าถึงช้า ลดเวลาตอบสนองในสถานการณ์วิกฤต",
+          statLabel:"บรรทุกต่อเที่ยว", statVal:"10–12 ตัน"
+        },
+        {
+          id:"log-depot", type:"info", x:39, y:40, label:"ฐานรวมพลแนวหน้า (Forward Staging)",
+          en:"Forward Operating & Supply Base",
+          body:"จุดพักกระจายกำลังที่ต้องตั้งในระยะสมดุล — ใกล้แนวรบพอให้เติมน้ำมันและกระสุนได้ไว แต่ไกลพอจะลดความเสี่ยงจากปืนใหญ่และโดรนระยะสั้นของฝ่ายตรงข้าม",
+          statLabel:"ระยะปลอดภัยมาตรฐาน", statVal:"20–50 กม. หลังแนว"
+        },
+        {
+          id:"log-choke", type:"info", x:58, y:47, label:"เส้นทางส่งกำลัง & จุดคอขวด",
+          en:"Supply Corridor & Chokepoint",
+          body:"ถนนหุบเขา สะพาน และทางแยกคือจุดคอขวด (Chokepoint) ที่เปราะบางที่สุดในทฤษฎีกราฟ (Min-Cut) หากถูกตัดขาดจะทำให้กำลังรบแนวหน้าทั้งกองพลหยุดชะงัก",
+          statLabel:"ทฤษฎีที่ใช้วิเคราะห์", statVal:"Graph Theory / Max-Flow"
+        },
+        {
+          id:"log-convoy", type:"info", x:67, y:76, label:"ขบวนรถเชื้อเพลิง & กระสุน",
+          en:"Armored Logistics Convoy",
+          body:"รถถัง 1 คันกินน้ำมันมากถึง 300–500 ลิตรต่อระยะทาง 100 กม. การวางแผนตารางขนส่งด้วย Linear Programming ช่วยลดต้นทุนและเวลาจอดรอของขบวนรถลงได้ 28–35%",
+          statLabel:"สัดส่วนหนุนต่อรบ", statVal:"Tooth-to-Tail ~3:1"
+        },
+        {
+          id:"log-math", type:"info", x:84, y:89, label:"กฎกำลังสอง Lanchester N²",
+          en:"Lanchester's Square Law",
+          body:"ในสงครามยิงระยะไกล อำนาจรบแปรผันตามกำลังสองของจำนวนหน่วยที่ส่งเข้าปะทะพร้อมกันได้จริง (Power ∝ α·N²) โลจิสติกส์ที่ดีจึงเป็นตัวตัดสินว่าคุณจะรักษาจำนวน N ในแนวหน้าไว้ได้สูงแค่ไหน",
+          statLabel:"สมการหลัก", statVal:"αA₀² - βB₀² = const"
+        }
+      ],
+      prompts: ["กฎกำลังสอง Lanchester N² คำนวณยังไง?", "Tooth-to-Tail Ratio คืออะไร?"],
+      qa: {
+        "Lanchester": "สมการ αA₀² - βB₀² = const หมายความว่าฝ่ายที่มีกำลัง 10 หน่วยเทียบ 6 หน่วย (อาวุธเท่ากัน) จะมีอำนาจรบเหนือกว่า 100 ต่อ 36 และจบศึกโดยฝ่าย 10 หน่วยยังเหลือรอดถึง √(100 - 36) = 8 หน่วยเต็ม ๆ",
+        "Tooth": "Tooth-to-Tail Ratio คือสัดส่วนระหว่างกำลังรบแนวหน้า (Tooth) กับกำลังสนับสนุนด้านหลังทั้งขนส่ง ซ่อมบำรุง แพทย์ และข่าวกรอง (Tail) ในกองทัพสมัยใหม่มักมีกำลังสนับสนุน 3–5 คนต่อทหารรบแนวหน้า 1 คน"
+      }
+    }
+  };
+
+  /* =========================================================================
+     2. BUILD FULL 44-NODE EXPLORATION MAP GRAPH (10 SCENES + 34 DETAILS)
+     ========================================================================= */
+  var MAP_NODES = [
+    /* Level 0 Root */
+    { id:"theater",     scene:"theater",   pop:null,           parent:null,        label:"ยุทธการรวมเหล่า",       x:800,  y:85,  isScene:true },
+
+    /* Level 1 Scenes (4 major branches) */
+    { id:"tank",        scene:"tank",      pop:null,           parent:"theater",   label:"ยานเกราะประจัญบาน",     x:240,  y:260, isScene:true },
+    { id:"missile",     scene:"missile",   pop:null,           parent:"theater",   label:"ขีปนาวุธ & โล่ป้องกัน", x:630,  y:260, isScene:true },
+    { id:"c4isr",       scene:"c4isr",     pop:null,           parent:"theater",   label:"เครือข่าย C4ISR",       x:1030, y:260, isScene:true },
+    { id:"logistics",   scene:"logistics", pop:null,           parent:"theater",   label:"ฐานส่งกำลังบำรุง",      x:1380, y:260, isScene:true },
+
+    /* Tank direct details */
+    { id:"tank-fcs",    scene:"tank",      pop:"tank-fcs",     parent:"tank",      label:"ป้อมปืน & FCS",         x:70,   y:420, isScene:false },
+    { id:"tank-gun",    scene:"tank",      pop:"tank-gun",     parent:"tank",      label:"ปืนใหญ่ 120 มม.",       x:150,  y:470, isScene:false },
+    { id:"tank-engine", scene:"tank",      pop:"tank-engine",  parent:"tank",      label:"เครื่องยนต์ 1,500 hp",  x:235,  y:420, isScene:false },
+
+    /* Level 2 Tank sub-scenes */
+    { id:"armor",       scene:"armor",     pop:null,           parent:"tank",      label:"ผ่าชั้นเกราะ & ERA",     x:130,  y:585, isScene:true },
+    { id:"aps",         scene:"aps",       pop:null,           parent:"tank",      label:"โดมสกัด APS",           x:365,  y:585, isScene:true },
+
+    /* Armor details */
+    { id:"arm-apfsds",  scene:"armor",     pop:"arm-apfsds",   parent:"armor",     label:"หัวเจาะ APFSDS",        x:35,   y:755, isScene:false },
+    { id:"arm-slope",   scene:"armor",     pop:"arm-slope",    parent:"armor",     label:"เกราะลาดเอียง 60°",     x:95,   y:825, isScene:false },
+    { id:"arm-era",     scene:"armor",     pop:"arm-era",      parent:"armor",     label:"แผ่นระเบิด ERA",        x:155,  y:755, isScene:false },
+    { id:"arm-ceramic", scene:"armor",     pop:"arm-ceramic",  parent:"armor",     label:"เซรามิกหกเหลี่ยม",      x:215,  y:825, isScene:false },
+    { id:"arm-spall",   scene:"armor",     pop:"arm-spall",    parent:"armor",     label:"Spall Liner",           x:265,  y:755, isScene:false },
+
+    /* APS details */
+    { id:"aps-atgm",    scene:"aps",       pop:"aps-atgm",     parent:"aps",       label:"จรวด ATGM",             x:315,  y:825, isScene:false },
+    { id:"aps-burst",   scene:"aps",       pop:"aps-burst",    parent:"aps",       label:"Hard-Kill Burst",       x:365,  y:755, isScene:false },
+    { id:"aps-radar",   scene:"aps",       pop:"aps-radar",    parent:"aps",       label:"เรดาร์ 360°",           x:415,  y:825, isScene:false },
+    { id:"aps-optic",   scene:"aps",       pop:"aps-optic",    parent:"aps",       label:"แจ้งเตือนเลเซอร์",      x:465,  y:755, isScene:false },
+    { id:"aps-smoke",   scene:"aps",       pop:"aps-smoke",    parent:"aps",       label:"ม่านควัน Soft-Kill",    x:515,  y:825, isScene:false },
+
+    /* Missile direct details */
+    { id:"msl-plume",   scene:"missile",   pop:"msl-plume",    parent:"missile",   label:"Shock Diamonds",        x:545,  y:425, isScene:false },
+    { id:"msl-tel",     scene:"missile",   pop:"msl-tel",      parent:"missile",   label:"ฐานยิง TEL",            x:715,  y:425, isScene:false },
+
+    /* Level 2 Missile sub-scenes */
+    { id:"seeker",      scene:"seeker",    pop:null,           parent:"missile",   label:"ผ่าโครงสร้างหัวรบ",      x:600,  y:585, isScene:true },
+    { id:"airdef",      scene:"airdef",    pop:null,           parent:"missile",   label:"โล่ป้องกันภัย 3 ชั้น",   x:845,  y:585, isScene:true },
+
+    /* Seeker details */
+    { id:"sk-eye",      scene:"seeker",    pop:"sk-eye",       parent:"seeker",    label:"ตา Seeker IR/Radar",    x:565,  y:755, isScene:false },
+    { id:"sk-ins",      scene:"seeker",    pop:"sk-ins",       parent:"seeker",    label:"สมองกล INS",            x:615,  y:825, isScene:false },
+    { id:"sk-warhead",  scene:"seeker",    pop:"sk-warhead",   parent:"seeker",    label:"ห้องหัวรบ",             x:660,  y:755, isScene:false },
+    { id:"sk-motor",    scene:"seeker",    pop:"sk-motor",     parent:"seeker",    label:"เชื้อเพลิงแข็ง",        x:705,  y:825, isScene:false },
+    { id:"sk-fins",     scene:"seeker",    pop:"sk-fins",      parent:"seeker",    label:"ครีบหาง 50G",           x:750,  y:755, isScene:false },
+
+    /* Air Defense details */
+    { id:"ad-hit1",     scene:"airdef",    pop:"ad-hit1",      parent:"airdef",    label:"Hit-to-Kill",           x:795,  y:825, isScene:false },
+    { id:"ad-hit2",     scene:"airdef",    pop:"ad-hit2",      parent:"airdef",    label:"จุดสกัดชั้นกลาง",       x:845,  y:755, isScene:false },
+    { id:"ad-outer",    scene:"airdef",    pop:"ad-outer",     parent:"airdef",    label:"โดมไกล 400 กม.",        x:895,  y:825, isScene:false },
+    { id:"ad-mid",      scene:"airdef",    pop:"ad-mid",       parent:"airdef",    label:"โดมกลาง 100 กม.",       x:945,  y:755, isScene:false },
+    { id:"ad-inner",    scene:"airdef",    pop:"ad-inner",     parent:"airdef",    label:"โดมใกล้ SHORAD",        x:995,  y:825, isScene:false },
+
+    /* C4ISR direct details */
+    { id:"c4-sat",      scene:"c4isr",     pop:"c4-sat",       parent:"c4isr",     label:"ดาวเทียม SAR",          x:940,  y:425, isScene:false },
+    { id:"c4-link",     scene:"c4isr",     pop:"c4-link",      parent:"c4isr",     label:"Mesh Data-Link",        x:1030, y:470, isScene:false },
+    { id:"c4-cmd",      scene:"c4isr",     pop:"c4-cmd",       parent:"c4isr",     label:"ศูนย์บัญชาการ",          x:1120, y:425, isScene:false },
+
+    /* Level 2 C4ISR sub-scene */
+    { id:"uav",         scene:"uav",       pop:null,           parent:"c4isr",     label:"ฝูงโดรน & คลื่น EW",     x:1155, y:585, isScene:true },
+
+    /* UAV & EW details */
+    { id:"uav-wing",    scene:"uav",       pop:"uav-wing",     parent:"uav",       label:"โดรนแม่ข่ายสเตลท์",      x:1055, y:755, isScene:false },
+    { id:"uav-swarm",   scene:"uav",       pop:"uav-swarm",    parent:"uav",       label:"Swarm AI",              x:1115, y:825, isScene:false },
+    { id:"uav-loss",    scene:"uav",       pop:"uav-loss",     parent:"uav",       label:"แนวตัดสัญญาณ J/S",       x:1170, y:755, isScene:false },
+    { id:"uav-jam",     scene:"uav",       pop:"uav-jam",      parent:"uav",       label:"Jamming/Spoofing",      x:1230, y:825, isScene:false },
+    { id:"uav-truck",   scene:"uav",       pop:"uav-truck",    parent:"uav",       label:"สถานี EW เคลื่อนที่",    x:1295, y:755, isScene:false },
+
+    /* Logistics details */
+    { id:"log-heli",    scene:"logistics", pop:"log-heli",     parent:"logistics", label:"ลำเลียงทางอากาศ",        x:1275, y:425, isScene:false },
+    { id:"log-depot",   scene:"logistics", pop:"log-depot",    parent:"logistics", label:"ฐานรวมพลแนวหน้า",        x:1345, y:485, isScene:false },
+    { id:"log-choke",   scene:"logistics", pop:"log-choke",    parent:"logistics", label:"จุดคอขวด Chokepoint",    x:1415, y:425, isScene:false },
+    { id:"log-convoy",  scene:"logistics", pop:"log-convoy",   parent:"logistics", label:"ขบวนเชื้อเพลิง",         x:1480, y:485, isScene:false },
+    { id:"log-math",    scene:"logistics", pop:"log-math",     parent:"logistics", label:"กฎ Lanchester N²",       x:1530, y:425, isScene:false }
+  ];
+
+  var state = {
+    sceneId: "theater",
+    activePopId: null,
+    visited: { theater: true },
+    mx: 0, my: 0, curX: 0, curY: 0,
+    /* Hover camera-pull & interactive scroll zoom */
+    hoverFocus: null,
+    zoomTarget: 1.0,
+    zoomCur: 1.0,
+    pullX: 0, pullY: 0,
+    /* Interactive Pan & Zoom Map State */
+    mapScale: 1.0,
+    mapTx: 0,
+    mapTy: 0,
+    mapDrag: false,
+    mapLastX: 0,
+    mapLastY: 0
+  };
+
+  /* Preload all 10 high-res artworks quietly in background */
+  Object.keys(SCENES).forEach(function(k){
+    var im = new Image(); im.src = SCENES[k].image;
+  });
+
+  var elPWrap   = document.getElementById("parallaxWrap");
+  var elPrev    = document.getElementById("scenePrev");
+  var elCur     = document.getElementById("sceneCur");
+  var elHS      = document.getElementById("hotspots");
+  var elPop     = document.getElementById("hsPopover");
+  var elGlow    = document.getElementById("hoverGlow");
+  var elTether  = document.getElementById("tetherSvg");
+  var elStory   = document.getElementById("storyDock");
+
+  /* =========================================================================
+     3. SCENE SWITCHING WITH SPATIAL ZOOM TRANSITION & MULTI-LEVEL BREADCRUMB
+     ========================================================================= */
+  function openScene(targetId, originX, originY, autoPopId){
+    var next = SCENES[targetId];
+    if(!next) return;
+    var prev = SCENES[state.sceneId];
+    var isSame = (targetId === state.sceneId && elCur.style.backgroundImage);
+
+    closePopover();
+    clearHoverFocus();
+    state.zoomTarget = 1.0;
+    document.getElementById("askReply").classList.remove("open");
+
+    if(!isSame){
+      var ox = (originX != null ? originX : 50) + "%";
+      var oy = (originY != null ? originY : 50) + "%";
+      var isDrillIn = prev && (next.parent === prev.id);
+
+      if(prev && elCur.style.backgroundImage){
+        elPrev.style.transition = "none";
+        elPrev.style.backgroundImage = elCur.style.backgroundImage;
+        elPrev.style.transformOrigin = ox + " " + oy;
+        elPrev.style.transform = "scale(1.02)";
+        elPrev.style.filter = "blur(0px)";
+        elPrev.style.opacity = "1";
+        void elPrev.offsetWidth;
+        elPrev.style.transition = "opacity .76s cubic-bezier(.22,.8,.26,1), transform .92s cubic-bezier(.22,.8,.26,1), filter .76s ease";
+        elPrev.style.transform = isDrillIn ? "scale(1.38)" : "scale(0.92)";
+        elPrev.style.filter = isDrillIn ? "blur(6px)" : "blur(3px)";
+        elPrev.style.opacity = "0";
+      }
+
+      elCur.style.transition = "none";
+      elCur.style.backgroundImage = 'url("' + next.image + '")';
+      elCur.style.transformOrigin = "50% 50%";
+      elCur.style.transform = isDrillIn ? "scale(1.16)" : "scale(1.07)";
+      elCur.style.filter = "blur(5px)";
+      elCur.style.opacity = "0";
+      void elCur.offsetWidth;
+      elCur.style.transition = "opacity .78s cubic-bezier(.22,.8,.26,1), transform 1.02s cubic-bezier(.22,.8,.26,1), filter .85s ease";
+      elCur.style.opacity = "1";
+      elCur.style.transform = "scale(1.02)";
+      elCur.style.filter = "blur(0px)";
+    }
+
+    state.sceneId = targetId;
+    state.visited[targetId] = true;
+
+    // Animate Bottom-Left Typography gently
+    elStory.classList.remove("entering");
+    void elStory.offsetWidth;
+    elStory.classList.add("entering");
+    document.getElementById("storyLevel").textContent = next.levelTag;
+    document.getElementById("storyTitle").textContent = next.title;
+    document.getElementById("storyText").textContent = next.text;
+
+    // Update Top-Left Back Pill + Full Multi-Level Breadcrumb
+    var btnBack = document.getElementById("btnBack");
+    var crumbBar = document.getElementById("crumbBar");
+    if(next.parent){
+      btnBack.classList.remove("hidden");
+      document.getElementById("backLabel").textContent = "กลับไปที่ " + SCENES[next.parent].title;
+
+      var chain = [];
+      var cur = targetId;
+      while(cur){ chain.unshift(cur); cur = SCENES[cur].parent; }
+      crumbBar.innerHTML = "";
+      chain.forEach(function(cid, idx){
+        if(idx > 0){
+          var sep = document.createElement("span"); sep.textContent = "›"; sep.style.opacity = ".5";
+          crumbBar.appendChild(sep);
+        }
+        if(idx < chain.length - 1){
+          var cb = document.createElement("button");
+          cb.type = "button"; cb.className = "crumb-btn"; cb.textContent = SCENES[cid].title;
+          cb.addEventListener("click", function(){ openScene(cid, 50, 50, null); });
+          crumbBar.appendChild(cb);
+        } else {
+          var cs = document.createElement("span"); cs.className = "crumb-cur"; cs.textContent = SCENES[cid].title;
+          crumbBar.appendChild(cs);
+        }
+      });
+      crumbBar.classList.remove("hidden");
+    } else {
+      btnBack.classList.add("hidden");
+      crumbBar.classList.add("hidden");
+    }
+
+    buildHotspots(next);
+
+    // Ask AI Quick Prompts
+    var sugHost = document.getElementById("askSuggest");
+    sugHost.innerHTML = "";
+    (next.prompts || []).forEach(function(q){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ask-chip"; b.textContent = q;
+      b.addEventListener("click", function(){ answerAsk(q); });
+      sugHost.appendChild(b);
+    });
+
+    updateProgress();
+
+    if(autoPopId){
+      setTimeout(function(){
+        var hs = next.hotspots.find(function(h){ return h.id === autoPopId; });
+        if(hs) openPopover(hs);
+      }, 280);
+    }
+  }
+
+  function setHoverFocus(hs){
+    state.hoverFocus = hs;
+    elHS.classList.add("has-hover");
+    elGlow.style.background =
+      "radial-gradient(320px 260px at " + hs.x + "% " + hs.y + "%, rgba(160, 232, 255, .20) 0%, rgba(120, 195, 255, .07) 44%, transparent 74%)";
+    elGlow.classList.add("on");
+  }
+
+  function clearHoverFocus(){
+    state.hoverFocus = null;
+    elHS.classList.remove("has-hover");
+    elGlow.classList.remove("on");
+  }
+
+  function buildHotspots(scene){
+    elHS.innerHTML = "";
+    elHS.classList.remove("has-hover");
+    scene.hotspots.forEach(function(hs, idx){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hs-pill" + (hs.type === "drill" ? " is-drill" : "");
+      btn.setAttribute("data-hs", hs.id);
+      btn.style.left = hs.x + "%";
+      btn.style.top  = hs.y + "%";
+      btn.style.animationDelay = (80 + idx * 65) + "ms";
+
+      var inner = "";
+      if(hs.type === "drill"){
+        inner += '<svg class="hs-hover-chev" viewBox="0 0 28 22" aria-hidden="true"><polyline points="5 17 14 9 23 17"></polyline><polyline points="7 10 14 4 21 10" stroke-opacity=".68"></polyline></svg>';
+        inner += '<svg class="hs-chev" viewBox="0 0 24 24"><polyline points="7 16 12 11 17 16"></polyline><polyline points="7 10 12 5 17 10"></polyline></svg>';
+      } else {
+        inner += '<span class="hs-beacon" aria-hidden="true"></span>';
+      }
+      inner += '<span class="hs-label">' + hs.label + '</span>';
+      if(state.visited[hs.type === "drill" ? hs.target : hs.id]){
+        inner += '<span class="hs-seen" title="สำรวจแล้ว"></span>';
+      }
+      btn.innerHTML = inner;
+
+      btn.addEventListener("pointerenter", function(){ setHoverFocus(hs); });
+      btn.addEventListener("pointerleave", function(){ clearHoverFocus(); });
+      btn.addEventListener("focus", function(){ setHoverFocus(hs); });
+      btn.addEventListener("blur", function(){ clearHoverFocus(); });
+
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        if(hs.type === "drill"){
+          btn.classList.add("is-diving");
+          setTimeout(function(){ openScene(hs.target, hs.x, hs.y, null); }, 130);
+        } else {
+          openPopover(hs);
+        }
+      });
+      elHS.appendChild(btn);
+    });
+  }
+
+  function drawTether(x1, y1, x2, y2){
+    var midX = (x1 + x2) / 2;
+    elTether.innerHTML =
+      '<path d="M' + x1 + ',' + y1 + ' Q' + midX + ',' + y1 + ' ' + x2 + ',' + y2 + '" fill="none" stroke="rgba(140,228,255,0.48)" stroke-width="1.3" stroke-dasharray="4 4"/>' +
+      '<circle cx="' + x1 + '" cy="' + y1 + '" r="4" fill="#7CE8FF"/>' +
+      '<circle cx="' + x1 + '" cy="' + y1 + '" r="10" fill="none" stroke="rgba(124,232,255,0.45)" stroke-width="1.2"/>';
+  }
+
+  function openPopover(hs){
+    state.activePopId = hs.id;
+    state.visited[hs.id] = true;
+    updateProgress();
+
+    elHS.querySelectorAll(".hs-pill").forEach(function(p){
+      var match = p.getAttribute("data-hs") === hs.id;
+      p.classList.toggle("is-active", match);
+      if(match && !p.querySelector(".hs-seen")){
+        var dot = document.createElement("span"); dot.className = "hs-seen"; p.appendChild(dot);
+      }
+    });
+
+    document.getElementById("popTitle").textContent = hs.label;
+    document.getElementById("popEn").textContent = hs.en || "";
+    document.getElementById("popBody").textContent = hs.body || "";
+    document.getElementById("popStat").innerHTML = '<span>' + (hs.statLabel || "สถานะ") + '</span><b>' + (hs.statVal || "ACTIVE") + '</b>';
+
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var pw = Math.min(336, vw - 32), ph = 210;
+    var px = (hs.x / 100) * vw;
+    var py = (hs.y / 100) * vh;
+
+    var onRight = (px + 28 + pw <= vw - 20);
+    var left = onRight ? (px + 28) : (px - pw - 28);
+    if(left < 16) left = Math.max(16, (vw - pw) / 2);
+
+    var top = py - 26;
+    if(top + ph > vh - 86) top = vh - ph - 86;
+    if(top < 74) top = 74;
+
+    elPop.style.left = left + "px";
+    elPop.style.top  = top + "px";
+    elPop.classList.add("open");
+
+    // Draw hairline tether between hotspot center and popover edge
+    var edgeX = onRight ? left : (left + pw);
+    drawTether(px, py, edgeX, Math.min(top + 32, top + ph - 20));
+  }
+
+  function closePopover(){
+    state.activePopId = null;
+    elPop.classList.remove("open");
+    elTether.innerHTML = "";
+    elHS.querySelectorAll(".hs-pill.is-active").forEach(function(p){ p.classList.remove("is-active"); });
+  }
+
+  /* =========================================================================
+     4. INTERACTIVE PAN & ZOOM EXPLORATION MAP (WITH SCENE THUMBNAILS!)
+     ========================================================================= */
+  function updateProgress(){
+    var total = MAP_NODES.length;
+    var count = 0;
+    var sceneCount = 0;
+    MAP_NODES.forEach(function(n){
+      if(state.visited[n.id]){
+        count++;
+        if(n.isScene) sceneCount++;
+      }
+    });
+    document.getElementById("mapBadge").textContent = count;
+    document.getElementById("mapSceneCount").textContent = "ซีน " + sceneCount + " / 10";
+    document.getElementById("mapCount").textContent = "สำรวจแล้ว " + count + " / " + total + " จุด";
+  }
+
+  function applyMapTransform(){
+    var g = document.getElementById("mapRootGroup");
+    if(!g) return;
+    g.setAttribute("transform", "translate(" + state.mapTx.toFixed(1) + "," + state.mapTy.toFixed(1) + ") scale(" + state.mapScale.toFixed(3) + ")");
+  }
+
+  function renderMap(){
+    var svg = document.getElementById("mapSvg");
+    var byId = {};
+    MAP_NODES.forEach(function(n){ byId[n.id] = n; });
+
+    var defs = ['<defs>'];
+    Object.keys(SCENES).forEach(function(sid){
+      defs.push('<clipPath id="clip-' + sid + '"><rect x="-46" y="-26" width="92" height="52" rx="10"/></clipPath>');
+    });
+    defs.push('</defs>');
+
+    var out = [defs.join(""), '<g id="mapRootGroup">'];
+
+    // Edges
+    MAP_NODES.forEach(function(n){
+      if(!n.parent || !byId[n.parent]) return;
+      var p = byId[n.parent];
+      var lit = state.visited[n.id] && state.visited[n.parent];
+      var midY = (p.y + n.y) / 2;
+      out.push('<path d="M' + p.x + ',' + p.y + ' C' + p.x + ',' + midY + ' ' + n.x + ',' + midY + ' ' + n.x + ',' + n.y + '" fill="none" stroke="' + (lit ? (n.isScene ? 'rgba(255,184,112,0.72)' : 'rgba(124,232,255,0.68)') : 'rgba(255,255,255,0.13)') + '" stroke-width="' + (lit ? (n.isScene ? 2.4 : 1.7) : 1.1) + '" stroke-dasharray="' + (lit ? '' : '4 5') + '"/>');
+    });
+
+    // Nodes
+    MAP_NODES.forEach(function(n){
+      var isCur = (n.pop ? (state.activePopId === n.pop) : (state.sceneId === n.scene && !state.activePopId));
+      var isVis = !!state.visited[n.id];
+
+      if(n.isScene){
+        var sc = SCENES[n.scene];
+        var bd = isCur ? "#FFFFFF" : (isVis ? "#FFB870" : "rgba(255,255,255,0.28)");
+        out.push('<g class="m-node" data-nid="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" style="cursor:pointer">');
+        if(isCur){
+          out.push('<rect x="-53" y="-33" width="106" height="66" rx="14" fill="none" stroke="#7CE8FF" stroke-opacity="0.65" stroke-width="2"/>');
+        }
+        out.push('<rect x="-46" y="-26" width="92" height="52" rx="10" fill="#0B1320" stroke="' + bd + '" stroke-width="' + (isCur ? 2.4 : 1.6) + '"/>');
+        out.push('<image href="' + sc.image + '" x="-46" y="-26" width="92" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-' + n.scene + ')" opacity="' + (isVis ? 0.92 : 0.42) + '"/>');
+        out.push('<rect x="-46" y="-26" width="92" height="52" rx="10" fill="none" stroke="' + bd + '" stroke-width="' + (isCur ? 2.4 : 1.6) + '"/>');
+        out.push('<text x="0" y="44" text-anchor="middle" fill="' + (isVis ? '#FFFFFF' : 'rgba(220,232,244,0.68)') + '" font-family="IBM Plex Sans Thai,sans-serif" font-size="13.5" font-weight="600">' + n.label + '</text>');
+        out.push('</g>');
+      } else {
+        var r = isCur ? 11 : 8;
+        var stroke = isCur ? "#FFFFFF" : (isVis ? "#7CE8FF" : "rgba(255,255,255,0.32)");
+        var fill = isCur ? "rgba(124,232,255,0.42)" : (isVis ? "rgba(124,232,255,0.18)" : "rgba(14,22,36,0.92)");
+        out.push('<g class="m-node" data-nid="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" style="cursor:pointer">');
+        if(isCur){
+          out.push('<circle cx="0" cy="0" r="18" fill="none" stroke="#7CE8FF" stroke-opacity="0.6" stroke-width="1.8"/>');
+        }
+        out.push('<circle cx="0" cy="0" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.7"/>');
+        out.push('<text x="0" y="24" text-anchor="middle" fill="' + (isVis ? '#E8F2FA' : 'rgba(210,225,240,0.52)') + '" font-family="IBM Plex Sans Thai,sans-serif" font-size="11.5" font-weight="' + (isVis ? 500 : 400) + '">' + n.label + '</text>');
+        out.push('</g>');
+      }
+    });
+
+    out.push('</g>');
+    svg.innerHTML = out.join("");
+    applyMapTransform();
+
+    svg.querySelectorAll(".m-node").forEach(function(g){
+      g.addEventListener("click", function(e){
+        e.stopPropagation();
+        var nid = g.getAttribute("data-nid");
+        var node = byId[nid];
+        document.getElementById("mapModal").classList.remove("open");
+        if(node) openScene(node.scene, 50, 50, node.pop);
+      });
+    });
+  }
+
+  /* Map Pan & Zoom Events */
+  var mapBody = document.getElementById("mapBody");
+  mapBody.addEventListener("pointerdown", function(e){
+    if(e.target.closest(".m-node") || e.target.closest(".mz-btn")) return;
+    state.mapDrag = true;
+    state.mapLastX = e.clientX;
+    state.mapLastY = e.clientY;
+  });
+  window.addEventListener("pointermove", function(e){
+    if(!state.mapDrag) return;
+    var dx = (e.clientX - state.mapLastX) * 1.35;
+    var dy = (e.clientY - state.mapLastY) * 1.35;
+    state.mapLastX = e.clientX;
+    state.mapLastY = e.clientY;
+    state.mapTx += dx;
+    state.mapTy += dy;
+    applyMapTransform();
+  });
+  window.addEventListener("pointerup", function(){ state.mapDrag = false; });
+
+  mapBody.addEventListener("wheel", function(e){
+    e.preventDefault();
+    var factor = e.deltaY < 0 ? 1.12 : 0.89;
+    state.mapScale = Math.max(0.55, Math.min(2.4, state.mapScale * factor));
+    applyMapTransform();
+  }, { passive: false });
+
+  document.getElementById("mzIn").addEventListener("click", function(){
+    state.mapScale = Math.min(2.4, state.mapScale * 1.2); applyMapTransform();
+  });
+  document.getElementById("mzOut").addEventListener("click", function(){
+    state.mapScale = Math.max(0.55, state.mapScale / 1.2); applyMapTransform();
+  });
+  document.getElementById("mzReset").addEventListener("click", function(){
+    state.mapScale = 1.0; state.mapTx = 0; state.mapTy = 0; applyMapTransform();
+  });
+
+  /* =========================================================================
+     5. ASK AI DRAWER (Contextual Knowledge Across All 10 Scenes)
+     ========================================================================= */
+  function answerAsk(q){
+    var sc = SCENES[state.sceneId];
+    var low = q.toLowerCase();
+    var ans = null;
+
+    if(sc.qa){
+      Object.keys(sc.qa).forEach(function(k){
+        if(!ans && low.indexOf(k.toLowerCase()) !== -1) ans = sc.qa[k];
+      });
+    }
+    if(!ans){
+      Object.keys(SCENES).forEach(function(sid){
+        SCENES[sid].hotspots.forEach(function(h){
+          if(!ans && h.body){
+            var keyTh = h.label.toLowerCase().slice(0, 4);
+            var keyEn = h.en ? h.en.toLowerCase().split(" ")[0] : "";
+            if(low.indexOf(keyTh) !== -1 || (keyEn && low.indexOf(keyEn) !== -1)){
+              ans = h.label + ": " + h.body;
+            }
+          }
+        });
+      });
+    }
+    if(!ans){
+      Object.keys(SCENES).forEach(function(sid){
+        var qa = SCENES[sid].qa || {};
+        Object.keys(qa).forEach(function(k){
+          if(!ans && low.indexOf(k.toLowerCase()) !== -1) ans = qa[k];
+        });
+      });
+    }
+    if(!ans){
+      ans = "ในมุมมอง «" + sc.title + "» — " + sc.text + " ลองคลิกป้ายบนภาพหรือเปิดแผนที่มุมซ้ายบนเพื่อสำรวจครบทั้ง 10 ซีนได้เลยครับ";
+    }
+
+    document.getElementById("askReplyTitle").textContent = "✦ " + sc.title;
+    document.getElementById("askReplyText").textContent = ans;
+    document.getElementById("askReply").classList.add("open");
+  }
+
+  /* =========================================================================
+     6. SUBTLE PARALLAX & ATMOSPHERE PARTICLES
+     ========================================================================= */
+  var fx = document.getElementById("fxCanvas");
+  var fctx = fx.getContext("2d");
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = window.innerWidth, H = window.innerHeight;
+  var motes = [];
+
+  function resizeFx(){
+    W = window.innerWidth; H = window.innerHeight;
+    fx.width = Math.floor(W * dpr); fx.height = Math.floor(H * dpr);
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeFx);
+  resizeFx();
+
+  for(var i=0; i<34; i++){
+    motes.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 0.8 + Math.random() * 1.5,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: -0.14 - Math.random() * 0.32,
+      a: 0.14 + Math.random() * 0.42,
+      warm: Math.random() > 0.68
+    });
+  }
+
+  window.addEventListener("pointermove", function(e){
+    state.mx = (e.clientX / W - 0.5) * 2;
+    state.my = (e.clientY / H - 0.5) * 2;
+  });
+
+  function animate(){
+    state.curX += (state.mx - state.curX) * 0.055;
+    state.curY += (state.my - state.curY) * 0.055;
+
+    // Gentle camera lean & zoom pull toward hovered hotspot!
+    var targetPullX = state.hoverFocus ? ((50 - state.hoverFocus.x) * 0.34) : 0;
+    var targetPullY = state.hoverFocus ? ((50 - state.hoverFocus.y) * 0.24) : 0;
+    var targetZoom  = state.hoverFocus ? Math.max(state.zoomTarget, 1.036) : state.zoomTarget;
+
+    state.pullX   += (targetPullX - state.pullX) * 0.065;
+    state.pullY   += (targetPullY - state.pullY) * 0.065;
+    state.zoomCur += (targetZoom  - state.zoomCur) * 0.075;
+
+    var tx = (-state.curX * 14 + state.pullX).toFixed(2);
+    var ty = (-state.curY * 9  + state.pullY).toFixed(2);
+    var sc = state.zoomCur.toFixed(4);
+    elPWrap.style.transform = "translate3d(" + tx + "px," + ty + "px,0) scale(" + sc + ")";
+    elHS.style.transform    = "translate3d(" + (-state.curX * 6 + state.pullX * 0.48).toFixed(2) + "px," + (-state.curY * 4 + state.pullY * 0.48).toFixed(2) + "px,0) scale(" + (1 + (state.zoomCur - 1) * 0.42).toFixed(4) + ")";
+
+    fctx.clearRect(0, 0, W, H);
+    for(var j=0; j<motes.length; j++){
+      var m = motes[j];
+      m.x += m.vx; m.y += m.vy;
+      if(m.y < -10){ m.y = H + 10; m.x = Math.random() * W; }
+      if(m.x < -10) m.x = W + 10;
+      if(m.x > W + 10) m.x = -10;
+      fctx.fillStyle = m.warm ? ("rgba(255,195,120," + m.a + ")") : ("rgba(140,230,255," + m.a + ")");
+      fctx.beginPath();
+      fctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  /* Smooth mouse-wheel inspection zoom on the main stage (double-click resets) */
+  document.getElementById("stage").addEventListener("wheel", function(e){
+    if(document.getElementById("mapModal").classList.contains("open")) return;
+    e.preventDefault();
+    var delta = e.deltaY < 0 ? 0.07 : -0.07;
+    state.zoomTarget = Math.max(1.0, Math.min(1.36, state.zoomTarget + delta));
+  }, { passive: false });
+  document.getElementById("stage").addEventListener("dblclick", function(){
+    state.zoomTarget = 1.0;
+  });
+
+  /* =========================================================================
+     7. UI EVENT BINDINGS
+     ========================================================================= */
+  document.getElementById("btnBack").addEventListener("click", function(){
+    var p = SCENES[state.sceneId].parent;
+    if(p) openScene(p, 50, 50, null);
+  });
+
+  document.getElementById("storyToggle").addEventListener("click", function(){
+    var dock = document.getElementById("storyDock");
+    var isCol = dock.classList.toggle("collapsed");
+    this.setAttribute("aria-expanded", isCol ? "false" : "true");
+  });
+
+  document.getElementById("popClose").addEventListener("click", closePopover);
+  document.getElementById("stage").addEventListener("click", function(){
+    closePopover();
+    document.getElementById("optMenu").classList.remove("open");
+  });
+
+  var optMenu = document.getElementById("optMenu");
+  document.getElementById("btnMore").addEventListener("click", function(e){
+    e.stopPropagation();
+    var on = optMenu.classList.toggle("open");
+    this.setAttribute("aria-expanded", on ? "true" : "false");
+  });
+  optMenu.querySelectorAll("[data-filter]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var f = btn.getAttribute("data-filter");
+      document.body.setAttribute("data-filter", f);
+      optMenu.querySelectorAll("[data-filter]").forEach(function(b){
+        var act = (b === btn);
+        b.classList.toggle("active", act);
+        b.lastElementChild.textContent = act ? "●" : "";
+      });
+    });
+  });
+  document.getElementById("btnTogglePins").addEventListener("click", function(){
+    var hidden = document.body.classList.toggle("hide-hotspots");
+    this.firstElementChild.textContent = hidden ? "แสดงป้าย Hotspot" : "ซ่อนป้าย Hotspot";
+    optMenu.classList.remove("open");
+  });
+  document.getElementById("btnResetProg").addEventListener("click", function(){
+    state.visited = { theater: true };
+    optMenu.classList.remove("open");
+    /* Detect iframe embedding: switch Exit button to Fullscreen link when embedded */
+  (function(){
+    var exitBtn = document.getElementById("btnExitOrFull");
+    if(exitBtn && window.self !== window.top){
+      exitBtn.href = "tactical-explorer.html";
+      exitBtn.target = "_blank";
+      exitBtn.rel = "noopener";
+      exitBtn.innerHTML = '<span>เต็มจอ</span><span style="opacity:.85">↗</span>';
+      exitBtn.title = "เปิดเต็มหน้าจอในแท็บใหม่";
+    }
+  })();
+
+  openScene("theater", 50, 50, null);
+  });
+
+  document.getElementById("btnMap").addEventListener("click", function(){
+    renderMap();
+    document.getElementById("mapModal").classList.add("open");
+  });
+  document.getElementById("btnCloseMap").addEventListener("click", function(){
+    document.getElementById("mapModal").classList.remove("open");
+  });
+  document.getElementById("mapModal").addEventListener("click", function(e){
+    if(e.target === this) this.classList.remove("open");
+  });
+
+  document.getElementById("askForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var inp = document.getElementById("askInput");
+    var q = inp.value.trim();
+    if(!q) return;
+    answerAsk(q);
+    inp.value = "";
+  });
+  document.getElementById("askReplyClose").addEventListener("click", function(){
+    document.getElementById("askReply").classList.remove("open");
+  });
+
+  window.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      closePopover();
+      document.getElementById("mapModal").classList.remove("open");
+      optMenu.classList.remove("open");
+      document.getElementById("askReply").classList.remove("open");
+    } else if(e.key === "Backspace" && document.activeElement.tagName !== "INPUT"){
+      var p = SCENES[state.sceneId].parent;
+      if(p) openScene(p, 50, 50, null);
+    }
+  });
+
+  /* Detect iframe embedding: switch Exit button to Fullscreen link when embedded */
+  (function(){
+    var exitBtn = document.getElementById("btnExitOrFull");
+    if(exitBtn && window.self !== window.top){
+      exitBtn.href = "tactical-explorer.html";
+      exitBtn.target = "_blank";
+      exitBtn.rel = "noopener";
+      exitBtn.innerHTML = '<span>เต็มจอ</span><span style="opacity:.85">↗</span>';
+      exitBtn.title = "เปิดเต็มหน้าจอในแท็บใหม่";
+    }
+  })();
+
+  openScene("theater", 50, 50, null);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
