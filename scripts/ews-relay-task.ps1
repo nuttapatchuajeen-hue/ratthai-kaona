@@ -20,9 +20,12 @@ $Node = (Get-Command node -ErrorAction Stop).Source
 $Log = Join-Path (Split-Path -Parent $Repo) '.ews-relay.log'
 $Script = Join-Path $Repo 'scripts\ews-relay.js'
 # cmd /c เพื่อต่อ log ได้ · ใส่เครื่องหมายคำพูดเพราะ path มีช่องว่างและภาษาไทย
-$Arg = '/c ""' + $Node + '" "' + $Script + '" >> "' + $Log + '" 2>&1"'
+# conhost --headless = ไม่เปิดหน้าต่าง console เลย (Windows 10 1809+) — เดิมหน้าต่างเด้งขึ้นทุก 15 นาที แล้วถูกปิดหรือโดน Ctrl+C
+#   ตอนกำลัง git push อยู่บ่อย ๆ (log ขึ้น ^C, ผลงาน 0xC000013A) · ข้อแลก: conhost คืนรหัส 0 เสมอ → ดูผลจาก log อย่างเดียว
+# conhost แยกอาร์กิวเมนต์แล้วใส่คำพูดใหม่ทีละตัว → แบบ /c ""...""  เดิมพัง จึงขึ้นต้นด้วย call ให้ cmd ไม่ตัดคำพูดตัวแรก/ตัวท้าย
+$Arg = '--headless cmd.exe /c call "' + $Node + '" "' + $Script + '" >> "' + $Log + '" 2>&1'
 
-$Action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument $Arg -WorkingDirectory $Repo
+$Action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument $Arg -WorkingDirectory $Repo
 $Trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
 $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $Name -Action $Action -Trigger $Trigger -Settings $Settings -Description 'ถ่ายทอดธงเตือนภัย ews.dwr.go.th ขึ้น branch ews-data ของ ratthai-kaona (เว็บกรุงเทพฯ ทะลุมิติ)' -Force | Out-Null
