@@ -389,6 +389,16 @@
   var ytStrayPlayCount = 0;
 
   var bgmWantPlay = (currentMode === 'bgm' && savedPlaying);
+
+  // ไว้ทุกข์ (js/mourning.js): ช่วงพระราชพิธีงดเล่นเพลงเองตอนเปิดหน้า — ผู้ใช้กดเล่นเองได้ตามปกติ
+  // ไม่เขียนค่า "หยุด" ลง localStorage → พ้นช่วงแล้วเพลงกลับมาเล่นตามที่ผู้ใช้ตั้งไว้เหมือนเดิม
+  function mourningQuiet() {
+    try { return !!(window.MD_MOURNING && window.MD_MOURNING.quiet()); } catch (e) { return false; }
+  }
+  function mourningAllow() {
+    try { if (window.MD_MOURNING) window.MD_MOURNING.allowSound(); } catch (e) {}
+  }
+  var ytHeldByMourning = false;   // ตั้งไว้ให้เล่น YT แต่ถูกงดไว้ — ตอนออกจากหน้าอย่าบันทึกทับเป็น "หยุด"
   var bgmPlayReqId = 0;
   var loadedTrackIdx = -1;
   var autoplayUnlockArmed = false;
@@ -466,6 +476,7 @@
   }
 
   function playAudio(isUserInitiated) {
+    if (isUserInitiated) mourningAllow();
     if (currentMode === 'yt' || ytIsCurrentlyPlaying || hasYtIframeLoaded()) {
       switchToBgm();
     }
@@ -811,7 +822,7 @@
         localStorage.setItem('cyber-yt-video', JSON.stringify(currentYtVideo));
         localStorage.setItem('cyber-yt-time', finalTime);
         sessionStorage.setItem('cyber-yt-time', finalTime);
-        localStorage.setItem('cyber-yt-playing', ytIsCurrentlyPlaying ? 'true' : 'false');
+        localStorage.setItem('cyber-yt-playing', (ytIsCurrentlyPlaying || ytHeldByMourning) ? 'true' : 'false');
       } else if (currentMode === 'bgm') {
         if (!audio.paused && audio.currentTime > 0) {
           sessionStorage.setItem('cyber-bgm-pos', audio.currentTime);
@@ -1147,6 +1158,7 @@
 
   function playYtVideo(v, startTime, isAutoInit) {
     if (!v || !v.id) return;
+    if (!isAutoInit) { mourningAllow(); ytHeldByMourning = false; }
     pauseAudio();
 
     currentMode = 'yt';
@@ -2497,7 +2509,8 @@
       ytLocalStartOffset = ytTime;
       switchToYt(true);
       if (storedYtPlaying) {
-        playYtVideo(currentYtVideo, ytTime, true);
+        if (mourningQuiet()) ytHeldByMourning = true;   // ช่วงไว้ทุกข์: คงสถานะหยุดไว้ ไม่เล่นเอง
+        else playYtVideo(currentYtVideo, ytTime, true);
       } else {
         pauseYtVideo();
         clearYtIframe();
@@ -2512,7 +2525,7 @@
       if (isNaN(bgmPos) || bgmPos < 0) bgmPos = 0;
       ensureAudioLoaded(bgmPos);
       if (storedBgmPlaying) {
-        if (audio.paused) playAudio(false);
+        if (audio.paused && !mourningQuiet()) playAudio(false);
       } else {
         pauseAudio();
       }
@@ -2532,6 +2545,10 @@
     if (currentMode === 'yt' && currentYtVideo) {
       switchToYt(true);
       var isYtOn = localStorage.getItem('cyber-yt-playing') === 'true';
+      if (isYtOn && mourningQuiet()) {   // ช่วงไว้ทุกข์: แสดงเป็นหยุดไว้ ผู้ใช้กดเล่นเองได้
+        isYtOn = false;
+        ytHeldByMourning = true;
+      }
       if (isYtOn) {
         playYtVideo(currentYtVideo, savedYtTime, true);
       } else {
@@ -2551,7 +2568,7 @@
         }
       } catch (e) {}
       loadTrack(currentTrackIdx, savedPos);
-      if (savedPlaying) {
+      if (savedPlaying && !mourningQuiet()) {   // ช่วงไว้ทุกข์: ไม่เล่นเองตอนเปิดหน้า (ไม่บันทึกเป็น "หยุด")
         playAudio(false);
       } else {
         bgmWantPlay = false;

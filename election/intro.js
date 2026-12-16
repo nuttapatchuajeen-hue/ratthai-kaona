@@ -390,6 +390,10 @@
   var SKEY = 'el-intro-sound';
   var want = true;                                    // ยังไม่เคยเลือก = เปิด
   try { want = localStorage.getItem(SKEY) !== '0'; } catch (err) { }
+  // ไว้ทุกข์ (js/mourning.js): ช่วงพระราชพิธีไม่เปิดเพลงพรรคเองตอนเข้าหน้า — ปุ่มลำโพงยังกดเปิดได้
+  //   ไม่บันทึกลง SKEY → พ้นช่วงแล้วกลับไปเป็นตามที่ผู้ใช้เลือกไว้
+  var MQ = window.MD_MOURNING;
+  try { if (want && MQ && MQ.quiet()) want = false; } catch (err) { }
 
   var TUNE = (window.INTRO_YOUTUBE || {})[window.EYID] || null;
   if (TUNE && !TUNE.id) TUNE = null;
@@ -806,6 +810,7 @@
   function setSound(on) {
     want = on;
     try { localStorage.setItem(SKEY, on ? '1' : '0'); } catch (err) { }
+    try { if (on && MQ) MQ.allowSound(); } catch (err) { }   // กดเปิดเอง = ช่วงไว้ทุกข์ก็เล่นได้
     if (on) return tryPlay();
     if (MODE === 'mp3') { audio.pause(); paint(false); return; }
     pendingPlay = false;
