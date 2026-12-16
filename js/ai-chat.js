@@ -13,6 +13,9 @@
 
   // proxy จริง (Netlify Functions — site md-ai-proxy-nook, key อยู่ใน env var ฝั่งโน้น)
   var PROXY_URL = "https://md-ai-proxy-nook.netlify.app/api/chat";
+  // Gemini ใช้ 20–30 วินาทีต่อคำตอบ เกินเพดาน 30 วินาทีของ Netlify → ส่งไปฟังก์ชันบน Vercel แทน (api/_lib/chat.js, เพดาน 60 วิ)
+  // บน ratthai-kaona.vercel.app เรียก /api/chat ของตัวเอง · ที่อื่น (github.io, Netlify, localhost) เรียกข้ามโดเมน
+  var GEMINI_URL = location.hostname === "ratthai-kaona.vercel.app" ? "/api/chat" : "https://ratthai-kaona.vercel.app/api/chat";
 
   // คำสั่งระบบ (บุคลิก/ขอบเขตของผู้ช่วย)
   var SYSTEM_PROMPT =
@@ -959,7 +962,7 @@
   var TOTAL_CHARS = 120000;  // ตัวอักษรรวมทุกไฟล์ในคำขอเดียว (รายงานไทยราว 35 หน้า)
   var THAI_TOKENS = 7000;    // ไฟล์ยาวกว่านี้ให้ Gemini อ่าน — ThaiLLM ต้องเหลือที่ให้คำสั่งระบบ คำตอบ และคำถามถัด ๆ ไป
   var IMAGE_PIXELS = 2e6;    // ย่อรูปให้ไม่เกิน ~2 ล้านพิกเซล (ภาพหน้าจอ 1920×1080 แทบไม่ถูกย่อ)
-  var IMAGE_CHARS = 1e6;     // ความยาวรูปหลังเข้ารหัส — 5 รูปรวมกันต้องไม่เกิน 6 MB ที่ Netlify รับต่อคำขอ
+  var IMAGE_CHARS = 75e4;    // ความยาวรูปหลังเข้ารหัส — 5 รูป + ข้อความไฟล์ต้องไม่เกิน 4.5 MB ที่ Vercel รับต่อคำขอ (Gemini ไปทาง GEMINI_URL)
   var PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
   var WAIT_READING = "รออ่านไฟล์ให้เสร็จก่อน";
   var NOT_READABLE = "อ่านไฟล์ชนิดนี้ไม่ได้ รับเฉพาะรูป PDF และไฟล์ข้อความ";
@@ -1598,7 +1601,7 @@
   // Gemini ตอบ 503 "คนใช้เยอะ" เป็นช่วง ๆ (วัด 12 ธ.ค. 69: ราวครึ่งหนึ่งของคำขอ) ส่วนรุ่น "ล่าสุด" มักค้างจนหมดเวลา
   // → ลองใหม่ให้เองด้วย FILE_MODEL ไม่เกิน 2 ครั้ง และไม่เริ่มรอบใหม่ถ้ารอมาเกิน 35 วินาทีแล้ว
   function callProxy(body, tries) {
-    return fetch(PROXY_URL, {
+    return fetch(/^gemini/.test(body.model) ? GEMINI_URL : PROXY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

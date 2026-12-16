@@ -5,6 +5,7 @@
    URL เดิมใช้ได้ทุกตัว · req.url ยังเป็น /api/<ชื่อ>?… เหมือนเดิม ตัวจัดการอ่านพารามิเตอร์จาก URL เอง */
 const H = {
   air: () => require('./_lib/air.js'),
+  chat: () => require('./_lib/chat.js'),
   dam: () => require('./_lib/dam.js'),
   flights: () => require('./_lib/flights.js'),
   floodhub: () => require('./_lib/floodhub.js'),
@@ -32,5 +33,5 @@ module.exports = (req, res) => {
   }
   return load()(req, res);
 };
-// เผื่อตัวที่นานที่สุด (sso ดึง 78 หน้า ~5–8 วินาที) — ทุกตัวได้เพดานเดียวกัน
+// เผื่อตัวที่นานที่สุด — chat รอ Gemini 20–55 วินาที (อย่าลดต่ำกว่า 60) · sso ดึง 78 หน้า ~5–8 วินาที — ทุกตัวได้เพดานเดียวกัน
 module.exports.config = { maxDuration: 60 };
