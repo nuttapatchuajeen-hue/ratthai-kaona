@@ -29,6 +29,7 @@
   const AI_SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
   const pctOf = (n, d) => (n != null && d > 0) ? ((n * 100) / d).toFixed(2) + '%' : '';
   function aiBarHTML(attrs, hasBallot) {
+    if (!window.EASKAI) return ''; // สวิตช์อยู่ใน index.html
     return `<div class="cdai"><span class="cdai-hd">${AI_SPARK}ถาม AI</span>` +
       `<button type="button" class="cdai-btn pri" data-ai="sum"${attrs}>สรุปผลนี้</button>` +
       (hasBallot ? `<button type="button" class="cdai-btn" data-ai="ballot"${attrs}>บัตรเสีย &amp; โหวตโน</button>` : '') +

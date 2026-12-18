@@ -618,6 +618,9 @@ mdSyncToggle();
   }
   /* loaded = โหลดไฟล์ของปีนั้นได้แล้วหรือยัง — แยก "โหลดไม่สำเร็จ" ออกจาก "ปีนั้นไม่มีข้อมูลเขตนี้"
      (เช่น 2544 วิกิพีเดียไทยมีหน้ารายจังหวัดแค่ 58 จังหวัด อีก 18 จังหวัดจึงไม่มีรายชื่อผู้สมัคร) */
+  /* แถบ "ถาม AI" ในผลเลือกตั้ง (หน้านี้ + local.js) ปิดไว้ก่อน: ทดสอบ 18 ธ.ค. 2569 แล้ว ThaiLLM 8B แต่งตัวเลขที่ไม่มีในข้อมูล
+     เปิดใหม่ = ตั้งเป็น true หลังทดสอบแล้วว่าคำตอบไม่แต่งตัวเลข */
+  window.EASKAI=false;
   const AI_SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
   const escA=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const pctOf=(n,d)=>(n!=null&&d>0)?((n*100)/d).toFixed(2)+'%':'';
@@ -635,7 +638,7 @@ mdSyncToggle();
         <td class="v">${fmtN(c.votes)}</td><td class="p">${c.pct==null?'':c.pct+'%'}</td></tr>`).join('');
     const hasBallot=!!(s&&(s.invalid>0||s.blank>0));
     const ak=` data-ai-key="${escA(key)}"`;
-    const aiBar=`<div class="cdai"><span class="cdai-hd">${AI_SPARK}ถาม AI</span>`+
+    const aiBar=!window.EASKAI?'':`<div class="cdai"><span class="cdai-hd">${AI_SPARK}ถาม AI</span>`+
       `<button type="button" class="cdai-btn pri" data-ai="sum"${ak}>สรุปผลเขตนี้</button>`+
       (hasBallot?`<button type="button" class="cdai-btn" data-ai="ballot"${ak}>บัตรเสีย &amp; โหวตโน</button>`:'')+
       `<button type="button" class="cdai-btn" data-ai="ask"${ak}>ถามเอง…</button></div>`;
