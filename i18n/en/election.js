@@ -1,5 +1,10 @@
 /* คำแปลอังกฤษ ชุด election — สร้างโดย i18n/tools/merge.js (แก้คำแปลได้ตรงนี้ หรือผ่าน .scratch/i18n/out/direct-*.json) */
 MDI18N.add("election",{"d":{
+"ถาม AI":"Ask AI",
+"สรุปผลนี้":"Summarize",
+"สรุปผลเขตนี้":"Summarize district",
+"บัตรเสีย & โหวตโน":"Invalid & No Vote",
+"ถามเอง…":"Ask custom…",
 "[ประชามติ][✓]":"[Referendum][✓]",
 "ภาพรวม[ข้ามยุค]":"Overview [Across Eras]",
 "แนวโน้ม[& วิเคราะห์]":"Trends [& Analysis]",

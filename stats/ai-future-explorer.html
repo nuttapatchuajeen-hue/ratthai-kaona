@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>AI & อนาคตมนุษยชาติ · Immersive Exploration (12 ซีน · 66 โหนด)</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../hub/images/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#04070D;
+    --ink:#F3F6FA;
+    --ink-soft:rgba(232, 240, 248, .84);
+    --ink-muted:rgba(210, 224, 240, .58);
+    --glass:rgba(16, 24, 38, .56);
+    --glass-hover:rgba(26, 38, 60, .8);
+    --glass-dark:rgba(12, 16, 24, .76);
+    --line:rgba(255, 255, 255, .14);
+    --line-hi:rgba(130, 224, 255, .48);
+    --accent:#7CE8FF;
+    --warm:#FFB870;
+    --sans:"IBM Plex Sans Thai", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html,body{
+    margin:0; width:100%; height:100%; overflow:hidden;
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+
+  /* ===== FULL-BLEED CINEMATIC ARTWORK STAGE ===== */
+  #stage{
+    position:fixed; inset:0; overflow:hidden; background:#03060B;
+    transition:filter .55s ease;
+  }
+  body[data-filter="mono"] #stage{
+    filter:grayscale(100%) contrast(1.16) brightness(0.96);
+  }
+  body[data-filter="cyber"] #stage{
+    filter:hue-rotate(18deg) saturate(1.42) contrast(1.12);
+  }
+
+  #parallaxWrap{
+    position:absolute; inset:0; will-change:transform;
+  }
+  .scene-layer{
+    position:absolute; inset:-4%; width:108%; height:108%;
+    background-size:cover; background-position:center center;
+    will-change:transform, opacity;
+    transition:opacity .72s cubic-bezier(.22,.8,.26,1), transform .88s cubic-bezier(.22,.8,.26,1);
+  }
+  #scenePrev{opacity:0; pointer-events:none; z-index:1}
+  #sceneCur{opacity:1; z-index:2}
+
+  #fxCanvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:3; opacity:.62;
+  }
+  #hoverGlow{
+    position:fixed; inset:0; pointer-events:none; z-index:3; opacity:0;
+    transition:opacity .42s cubic-bezier(.22,.8,.26,1);
+    mix-blend-mode:screen;
+  }
+  #hoverGlow.on{opacity:1}
+
+  #tetherSvg{
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:11;
+  }
+
+  .scrim-bottom{
+    position:fixed; inset:0; pointer-events:none; z-index:4;
+    background:
+      radial-gradient(62% 58% at 14% 92%, rgba(3, 6, 12, .86) 0%, rgba(3, 6, 12, .44) 48%, transparent 78%),
+      linear-gradient(to bottom, rgba(3, 6, 12, .44) 0%, transparent 18%, transparent 78%, rgba(3, 6, 12, .54) 100%);
+  }
+
+  /* ===== TOP BAR (Gemini-Minimal Floating Controls) ===== */
+  .top-left{
+    position:fixed; top:18px; left:20px; z-index:20;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .top-right{
+    position:fixed; top:18px; right:20px; z-index:20;
+    display:flex; align-items:center; gap:10px;
+  }
+
+  .ico-circle{
+    width:44px; height:44px; border-radius:50%; border:1px solid var(--line);
+    background:var(--glass-dark); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:var(--ink); display:grid; place-items:center; cursor:pointer;
+    transition:background .18s ease, border-color .18s ease, transform .18s ease;
+    position:relative;
+  }
+  .ico-circle:hover{background:var(--glass-hover); border-color:var(--line-hi); transform:scale(1.04)}
+  .ico-circle svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+  .map-badge{
+    position:absolute; right:-5px; bottom:-4px;
+    min-width:21px; height:19px; padding:0 5px; border-radius:999px;
+    background:rgba(12, 22, 36, .92); border:1px solid rgba(124,232,255,.52);
+    color:var(--accent); font-size:10px; font-weight:700; display:grid; place-items:center;
+  }
+
+  .pill-nav{
+    height:44px; padding:0 17px; border-radius:999px; border:1px solid var(--line);
+    background:var(--glass-dark); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:var(--ink); font-family:var(--sans); font-size:13.5px; font-weight:500;
+    display:inline-flex; align-items:center; gap:8px; cursor:pointer; text-decoration:none;
+    transition:background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .pill-nav:hover{background:var(--glass-hover); border-color:var(--line-hi)}
+  .pill-nav.hidden{display:none}
+  .pill-crumb{
+    height:44px; padding:0 15px; border-radius:999px; border:1px solid var(--line);
+    background:var(--glass-dark); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-muted);
+  }
+  .pill-crumb.hidden{display:none}
+  .crumb-btn{
+    border:0; background:none; color:var(--ink-soft); font-family:var(--sans); font-size:13px;
+    cursor:pointer; padding:3px 6px; border-radius:8px; transition:background .15s, color .15s;
+  }
+  .crumb-btn:hover{background:rgba(255,255,255,.1); color:var(--accent)}
+  .crumb-cur{color:#fff; font-weight:600; padding:0 4px}
+
+  .opt-menu{
+    position:fixed; top:70px; right:20px; z-index:30; width:240px;
+    border-radius:16px; border:1px solid var(--line);
+    background:rgba(12, 17, 27, .92); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    padding:8px; box-shadow:0 20px 50px -12px rgba(0,0,0,.82);
+    display:none; flex-direction:column; gap:2px;
+  }
+  .opt-menu.open{display:flex; animation:popIn .18s ease}
+  .opt-label{font-size:11px; color:var(--ink-muted); padding:6px 10px 4px; font-weight:600; letter-spacing:.04em}
+  .opt-item{
+    border:0; background:transparent; color:var(--ink-soft); font-family:var(--sans);
+    font-size:13px; text-align:left; padding:8px 10px; border-radius:10px;
+    cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+    transition:background .15s ease, color .15s ease;
+  }
+  .opt-item:hover{background:rgba(255,255,255,.08); color:var(--ink)}
+  .opt-item.active{color:var(--accent); font-weight:600}
+  .opt-sep{height:1px; background:var(--line); margin:5px 6px}
+
+  /* ===== FLOATING FROSTED HOTSPOT PILLS (Gemini Hover-Lift & Glowing Chevron) ===== */
+  #hotspots{
+    position:fixed; inset:0; z-index:12; pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  body.hide-hotspots #hotspots{opacity:0; pointer-events:none}
+
+  .hs-pill{
+    position:absolute; transform:translate(-50%, -50%); pointer-events:auto;
+    display:inline-flex; align-items:center; gap:7px;
+    padding:7px 16px; border-radius:999px;
+    border:1px solid rgba(255, 255, 255, .14);
+    background:rgba(18, 28, 44, .52);
+    backdrop-filter:blur(14px) saturate(1.25); -webkit-backdrop-filter:blur(14px) saturate(1.25);
+    color:rgba(244, 248, 255, .93); font-family:var(--sans);
+    font-size:13.2px; font-weight:500; letter-spacing:.01em;
+    cursor:pointer; white-space:nowrap; overflow:visible;
+    box-shadow:0 10px 28px -8px rgba(0, 0, 0, .62);
+    opacity:0;
+    animation:pillIn .42s cubic-bezier(.2,.85,.25,1) forwards;
+    transition:
+      transform .32s cubic-bezier(.2,.85,.25,1),
+      background .28s ease,
+      border-color .28s ease,
+      box-shadow .32s ease,
+      opacity .28s ease,
+      filter .28s ease;
+  }
+  .hs-pill.is-drill{
+    border-color:rgba(255, 255, 255, .16);
+    background:linear-gradient(90deg, rgba(16, 24, 38, .42) 0%, rgba(18, 28, 46, .66) 100%);
+  }
+
+  #hotspots.has-hover .hs-pill:not(:hover):not(.is-active){
+    opacity:.44 !important;
+    filter:blur(.35px);
+  }
+
+  .hs-pill:hover, .hs-pill:focus-visible{
+    outline:none;
+    transform:translate(-50%, -50%) scale(1.06);
+    background:linear-gradient(90deg, rgba(18, 24, 36, .34) 0%, rgba(14, 20, 32, .80) 48%, rgba(10, 15, 25, .92) 100%);
+    border-color:rgba(255, 255, 255, .28);
+    box-shadow:0 14px 36px -8px rgba(0, 0, 0, .82), 0 0 26px -8px rgba(140, 228, 255, .42);
+  }
+  .hs-pill.is-drill:hover .hs-label,
+  .hs-pill.is-drill:focus-visible .hs-label{
+    font-style:italic;
+    background:linear-gradient(90deg, rgba(220,232,245,.55) 0%, #FFFFFF 45%, #FFFFFF 100%);
+    -webkit-background-clip:text; background-clip:text;
+    color:transparent;
+  }
+  .hs-pill.is-active{
+    background:rgba(22, 38, 62, .9);
+    border-color:rgba(140, 228, 255, .78);
+    box-shadow:0 12px 32px -6px rgba(0,0,0,.8), 0 0 24px -6px rgba(124,232,255,.55);
+  }
+
+  .hs-chev{
+    width:13px; height:13px; opacity:.86; flex:none; color:rgba(225,240,255,.88);
+    stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+    transition:opacity .24s ease, transform .24s ease;
+  }
+  .hs-pill.is-drill:hover .hs-chev,
+  .hs-pill.is-drill:focus-visible .hs-chev{
+    opacity:.22;
+    transform:translateY(-2px);
+  }
+
+  .hs-hover-chev{
+    position:absolute; left:50%; bottom:calc(100% - 7px);
+    width:30px; height:24px; pointer-events:none;
+    transform:translate(-50%, 8px) scale(.82);
+    opacity:0;
+    color:#FFFFFF;
+    stroke:currentColor; fill:none; stroke-width:2.35;
+    stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(130,224,255,.78));
+    transition:opacity .26s cubic-bezier(.2,.85,.25,1), transform .32s cubic-bezier(.2,.85,.25,1);
+  }
+  .hs-pill.is-drill:hover .hs-hover-chev,
+  .hs-pill.is-drill:focus-visible .hs-hover-chev{
+    opacity:1;
+    transform:translate(-50%, -1px) scale(1);
+    animation:chevLift 1.55s ease-in-out infinite;
+  }
+  .hs-pill.is-diving{
+    transform:translate(-50%, -50%) scale(1.14) !important;
+    opacity:0 !important;
+    transition:transform .38s cubic-bezier(.2,.8,.2,1), opacity .32s ease !important;
+  }
+  .hs-pill.is-diving .hs-hover-chev{
+    opacity:1;
+    transform:translate(-50%, -18px) scale(1.32) !important;
+    animation:none;
+  }
+
+  .hs-beacon{
+    position:absolute; left:50%; top:50%; width:100%; height:100%;
+    border-radius:999px; pointer-events:none;
+    transform:translate(-50%, -50%) scale(.92); opacity:0;
+    border:1.5px solid rgba(140, 228, 255, .65);
+    transition:opacity .25s ease;
+  }
+  .hs-pill:not(.is-drill):hover .hs-beacon{
+    opacity:1;
+    animation:beaconPulse 1.4s cubic-bezier(.2,.7,.3,1) infinite;
+  }
+
+  .hs-seen{
+    width:6px; height:6px; border-radius:50%; background:var(--accent); opacity:.85; flex:none;
+  }
+
+  @keyframes chevLift{
+    0%, 100%{transform:translate(-50%, -1px) scale(1)}
+    50%{transform:translate(-50%, -6px) scale(1.06)}
+  }
+  @keyframes beaconPulse{
+    0%{transform:translate(-50%,-50%) scale(.98); opacity:.72}
+    100%{transform:translate(-50%,-50%) scale(1.22, 1.55); opacity:0}
+  }
+  @keyframes pillIn{
+    from{opacity:0; transform:translate(-50%, calc(-50% + 10px)) scale(.94)}
+    to{opacity:1; transform:translate(-50%, -50%) scale(1)}
+  }
+  @keyframes storySwap{
+    from{opacity:0; transform:translateY(10px)}
+    to{opacity:1; transform:none}
+  }
+  .story-dock.entering{animation:storySwap .48s cubic-bezier(.2,.85,.25,1)}
+
+  /* Inline Frosted Popover Card */
+  .hs-popover{
+    position:fixed; z-index:24; width:min(340px, calc(100vw - 32px));
+    border-radius:18px; border:1px solid rgba(255,255,255,.16);
+    background:rgba(11, 17, 28, .86); backdrop-filter:blur(22px) saturate(1.2);
+    -webkit-backdrop-filter:blur(22px) saturate(1.2);
+    padding:15px 17px 16px;
+    box-shadow:0 24px 56px -14px rgba(0,0,0,.88);
+    display:none;
+  }
+  .hs-popover.open{display:block; animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
+  .pop-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px}
+  .pop-title{margin:0; font-size:15.5px; font-weight:600; color:#fff; line-height:1.3}
+  .pop-en{font-size:11.5px; color:var(--accent); opacity:.84; margin-top:2px}
+  .pop-close{
+    border:0; background:rgba(255,255,255,.08); color:var(--ink-soft);
+    width:26px; height:26px; border-radius:50%; cursor:pointer; flex:none;
+    display:grid; place-items:center; font-size:13px;
+  }
+  .pop-close:hover{background:rgba(255,255,255,.16); color:#fff}
+  .pop-body{margin:0; font-size:13.2px; line-height:1.66; color:var(--ink-soft)}
+  .pop-stat{
+    margin-top:11px; padding-top:10px; border-top:1px solid rgba(255,255,255,.1);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-size:11.8px; color:var(--ink-muted);
+  }
+  .pop-stat b{color:var(--accent); font-weight:600}
+
+  /* ===== BOTTOM-LEFT FLOATING TYPOGRAPHY ===== */
+  .story-dock{
+    position:fixed; left:28px; bottom:26px; z-index:18;
+    width:min(385px, calc(100vw - 56px));
+  }
+  .story-level{
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); opacity:.85; margin-bottom:4px; font-weight:600;
+  }
+  .story-head{
+    display:inline-flex; align-items:center; gap:12px; cursor:pointer;
+    background:none; border:0; padding:0; color:var(--ink); text-align:left;
+    font-family:var(--sans);
+  }
+  .story-title{
+    margin:0; font-size:clamp(25px, 2.9vw, 33px); font-weight:400; letter-spacing:-.01em;
+    line-height:1.15; text-shadow:0 4px 24px rgba(0,0,0,.75);
+  }
+  .story-chev{
+    width:20px; height:20px; stroke:rgba(255,255,255,.78); fill:none; stroke-width:1.9;
+    stroke-linecap:round; stroke-linejoin:round; transition:transform .28s ease;
+    margin-top:4px; flex:none;
+  }
+  .story-dock.collapsed .story-chev{transform:rotate(180deg)}
+
+  .story-body-wrap{
+    display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease;
+    opacity:1; margin-top:10px;
+  }
+  .story-dock.collapsed .story-body-wrap{grid-template-rows:0fr; opacity:0; margin-top:0}
+  .story-body-inner{overflow:hidden}
+  .story-text{
+    margin:0; font-size:14px; line-height:1.68; font-weight:400;
+    color:rgba(236, 242, 248, .88);
+    text-shadow:0 2px 16px rgba(0,0,0,.88);
+  }
+
+  /* ===== BOTTOM-RIGHT "ถาม AI" CAPSULE ===== */
+  .ask-wrap{
+    position:fixed; right:22px; bottom:22px; z-index:20;
+    width:min(344px, calc(100vw - 44px));
+    display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+  }
+  .ask-reply{
+    width:100%; border-radius:18px; border:1px solid var(--line);
+    background:rgba(12, 16, 25, .88); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    padding:14px 16px; box-shadow:0 20px 52px -14px rgba(0,0,0,.85);
+    display:none; max-height:260px; overflow-y:auto;
+  }
+  .ask-reply.open{display:block; animation:popIn .2s ease}
+  .ask-reply-head{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; font-weight:600; color:var(--accent); margin-bottom:6px;
+  }
+  .ask-reply-text{font-size:13.2px; line-height:1.66; color:var(--ink-soft)}
+  .ask-suggest{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px}
+  .ask-chip{
+    border:1px solid rgba(255,255,255,.12); background:rgba(14, 20, 32, .68);
+    backdrop-filter:blur(12px); color:rgba(235, 243, 250, .84);
+    font-family:var(--sans); font-size:12px; padding:5px 11px; border-radius:999px;
+    cursor:pointer; transition:all .16s ease;
+  }
+  .ask-chip:hover{border-color:var(--line-hi); color:#fff; background:rgba(26, 38, 60, .84)}
+
+  .ask-capsule{
+    width:100%; height:48px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(16, 19, 25, .8); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    display:flex; align-items:center; padding:0 8px 0 20px; gap:8px;
+    box-shadow:0 14px 36px -12px rgba(0,0,0,.78);
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .ask-capsule:focus-within{border-color:var(--line-hi); background:rgba(20, 26, 36, .92)}
+  .ask-input{
+    flex:1; min-width:0; border:0; background:transparent; outline:none;
+    color:var(--ink); font-family:var(--sans); font-size:14px;
+  }
+  .ask-input::placeholder{color:rgba(220, 230, 240, .54)}
+  .ask-btn{
+    width:34px; height:34px; border-radius:50%; border:0; background:transparent;
+    color:rgba(235, 242, 250, .82); display:grid; place-items:center; cursor:pointer;
+    transition:background .16s ease, color .16s ease;
+  }
+  .ask-btn:hover{background:rgba(255,255,255,.1); color:var(--accent)}
+  .ask-btn svg{width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8}
+
+  /* ===== INTERACTIVE ZOOM & PAN EXPLORATION MAP MODAL ===== */
+  .map-modal{
+    position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center;
+    background:rgba(4, 7, 13, .84); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    padding:18px;
+  }
+  .map-modal.open{display:flex; animation:fadeIn .22s ease}
+  .map-panel{
+    width:min(1160px, 98vw); height:min(760px, 90vh); border-radius:24px;
+    border:1px solid var(--line); background:rgba(9, 14, 23, .94);
+    box-shadow:0 32px 88px -20px rgba(0,0,0,.95);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .map-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap;
+  }
+  .map-head h2{margin:0; font-size:16.5px; font-weight:500; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .map-count{
+    font-size:12px; color:var(--accent); padding:3px 11px; border-radius:999px;
+    background:rgba(124,232,255,.12); border:1px solid rgba(124,232,255,.28);
+  }
+  .map-scenes-count{
+    font-size:12px; color:var(--warm); padding:3px 11px; border-radius:999px;
+    background:rgba(255,184,112,.1); border:1px solid rgba(255,184,112,.28);
+  }
+  .map-body{
+    position:relative; flex:1; overflow:hidden; cursor:grab;
+    background:radial-gradient(760px 480px at 50% 42%, rgba(124,232,255,.055), transparent 72%);
+  }
+  .map-body:active{cursor:grabbing}
+  #mapSvg{width:100%; height:100%; display:block; user-select:none}
+
+  .map-zoom-ctrls{
+    position:absolute; right:16px; bottom:16px; z-index:5;
+    display:flex; align-items:center; gap:6px;
+  }
+  .mz-btn{
+    height:34px; min-width:34px; padding:0 10px; border-radius:999px;
+    border:1px solid var(--line); background:rgba(14, 21, 34, .88);
+    color:var(--ink); font-family:var(--sans); font-size:13px; font-weight:600;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+    backdrop-filter:blur(10px); transition:all .15s ease;
+  }
+  .mz-btn:hover{border-color:var(--line-hi); color:var(--accent); background:rgba(24, 36, 56, .95)}
+
+  .map-foot{
+    padding:10px 22px; border-top:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    font-size:12px; color:var(--ink-muted);
+  }
+  .leg-row{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .leg-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px}
+
+  @keyframes popIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  @media (max-width: 780px){
+    .story-dock{left:18px; bottom:78px; width:calc(100vw - 36px)}
+    .story-title{font-size:23px}
+    .story-text{font-size:13px}
+    .ask-wrap{left:18px; right:18px; bottom:16px; width:auto}
+    .ask-suggest{display:none}
+    .hs-pill{font-size:11.8px; padding:6px 11px}
+    .pill-crumb{display:none}
+  }
+</style>
+</head>
+<body data-filter="cinematic">
+
+<!-- FULL-BLEED VISUAL STAGE -->
+<div id="stage">
+  <div id="parallaxWrap">
+    <div id="scenePrev" class="scene-layer"></div>
+    <div id="sceneCur" class="scene-layer"></div>
+  </div>
+  <div id="hoverGlow"></div>
+  <canvas id="fxCanvas"></canvas>
+</div>
+<div class="scrim-bottom"></div>
+<svg id="tetherSvg" aria-hidden="true"></svg>
+
+<!-- FLOATING HOTSPOTS & POPOVER -->
+<div id="hotspots"></div>
+<aside class="hs-popover" id="hsPopover" role="dialog" aria-live="polite">
+  <div class="pop-top">
+    <div>
+      <h3 class="pop-title" id="popTitle"></h3>
+      <div class="pop-en" id="popEn"></div>
+    </div>
+    <button class="pop-close" id="popClose" type="button" aria-label="ปิด">✕</button>
+  </div>
+  <p class="pop-body" id="popBody"></p>
+  <div class="pop-stat" id="popStat"></div>
+</aside>
+
+<!-- TOP-LEFT: NODE MAP BUTTON + MULTI-LEVEL BREADCRUMB -->
+<div class="top-left">
+  <button class="ico-circle" id="btnMap" type="button" title="แผนที่โหนดสำรวจ (12 ซีน · 66 จุด)">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="5.5" r="2.2"></circle>
+      <circle cx="6.2" cy="17.5" r="2.2"></circle>
+      <circle cx="17.8" cy="17.5" r="2.2"></circle>
+      <path d="M10.9 7.4L7.3 15.5M13.1 7.4L16.7 15.5"></path>
+    </svg>
+    <span class="map-badge" id="mapBadge">1</span>
+  </button>
+  <button class="pill-nav hidden" id="btnBack" type="button">
+    <span>←</span><span id="backLabel">ย้อนกลับ</span>
+  </button>
+  <div class="pill-crumb hidden" id="crumbBar"></div>
+</div>
+
+<!-- TOP-RIGHT: MORE OPTIONS (...) + EXIT / FULLSCREEN -->
+<div class="top-right">
+  <button class="ico-circle" id="btnMore" type="button" title="ตัวเลือกมุมมอง" aria-expanded="false">
+    <svg viewBox="0 0 24 24">
+      <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+      <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+    </svg>
+  </button>
+  <a class="pill-nav" id="btnExitOrFull" href="explore.html"><span>ออก</span><span style="opacity:.8">✕</span></a>
+</div>
+
+<div class="opt-menu" id="optMenu" role="menu">
+  <div class="opt-label">โทนภาพ</div>
+  <button class="opt-item active" data-filter="cinematic" type="button"><span>Cinematic (ปกติ)</span><span>●</span></button>
+  <button class="opt-item" data-filter="mono" type="button"><span>Monochrome (ขาว-ดำ)</span><span></span></button>
+  <button class="opt-item" data-filter="cyber" type="button"><span>Neon Future</span><span></span></button>
+  <div class="opt-sep"></div>
+  <button class="opt-item" id="btnTogglePins" type="button"><span>ซ่อนป้าย Hotspot</span><span></span></button>
+  <button class="opt-item" id="btnResetProg" type="button"><span>เริ่มสำรวจใหม่</span><span></span></button>
+</div>
+
+<!-- BOTTOM-LEFT: FLOATING TYPOGRAPHY OVERLAY -->
+<section class="story-dock" id="storyDock">
+  <div class="story-level" id="storyLevel">LEVEL 1 / 3 · AI HORIZON</div>
+  <button class="story-head" id="storyToggle" type="button" aria-expanded="true">
+    <h1 class="story-title" id="storyTitle">AI &amp; อนาคตมนุษยชาติ</h1>
+    <svg class="story-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+  </button>
+  <div class="story-body-wrap">
+    <div class="story-body-inner">
+      <p class="story-text" id="storyText"></p>
+    </div>
+  </div>
+</section>
+
+<!-- BOTTOM-RIGHT: ASK AI CAPSULE -->
+<section class="ask-wrap">
+  <div class="ask-reply" id="askReply">
+    <div class="ask-reply-head">
+      <span id="askReplyTitle">คำอธิบายเพิ่มเติม</span>
+      <button class="pop-close" id="askReplyClose" type="button" style="width:22px;height:22px;font-size:11px">✕</button>
+    </div>
+    <div class="ask-reply-text" id="askReplyText"></div>
+  </div>
+  <div class="ask-suggest" id="askSuggest"></div>
+  <form class="ask-capsule" id="askForm">
+    <input class="ask-input" id="askInput" type="text" placeholder="ถาม AI เกี่ยวกับอนาคตในมุมมองนี้" autocomplete="off" />
+    <button class="ask-btn" type="submit" aria-label="ถาม">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 0 1 9 9" stroke-dasharray="3 3"></path>
+        <path d="M21 12a9 9 0 0 1-9 9" stroke-dasharray="3 3"></path>
+        <path d="M12 21a9 9 0 0 1-9-9" stroke-dasharray="3 3"></path>
+        <path d="M3 12a9 9 0 0 1 9-9" stroke-dasharray="3 3"></path>
+        <path d="M12 8.2l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z" fill="currentColor" stroke="none"></path>
+      </svg>
+    </button>
+  </form>
+</section>
+
+<!-- INTERACTIVE PAN/ZOOM EXPLORATION MAP MODAL -->
+<div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="แผนที่สำรวจ">
+  <div class="map-panel">
+    <div class="map-head">
+      <h2>
+        แผนที่การสำรวจ AI &amp; อนาคต
+        <span class="map-scenes-count" id="mapSceneCount">ซีน 1 / 12</span>
+        <span class="map-count" id="mapCount">สำรวจแล้ว 1 / 66 จุด</span>
+      </h2>
+      <button class="pill-nav" id="btnCloseMap" type="button" style="height:36px;padding:0 14px;font-size:12.5px">ปิด ✕</button>
+    </div>
+    <div class="map-body" id="mapBody">
+      <svg id="mapSvg" viewBox="-80 0 2180 960"></svg>
+      <div class="map-zoom-ctrls">
+        <button class="mz-btn" id="mzIn" type="button" title="ซูมเข้า">+</button>
+        <button class="mz-btn" id="mzOut" type="button" title="ซูมออก">−</button>
+        <button class="mz-btn" id="mzReset" type="button" title="จัดกึ่งกลาง">จัดกึ่งกลาง</button>
+      </div>
+    </div>
+    <div class="map-foot">
+      <div class="leg-row">
+        <span><i class="leg-dot" style="background:#FFB870"></i>ซีนเต็มจอ (12 ซีน — กดซูมเข้าได้)</span>
+        <span><i class="leg-dot" style="background:#7CE8FF"></i>จุดรายละเอียดที่สำรวจแล้ว</span>
+        <span><i class="leg-dot" style="background:rgba(255,255,255,.35)"></i>ยังไม่สำรวจ</span>
+      </div>
+      <span>ลากเพื่อเลื่อนแผนที่ · เลื่อนลูกกลิ้งเพื่อซูม · คลิกโหนดใดก็ได้เพื่อวาร์ปทันที</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================================
+     1. 10 FULL-SCREEN SCENES (3 DRILL-DOWN LEVELS · 48 TOTAL EXPLORABLE NODES)
+     ========================================================================= */
+  var SCENES = {
+    /* -------------------- LEVEL 1: ROOT -------------------- */
+    "future-hub": {
+      id: "future-hub", parent: null, levelTag: "LEVEL 1 / 3 · AI & FUTURE HORIZON",
+      title: "AI & อนาคตมนุษยชาติ",
+      image: "ai-future-assets/scene-ai-hub.jpg",
+      text: "ปัญญาประดิษฐ์กำลังเปลี่ยนจาก 'เครื่องมือในหน้าจอ' ไปสู่โครงสร้างพื้นฐานของอารยธรรม ทั้งซูเปอร์คอมพิวเตอร์ หุ่นยนต์ในโลกกายภาพ ชีววิทยาระดับโมเลกุล และเมืองแห่งอนาคต กดป้าย ⌃ เพื่อซูมเจาะลึกเข้าไปได้ถึง 3 ชั้น",
+      hotspots: [
+        { id:"biotech",  type:"drill", target:"biotech",  x:49, y:36, label:"ชีววิทยา การแพทย์ & การเชื่อมสมอง" },
+        { id:"compute",  type:"drill", target:"compute",  x:80, y:46, label:"สมองกล AI & ซูเปอร์คอมพิวเตอร์" },
+        { id:"society",  type:"drill", target:"society",  x:51, y:74, label:"สังคม เมืองอัจฉริยะ & อารยธรรม AI" },
+        { id:"robotics", type:"drill", target:"robotics", x:67, y:74, label:"หุ่นยนต์ฮิวแมนนอยด์ & โลกกายภาพ" }
+      ],
+      prompts: ["AI ยุคหน้าต่างจากแชตบอตวันนี้ยังไง?", "AGI กับ AI ปัจจุบันต่างกันตรงไหน?"],
+      qa: {
+        "แชตบอต": "AI ยุคใหม่กำลังก้าวจาก 'ผู้ตอบคำถาม' (Chatbot) ไปสู่ 'ผู้ลงมือทำ' (AI Agents) ที่วางแผน ใช้เครื่องมือ และควบคุมหุ่นยนต์ในโลกจริง (Embodied AI) ได้อย่างต่อเนื่อง",
+        "AGI": "AI ปัจจุบันเชี่ยวชาญเฉพาะด้านหรือพึ่งพาบริบทที่มนุษย์ป้อน ส่วน AGI (Artificial General Intelligence) คือระบบที่เรียนรู้ ปรับตัว ให้เหตุผลข้ามศาสตร์ และแก้โจทย์ใหม่ที่ไม่เคยถูกฝึกมาก่อนได้เทียบเท่าหรือเหนือกว่ามนุษย์"
+      }
+    },
+
+    /* -------------------- LEVEL 2: BRANCH A (COMPUTE) -------------------- */
+    compute: {
+      id: "compute", parent: "future-hub", levelTag: "LEVEL 2 / 3 · AI INFRASTRUCTURE",
+      title: "โครงสร้างพื้นฐาน AI & ชิปแห่งอนาคต",
+      image: "ai-future-assets/scene-compute.jpg",
+      text: "เบื้องหลังความฉลาดของ AI คือโรงงานประมวลผลระดับกิกะวัตต์ที่รวมชิปนับแสนตัวเข้าเป็นสมองเดียว กดป้าย ⌃ เพื่อผ่าดูสถาปัตยกรรม Transformer หรือซูมเข้าสู่แกนคอมพิวเตอร์ควอนตัมและพลังงานฟิวชัน",
+      hotspots: [
+        { id:"transformer", type:"drill", target:"transformer", x:44, y:34, label:"ผ่าสมองกล Transformer & Reasoning" },
+        { id:"quantum",     type:"drill", target:"quantum",     x:74, y:48, label:"คอมพิวเตอร์ควอนตัม & ฟิวชัน" },
+        {
+          id:"cmp-gpu", type:"info", x:41, y:63, label:"คลัสเตอร์ GPU & หน่วยความจำ HBM",
+          en:"Exascale AI Clusters & Optical Interconnect",
+          body:"การฝึกโมเดลยุคใหม่เชื่อมชิป GPU/TPU นับแสนตัวด้วยสายใยแก้วนำแสงความเร็วระดับเทราบิต/วินาที พร้อมหน่วยความจำแบนด์วิดท์สูง (HBM) เพื่อป้อนพารามิเตอร์หลายล้านล้านตัวโดยไม่เกิดคอขวด",
+          statLabel:"กำลังคำนวณยุคหน้า", statVal:"ระดับ ExaFLOPS+"
+        },
+        {
+          id:"cmp-cool", type:"info", x:61, y:76, label:"ระบบหล่อเย็นของเหลว (Liquid Cooling)",
+          en:"Direct-to-Chip & Immersion Cooling",
+          body:"ชิป AI รุ่นใหม่ปล่อยความร้อนเกิน 1,000 วัตต์ต่อตัวจนพัดลมอากาศระบายไม่ทัน ศูนย์ข้อมูลอนาคตจึงใช้ของเหลวสัมผัสชิปโดยตรงหรือจุ่มทั้งตู้ในของเหลวไม่นำไฟฟ้า ช่วยลดการใช้พลังงานหล่อเย็นลงกว่า 40%",
+          statLabel:"ความหนาแน่นพลังงาน", statVal:"100–300 kW / ตู้"
+        },
+        {
+          id:"cmp-scale", type:"info", x:88, y:41, label:"กฎ Scaling Laws & คอขวดพลังงาน",
+          en:"Compute, Data & Energy Scaling",
+          body:"ความสามารถของ AI เพิ่มขึ้นอย่างเป็นระบบเมื่อเพิ่มขนาดโมเดล ข้อมูล และเวลาคิด (Test-Time Compute) ทำให้ 'ไฟฟ้าสะอาด' และชิปประหยัดพลังงานแบบ Photonic กลายเป็นทรัพยากรชี้ขาดแห่งศตวรรษที่ 21",
+          statLabel:"ความท้าทายหลัก", statVal:"พลังงานต่อ 1 ล้าน Token"
+        }
+      ],
+      prompts: ["ทำไมศูนย์ข้อมูล AI ถึงกินไฟมหาศาล?", "ชิปแสง Photonic ดีกว่าชิปซิลิคอนยังไง?"],
+      qa: {
+        "ไฟ": "การคูณเมทริกซ์นับพันล้านล้านครั้งต่อวินาทีระหว่างฝึกและรันโมเดลขนาดใหญ่ใช้พลังงานสูงมาก ศูนย์ข้อมูล AI ระดับยักษ์ 1 แห่งอาจใช้ไฟฟ้าเทียบเท่าเมืองขนาดกลางทั้งเมือง จึงเกิดการลงทุนพลังงานสะอาดและนิวเคลียร์ SMR ควบคู่กัน",
+        "Photonic": "ชิปซิลิคอนใช้ไฟฟ้าวิ่งผ่านลวดทองแดงซึ่งเกิดความร้อนและแรงต้าน ส่วนชิป Photonic ใช้แสงเลเซอร์คำนวณและส่งข้อมูล ทำให้เร็วกว่า ใช้ไฟน้อยกว่า และแทบไม่เกิดความร้อน"
+      }
+    },
+
+    /* -------------------- LEVEL 3: TRANSFORMER & REASONING -------------------- */
+    transformer: {
+      id: "transformer", parent: "compute", levelTag: "LEVEL 3 / 3 · NEURAL ARCHITECTURE",
+      title: "ผ่าสมองกล Transformer & Reasoning",
+      image: "ai-future-assets/scene-transformer.jpg",
+      text: "สถาปัตยกรรมที่จุดชนวนยุค AI สมัยใหม่: แปลงภาษา ภาพ และเสียงเป็นเวกเตอร์พิกัด หาความเชื่อมโยงข้ามบริบทด้วยกลไก Self-Attention และต่อยอดสู่การ 'คิดวางแผนทีละขั้น' ก่อนตอบ",
+      hotspots: [
+        {
+          id:"tr-token", type:"info", x:22, y:48, label:"Token & พื้นที่พิกัด Embedding",
+          en:"High-Dimensional Semantic Space",
+          body:"ทุกคำ ภาพ หรือเสียงถูกหั่นเป็นชิ้นย่อย (Token) แล้วแปลงเป็นจุดพิกัดในพื้นที่หลายพันมิติ คำที่มีความหมายใกล้กันจะลอยอยู่ใกล้กัน ทำให้ AI คำนวณความหมายด้วยเรขาคณิตของเวกเตอร์ได้",
+          statLabel:"มิติของเวกเตอร์", statVal:"4,096 – 16,384 มิติ"
+        },
+        {
+          id:"tr-attn", type:"info", x:53, y:47, label:"กลไก Self-Attention (Q·K·V)",
+          en:"Attention(Q,K,V) = softmax(QKᵀ/√d)V",
+          body:"หัวใจของ Transformer ที่ให้ทุก Token มองเห็นและถ่วงน้ำหนักความสำคัญต่อทุก Token อื่นพร้อมกันในครั้งเดียว ไม่ต้องอ่านทีละคำแบบโมเดลเก่า จึงจับความหมายซับซ้อนในบริบทหลายแสนคำได้",
+          statLabel:"ความซับซ้อนหลัก", statVal:"Multi-Head Attention"
+        },
+        {
+          id:"tr-weights", type:"info", x:62, y:68, label:"ชั้นความจำ & Mixture of Experts",
+          en:"Sparse MoE Feed-Forward Layers",
+          body:"โมเดลยุคใหม่แบ่งเครือข่ายเป็น 'ผู้เชี่ยวชาญย่อย' (Experts) หลายสิบกลุ่ม เวลาตอบ 1 คำถามจะปลุกเฉพาะผู้เชี่ยวชาญที่เกี่ยวข้องขึ้นมาทำงาน ทำให้โมเดลฉลาดขึ้นมหาศาลโดยไม่ช้าลง",
+          statLabel:"สถาปัตยกรรมยุคใหม่", statVal:"Sparse MoE"
+        },
+        {
+          id:"tr-tot", type:"info", x:76, y:24, label:"Test-Time Compute & การคิดเป็นต้นไม้",
+          en:"Deliberate Reasoning & Tree-of-Thought",
+          body:"แทนที่จะรีบพ่นคำตอบทันที โมเดลคิดเหตุผลจะใช้เวลาสร้างกิ่งก้านสมมติฐาน ตรวจสอบความผิดพลาด ย้อนกลับแก้โจทย์คณิตศาสตร์หรือโค้ดซับซ้อนเองก่อนสรุปคำตอบสุดท้าย",
+          statLabel:"กฎการขยายใหม่", statVal:"ยิ่งคิดนาน ยิ่งแม่น"
+        },
+        {
+          id:"tr-world", type:"info", x:79, y:61, label:"Multimodal & World Models",
+          en:"Unified Vision–Audio–Physics Understanding",
+          body:"ก้าวต่อไปจากข้อความคือ World Models ที่เข้าใจฟิสิกส์ของโลกจริงแบบเนทีฟ ทั้งแรงโน้มถ่วง แสงเงา เสียง และการเปลี่ยนแปลงตามเวลา เพื่อใช้จำลองอนาคตและสั่งงานหุ่นยนต์",
+          statLabel:"ข้อมูลรับเข้า", statVal:"Text · Vision · Video · 3D"
+        }
+      ],
+      prompts: ["Self-Attention สำคัญยังไง?", "Test-Time Compute เปลี่ยนวงการ AI ยังไง?"],
+      qa: {
+        "Attention": "Self-Attention ทำให้โมเดลรู้ว่าคำว่า 'มัน' ในประโยคยาว ๆ หมายถึงคำไหนที่อยู่ห่างออกไปหลายย่อหน้า และทำให้ฝึกแบบขนานบน GPU ได้เร็วกว่าโครงข่ายรุ่นเก่าหลายร้อยเท่า",
+        "Test-Time": "เดิม AI เก่งขึ้นได้เฉพาะตอนเพิ่มขนาดตอนฝึก (Pre-training) แต่ Test-Time Compute พิสูจน์ว่าแค่ให้ AI มีเวลาคิด ตรวจทาน และทดลองหลายเส้นทางตอนตอบ ก็ทำให้แก้โจทย์วิทยาศาสตร์และคณิตศาสตร์ระดับโอลิมปิกได้ก้าวกระโดด"
+      }
+    },
+
+    /* -------------------- LEVEL 3: QUANTUM & FUSION -------------------- */
+    quantum: {
+      id: "quantum", parent: "compute", levelTag: "LEVEL 3 / 3 · FRONTIER PHYSICS",
+      title: "คอมพิวเตอร์ควอนตัม & พลังงานฟิวชัน",
+      image: "ai-future-assets/scene-quantum.jpg",
+      text: "จุดบรรจบของฟิสิกส์ควอนตัมและ AI: คอมพิวเตอร์ควอนตัมจำลองโมเลกุลและวัสดุใหม่ที่คอมพิวเตอร์ทั่วไปคำนวณไม่ไหว ขณะที่ AI กลับมาช่วยควบคุมพลาสมาความร้อนร้อยล้านองศาในเตาปฏิกรณ์ฟิวชัน",
+      hotspots: [
+        {
+          id:"q-qubit", type:"info", x:67, y:85, label:"Qubit & สถานะซ้อนทับ (Superposition)",
+          en:"Quantum Entanglement & Interference",
+          body:"ต่างจากบิตปกติที่เป็นได้แค่ 0 หรือ 1 คิวบิตสามารถอยู่ในสถานะซ้อนทับพร้อมกันและพัวพันกัน (Entanglement) ทำให้สำรวจความเป็นไปได้แบบทวีคูณ (2ⁿ) ในโจทย์เคมีและวัสดุศาสตร์",
+          statLabel:"พื้นที่สถานะ", statVal:"2ⁿ พร้อมกัน"
+        },
+        {
+          id:"q-cryo", type:"info", x:67, y:68, label:"อุณหภูมิเย็นกว่าอวกาศ (15 mK)",
+          en:"Dilution Refrigerator Cryostat",
+          body:"ชิปควอนตัมตัวนำยิ่งยวดต้องทำงานที่อุณหภูมิราว 0.015 เคลวิน (−273.135°C) เย็นกว่าอวกาศห้วงลึกกว่า 180 เท่า เพื่อป้องกันไม่ให้คลื่นความร้อนทำลายสถานะควอนตัมอันเปราะบาง",
+          statLabel:"อุณหภูมิแกนชิป", statVal:"~15 มิลลิเคลวิน"
+        },
+        {
+          id:"q-coax", type:"info", x:77, y:36, label:"สายส่งไมโครเวฟควบคุม Qubit",
+          en:"Precision Microwave Control Lines",
+          body:"ท่อโคแอกเชียลชุบทองนับร้อยเส้นส่งพัลส์ไมโครเวฟความแม่นยำระดับนาโนวินาทีลงไปหมุนสถานะของคิวบิตและอ่านผลลัพธ์กลับขึ้นมาโดยไม่นำพาความร้อนลงสู่ชั้นล่าง",
+          statLabel:"ความแม่นยำพัลส์", statVal:"ระดับนาโนวินาที"
+        },
+        {
+          id:"q-qec", type:"info", x:57, y:47, label:"การแก้ข้อผิดพลาดควอนตัม (QEC)",
+          en:"Fault-Tolerant Logical Qubits",
+          body:"ความท้าทายใหญ่ที่สุดคือสัญญาณรบกวน นักวิจัยจึงรวมคิวบิตกายภาพหลายสิบถึงหลายร้อยตัวเข้าเป็น 'Logical Qubit' ที่ตรวจจับและซ่อมความผิดพลาดได้เอง โดยใช้ AI ช่วยถอดรหัสความผิดพลาดแบบเรียลไทม์",
+          statLabel:"เป้าหมายทศวรรษนี้", statVal:"Fault-Tolerant QC"
+        },
+        {
+          id:"q-fusion", type:"info", x:52, y:83, label:"AI ควบคุมฟิวชัน & โค้ดต้านควอนตัม",
+          en:"Plasma Control & Post-Quantum Crypto",
+          body:"Deep Reinforcement Learning ช่วยปรับสนามแม่เหล็กพยุงพลาสมาฟิวชันได้ไวกว่ามนุษย์นับพันเท่า ขณะเดียวกันโลกการเงินต้องเตรียมเปลี่ยนสู่ Post-Quantum Cryptography เพื่อรับมือความสามารถในการถอดรหัส RSA ในอนาคต",
+          statLabel:"อุณหภูมิพลาสมาฟิวชัน", statVal:"> 100 ล้าน °C"
+        }
+      ],
+      prompts: ["คอมพิวเตอร์ควอนตัมจะแทนที่คอมพิวเตอร์บ้านไหม?", "AI ช่วยเรื่องพลังงานฟิวชันยังไง?"],
+      qa: {
+        "คอมพิวเตอร์บ้าน": "ไม่แทนที่ครับ คอมพิวเตอร์ควอนตัมไม่ได้เร็วกว่าทุกงาน แต่จะทำหน้าที่เป็น 'ตัวเร่งความเร็วเฉพาะทาง' ในศูนย์ข้อมูลสำหรับจำลองยา แบตเตอรี่ใหม่ ตัวนำยิ่งยวด และการหาค่าเหมาะที่สุดที่ซับซ้อนมาก",
+        "ฟิวชัน": "พลาสมาในเตาฟิวชันร้อนกว่าแกนดวงอาทิตย์และแปรปรวนในระดับมิลลิวินาที AI แบบ Reinforcement Learning สามารถปรับแรงดันขดลวดแม่เหล็ก 19 ชุดพร้อมกันนับหมื่นครั้งต่อวินาทีเพื่อพยุงพลาสมาให้อยู่กับที่"
+      }
+    },
+
+    /* -------------------- LEVEL 2: BRANCH B (ROBOTICS) -------------------- */
+    robotics: {
+      id: "robotics", parent: "future-hub", levelTag: "LEVEL 2 / 3 · EMBODIED AI",
+      title: "หุ่นยนต์ฮิวแมนนอยด์ & โลกกายภาพ",
+      image: "ai-future-assets/scene-robotics.jpg",
+      text: "เมื่อ AI ออกจากหน้าจอมาสวมร่างกายที่ออกแบบให้เข้ากับโลกของมนุษย์ — เดินขึ้นบันได ใช้เครื่องมือ และเรียนรู้ทักษะใหม่จากการสังเกต กดป้าย ⌃ เพื่อซูมเจาะเข้าสู่กายวิภาคมือกล หรือโรงงานไร้แสงไฟ Dark Factory",
+      hotspots: [
+        { id:"hand",    type:"drill", target:"hand",    x:39, y:48, label:"กายวิภาคมือกล & สัมผัสระดับมนุษย์" },
+        { id:"factory", type:"drill", target:"factory", x:85, y:72, label:"โรงงานไร้แสงไฟ & หุ่นยนต์ร่วมงาน" },
+        {
+          id:"rob-vla", type:"info", x:65, y:21, label:"โมเดล VLA (Vision–Language–Action)",
+          en:"End-to-End Embodied Foundation Model",
+          body:"แทนที่จะเขียนโค้ดสั่งขยับทีละข้อต่อ โมเดล VLA มองภาพจากกล้อง ฟังคำสั่งภาษามนุษย์ และแปลงเป็นคำสั่งเคลื่อนไหวข้อต่อทุกส่วนแบบเรียลไทม์ ทำให้หุ่นยนต์ปรับตัวกับวัตถุที่ไม่เคยเห็นได้เอง",
+          statLabel:"ความถี่ควบคุม", statVal:"50 – 200 Hz"
+        },
+        {
+          id:"rob-act", type:"info", x:81, y:54, label:"กล้ามเนื้อไฟฟ้า & ข้อต่อแม่นยำ",
+          en:"High-Torque Electric Actuators",
+          body:"เปลี่ยนจากระบบไฮดรอลิกที่หนักและรั่วซึมได้ มาเป็นมอเตอร์ไฟฟ้าไร้แปรงถ่านแรงบิดสูงผสานชุดเฟืองความแม่นยำ ทำให้หุ่นยนต์เคลื่อนไหวเงียบ นุ่มนวล และประหยัดพลังงานขึ้นมาก",
+          statLabel:"องศาอิสระทั้งตัว", statVal:"40 – 60+ DoF"
+        },
+        {
+          id:"rob-bat", type:"info", x:66, y:74, label:"แกนทรงตัว & แบตเตอรี่ Solid-State",
+          en:"Dynamic Balance & Energy Density",
+          body:"ไจโรสโคป IMU ในลำตัวทำงานร่วมกับอัลกอริทึมทรงตัวเพื่อให้เดินข้ามพื้นต่างระดับและรับแรงกระแทกได้โดยไม่ล้ม ส่วนแบตเตอรี่โซลิดสเตตยุคหน้าจะขยายเวลาทำงานจาก 2–4 ชม. สู่เต็มกะ 8–12 ชม.",
+          statLabel:"ความจุเป้าหมาย", statVal:"400+ Wh/กก."
+        },
+        {
+          id:"rob-sim", type:"info", x:53, y:64, label:"การฝึกในโลกจำลอง (Sim-to-Real)",
+          en:"GPU Physics Simulation Training",
+          body:"หุ่นยนต์จำลองนับหมื่นตัวฝึกเดิน ล้ม และหยิบจับสิ่งของในโลกเสมือนที่เร่งเวลาได้เร็วกว่าจริงพันเท่า (ฝึกประสบการณ์ 10 ปีภายในไม่กี่ชั่วโมง) ก่อนถ่ายโอนสมองลงสู่หุ่นยนต์ตัวจริง",
+          statLabel:"อัตราเร่งการฝึก", statVal:"1,000× เวลาจริง"
+        }
+      ],
+      prompts: ["ทำไมต้องออกแบบหุ่นยนต์ให้มีรูปร่างเหมือนมนุษย์?", "Sim-to-Real คืออะไร?"],
+      qa: {
+        "รูปร่าง": "เพราะโลกทั้งใบ — บันได ลูกบิดประตู เครื่องมือช่าง โต๊ะทำงาน และรถยนต์ — ถูกออกแบบตามสัดส่วนร่างกายมนุษย์ หุ่นยนต์ฮิวแมนนอยด์จึงเข้าไปทำงานในโรงงาน โรงพยาบาล และบ้านได้ทันทีโดยไม่ต้องรื้อสร้างสภาพแวดล้อมใหม่",
+        "Sim-to-Real": "Sim-to-Real คือการฝึก AI ควบคุมหุ่นยนต์ในซอฟต์แวร์จำลองฟิสิกส์บน GPU ก่อน (ซึ่งไม่พังและฝึกพร้อมกันได้เป็นหมื่นตัว) โดยสุ่มปรับแรงเสียดทานและน้ำหนักให้หลากหลาย เพื่อให้เมื่อย้ายลงหุ่นยนต์จริงแล้วใช้งานได้ทันที"
+      }
+    },
+
+    /* -------------------- LEVEL 3: DEXTEROUS ROBOTIC HAND -------------------- */
+    hand: {
+      id: "hand", parent: "robotics", levelTag: "LEVEL 3 / 3 · TACTILE ENGINEERING",
+      title: "กายวิภาคมือกล & สัมผัสระดับมนุษย์",
+      image: "ai-future-assets/scene-hand.jpg",
+      text: "โจทย์ที่ยากที่สุดของหุ่นยนต์ไม่ใช่การเดิน แต่คือ 'มือ' — การหยิบของแข็งหนัก 10 กิโลกรัมได้พอ ๆ กับการประคองฟองแก้วหรือไข่ไก่โดยไม่แตก ต้องอาศัยทั้งกลไกย่อส่วนและผิวหนังรับสัมผัสความละเอียดสูง",
+      hotspots: [
+        {
+          id:"h-skin", type:"info", x:47, y:32, label:"ผิวหนังเทียมวัดแรงกด (Tactile Skin)",
+          en:"High-Resolution Tactile Array",
+          body:"แผ่นเซ็นเซอร์รับแรงกด แรงเฉือน และอุณหภูมิที่ปลายนิ้วความละเอียดระดับย่อยมิลลิเมตร ช่วยให้หุ่นยนต์รู้สึกได้ทันทีว่าวัตถุกำลังจะลื่นหลุดมือแล้วปรับแรงบีบอัตโนมัติในไม่กี่มิลลิวินาที",
+          statLabel:"ความไวแรงกด", statVal:"< 0.05 นิวตัน"
+        },
+        {
+          id:"h-grip", type:"info", x:42, y:45, label:"ควบคุมแรงจับระดับไมโครนิวตัน",
+          en:"Compliant Force Feedback Control",
+          body:"วงจรป้อนกลับแรงสัมผัสผสานภาพจากกล้อง ช่วยให้มือกลจับวัตถุเปราะบาง นิ่ม หรือรูปทรงไม่แน่นอนได้โดยไม่บีบแตก — กุญแจสำคัญสู่งานดูแลผู้สูงอายุ งานครัว และการผ่าตัด",
+          statLabel:"รอบป้อนกลับสัมผัส", statVal:"1,000 Hz"
+        },
+        {
+          id:"h-dof", type:"info", x:58, y:67, label:"ข้อต่อ 22 องศาอิสระ (DoF)",
+          en:"Anthropomorphic Articulation",
+          body:"มือมนุษย์มีอิสระการเคลื่อนไหวสูงถึง ~27 องศาอิสระ มือกลยุคใหม่ย่อข้อต่อได้ถึง 20–22 องศาอิสระเพื่อให้หมุนกุญแจ ใช้คีม บิดฝาขวด หรือพับผ้าได้อย่างคล่องแคล่ว",
+          statLabel:"องศาอิสระมือกล", statVal:"20–22 DoF"
+        },
+        {
+          id:"h-tendon", type:"info", x:73, y:51, label:"ไมโครเซอร์โว & สายเอ็นสังเคราะห์",
+          en:"Tendon-Driven Micro-Actuators",
+          body:"แทนที่จะยัดมอเตอร์หนักไว้ในนิ้ว มือกลชั้นสูงใช้สายเคเบิลเส้นใยสังเคราะห์แรงดึงสูงร้อยผ่านข้อนิ้วคล้ายเส้นเอ็นมนุษย์ ดึงด้วยไมโครเซอร์โวในฝ่ามือและท่อนแขนเพื่อให้นิ้วเบาและไว",
+          statLabel:"แรงดึงสายเอ็น", statVal:"เส้นใย UHMWPE"
+        },
+        {
+          id:"h-safe", type:"info", x:90, y:25, label:"ข้อมือส่งกำลัง & ความปลอดภัย",
+          en:"Backdrivable Safe Compliance",
+          body:"ระบบข้อต่อแบบยืดหยุ่น (Backdrivable) ยอมให้มนุษย์จับขยับหรือผลักแขนหุ่นยนต์ออกได้โดยไม่ต้านแข็งทื่อ เป็นมาตรฐานความปลอดภัยสำคัญเมื่อหุ่นยนต์ทำงานเคียงข้างมนุษย์",
+          statLabel:"มาตรฐานงานร่วมคน", statVal:"ISO/TS 15066"
+        }
+      ],
+      prompts: ["ทำไมมือหุ่นยนต์ถึงสร้างยากกว่าขา?", "หุ่นยนต์รู้ได้ยังไงว่าของกำลังจะหลุดมือ?"],
+      qa: {
+        "ยากกว่า": "เพราะมือต้องรวมข้อต่อกว่า 20 จุด มอเตอร์ สายไฟ และเซ็นเซอร์สัมผัสไว้ในพื้นที่เล็กเท่าฝ่ามือมนุษย์ พร้อมทั้งต้องรับแรงกระแทกได้และระบายความร้อนในพื้นที่แคบให้ทัน",
+        "หลุดมือ": "เซ็นเซอร์สัมผัสยุคใหม่วัดได้ทั้ง 'แรงกดตั้งฉาก' (Normal Force) และ 'แรงเฉือนด้านข้าง' (Shear Force) รวมถึงแรงสั่นสะเทือนจิ๋วตอนผิวเริ่มไถล (Micro-slip) ทำให้สั่งเพิ่มแรงจับได้ทันก่อนของร่วง"
+      }
+    },
+
+    /* -------------------- LEVEL 3: DARK FACTORY & COBOTS -------------------- */
+    factory: {
+      id: "factory", parent: "robotics", levelTag: "LEVEL 3 / 3 · AUTONOMOUS MANUFACTURING",
+      title: "โรงงานไร้แสงไฟ & หุ่นยนต์ร่วมงาน",
+      image: "ai-future-assets/scene-factory.jpg",
+      text: "ยุค 'Dark Factory' หรือโรงงานอัตโนมัติที่ทำงานได้ 24 ชั่วโมงโดยไม่ต้องเปิดไฟหรือปรับอากาศให้มนุษย์ ผสานแขนกลความแม่นยำสูงเข้ากับหุ่นยนต์ฮิวแมนนอยด์ที่ทำงานยืดหยุ่นและเปลี่ยนสายการผลิตได้ทันที",
+      hotspots: [
+        {
+          id:"fac-dark", type:"info", x:37, y:50, label:"Dark Factory (โรงงานไร้แสงไฟ 24 ชม.)",
+          en:"Lights-Out Autonomous Production",
+          body:"เมื่อสายการผลิตทำงานด้วยเซ็นเซอร์แสงอินฟราเรด เรดาร์ และกล้องความละเอียดสูง โรงงานสามารถเดินเครื่องต่อเนื่องได้ทั้งคืน ลดพลังงานแสงสว่างและเครื่องปรับอากาศลงกว่า 20–30%",
+          statLabel:"ชั่วโมงทำงาน", statVal:"24/7 ไร้การหยุดพัก"
+        },
+        {
+          id:"fac-laser", type:"info", x:56, y:37, label:"แขนกลสแกนเลเซอร์ความแม่นยำ",
+          en:"Sub-Millimeter Optical Calibration",
+          body:"หัวสแกน 3 มิติบนแขนกลตรวจวัดแนวประกอบทุกชิ้นส่วนแบบเรียลไทม์ด้วยความคลาดเคลื่อนต่ำกว่า 0.05 มิลลิเมตร และปรับพิกัดแขนกลอัตโนมัติเมื่ออุณหภูมิทำให้โลหะขยายตัว",
+          statLabel:"ความแม่นยำประกอบ", statVal:"±0.05 มม."
+        },
+        {
+          id:"fac-cobot", type:"info", x:61, y:58, label:"หุ่นยนต์ฮิวแมนนอยด์ร่วมประกอบ",
+          en:"Flexible Humanoid Fleet (Cobots)",
+          body:"ต่างจากแขนกลยึดติดพื้นแบบเก่าที่ทำได้แต่งานเดิมซ้ำ ๆ หุ่นยนต์ฮิวแมนนอยด์เดินย้ายสถานี ร้อยสายไฟ ตรวจสอบงาน และสลับบทบาทได้ทันทีตามคำสั่งซอฟต์แวร์",
+          statLabel:"เวลาปรับสายผลิต", statVal:"อัปเดตผ่านซอฟต์แวร์"
+        },
+        {
+          id:"fac-weld", type:"info", x:79, y:53, label:"เชื่อมอัตโนมัติ & ตรวจจับข้อบกพร่อง AI",
+          en:"Vision-Guided Quality Control",
+          body:"กล้องความเร็วสูงและคลื่นอัลตราโซนิกวิเคราะห์รอยเชื่อมและโครงสร้างคาร์บอนไฟเบอร์ทุกจุดขณะผลิต คัดแยกข้อบกพร่องได้แม่นยำกว่าตาเปล่าและลดของเสียในสายการผลิต",
+          statLabel:"ความแม่นยำ QC", statVal:"> 99.8%"
+        },
+        {
+          id:"fac-twin", type:"info", x:88, y:35, label:"ดิจิทัลทวินสายการผลิต & ต้นทุนอนาคต",
+          en:"Factory Digital Twin & Cost Curve",
+          body:"ทุกเครื่องจักรเชื่อมกับแบบจำลองดิจิทัลทวินเพื่อพยากรณ์การซ่อมบำรุงล่วงหน้า (Predictive Maintenance) ขณะที่ต้นทุนผลิตหุ่นยนต์ต่อตัวคาดว่าจะลดลงต่ำกว่า 7 แสนบาทภายในทศวรรษหน้า",
+          statLabel:"ลดเวลาเครื่องจักรหยุด", statVal:"30–50%"
+        },
+        {
+          id:"fac-mod", type:"info", x:72, y:71, label:"สายพานอัจฉริยะปรับรูปแบบเอง",
+          en:"Modular Swarm Conveyor",
+          body:"ฐานลำเลียงขับเคลื่อนอิสระ (AMR) แทนสายพานตายตัว ทำให้โรงงานเดียวสามารถผลิตสินค้าหลายรุ่นพร้อมกันตามคำสั่งซื้อเฉพาะบุคคล (Mass Customization) ได้อย่างลื่นไหล",
+          statLabel:"รูปแบบการผลิต", statVal:"Mass Customization"
+        }
+      ],
+      prompts: ["Dark Factory มีจริงแล้วหรือยัง?", "หุ่นยนต์โรงงานจะกระทบภาคอุตสาหกรรมไทยยังไง?"],
+      qa: {
+        "จริง": "มีใช้งานจริงแล้วในโรงงานผลิตสมาร์ตโฟน รถยนต์ไฟฟ้า และเซมิคอนดักเตอร์ชั้นนำในจีน ญี่ปุ่น และยุโรป โดยใช้หุ่นยนต์ทำงานต่อเนื่อง 24 ชม. และใช้มนุษย์เป็นวิศวกรกำกับควบคุมระบบจากศูนย์กลาง",
+        "ไทย": "ภาคยานยนต์และอิเล็กทรอนิกส์ของไทยต้องเร่งเปลี่ยนผ่านจาก 'รับจ้างประกอบที่ใช้แรงงานเข้มข้น' ไปสู่การสร้างวิศวกรคุมระบบอัตโนมัติ หุ่นยนต์ และซอฟต์แวร์อุตสาหกรรมเพื่อรักษาความสามารถในการแข่งขัน"
+      }
+    },
+
+    /* -------------------- LEVEL 2: BRANCH C (BIOTECH) -------------------- */
+    biotech: {
+      id: "biotech", parent: "future-hub", levelTag: "LEVEL 2 / 3 · AI FOR LIFE SCIENCES",
+      title: "ชีววิทยา การแพทย์ & การเชื่อมสมอง",
+      image: "ai-future-assets/scene-biotech.jpg",
+      text: "AI กำลังเปลี่ยนชีววิทยาจากการลองผิดลองถูกในห้องแล็บให้กลายเป็นศาสตร์เชิงวิศวกรรมที่ออกแบบได้ กดป้าย ⌃ เพื่อซูมเข้าสู่การพับโปรตีนออกแบบยา หรือเจาะลึกอินเทอร์เฟซสมอง–คอมพิวเตอร์ (BCI)",
+      hotspots: [
+        { id:"protein", type:"drill", target:"protein", x:56, y:27, label:"การพับโปรตีน & ออกแบบยาด้วย AI" },
+        { id:"bci",     type:"drill", target:"bci",     x:84, y:72, label:"อินเทอร์เฟซสมอง–คอมพิวเตอร์ (BCI)" },
+        {
+          id:"bio-dna", type:"info", x:71, y:42, label:"รหัสพันธุกรรม & การตัดต่อยีน (CRISPR AI)",
+          en:"Generative Genomics & Gene Editing",
+          body:"โมเดลภาษาพันธุกรรมอ่านลำดับเบส DNA นับพันล้านตัวเพื่อทำนายการกลายพันธุ์ก่อโรค และออกแบบเครื่องมือตัดต่อยีน CRISPR ที่แม่นยำสูง ลดผลข้างเคียงนอกเป้าหมาย",
+          statLabel:"ความยาวจีโนมมนุษย์", statVal:"~3.2 พันล้านคู่เบส"
+        },
+        {
+          id:"bio-twin", type:"info", x:45, y:47, label:"ฝาแฝดดิจิทัลทางการแพทย์ (Digital Twin)",
+          en:"Personalized Virtual Patient Model",
+          body:"รวมผลเลือด จีโนม ภาพสแกน และข้อมูลนาฬิกาอัจฉริยะมาสร้าง 'แบบจำลองร่างกายดิจิทัล' เพื่อจำลองผลการรักษาและปรับขนาดยาให้เหมาะกับผู้ป่วยแต่ละคนก่อนใช้จริง",
+          statLabel:"แนวทางรักษา", statVal:"Precision Medicine"
+        },
+        {
+          id:"bio-ethic", type:"info", x:66, y:71, label:"เวชศาสตร์ชะลอวัย & ความปลอดภัยชีวภาพ",
+          en:"Longevity Science & Biosecurity",
+          body:"AI ช่วยค้นพบตัวชี้วัดความเสื่อมระดับเซลล์เพื่อยืด 'ช่วงอายุที่แข็งแรง' (Healthspan) ควบคู่กับการสร้างระบบคัดกรองชีวความปลอดภัย (Biosecurity) ป้องกันการนำ AI ไปออกแบบเชื้อโรคอันตราย",
+          statLabel:"เป้าหมายหลัก", statVal:"Healthspan + Biosecurity"
+        }
+      ],
+      prompts: ["Digital Twin ทางการแพทย์ช่วยคนไข้ยังไง?", "AI ช่วยลดต้นทุนการรักษาโรคหายากได้ไหม?"],
+      qa: {
+        "Digital Twin": "แทนที่จะจ่ายยามาตรฐานเดียวกันให้ทุกคนแล้วรอดูผล Digital Twin ช่วยให้แพทย์จำลองการตอบสนองของหัวใจ เซลล์มะเร็ง หรือตับของผู้ป่วยแต่ละรายบนคอมพิวเตอร์ก่อน เพื่อเลือกสูตรยาที่แม่นยำและผลข้างเคียงน้อยที่สุด",
+        "โรคหายาก": "ได้มากครับ โรคหายากมักไม่มีบริษัทยาลงทุนเพราะตลาดเล็กและค่าวิจัยสูงมาก AI ช่วยคัดกรองและออกแบบยาใหม่ด้วยต้นทุนและเวลาที่ลดลงหลายเท่า ทำให้การรักษาเฉพาะบุคคลเป็นไปได้จริง"
+      }
+    },
+
+    /* -------------------- LEVEL 3: PROTEIN FOLDING & DRUG DISCOVERY -------------------- */
+    protein: {
+      id: "protein", parent: "biotech", levelTag: "LEVEL 3 / 3 · MOLECULAR AI",
+      title: "การพับโปรตีน & ออกแบบยาด้วย AI",
+      image: "ai-future-assets/scene-protein.jpg",
+      text: "โครงสร้าง 3 มิติของโปรตีนเป็นตัวกำหนดหน้าที่ทุกอย่างในสิ่งมีชีวิต หลัง AI แก้โจทย์การทำนายการพับโปรตีนที่ค้างคามากว่า 50 ปี โลกกำลังเข้าสู่ยุค 'ออกแบบโปรตีนและโมเลกุลยาใหม่จากศูนย์' ด้วยคอมพิวเตอร์",
+      hotspots: [
+        {
+          id:"pr-drug", type:"info", x:65, y:48, label:"โมเลกุลยาที่ AI ออกแบบ (De Novo)",
+          en:"Generative Small-Molecule Docking",
+          body:"โมเดล Diffusion เชิงโมเลกุลสร้างโครงสร้างยาใหม่ที่ลงล็อกกับโพรงเป้าหมายของโปรตีนก่อโรคพอดี พร้อมคัดกรองความเป็นพิษและการดูดซึมตั้งแต่ในคอมพิวเตอร์ก่อนสังเคราะห์จริง",
+          statLabel:"ลดเวลาช่วงค้นหายา", statVal:"จากหลายปี → ไม่กี่เดือน"
+        },
+        {
+          id:"pr-alpha", type:"info", x:52, y:27, label:"เกลียวแอลฟา & โจทย์ 50 ปี AlphaFold",
+          en:"3D Structure Prediction (Nobel 2024)",
+          body:"เดิมการหาโครงสร้างโปรตีน 1 ตัวต้องใช้กล้องเอ็กซ์เรย์ผลึกศาสตร์นานหลายปีและใช้งบหลักล้าน ปัจจุบัน AI ทำนายโครงสร้างโปรตีนเกือบทั้งหมดที่รู้จักในธรรมชาติกว่า 200 ล้านตัวได้ในระดับความแม่นยำอะตอม",
+          statLabel:"โครงสร้างที่ทำนายแล้ว", statVal:"200+ ล้านโปรตีน"
+        },
+        {
+          id:"pr-beta", type:"info", x:38, y:22, label:"แผ่นเบต้า & ปฏิสัมพันธ์ข้ามโมเลกุล",
+          en:"Protein–DNA–Ligand Complexes",
+          body:"โมเดลรุ่นล่าสุดไม่ได้ทำนายแค่โปรตีนเดี่ยว ๆ แต่จำลองการจับกันระหว่างโปรตีนกับ DNA, RNA และโมเลกุลยาทั้งหมดพร้อมกัน เพื่อเข้าใจกลไกชีวิตในระดับลึกที่สุด",
+          statLabel:"ความแม่นยำระยะอะตอม", statVal:"< 1 อังสตรอม (Å)"
+        },
+        {
+          id:"pr-bond", type:"info", x:51, y:69, label:"พันธะไฮโดรเจน & จุดล็อกเป้าหมาย",
+          en:"Binding Pocket Affinity",
+          body:"แรงดึงดูดระดับอะตอมและพันธะไฮโดรเจนเป็นตัวกำหนดว่ายาจะจับแน่นแค่ไหน ยิ่งจำลองจุดล็อกได้แม่นยำ ยิ่งลดโอกาสที่ยาจะไปจับอวัยวะอื่นจนเกิดผลข้างเคียง",
+          statLabel:"เป้าหมายการจับ", statVal:"High Specificity"
+        },
+        {
+          id:"pr-enzyme", type:"info", x:85, y:68, label:"เอนไซม์ย่อยพลาสติก & วัสดุชีวภาพ",
+          en:"De Novo Industrial Enzymes",
+          body:"นอกเหนือจากการแพทย์ AI ยังออกแบบเอนไซม์ชนิดใหม่ที่ไม่เคยมีในธรรมชาติ เช่น เอนไซม์ย่อยสลายพลาสติก PET ในไม่กี่วัน หรือโปรตีนดักจับคาร์บอนไดออกไซด์เพื่อลดโลกร้อน",
+          statLabel:"การประยุกต์ใช้", statVal:"สิ่งแวดล้อม & พลังงาน"
+        }
+      ],
+      prompts: ["AlphaFold ได้รางวัลโนเบลเพราะอะไร?", "AI ทำยาเสร็จเองโดยไม่ต้องทดสอบในคนเลยไหม?"],
+      qa: {
+        "โนเบล": "รางวัลโนเบลสาขาเคมีปี 2024 มอบให้ผู้พัฒนา AlphaFold และผู้บุกเบิกการออกแบบโปรตีนเชิงคำนวณ เพราะสามารถแก้โจทย์การทำนายโครงสร้าง 3 มิติจากสายกรดอะมิโนที่วงการชีววิทยาติดอยู่นานกว่า 50 ปีได้สำเร็จ",
+        "ทดสอบในคน": "ยังต้องผ่านการทดสอบในห้องแล็บและทดสอบทางคลินิก (Clinical Trials) ในมนุษย์เพื่อความปลอดภัยเหมือนเดิมครับ แต่ AI ช่วยย่นระยะเวลาช่วง 'ค้นหาและคัดเลือกโมเลกุล' จาก 3–5 ปีให้เหลือเพียงไม่กี่เดือนและเพิ่มโอกาสสำเร็จ"
+      }
+    },
+
+    /* -------------------- LEVEL 3: BRAIN-COMPUTER INTERFACE -------------------- */
+    bci: {
+      id: "bci", parent: "biotech", levelTag: "LEVEL 3 / 3 · NEUROTECHNOLOGY",
+      title: "อินเทอร์เฟซสมอง–คอมพิวเตอร์ (BCI)",
+      image: "ai-future-assets/scene-bci.jpg",
+      text: "สะพานเชื่อมโดยตรงระหว่างสัญญาณไฟฟ้าของเซลล์ประสาทมนุษย์กับอัลกอริทึมถอดรหัส AI — เริ่มจากการฟื้นฟูผู้ป่วยอัมพาตให้กลับมาสื่อสารและควบคุมอุปกรณ์ได้ด้วยความคิด ไปจนถึงคำถามสำคัญเรื่องสิทธิทางความคิด",
+      hotspots: [
+        {
+          id:"bci-chip", type:"info", x:69, y:19, label:"ชิปชีวภาพ & เส้นใยอิเล็กโทรดไมครอน",
+          en:"High-Bandwidth Neural Implant",
+          body:"เส้นใยอิเล็กโทรดยืดหยุ่นที่บางกว่าเส้นผมมนุษย์หลายสิบเท่า บันทึกสัญญาณจากเซลล์ประสาทนับพันจุดพร้อมกันแล้วส่งข้อมูลไร้สายออกสู่ภายนอกเพื่อลดการรบกวนเนื้อเยื่อสมอง",
+          statLabel:"ความบางเส้นใย", statVal:"~4–6 ไมครอน"
+        },
+        {
+          id:"bci-decode", type:"info", x:65, y:42, label:"AI ถอดรหัสคลื่นประสาท (Neural Decoding)",
+          en:"Real-Time Spike-to-Intent Decoder",
+          body:"คลื่นไฟฟ้าสมองมีความซับซ้อนและแตกต่างกันในแต่ละคน โมเดล AI เรียนรู้รูปแบบสัญญาณเฉพาะบุคคลแล้วแปลเจตนาการขยับมือหรือคำพูดออกมาเป็นตัวอักษรและเคอร์เซอร์ภายในเสี้ยววินาที",
+          statLabel:"ความเร็วแปลเป็นข้อความ", statVal:"60–78 คำ/นาที"
+        },
+        {
+          id:"bci-speech", type:"info", x:78, y:40, label:"ฟื้นฟูการสื่อสารด้วยความคิด",
+          en:"Speech Neuroprosthesis",
+          body:"ผู้ป่วยโรค ALS หรือหลอดเลือดสมองที่สูญเสียความสามารถในการพูด สามารถนึกภาพการออกเสียงเพื่อให้ AI สังเคราะห์เสียงพูดที่คล้ายเสียงเดิมของเจ้าตัวออกมาแบบเรียลไทม์",
+          statLabel:"ผลกระทบทางการแพทย์", statVal:"คืนเสียงให้ผู้ป่วย"
+        },
+        {
+          id:"bci-motor", type:"info", x:56, y:58, label:"ฟื้นฟูการเคลื่อนไหว & แขนขากล",
+          en:"Closed-Loop Motor & Sensory Bypass",
+          body:"ระบบสะพานดิจิทัลเชื่อมสัญญาณจากสมองข้ามไขสันหลังที่บาดเจ็บไปยังกล้ามเนื้อขาหรือแขนกล และเริ่มส่งสัญญาณสัมผัสย้อนกลับเข้าสู่สมอง (Closed-Loop) เพื่อให้รับรู้แรงจับได้",
+          statLabel:"วงจรการทำงาน", statVal:"สองทาง (Bidirectional)"
+        },
+        {
+          id:"bci-rights", type:"info", x:48, y:31, label:"BCI แบบไม่ผ่าตัด & สิทธิทางความคิด",
+          en:"Non-Invasive EEG & Neurorights",
+          body:"ควบคู่กับอุปกรณ์สวมศีรษะที่ไม่ต้องผ่าตัด (EEG/fNIRS + AI) โลกกำลังร่างกฎหมาย 'Neurorights' เพื่อคุ้มครองความเป็นส่วนตัวของคลื่นสมองและป้องกันการแทรกแซงเจตจำนงมนุษย์",
+          statLabel:"ประเด็นจริยธรรม", statVal:"Mental Privacy"
+        }
+      ],
+      prompts: ["BCI อ่านใจคนได้ทุกอย่างเลยไหม?", "Neurorights คืออะไร?"],
+      qa: {
+        "อ่านใจ": "ยังไม่ได้และไม่ได้ทำงานแบบนั้นครับ BCI ปัจจุบันถอดรหัสได้เฉพาะสัญญาณที่ผู้ใช้ 'ตั้งใจส่ง' จากสมองส่วนควบคุมการเคลื่อนไหวหรือการออกเสียง และต้องผ่านการฝึกจูนร่วมกันกับผู้ใช้ ไม่สามารถแอบอ่านความทรงจำหรือความคิดส่วนตัวได้",
+        "Neurorights": "Neurorights คือแนวคิดสิทธิมนุษยชนยุคใหม่สำหรับปกป้องข้อมูลคลื่นสมอง ครอบคลุมสิทธิความเป็นส่วนตัวทางจิตใจ (Mental Privacy), อิสระในการตัดสินใจ และป้องกันไม่ให้ข้อมูลระบบประสาทถูกนำไปใช้เชิงพาณิชย์โดยไม่ได้รับความยินยอม"
+      }
+    },
+
+    /* -------------------- LEVEL 2: BRANCH D (SOCIETY & SMART CITY) -------------------- */
+    society: {
+      id: "society", parent: "future-hub", levelTag: "LEVEL 2 / 3 · HUMANITY & CIVILIZATION",
+      title: "สังคม งาน เศรษฐกิจ & เมืองอนาคต",
+      image: "ai-future-assets/scene-society.jpg",
+      text: "โจทย์ที่ใหญ่กว่าเทคโนโลยีคือ 'มนุษย์จะอยู่ร่วมกับ AI อย่างไรให้ดีขึ้น' ตั้งแต่เศรษฐกิจ AI Agents เมืองคาร์บอนต่ำ พยากรณ์สภาพอากาศ ไปจนถึงธรรมาภิบาลและโอกาสของประเทศไทย กดป้าย ⌃ เพื่อเจาะลึกเศรษฐกิจ AI Agents",
+      hotspots: [
+        { id:"agents", type:"drill", target:"agents", x:70, y:38, label:"เศรษฐกิจ AI Agents & อนาคตงาน" },
+        {
+          id:"soc-transit", type:"info", x:36, y:63, label:"ขนส่งอัตโนมัติ & การจราจรไร้รถติด",
+          en:"Autonomous Mobility & Smart Grid",
+          body:"ยานยนต์ไร้คนขับและระบบรางเชื่อมข้อมูลจราจรทั้งเมืองแบบเรียลไทม์ ช่วยลดอุบัติเหตุที่เกิดจากความเหนื่อยล้าของมนุษย์ ลดเวลาติดขัด และคืนพื้นที่ถนนกลับมาเป็นสวนสาธารณะ",
+          statLabel:"เป้าหมายลดอุบัติเหตุ", statVal:"ลดความผิดพลาดมนุษย์"
+        },
+        {
+          id:"soc-energy", type:"info", x:87, y:48, label:"พลังงานสะอาด & เมือง Net Zero",
+          en:"AI-Optimized Renewable Microgrids",
+          body:"AI พยากรณ์แดด ลม และความต้องการใช้ไฟฟ้าล่วงหน้ารายนาที ช่วยบริหารจัดการแบตเตอรี่กักเก็บและโครงข่ายพลังงานหมุนเวียนทั้งเมืองให้เสถียร มุ่งสู่สังคมคาร์บอนสุทธิเป็นศูนย์",
+          statLabel:"เป้าหมายไทย", statVal:"Net Zero 2065"
+        },
+        {
+          id:"soc-air", type:"info", x:28, y:29, label:"การบินอัตโนมัติ & โลจิสติกส์อากาศ",
+          en:"Autonomous eVTOL & Drone Corridors",
+          body:"อากาศยานไฟฟ้าขึ้นลงแนวดิ่ง (eVTOL) และโดรนขนส่งเวชภัณฑ์ควบคุมด้วย AI จัดการน่านฟ้าความสูงต่ำ ช่วยเชื่อมพื้นที่ห่างไกลเข้ากับโรงพยาบาลและศูนย์เศรษฐกิจได้ภายในไม่กี่นาที",
+          statLabel:"พลังงานขับเคลื่อน", statVal:"ไฟฟ้า 100% ไร้เสียงดัง"
+        },
+        {
+          id:"soc-climate", type:"info", x:47, y:36, label:"AI พยากรณ์อากาศ & เตือนภัยพิบัติโลก",
+          en:"GraphCast & Climate Forecasting AI",
+          body:"โมเดลพยากรณ์อากาศยุคใหม่คำนวณเส้นทางพายุ คลื่นความร้อน และฝนตกหนักล่วงหน้า 10–15 วันได้ภายในไม่กี่นาทีด้วยความแม่นยำเหนือแบบจำลองฟิสิกส์เดิม ช่วยเตือนภัยน้ำท่วมไทยได้ทันท่วงที",
+          statLabel:"ความเร็วคำนวณ", statVal:"เร็วกว่าเดิม 1,000×"
+        },
+        {
+          id:"soc-gov", type:"info", x:60, y:52, label:"ธรรมาภิบาล AI & โอกาสของไทย",
+          en:"Thailand AI Readiness & Open Data",
+          body:"การใช้ AI ยกระดับการแพทย์ เกษตรแม่นยำ และข้อมูลเปิดภาครัฐ ควบคู่กับการพัฒนาโมเดลภาษาไทยที่เข้าใจกฎหมายและวัฒนธรรมท้องถิ่น คือหัวใจในการลดความเหลื่อมล้ำของประเทศ",
+          statLabel:"เสาหลักธรรมาภิบาล", statVal:"Safety · Fairness · Thai AI"
+        },
+        {
+          id:"soc-align", type:"info", x:77, y:23, label:"AI Alignment & พิสูจน์สื่อจริง vs Deepfake",
+          en:"Alignment, Interpretability & C2PA",
+          body:"ความปลอดภัยของ AI ขั้นสูงขึ้นอยู่กับ 2 เสาหลัก: การจัดแนวเป้าหมายให้สอดคล้องกับคุณค่ามนุษย์ (Alignment) และมาตรฐานลายเซ็นดิจิทัล (C2PA) เพื่อแยกแยะภาพ/วิดีโอจริงออกจาก Deepfake",
+          statLabel:"มาตรฐานยืนยันสื่อ", statVal:"C2PA Content Credentials"
+        }
+      ],
+      prompts: ["AI พยากรณ์อากาศแม่นกว่าเดิมยังไง?", "ประเทศไทยควรเตรียมตัวยังไงในยุค AI?"],
+      qa: {
+        "อากาศ": "เดิมการพยากรณ์อากาศต้องแก้สมการพลศาสตร์ของไหลบนซูเปอร์คอมพิวเตอร์นานหลายชั่วโมง แต่ AI ที่เรียนรู้จากข้อมูลอากาศโลกย้อนหลัง 40 ปีสามารถทำนายพายุและอุณหภูมิได้เร็วกว่าเป็นพันเท่าและแม่นยำขึ้นมาก",
+        "ประเทศไทย": "โอกาสสำคัญของไทยคือ 1) ใช้ AI ยกระดับภาคจุดแข็งเดิมอย่างการแพทย์ เกษตรแม่นยำ และท่องเที่ยว 2) ปฏิรูปการศึกษาให้ทุกคนใช้ AI เป็นผู้ช่วยคิดเป็น 3) สร้างโครงสร้างพื้นฐานข้อมูลเปิดภาครัฐและโมเดลภาษาไทยที่เชื่อถือได้"
+      }
+    },
+
+    /* -------------------- LEVEL 3: AI AGENTS & FUTURE OF WORK -------------------- */
+    agents: {
+      id: "agents", parent: "society", levelTag: "LEVEL 3 / 3 · MULTI-AGENT ECONOMY",
+      title: "เศรษฐกิจ AI Agents & อนาคตของการทำงาน",
+      image: "ai-future-assets/scene-agents.jpg",
+      text: "เมื่อ AI ก้าวจากการตอบคำถามทีละบรรทัด ไปสู่ทีมผู้ช่วยอัตโนมัติ (Multi-Agent) ที่วางแผน เขียนโค้ด วิเคราะห์วิจัย และประสานงานร่วมกัน บทบาทของมนุษย์จึงเปลี่ยนจากผู้ลงมือทำซ้ำ ๆ สู่ 'ผู้กำกับและตัดสินใจ'",
+      hotspots: [
+        {
+          id:"ag-orch", type:"info", x:71, y:54, label:"มนุษย์ผู้กำกับระบบ (AI Orchestrator)",
+          en:"From Operator to Creative Director",
+          body:"คนทำงาน 1 คนในยุคหน้าสามารถบริหารทีม AI Agents เฉพาะทางหลายสิบตัวพร้อมกันได้ มูลค่าของมนุษย์จึงย้ายไปอยู่ที่การตั้งโจทย์ให้ถูก การวางวิสัยทัศน์ และการรับผิดชอบผลลัพธ์",
+          statLabel:"บทบาทใหม่ของคน", statVal:"Orchestrator & Judge"
+        },
+        {
+          id:"ag-multi", type:"info", x:58, y:40, label:"ฝูง AI Agents ทำงานร่วมกัน",
+          en:"Multi-Agent Swarm Collaboration",
+          body:"แบ่งหน้าที่คล้ายบริษัทจริง — Agent นักวิจัยหาข้อมูล, Agent นักวิเคราะห์สรุปสถิติ, Agent นักตรวจสอบคอยจับผิด และ Agent นักออกแบบจัดทำรายงาน ทำงานขนานกันจนเสร็จสมบูรณ์",
+          statLabel:"รูปแบบการทำงาน", statVal:"Autonomous Multi-Agent"
+        },
+        {
+          id:"ag-code", type:"info", x:49, y:27, label:"Software 3.0 & โค้ดสร้างและตรวจตัวเอง",
+          en:"Self-Verifying Agentic Engineering",
+          body:"การพัฒนาซอฟต์แวร์เปลี่ยนจากการพิมพ์โค้ดทีละบรรทัด เป็นการระบุสเปก เป้าหมาย และชุดทดสอบ แล้วให้ AI เขียน รันทดสอบ แก้บั๊ก และตรวจสอบความปลอดภัยวนซ้ำจนผ่านเกณฑ์",
+          statLabel:"ความเร็วพัฒนาซอฟต์แวร์", statVal:"5× – 10× Productivity"
+        },
+        {
+          id:"ag-mem", type:"info", x:69, y:18, label:"หน่วยความจำระยะยาว & การใช้เครื่องมือ",
+          en:"Persistent Memory & MCP Tool Use",
+          body:"โปรโตคอลมาตรฐานอย่าง MCP เชื่อม AI เข้ากับอีเมล ฐานข้อมูล ปฏิทิน และเบราว์เซอร์อย่างปลอดภัย พร้อมหน่วยความจำระยะยาวที่เรียนรู้สไตล์และบริบทการทำงานขององค์กรได้ต่อเนื่อง",
+          statLabel:"มาตรฐานเชื่อมต่อ", statVal:"MCP · Tool Calling"
+        },
+        {
+          id:"ag-tutor", type:"info", x:41, y:47, label:"การศึกษาเฉพาะบุคคล (Personal AI Tutor)",
+          en:"Adaptive 1-on-1 Lifelong Learning",
+          body:"งานวิจัยด้านการศึกษาชี้ว่าการสอนตัวต่อตัวเพิ่มผลสัมฤทธิ์ได้สูงที่สุด AI Tutor ทำให้ผู้เรียนทุกคนไม่ว่าอยู่จังหวัดไหนมีครูส่วนตัวที่ปรับจังหวะการสอนและแบบฝึกหัดตามความเข้าใจของแต่ละคน",
+          statLabel:"ผลกระทบการศึกษา", statVal:"Bloom's 2-Sigma Scale"
+        },
+        {
+          id:"ag-hitl", type:"info", x:54, y:59, label:"การตรวจสอบโดยมนุษย์ (Human-in-the-Loop)",
+          en:"Auditability & Permission Boundaries",
+          body:"ก่อนที่ AI Agent จะโอนเงิน อนุมัติสัญญา หรือสั่งระบบสำคัญ ต้องมีจุดหยุดให้มนุษย์ตรวจสอบและยืนยัน (Approval Gate) พร้อมบันทึกประวัติการทำงานย้อนหลังทุกขั้นตอน",
+          statLabel:"หลักความปลอดภัย", statVal:"Least Privilege + Audit"
+        },
+        {
+          id:"ag-human", type:"info", x:82, y:51, label:"ทักษะมนุษย์ที่ AI แทนไม่ได้",
+          en:"Empathy, Ethics & Physical Presence",
+          body:"ความเห็นอกเห็นใจ การสร้างความไว้วางใจ ภาวะผู้นำในยามวิกฤต การตัดสินใจเชิงศีลธรรม และงานดูแลสัมผัสชีวิตจริง จะยิ่งมีคุณค่าสูงขึ้นเมื่อความรู้เชิงเทคนิคเข้าถึงได้ฟรี",
+          statLabel:"คุณค่าที่เพิ่มขึ้น", statVal:"Human Trust & Judgment"
+        }
+      ],
+      prompts: ["AI จะแย่งงานมนุษย์ทั้งหมดไหม?", "นักศึกษาควรฝึกทักษะอะไรรับยุค AI Agents?"],
+      qa: {
+        "แย่งงาน": "งานที่เป็นขั้นตอนซ้ำ ๆ และไม่ต้องการการตัดสินใจซับซ้อนจะลดลงมาก แต่จะเกิดอาชีพใหม่ในการกำกับ ตรวจสอบ และประยุกต์ AI เข้ากับธุรกิจจริง คนที่ใช้ AI เป็นจะเข้ามาแทนที่คนที่ไม่ปรับตัว",
+        "นักศึกษา": "ควรฝึก 3 อย่างควบคู่กัน: 1) พื้นฐานคิดวิเคราะห์และตั้งคำถามให้แม่นเพื่อตรวจคำตอบ AI ได้ 2) ทักษะออกแบบระบบและสั่งงาน AI Agents เป็นทีม และ 3) ความเข้าใจคนและปัญหาจริงในสาขาวิชาชีพของตัวเอง"
+      }
+    }
+  };
+
+  /* =========================================================================
+     2. FULL 66-NODE EXPLORATION MAP GRAPH (12 SCENES + 54 DETAILS)
+     ========================================================================= */
+  var MAP_NODES = [
+    /* Level 1 Root */
+    { id:"future-hub",  scene:"future-hub",  pop:null,          parent:null,          label:"AI & อนาคตมนุษยชาติ",     x:1010, y:85,  isScene:true },
+
+    /* Level 2 Scenes (4 major branches) */
+    { id:"compute",     scene:"compute",     pop:null,          parent:"future-hub",  label:"ซูเปอร์คอมพิวเตอร์ AI",    x:275,  y:260, isScene:true },
+    { id:"robotics",    scene:"robotics",    pop:null,          parent:"future-hub",  label:"หุ่นยนต์ฮิวแมนนอยด์",     x:765,  y:260, isScene:true },
+    { id:"biotech",     scene:"biotech",     pop:null,          parent:"future-hub",  label:"ชีววิทยา & การแพทย์",     x:1255, y:260, isScene:true },
+    { id:"society",     scene:"society",     pop:null,          parent:"future-hub",  label:"สังคม & เมืองอนาคต",      x:1725, y:260, isScene:true },
+
+    /* Compute direct details */
+    { id:"cmp-gpu",     scene:"compute",     pop:"cmp-gpu",     parent:"compute",     label:"คลัสเตอร์ GPU/HBM",       x:120,  y:420, isScene:false },
+    { id:"cmp-cool",    scene:"compute",     pop:"cmp-cool",    parent:"compute",     label:"หล่อเย็นของเหลว",         x:225,  y:475, isScene:false },
+    { id:"cmp-scale",   scene:"compute",     pop:"cmp-scale",   parent:"compute",     label:"Scaling Laws",            x:330,  y:420, isScene:false },
+
+    /* Level 3 Compute sub-scenes */
+    { id:"transformer", scene:"transformer", pop:null,          parent:"compute",     label:"ผ่าสมอง Transformer",     x:145,  y:605, isScene:true },
+    { id:"quantum",     scene:"quantum",     pop:null,          parent:"compute",     label:"ควอนตัม & ฟิวชัน",        x:425,  y:605, isScene:true },
+
+    /* Transformer details */
+    { id:"tr-token",    scene:"transformer", pop:"tr-token",    parent:"transformer", label:"Token & Embedding",       x:20,   y:775, isScene:false },
+    { id:"tr-attn",     scene:"transformer", pop:"tr-attn",     parent:"transformer", label:"Self-Attention",          x:82,   y:850, isScene:false },
+    { id:"tr-weights",  scene:"transformer", pop:"tr-weights",  parent:"transformer", label:"Sparse MoE",              x:145,  y:775, isScene:false },
+    { id:"tr-tot",      scene:"transformer", pop:"tr-tot",      parent:"transformer", label:"Test-Time Compute",       x:208,  y:850, isScene:false },
+    { id:"tr-world",    scene:"transformer", pop:"tr-world",    parent:"transformer", label:"World Models",            x:268,  y:775, isScene:false },
+
+    /* Quantum details */
+    { id:"q-qubit",     scene:"quantum",     pop:"q-qubit",     parent:"quantum",     label:"Qubit ซ้อนทับ",           x:322,  y:850, isScene:false },
+    { id:"q-cryo",      scene:"quantum",     pop:"q-cryo",      parent:"quantum",     label:"เย็นจัด 15 mK",           x:375,  y:775, isScene:false },
+    { id:"q-coax",      scene:"quantum",     pop:"q-coax",      parent:"quantum",     label:"พัลส์ไมโครเวฟ",           x:428,  y:850, isScene:false },
+    { id:"q-qec",       scene:"quantum",     pop:"q-qec",       parent:"quantum",     label:"Error Correction",        x:480,  y:775, isScene:false },
+    { id:"q-fusion",    scene:"quantum",     pop:"q-fusion",    parent:"quantum",     label:"AI + ฟิวชัน",             x:532,  y:850, isScene:false },
+
+    /* Robotics direct details */
+    { id:"rob-vla",     scene:"robotics",    pop:"rob-vla",     parent:"robotics",    label:"โมเดล VLA",               x:615,  y:420, isScene:false },
+    { id:"rob-act",     scene:"robotics",    pop:"rob-act",     parent:"robotics",    label:"กล้ามเนื้อไฟฟ้า",         x:710,  y:475, isScene:false },
+    { id:"rob-bat",     scene:"robotics",    pop:"rob-bat",     parent:"robotics",    label:"Solid-State Bat",         x:805,  y:420, isScene:false },
+    { id:"rob-sim",     scene:"robotics",    pop:"rob-sim",     parent:"robotics",    label:"Sim-to-Real",             x:900,  y:475, isScene:false },
+
+    /* Level 3 Robotics sub-scenes */
+    { id:"hand",        scene:"hand",        pop:null,          parent:"robotics",    label:"มือกล & สัมผัส Tactile",  x:705,  y:605, isScene:true },
+    { id:"factory",     scene:"factory",     pop:null,          parent:"robotics",    label:"โรงงาน Dark Factory",     x:985,  y:605, isScene:true },
+
+    /* Hand details */
+    { id:"h-skin",      scene:"hand",        pop:"h-skin",      parent:"hand",        label:"ผิวหนังวัดแรงกด",         x:588,  y:775, isScene:false },
+    { id:"h-grip",      scene:"hand",        pop:"h-grip",      parent:"hand",        label:"แรงจับไมโครนิวตัน",       x:645,  y:850, isScene:false },
+    { id:"h-dof",       scene:"hand",        pop:"h-dof",       parent:"hand",        label:"22 องศาอิสระ",            x:702,  y:775, isScene:false },
+    { id:"h-tendon",    scene:"hand",        pop:"h-tendon",    parent:"hand",        label:"สายเอ็น & เซอร์โว",       x:758,  y:850, isScene:false },
+    { id:"h-safe",      scene:"hand",        pop:"h-safe",      parent:"hand",        label:"ปลอดภัยร่วมมนุษย์",        x:812,  y:775, isScene:false },
+
+    /* Factory details */
+    { id:"fac-dark",    scene:"factory",     pop:"fac-dark",    parent:"factory",     label:"โรงงานไร้แสงไฟ",          x:868,  y:850, isScene:false },
+    { id:"fac-laser",   scene:"factory",     pop:"fac-laser",   parent:"factory",     label:"สแกนเลเซอร์ ±0.05",       x:918,  y:775, isScene:false },
+    { id:"fac-cobot",   scene:"factory",     pop:"fac-cobot",   parent:"factory",     label:"ฮิวแมนนอยด์ Cobots",      x:968,  y:850, isScene:false },
+    { id:"fac-weld",    scene:"factory",     pop:"fac-weld",    parent:"factory",     label:"AI ตรวจ QC",              x:1018, y:775, isScene:false },
+    { id:"fac-twin",    scene:"factory",     pop:"fac-twin",    parent:"factory",     label:"Factory Twin",            x:1068, y:850, isScene:false },
+    { id:"fac-mod",     scene:"factory",     pop:"fac-mod",     parent:"factory",     label:"สายพาน Modular",          x:1118, y:775, isScene:false },
+
+    /* Biotech direct details */
+    { id:"bio-dna",     scene:"biotech",     pop:"bio-dna",     parent:"biotech",     label:"CRISPR + AI",             x:1135, y:420, isScene:false },
+    { id:"bio-twin",    scene:"biotech",     pop:"bio-twin",    parent:"biotech",     label:"Digital Twin",            x:1255, y:475, isScene:false },
+    { id:"bio-ethic",   scene:"biotech",     pop:"bio-ethic",   parent:"biotech",     label:"ชะลอวัย & ชีวปลอดภัย",    x:1375, y:420, isScene:false },
+
+    /* Level 3 Biotech sub-scenes */
+    { id:"protein",     scene:"protein",     pop:null,          parent:"biotech",     label:"พับโปรตีน & ออกแบบยา",    x:1265, y:605, isScene:true },
+    { id:"bci",         scene:"bci",         pop:null,          parent:"biotech",     label:"เชื่อมสมอง BCI",          x:1545, y:605, isScene:true },
+
+    /* Protein details */
+    { id:"pr-drug",     scene:"protein",     pop:"pr-drug",     parent:"protein",     label:"ออกแบบยา De Novo",        x:1172, y:850, isScene:false },
+    { id:"pr-alpha",    scene:"protein",     pop:"pr-alpha",    parent:"protein",     label:"AlphaFold",               x:1222, y:775, isScene:false },
+    { id:"pr-beta",     scene:"protein",     pop:"pr-beta",     parent:"protein",     label:"โครงสร้าง 3 มิติ",        x:1272, y:850, isScene:false },
+    { id:"pr-bond",     scene:"protein",     pop:"pr-bond",     parent:"protein",     label:"จุดล็อกโมเลกุล",          x:1322, y:775, isScene:false },
+    { id:"pr-enzyme",   scene:"protein",     pop:"pr-enzyme",   parent:"protein",     label:"เอนไซม์ย่อยพลาสติก",      x:1372, y:850, isScene:false },
+
+    /* BCI details */
+    { id:"bci-chip",    scene:"bci",         pop:"bci-chip",    parent:"bci",         label:"ชิป & เส้นใยไมครอน",      x:1432, y:775, isScene:false },
+    { id:"bci-decode",  scene:"bci",         pop:"bci-decode",  parent:"bci",         label:"ถอดรหัสคลื่นสมอง",        x:1488, y:850, isScene:false },
+    { id:"bci-speech",  scene:"bci",         pop:"bci-speech",  parent:"bci",         label:"คืนเสียงพูด",             x:1545, y:775, isScene:false },
+    { id:"bci-motor",   scene:"bci",         pop:"bci-motor",   parent:"bci",         label:"ฟื้นฟูการเคลื่อนไหว",      x:1602, y:850, isScene:false },
+    { id:"bci-rights",  scene:"bci",         pop:"bci-rights",  parent:"bci",         label:"Neurorights",             x:1658, y:775, isScene:false },
+
+    /* Society direct details */
+    { id:"soc-transit", scene:"society",     pop:"soc-transit", parent:"society",     label:"ขนส่งไร้คนขับ",           x:1525, y:420, isScene:false },
+    { id:"soc-energy",  scene:"society",     pop:"soc-energy",  parent:"society",     label:"พลังงาน Net Zero",        x:1605, y:475, isScene:false },
+    { id:"soc-air",     scene:"society",     pop:"soc-air",     parent:"society",     label:"eVTOL & โดรน",            x:1685, y:420, isScene:false },
+    { id:"soc-climate", scene:"society",     pop:"soc-climate", parent:"society",     label:"พยากรณ์อากาศ AI",         x:1765, y:475, isScene:false },
+    { id:"soc-gov",     scene:"society",     pop:"soc-gov",     parent:"society",     label:"ธรรมาภิบาล & ไทย",        x:1845, y:420, isScene:false },
+    { id:"soc-align",   scene:"society",     pop:"soc-align",   parent:"society",     label:"Alignment & C2PA",        x:1935, y:475, isScene:false },
+
+    /* Level 3 Society sub-scene */
+    { id:"agents",      scene:"agents",      pop:null,          parent:"society",     label:"เศรษฐกิจ AI Agents",      x:1840, y:605, isScene:true },
+
+    /* Agents details */
+    { id:"ag-orch",     scene:"agents",      pop:"ag-orch",     parent:"agents",      label:"ผู้กำกับ AI",              x:1718, y:850, isScene:false },
+    { id:"ag-multi",    scene:"agents",      pop:"ag-multi",    parent:"agents",      label:"Multi-Agent",             x:1762, y:775, isScene:false },
+    { id:"ag-code",     scene:"agents",      pop:"ag-code",     parent:"agents",      label:"Software 3.0",            x:1806, y:850, isScene:false },
+    { id:"ag-mem",      scene:"agents",      pop:"ag-mem",      parent:"agents",      label:"Memory & MCP",            x:1850, y:775, isScene:false },
+    { id:"ag-tutor",    scene:"agents",      pop:"ag-tutor",    parent:"agents",      label:"AI Tutor",                x:1895, y:850, isScene:false },
+    { id:"ag-hitl",     scene:"agents",      pop:"ag-hitl",     parent:"agents",      label:"Human-in-Loop",           x:1940, y:775, isScene:false },
+    { id:"ag-human",    scene:"agents",      pop:"ag-human",    parent:"agents",      label:"ทักษะมนุษย์",              x:1990, y:850, isScene:false }
+  ];
+
+  var state = {
+    sceneId: "future-hub",
+    activePopId: null,
+    visited: { "future-hub": true },
+    mx: 0, my: 0, curX: 0, curY: 0,
+    hoverFocus: null,
+    zoomTarget: 1.0,
+    zoomCur: 1.0,
+    pullX: 0, pullY: 0,
+    mapScale: 1.0,
+    mapTx: 0,
+    mapTy: 0,
+    mapDrag: false,
+    mapLastX: 0,
+    mapLastY: 0
+  };
+
+  Object.keys(SCENES).forEach(function(k){
+    var im = new Image(); im.src = SCENES[k].image;
+  });
+
+  var elPWrap  = document.getElementById("parallaxWrap");
+  var elPrev   = document.getElementById("scenePrev");
+  var elCur    = document.getElementById("sceneCur");
+  var elHS     = document.getElementById("hotspots");
+  var elPop    = document.getElementById("hsPopover");
+  var elGlow   = document.getElementById("hoverGlow");
+  var elTether = document.getElementById("tetherSvg");
+  var elStory  = document.getElementById("storyDock");
+
+  /* =========================================================================
+     3. SCENE SWITCHING WITH WARP-ZOOM & MULTI-LEVEL BREADCRUMB
+     ========================================================================= */
+  function openScene(targetId, originX, originY, autoPopId){
+    var next = SCENES[targetId];
+    if(!next) return;
+    var prev = SCENES[state.sceneId];
+    var isSame = (targetId === state.sceneId && elCur.style.backgroundImage);
+
+    closePopover();
+    clearHoverFocus();
+    state.zoomTarget = 1.0;
+    document.getElementById("askReply").classList.remove("open");
+
+    if(!isSame){
+      var ox = (originX != null ? originX : 50) + "%";
+      var oy = (originY != null ? originY : 50) + "%";
+      var isDrillIn = prev && (next.parent === prev.id);
+
+      if(prev && elCur.style.backgroundImage){
+        elPrev.style.transition = "none";
+        elPrev.style.backgroundImage = elCur.style.backgroundImage;
+        elPrev.style.transformOrigin = ox + " " + oy;
+        elPrev.style.transform = "scale(1.02)";
+        elPrev.style.filter = "blur(0px)";
+        elPrev.style.opacity = "1";
+        void elPrev.offsetWidth;
+        elPrev.style.transition = "opacity .76s cubic-bezier(.22,.8,.26,1), transform .92s cubic-bezier(.22,.8,.26,1), filter .76s ease";
+        elPrev.style.transform = isDrillIn ? "scale(1.38)" : "scale(0.92)";
+        elPrev.style.filter = isDrillIn ? "blur(6px)" : "blur(3px)";
+        elPrev.style.opacity = "0";
+      }
+
+      elCur.style.transition = "none";
+      elCur.style.backgroundImage = 'url("' + next.image + '")';
+      elCur.style.transformOrigin = "50% 50%";
+      elCur.style.transform = isDrillIn ? "scale(1.16)" : "scale(1.07)";
+      elCur.style.filter = "blur(5px)";
+      elCur.style.opacity = "0";
+      void elCur.offsetWidth;
+      elCur.style.transition = "opacity .78s cubic-bezier(.22,.8,.26,1), transform 1.02s cubic-bezier(.22,.8,.26,1), filter .85s ease";
+      elCur.style.opacity = "1";
+      elCur.style.transform = "scale(1.02)";
+      elCur.style.filter = "blur(0px)";
+    }
+
+    state.sceneId = targetId;
+    state.visited[targetId] = true;
+
+    elStory.classList.remove("entering");
+    void elStory.offsetWidth;
+    elStory.classList.add("entering");
+    document.getElementById("storyLevel").textContent = next.levelTag;
+    document.getElementById("storyTitle").textContent = next.title;
+    document.getElementById("storyText").textContent = next.text;
+
+    var btnBack = document.getElementById("btnBack");
+    var crumbBar = document.getElementById("crumbBar");
+    if(next.parent){
+      btnBack.classList.remove("hidden");
+      document.getElementById("backLabel").textContent = "กลับไปที่ " + SCENES[next.parent].title;
+
+      var chain = [];
+      var cur = targetId;
+      while(cur){ chain.unshift(cur); cur = SCENES[cur].parent; }
+      crumbBar.innerHTML = "";
+      chain.forEach(function(cid, idx){
+        if(idx > 0){
+          var sep = document.createElement("span"); sep.textContent = "›"; sep.style.opacity = ".5";
+          crumbBar.appendChild(sep);
+        }
+        if(idx < chain.length - 1){
+          var cb = document.createElement("button");
+          cb.type = "button"; cb.className = "crumb-btn"; cb.textContent = SCENES[cid].title;
+          cb.addEventListener("click", function(){ openScene(cid, 50, 50, null); });
+          crumbBar.appendChild(cb);
+        } else {
+          var cs = document.createElement("span"); cs.className = "crumb-cur"; cs.textContent = SCENES[cid].title;
+          crumbBar.appendChild(cs);
+        }
+      });
+      crumbBar.classList.remove("hidden");
+    } else {
+      btnBack.classList.add("hidden");
+      crumbBar.classList.add("hidden");
+    }
+
+    buildHotspots(next);
+
+    var sugHost = document.getElementById("askSuggest");
+    sugHost.innerHTML = "";
+    (next.prompts || []).forEach(function(q){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ask-chip"; b.textContent = q;
+      b.addEventListener("click", function(){ answerAsk(q); });
+      sugHost.appendChild(b);
+    });
+
+    updateProgress();
+
+    if(autoPopId){
+      setTimeout(function(){
+        var hs = next.hotspots.find(function(h){ return h.id === autoPopId; });
+        if(hs) openPopover(hs);
+      }, 280);
+    }
+  }
+
+  function setHoverFocus(hs){
+    state.hoverFocus = hs;
+    elHS.classList.add("has-hover");
+    elGlow.style.background =
+      "radial-gradient(320px 260px at " + hs.x + "% " + hs.y + "%, rgba(160, 232, 255, .20) 0%, rgba(120, 195, 255, .07) 44%, transparent 74%)";
+    elGlow.classList.add("on");
+  }
+
+  function clearHoverFocus(){
+    state.hoverFocus = null;
+    elHS.classList.remove("has-hover");
+    elGlow.classList.remove("on");
+  }
+
+  function buildHotspots(scene){
+    elHS.innerHTML = "";
+    elHS.classList.remove("has-hover");
+    scene.hotspots.forEach(function(hs, idx){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hs-pill" + (hs.type === "drill" ? " is-drill" : "");
+      btn.setAttribute("data-hs", hs.id);
+      btn.style.left = hs.x + "%";
+      btn.style.top  = hs.y + "%";
+      btn.style.animationDelay = (80 + idx * 65) + "ms";
+
+      var inner = "";
+      if(hs.type === "drill"){
+        inner += '<svg class="hs-hover-chev" viewBox="0 0 28 22" aria-hidden="true"><polyline points="5 17 14 9 23 17"></polyline><polyline points="7 10 14 4 21 10" stroke-opacity=".68"></polyline></svg>';
+        inner += '<svg class="hs-chev" viewBox="0 0 24 24"><polyline points="7 16 12 11 17 16"></polyline><polyline points="7 10 12 5 17 10"></polyline></svg>';
+      } else {
+        inner += '<span class="hs-beacon" aria-hidden="true"></span>';
+      }
+      inner += '<span class="hs-label">' + hs.label + '</span>';
+      if(state.visited[hs.type === "drill" ? hs.target : hs.id]){
+        inner += '<span class="hs-seen" title="สำรวจแล้ว"></span>';
+      }
+      btn.innerHTML = inner;
+
+      btn.addEventListener("pointerenter", function(){ setHoverFocus(hs); });
+      btn.addEventListener("pointerleave", function(){ clearHoverFocus(); });
+      btn.addEventListener("focus", function(){ setHoverFocus(hs); });
+      btn.addEventListener("blur", function(){ clearHoverFocus(); });
+
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        if(hs.type === "drill"){
+          btn.classList.add("is-diving");
+          setTimeout(function(){ openScene(hs.target, hs.x, hs.y, null); }, 130);
+        } else {
+          openPopover(hs);
+        }
+      });
+      elHS.appendChild(btn);
+    });
+  }
+
+  function drawTether(x1, y1, x2, y2){
+    var midX = (x1 + x2) / 2;
+    elTether.innerHTML =
+      '<path d="M' + x1 + ',' + y1 + ' Q' + midX + ',' + y1 + ' ' + x2 + ',' + y2 + '" fill="none" stroke="rgba(140,228,255,0.48)" stroke-width="1.3" stroke-dasharray="4 4"/>' +
+      '<circle cx="' + x1 + '" cy="' + y1 + '" r="4" fill="#7CE8FF"/>' +
+      '<circle cx="' + x1 + '" cy="' + y1 + '" r="10" fill="none" stroke="rgba(124,232,255,0.45)" stroke-width="1.2"/>';
+  }
+
+  function openPopover(hs){
+    state.activePopId = hs.id;
+    state.visited[hs.id] = true;
+    updateProgress();
+
+    elHS.querySelectorAll(".hs-pill").forEach(function(p){
+      var match = p.getAttribute("data-hs") === hs.id;
+      p.classList.toggle("is-active", match);
+      if(match && !p.querySelector(".hs-seen")){
+        var dot = document.createElement("span"); dot.className = "hs-seen"; p.appendChild(dot);
+      }
+    });
+
+    document.getElementById("popTitle").textContent = hs.label;
+    document.getElementById("popEn").textContent = hs.en || "";
+    document.getElementById("popBody").textContent = hs.body || "";
+    document.getElementById("popStat").innerHTML = '<span>' + (hs.statLabel || "สถานะ") + '</span><b>' + (hs.statVal || "ACTIVE") + '</b>';
+
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var pw = Math.min(340, vw - 32), ph = 215;
+    var px = (hs.x / 100) * vw;
+    var py = (hs.y / 100) * vh;
+
+    var onRight = (px + 28 + pw <= vw - 20);
+    var left = onRight ? (px + 28) : (px - pw - 28);
+    if(left < 16) left = Math.max(16, (vw - pw) / 2);
+
+    var top = py - 26;
+    if(top + ph > vh - 86) top = vh - ph - 86;
+    if(top < 74) top = 74;
+
+    elPop.style.left = left + "px";
+    elPop.style.top  = top + "px";
+    elPop.classList.add("open");
+
+    var edgeX = onRight ? left : (left + pw);
+    drawTether(px, py, edgeX, Math.min(top + 32, top + ph - 20));
+  }
+
+  function closePopover(){
+    state.activePopId = null;
+    elPop.classList.remove("open");
+    elTether.innerHTML = "";
+    elHS.querySelectorAll(".hs-pill.is-active").forEach(function(p){ p.classList.remove("is-active"); });
+  }
+
+  /* =========================================================================
+     4. INTERACTIVE PAN & ZOOM EXPLORATION MAP (WITH 10 SCENE THUMBNAILS)
+     ========================================================================= */
+  function updateProgress(){
+    var total = MAP_NODES.length;
+    var totalScenes = 0;
+    var count = 0;
+    var sceneCount = 0;
+    MAP_NODES.forEach(function(n){
+      if(n.isScene) totalScenes++;
+      if(state.visited[n.id]){
+        count++;
+        if(n.isScene) sceneCount++;
+      }
+    });
+    document.getElementById("mapBadge").textContent = count;
+    document.getElementById("mapSceneCount").textContent = "ซีน " + sceneCount + " / " + totalScenes;
+    document.getElementById("mapCount").textContent = "สำรวจแล้ว " + count + " / " + total + " จุด";
+  }
+
+  function applyMapTransform(){
+    var g = document.getElementById("mapRootGroup");
+    if(!g) return;
+    g.setAttribute("transform", "translate(" + state.mapTx.toFixed(1) + "," + state.mapTy.toFixed(1) + ") scale(" + state.mapScale.toFixed(3) + ")");
+  }
+
+  function renderMap(){
+    var svg = document.getElementById("mapSvg");
+    var byId = {};
+    MAP_NODES.forEach(function(n){ byId[n.id] = n; });
+
+    var defs = ['<defs>'];
+    Object.keys(SCENES).forEach(function(sid){
+      defs.push('<clipPath id="clip-' + sid + '"><rect x="-46" y="-26" width="92" height="52" rx="10"/></clipPath>');
+    });
+    defs.push('</defs>');
+
+    var out = [defs.join(""), '<g id="mapRootGroup">'];
+
+    MAP_NODES.forEach(function(n){
+      if(!n.parent || !byId[n.parent]) return;
+      var p = byId[n.parent];
+      var lit = state.visited[n.id] && state.visited[n.parent];
+      var midY = (p.y + n.y) / 2;
+      out.push('<path d="M' + p.x + ',' + p.y + ' C' + p.x + ',' + midY + ' ' + n.x + ',' + midY + ' ' + n.x + ',' + n.y + '" fill="none" stroke="' + (lit ? (n.isScene ? 'rgba(255,184,112,0.72)' : 'rgba(124,232,255,0.68)') : 'rgba(255,255,255,0.13)') + '" stroke-width="' + (lit ? (n.isScene ? 2.4 : 1.7) : 1.1) + '" stroke-dasharray="' + (lit ? '' : '4 5') + '"/>');
+    });
+
+    MAP_NODES.forEach(function(n){
+      var isCur = (n.pop ? (state.activePopId === n.pop) : (state.sceneId === n.scene && !state.activePopId));
+      var isVis = !!state.visited[n.id];
+
+      if(n.isScene){
+        var sc = SCENES[n.scene];
+        var bd = isCur ? "#FFFFFF" : (isVis ? "#FFB870" : "rgba(255,255,255,0.28)");
+        out.push('<g class="m-node" data-nid="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" style="cursor:pointer">');
+        if(isCur){
+          out.push('<rect x="-53" y="-33" width="106" height="66" rx="14" fill="none" stroke="#7CE8FF" stroke-opacity="0.65" stroke-width="2"/>');
+        }
+        out.push('<rect x="-46" y="-26" width="92" height="52" rx="10" fill="#0B1320" stroke="' + bd + '" stroke-width="' + (isCur ? 2.4 : 1.6) + '"/>');
+        out.push('<image href="' + sc.image + '" x="-46" y="-26" width="92" height="52" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-' + n.scene + ')" opacity="' + (isVis ? 0.92 : 0.42) + '"/>');
+        out.push('<rect x="-46" y="-26" width="92" height="52" rx="10" fill="none" stroke="' + bd + '" stroke-width="' + (isCur ? 2.4 : 1.6) + '"/>');
+        out.push('<text x="0" y="44" text-anchor="middle" fill="' + (isVis ? '#FFFFFF' : 'rgba(220,232,244,0.68)') + '" font-family="IBM Plex Sans Thai,sans-serif" font-size="13.5" font-weight="600">' + n.label + '</text>');
+        out.push('</g>');
+      } else {
+        var r = isCur ? 11 : 8;
+        var stroke = isCur ? "#FFFFFF" : (isVis ? "#7CE8FF" : "rgba(255,255,255,0.32)");
+        var fill = isCur ? "rgba(124,232,255,0.42)" : (isVis ? "rgba(124,232,255,0.18)" : "rgba(14,22,36,0.92)");
+        out.push('<g class="m-node" data-nid="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" style="cursor:pointer">');
+        if(isCur){
+          out.push('<circle cx="0" cy="0" r="18" fill="none" stroke="#7CE8FF" stroke-opacity="0.6" stroke-width="1.8"/>');
+        }
+        out.push('<circle cx="0" cy="0" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.7"/>');
+        out.push('<text x="0" y="24" text-anchor="middle" fill="' + (isVis ? '#E8F2FA' : 'rgba(210,225,240,0.52)') + '" font-family="IBM Plex Sans Thai,sans-serif" font-size="11.5" font-weight="' + (isVis ? 500 : 400) + '">' + n.label + '</text>');
+        out.push('</g>');
+      }
+    });
+
+    out.push('</g>');
+    svg.innerHTML = out.join("");
+    applyMapTransform();
+
+    svg.querySelectorAll(".m-node").forEach(function(g){
+      g.addEventListener("click", function(e){
+        e.stopPropagation();
+        var nid = g.getAttribute("data-nid");
+        var node = byId[nid];
+        document.getElementById("mapModal").classList.remove("open");
+        if(node) openScene(node.scene, 50, 50, node.pop);
+      });
+    });
+  }
+
+  var mapBody = document.getElementById("mapBody");
+  mapBody.addEventListener("pointerdown", function(e){
+    if(e.target.closest(".m-node") || e.target.closest(".mz-btn")) return;
+    state.mapDrag = true;
+    state.mapLastX = e.clientX;
+    state.mapLastY = e.clientY;
+  });
+  window.addEventListener("pointermove", function(e){
+    if(!state.mapDrag) return;
+    var dx = (e.clientX - state.mapLastX) * 1.35;
+    var dy = (e.clientY - state.mapLastY) * 1.35;
+    state.mapLastX = e.clientX;
+    state.mapLastY = e.clientY;
+    state.mapTx += dx;
+    state.mapTy += dy;
+    applyMapTransform();
+  });
+  window.addEventListener("pointerup", function(){ state.mapDrag = false; });
+
+  mapBody.addEventListener("wheel", function(e){
+    e.preventDefault();
+    var factor = e.deltaY < 0 ? 1.12 : 0.89;
+    state.mapScale = Math.max(0.55, Math.min(2.4, state.mapScale * factor));
+    applyMapTransform();
+  }, { passive: false });
+
+  document.getElementById("mzIn").addEventListener("click", function(){
+    state.mapScale = Math.min(2.4, state.mapScale * 1.2); applyMapTransform();
+  });
+  document.getElementById("mzOut").addEventListener("click", function(){
+    state.mapScale = Math.max(0.55, state.mapScale / 1.2); applyMapTransform();
+  });
+  document.getElementById("mzReset").addEventListener("click", function(){
+    state.mapScale = 1.0; state.mapTx = 0; state.mapTy = 0; applyMapTransform();
+  });
+
+  /* =========================================================================
+     5. CONTEXTUAL ASK AI DRAWER
+     ========================================================================= */
+  function answerAsk(q){
+    var sc = SCENES[state.sceneId];
+    var low = q.toLowerCase();
+    var ans = null;
+
+    if(sc.qa){
+      Object.keys(sc.qa).forEach(function(k){
+        if(!ans && low.indexOf(k.toLowerCase()) !== -1) ans = sc.qa[k];
+      });
+    }
+    if(!ans){
+      Object.keys(SCENES).forEach(function(sid){
+        SCENES[sid].hotspots.forEach(function(h){
+          if(!ans && h.body){
+            var keyTh = h.label.toLowerCase().slice(0, 4);
+            var keyEn = h.en ? h.en.toLowerCase().split(" ")[0] : "";
+            if(low.indexOf(keyTh) !== -1 || (keyEn && low.indexOf(keyEn) !== -1)){
+              ans = h.label + ": " + h.body;
+            }
+          }
+        });
+      });
+    }
+    if(!ans){
+      Object.keys(SCENES).forEach(function(sid){
+        var qa = SCENES[sid].qa || {};
+        Object.keys(qa).forEach(function(k){
+          if(!ans && low.indexOf(k.toLowerCase()) !== -1) ans = qa[k];
+        });
+      });
+    }
+    if(!ans){
+      ans = "ในมุมมอง «" + sc.title + "» — " + sc.text + " ลองคลิกป้ายบนภาพหรือเปิดแผนที่มุมซ้ายบนเพื่อสำรวจครบทั้ง 10 ซีนได้เลยครับ";
+    }
+
+    document.getElementById("askReplyTitle").textContent = "✦ " + sc.title;
+    document.getElementById("askReplyText").textContent = ans;
+    document.getElementById("askReply").classList.add("open");
+  }
+
+  /* =========================================================================
+     6. PARALLAX, HOVER CAMERA PULL, SCROLL ZOOM & LIVING MOTES
+     ========================================================================= */
+  var fx = document.getElementById("fxCanvas");
+  var fctx = fx.getContext("2d");
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = window.innerWidth, H = window.innerHeight;
+  var motes = [];
+
+  function resizeFx(){
+    W = window.innerWidth; H = window.innerHeight;
+    fx.width = Math.floor(W * dpr); fx.height = Math.floor(H * dpr);
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeFx);
+  resizeFx();
+
+  for(var i=0; i<34; i++){
+    motes.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 0.8 + Math.random() * 1.5,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: -0.14 - Math.random() * 0.32,
+      a: 0.14 + Math.random() * 0.42,
+      warm: Math.random() > 0.68
+    });
+  }
+
+  window.addEventListener("pointermove", function(e){
+    state.mx = (e.clientX / W - 0.5) * 2;
+    state.my = (e.clientY / H - 0.5) * 2;
+  });
+
+  function animate(){
+    state.curX += (state.mx - state.curX) * 0.055;
+    state.curY += (state.my - state.curY) * 0.055;
+
+    var targetPullX = state.hoverFocus ? ((50 - state.hoverFocus.x) * 0.34) : 0;
+    var targetPullY = state.hoverFocus ? ((50 - state.hoverFocus.y) * 0.24) : 0;
+    var targetZoom  = state.hoverFocus ? Math.max(state.zoomTarget, 1.036) : state.zoomTarget;
+
+    state.pullX   += (targetPullX - state.pullX) * 0.065;
+    state.pullY   += (targetPullY - state.pullY) * 0.065;
+    state.zoomCur += (targetZoom  - state.zoomCur) * 0.075;
+
+    var tx = (-state.curX * 14 + state.pullX).toFixed(2);
+    var ty = (-state.curY * 9  + state.pullY).toFixed(2);
+    var sc = state.zoomCur.toFixed(4);
+    elPWrap.style.transform = "translate3d(" + tx + "px," + ty + "px,0) scale(" + sc + ")";
+    elHS.style.transform    = "translate3d(" + (-state.curX * 6 + state.pullX * 0.48).toFixed(2) + "px," + (-state.curY * 4 + state.pullY * 0.48).toFixed(2) + "px,0) scale(" + (1 + (state.zoomCur - 1) * 0.42).toFixed(4) + ")";
+
+    fctx.clearRect(0, 0, W, H);
+    for(var j=0; j<motes.length; j++){
+      var m = motes[j];
+      m.x += m.vx; m.y += m.vy;
+      if(m.y < -10){ m.y = H + 10; m.x = Math.random() * W; }
+      if(m.x < -10) m.x = W + 10;
+      if(m.x > W + 10) m.x = -10;
+      fctx.fillStyle = m.warm ? ("rgba(255,195,120," + m.a + ")") : ("rgba(140,230,255," + m.a + ")");
+      fctx.beginPath();
+      fctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  document.getElementById("stage").addEventListener("wheel", function(e){
+    if(document.getElementById("mapModal").classList.contains("open")) return;
+    e.preventDefault();
+    var delta = e.deltaY < 0 ? 0.07 : -0.07;
+    state.zoomTarget = Math.max(1.0, Math.min(1.36, state.zoomTarget + delta));
+  }, { passive: false });
+  document.getElementById("stage").addEventListener("dblclick", function(){
+    state.zoomTarget = 1.0;
+  });
+
+  /* =========================================================================
+     7. UI EVENT BINDINGS
+     ========================================================================= */
+  document.getElementById("btnBack").addEventListener("click", function(){
+    var p = SCENES[state.sceneId].parent;
+    if(p) openScene(p, 50, 50, null);
+  });
+
+  document.getElementById("storyToggle").addEventListener("click", function(){
+    var dock = document.getElementById("storyDock");
+    var isCol = dock.classList.toggle("collapsed");
+    this.setAttribute("aria-expanded", isCol ? "false" : "true");
+  });
+
+  document.getElementById("popClose").addEventListener("click", closePopover);
+  document.getElementById("stage").addEventListener("click", function(){
+    closePopover();
+    document.getElementById("optMenu").classList.remove("open");
+  });
+
+  var optMenu = document.getElementById("optMenu");
+  document.getElementById("btnMore").addEventListener("click", function(e){
+    e.stopPropagation();
+    var on = optMenu.classList.toggle("open");
+    this.setAttribute("aria-expanded", on ? "true" : "false");
+  });
+  optMenu.querySelectorAll("[data-filter]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var f = btn.getAttribute("data-filter");
+      document.body.setAttribute("data-filter", f);
+      optMenu.querySelectorAll("[data-filter]").forEach(function(b){
+        var act = (b === btn);
+        b.classList.toggle("active", act);
+        b.lastElementChild.textContent = act ? "●" : "";
+      });
+    });
+  });
+  document.getElementById("btnTogglePins").addEventListener("click", function(){
+    var hidden = document.body.classList.toggle("hide-hotspots");
+    this.firstElementChild.textContent = hidden ? "แสดงป้าย Hotspot" : "ซ่อนป้าย Hotspot";
+    optMenu.classList.remove("open");
+  });
+  document.getElementById("btnResetProg").addEventListener("click", function(){
+    state.visited = { "future-hub": true };
+    optMenu.classList.remove("open");
+    openScene("future-hub", 50, 50, null);
+  });
+
+  document.getElementById("btnMap").addEventListener("click", function(){
+    renderMap();
+    document.getElementById("mapModal").classList.add("open");
+  });
+  document.getElementById("btnCloseMap").addEventListener("click", function(){
+    document.getElementById("mapModal").classList.remove("open");
+  });
+  document.getElementById("mapModal").addEventListener("click", function(e){
+    if(e.target === this) this.classList.remove("open");
+  });
+
+  document.getElementById("askForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var inp = document.getElementById("askInput");
+    var q = inp.value.trim();
+    if(!q) return;
+    answerAsk(q);
+    inp.value = "";
+  });
+  document.getElementById("askReplyClose").addEventListener("click", function(){
+    document.getElementById("askReply").classList.remove("open");
+  });
+
+  window.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      closePopover();
+      document.getElementById("mapModal").classList.remove("open");
+      optMenu.classList.remove("open");
+      document.getElementById("askReply").classList.remove("open");
+    } else if(e.key === "Backspace" && document.activeElement.tagName !== "INPUT"){
+      var p = SCENES[state.sceneId].parent;
+      if(p) openScene(p, 50, 50, null);
+    }
+  });
+
+  (function(){
+    var exitBtn = document.getElementById("btnExitOrFull");
+    if(exitBtn && window.self !== window.top){
+      exitBtn.href = "ai-future-explorer.html";
+      exitBtn.target = "_blank";
+      exitBtn.rel = "noopener";
+      exitBtn.innerHTML = '<span>เต็มจอ</span><span style="opacity:.85">↗</span>';
+      exitBtn.title = "เปิดเต็มหน้าจอในแท็บใหม่";
+    }
+  })();
+
+  openScene("future-hub", 50, 50, null);
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

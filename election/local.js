@@ -26,6 +26,15 @@
   const NODATA = '#D9E5EC';                         // = สีจังหวัดไม่มีข้อมูลของโหมด ส.ส. (style.css มีสีโหมดมืดให้แล้ว)
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>';
   const ARR = '<svg class="arr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>';
+  const AI_SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
+  const pctOf = (n, d) => (n != null && d > 0) ? ((n * 100) / d).toFixed(2) + '%' : '';
+  function aiBarHTML(attrs, hasBallot) {
+    if (!window.EASKAI) return ''; // สวิตช์อยู่ใน index.html
+    return `<div class="cdai"><span class="cdai-hd">${AI_SPARK}ถาม AI</span>` +
+      `<button type="button" class="cdai-btn pri" data-ai="sum"${attrs}>สรุปผลนี้</button>` +
+      (hasBallot ? `<button type="button" class="cdai-btn" data-ai="ballot"${attrs}>บัตรเสีย &amp; โหวตโน</button>` : '') +
+      `<button type="button" class="cdai-btn" data-ai="ask"${attrs}>ถามเอง…</button></div>`;
+  }
 
   /* ── ประเภท อปท. ── */
   const SPX = 'ท้องถิ่นรูปแบบพิเศษ';   // ประเภทของเมืองพัทยาตามที่ NLC บันทึก (กทม. อยู่หน้า กทม. ไม่อยู่ในข้อมูลนี้)
@@ -579,18 +588,114 @@
         (mem.length ? `<div class="lm-mh">สมาชิกสภาอีก ${mem.length} คน</div><div class="lm-mem" translate="no">${mem.map(p => `<span>${esc(p.n)}</span>`).join('')}</div>` : '') + `</div>` : '') +
       (info ? `<div class="lm-info">${info}</div>` : '');
   }
-  function paoResultHTML(R) {
+  function paoResultHTML(R, th) {
     if (!R) return '';
     const s = R.stats || {}, cell = (k, v) => v == null ? '' : `<div class="cdst"><span>${k}</span><b>${E.fmtN(v)}</b></div>`;
     const rows = R.cands.map(c => `<tr${c.win ? ' class="win"' : ''}><td class="n">${c.b}</td>
         <td class="nm">${nm(c.n)}${c.badge ? `<span class="gp">${esc(c.badge)}</span>` : ''}</td>
         <td class="pt">${c.aff ? `<span class="sw" style="background:${c.aff.c}"></span>${esc(c.aff.s)}` : c.g ? gname(c.g) : '–'}</td>
         <td class="v">${c.v == null ? '–' : E.fmtN(c.v)}</td><td class="p">${c.pct == null ? '' : c.pct + '%'}</td></tr>`).join('');
+    const hasBallot = (s.invalid > 0) || (s.blank > 0);
     return `<div class="lm-th">ผลเลือกตั้งนายก อบจ. ${fmtDate(R.date)}${changed(R) ? ' (ครั้งก่อน)' : ''}</div>
       <div class="cdstats">${cell('ผู้มาใช้สิทธิ', s.turnout)}${cell('บัตรดี', s.valid)}${cell('บัตรเสีย', s.invalid)}${cell('ไม่ประสงค์ลงคะแนน', s.blank)}</div>
       <table class="cdtab"><thead><tr><th>เบอร์</th><th>ผู้สมัคร</th><th>พรรค/กลุ่มที่ส่ง</th><th>คะแนน</th><th>%</th></tr></thead><tbody>${rows}</tbody></table>
+      ${th ? aiBarHTML(` data-ai-src="pao" data-prov="${esc(th)}"`, hasBallot) : ''}
       <div class="lm-note"><span>คะแนนอย่างไม่เป็นทางการ รวบรวมโดยไทยพีบีเอส · % คิดจากผู้มาใช้สิทธิ · พรรค/กลุ่มที่ส่ง ตามที่ไทยพีบีเอสระบุ</span>` +
       `${R.src === 'counting' ? ' · <span>⚠ ไทยพีบีเอสยังบันทึกจังหวัดนี้ไว้เป็น "ระหว่างนับคะแนน"</span>' : ''}</div>`;
+  }
+
+  /* ── สร้างบริบทตัวเลขที่คำนวณแล้วให้ AI (ไม่ให้โมเดลคิดเลขเองหรือเดาข้อมูลที่ไม่มี) ── */
+  function paoContext(th, R) {
+    const s = R.stats || {}, to = s.turnout || 0, inv = s.invalid || 0, blk = s.blank || 0, nonValid = inv + blk;
+    const lines = [
+      `ประเภท: ผลเลือกตั้งนายก อบจ. จังหวัด${th} (เลือกตั้ง ${fmtDate(R.date)}${R.held ? ' รอบพร้อมกันทั่วประเทศ' : ' เลือกก่อนรอบใหญ่เพราะนายกคนก่อนลาออกก่อนครบวาระ'})`,
+      `แหล่งข้อมูล: คะแนนไม่เป็นทางการ ไทยพีบีเอส (% คิดจากผู้มาใช้สิทธิ)${R.src === 'counting' ? ' · สถานะ: ระหว่างนับคะแนน' : ''}`,
+    ];
+    if (changed(R)) lines.push(`หมายเหตุปัจจุบัน (ระบบ NLC): มีการเปลี่ยนตัวหลังเลือกตั้ง — นายกคนปัจจุบันคือ ${R.nlc.n} (เริ่มวาระ ${fmtDate(R.nlc.s)})`);
+    const st = [
+      s.turnout != null ? `ผู้มาใช้สิทธิ ${E.fmtN(s.turnout)}` : '',
+      s.valid != null ? `บัตรดี ${E.fmtN(s.valid)}${to ? ' (' + pctOf(s.valid, to) + ')' : ''}` : '',
+      s.invalid != null ? `บัตรเสีย ${E.fmtN(s.invalid)}${to ? ' (' + pctOf(s.invalid, to) + ')' : ''}` : '',
+      s.blank != null ? `ไม่ประสงค์ลงคะแนน ${E.fmtN(s.blank)}${to ? ' (' + pctOf(s.blank, to) + ')' : ''}` : '',
+    ].filter(Boolean);
+    if (st.length) lines.push('สถิติบัตร: ' + st.join(' · '));
+    if (to > 0 && nonValid > 0) {
+      const gt2 = R.cands[1] && R.cands[1].v != null && nonValid > R.cands[1].v ? ' (มากกว่าคะแนนอันดับ 2)' : '';
+      lines.push(`รวมบัตรเสีย+ไม่ประสงค์ลงคะแนน: ${E.fmtN(nonValid)} ใบ (${pctOf(nonValid, to)} ของผู้มาใช้สิทธิ)${gt2}`);
+    }
+    const top = R.cands.slice(0, 8).map((c, i) => {
+      const grp = c.aff ? c.aff.n : (c.g || 'ไม่ระบุกลุ่ม');
+      const bd = c.badge ? ', ' + c.badge : '';
+      const sc = c.v == null ? 'ไม่ระบุคะแนน' : `${E.fmtN(c.v)} คะแนน${c.pct == null ? '' : ' (' + c.pct + '%)'}`;
+      return `${i + 1}. เบอร์ ${c.b} ${c.n} (${grp}${bd}): ${sc}`;
+    });
+    if (R.cands.length > 8) top.push(`…และผู้สมัครอื่นอีก ${R.cands.length - 8} คน (รวม ${R.cands.length} คน)`);
+    lines.push('ผลคะแนนผู้สมัคร:\n' + top.join('\n'));
+    if (R.cands.length >= 2 && R.cands[0].v != null && R.cands[1].v != null) {
+      const dv = R.cands[0].v - R.cands[1].v;
+      const dp = R.cands[0].pct != null && R.cands[1].pct != null ? ` (${(R.cands[0].pct - R.cands[1].pct).toFixed(2)} จุด)` : '';
+      lines.push(`ส่วนต่างอันดับ 1–2: ${E.fmtN(dv)} คะแนน${dp}`);
+    } else if (R.cands.length === 1) {
+      lines.push('ผู้สมัครคนเดียวในจังหวัดนี้');
+    }
+    if (HIST && HIST.r) {
+      const h = HROUNDS.map(([rk]) => {
+        const e = HIST.r[rk] && HIST.r[rk][th];
+        if (!e) return '';
+        if (e.none) return `${hLabel(rk)}: ไม่มีเลือกตั้ง (${e.n} อยู่ต่อ)`;
+        const w = hWin(e);
+        return `${hLabel(rk)}: ${e.n}${w && w.v != null ? ` (${E.fmtN(w.v)} คะแนน, ${w.pct}%)` : ''}`;
+      }).filter(Boolean);
+      if (h.length) lines.push('นายก อบจ. ย้อนหลัง (วิกิพีเดีย): ' + h.join(' | '));
+    }
+    return lines.join('\n');
+  }
+
+  function histContext(th, rk, x) {
+    const s = x.s || {}, to = s.to || 0, inv = s.in || 0, blk = s.bl || 0, nonValid = inv + blk;
+    const lines = [
+      `ประเภท: ผลเลือกตั้งนายก อบจ. ย้อนหลัง จังหวัด${th} รอบ ${hLabel(rk)}${x.d ? ' (' + fmtPart(x.d) + ')' : ''}`,
+      'แหล่งข้อมูล: วิกิพีเดียภาษาไทย (แหล่งรอง · % คิดจากคะแนนรวมของผู้สมัคร)',
+    ];
+    const st = [
+      s.el != null ? `ผู้มีสิทธิ ${E.fmtN(s.el)}` : '',
+      s.to != null ? `ผู้มาใช้สิทธิ ${E.fmtN(s.to)}${s.el ? ' (' + pctOf(s.to, s.el) + ')' : ''}` : '',
+      s.va != null ? `บัตรดี ${E.fmtN(s.va)}${to ? ' (' + pctOf(s.va, to) + ')' : ''}` : '',
+      s.in != null ? `บัตรเสีย ${E.fmtN(s.in)}${to ? ' (' + pctOf(s.in, to) + ')' : ''}` : '',
+      s.bl != null ? `ไม่ประสงค์ลงคะแนน ${E.fmtN(s.bl)}${to ? ' (' + pctOf(s.bl, to) + ')' : ''}` : '',
+    ].filter(Boolean);
+    if (st.length) lines.push('สถิติบัตร: ' + st.join(' · '));
+    if (to > 0 && nonValid > 0) lines.push(`รวมบัตรเสีย+ไม่ประสงค์ลงคะแนน: ${E.fmtN(nonValid)} ใบ (${pctOf(nonValid, to)} ของผู้มาใช้สิทธิ)`);
+    const list = x.c || [];
+    const top = list.slice(0, 8).map((c, i) => {
+      const grp = c.p ? 'พรรค' + c.p : (c.g || 'ไม่ระบุกลุ่ม');
+      const sc = c.v == null ? 'ไม่ระบุคะแนน' : `${E.fmtN(c.v)} คะแนน${c.pct == null ? '' : ' (' + c.pct + '%)'}`;
+      return `${i + 1}. ${c.b != null ? 'เบอร์ ' + c.b + ' ' : ''}${c.n} (${grp}${c.inc ? ', แชมป์เก่า' : ''}): ${sc}`;
+    });
+    if (list.length > 8) top.push(`…และผู้สมัครอื่นอีก ${list.length - 8} คน (รวม ${list.length} คน)`);
+    if (top.length) lines.push('ผลคะแนนผู้สมัคร:\n' + top.join('\n'));
+    if (list.length >= 2 && list[0].v != null && list[1].v != null) {
+      const dp = list[0].pct != null && list[1].pct != null ? ` (${(list[0].pct - list[1].pct).toFixed(2)} จุด)` : '';
+      lines.push(`ส่วนต่างอันดับ 1–2: ${E.fmtN(list[0].v - list[1].v)} คะแนน${dp}`);
+    }
+    return lines.join('\n');
+  }
+
+  function askLocalAI(kind, th, dateLabel, ctx) {
+    if (!window.MDAI) return;
+    if (kind === 'ask') {
+      const pre = EN ? `About the ${th} PAO election (${dateLabel}): ` : `เกี่ยวกับผลเลือกตั้งนายก อบจ. ${th} (${dateLabel}): `;
+      window.MDAI.prefill(pre, ctx);
+      return;
+    }
+    const q = kind === 'ballot'
+      ? (EN
+          ? `Analyze the invalid ballots and "no vote" figures in the ${th} PAO election (${dateLabel}), and explain how "no vote" works under Thai local election rules.`
+          : `ช่วยวิเคราะห์ตัวเลขบัตรเสียและไม่ประสงค์ลงคะแนน (โหวตโน) ของเลือกตั้งนายก อบจ. ${th} (${dateLabel}) ว่าสัดส่วนนี้สูงหรือน่าสังเกตแค่ไหน และโหวตโนมีผลตามกติกาเลือกตั้งท้องถิ่นอย่างไร`)
+      : (EN
+          ? `Summarize and analyze the ${th} PAO chief executive election results (${dateLabel}) in 3–4 concise points (winner, margin, historical continuity, and notable figures).`
+          : `ช่วยสรุปและวิเคราะห์ผลเลือกตั้งนายก อบจ. ${th} (${dateLabel}) แบบกระชับ 3–4 ข้อ (ผู้ชนะ ส่วนต่างคะแนน แนวโน้มเทียบกับรอบก่อน และตัวเลขที่น่าสังเกต)`);
+    window.MDAI.ask(q, ctx);
   }
 
   /* ── นายก อบจ. ย้อนหลัง (วิกิพีเดีย): แถวละรอบ ใหม่ → เก่า · รอบที่แผนที่กำลังดู = ไฮไลต์ + กางผลคะแนนไว้ ── */
@@ -601,9 +706,9 @@
   /* หมายเหตุ "ไม่มีเลือกตั้งในปี … เนื่องจาก<ชื่อ> ได้รับเลือกตั้ง…" — แยกชื่อออกมาไม่ให้แปล */
   const preHTML = s => { const m = /^(.*?เนื่องจาก)(\S.*?)( ได้รับเลือก.*)$/.exec(s || '');
     return m ? `<span>${esc(m[1])}</span>${SP}${nm(m[2])}<span>${esc(m[3])}</span>` : esc(s); };
-  const hMore = (rk, i, x, open) => !(x.c && x.c.length) ? ''
-    : `<div class="lm-hmore${open ? ' open' : ''}" data-hr="${rk}" data-i="${i}">ผลคะแนน ${x.c.length} ผู้สมัคร${CHEV}</div>` + (open ? `<div class="cdet">${hResultHTML(x)}</div>` : '');
-  function hRowHTML(rk, e) {
+  const hMore = (rk, i, x, open, th) => !(x.c && x.c.length) ? ''
+    : `<div class="lm-hmore${open ? ' open' : ''}" data-hr="${rk}" data-i="${i}">ผลคะแนน ${x.c.length} ผู้สมัคร${CHEV}</div>` + (open ? `<div class="cdet">${hResultHTML(x, th, rk, i)}</div>` : '');
+  function hRowHTML(rk, e, th) {
     const on = isHist() && round === rk;
     const open = `<div class="lm-hrow${e.none ? ' none' : ''}${on ? ' on' : ''}" data-hr="${rk}"><div class="lm-hy">${hLabel(rk)}</div><div class="lm-hb">`;
     if (e.none) return open + `<div class="lm-hl1 lm-hno">ไม่มีเลือกตั้งในรอบนี้</div>` +
@@ -614,30 +719,32 @@
       `<div class="lm-hm">${partyChip(e)}${gname(g)}${e.d ? `<span>เลือกตั้ง <span>${fmtPart(e.d)}</span></span>` : ''}` +
         `${w && w.v != null ? `<span>${E.fmtN(w.v)} คะแนน <small>(${w.pct}%)</small></span>` : ''}</div>` +
       (e.why ? `<div class="lm-why">${esc(e.why)}</div>` : '') + (e.pre ? `<div class="lm-why">${preHTML(e.pre)}</div>` : '') +
-      hMore(rk, -1, e, on) +
+      hMore(rk, -1, e, on, th) +
       (e.end ? `<div class="lm-hend">${esc(endTxt(e.end))}</div>` : '') +
       (e.next || []).map((x, i) => `<div class="lm-hnext"><div class="lm-hl1"><span class="lm-hd">${x.d ? `เลือกตั้งใหม่ <span>${fmtPart(x.d)}</span>` : 'ต่อมา'}</span>` +
           `<span class="lm-hnm" translate="no">${esc(x.n)}</span>${cardBadge(x)}</div>` +
         (x.p || x.ind || grpOf(x) ? `<div class="lm-hm">${partyChip(x)}${gname(grpOf(x))}</div>` : '') +
-        (x.why ? `<div class="lm-why">${esc(x.why)}</div>` : '') + hMore(rk, i, x, false) +
+        (x.why ? `<div class="lm-why">${esc(x.why)}</div>` : '') + hMore(rk, i, x, false, th) +
         (x.end ? `<div class="lm-hend">${esc(endTxt(x.end))}</div>` : '') + `</div>`).join('') +
       `</div></div>`;
   }
-  function hResultHTML(x) {
+  function hResultHTML(x, th, rk, idx) {
     const s = x.s || {}, cell = (k, v) => v == null ? '' : `<div class="cdst"><span>${k}</span><b>${E.fmtN(v)}</b></div>`;
     const pt = c => { const g = c.g && c.g !== 'พรรค' + c.p ? gname(c.g) : '';
       return c.p ? `<span class="sw" style="background:${partyCol(c.p)}"></span>พรรค${esc(c.p)}${g ? `<span class="gp">${g}</span>` : ''}` : g || '–'; };
     const rows = x.c.map(c => `<tr${c.win ? ' class="win"' : ''}><td class="n">${c.b == null ? '' : c.b}</td>
         <td class="nm">${nm(c.n)}${c.inc ? '<span class="gp">แชมป์เก่า</span>' : ''}</td><td class="pt">${pt(c)}</td>
         <td class="v">${c.v == null ? '–' : E.fmtN(c.v)}</td><td class="p">${c.pct == null ? '' : c.pct + '%'}</td></tr>`).join('');
+    const hasBallot = (s.in > 0) || (s.bl > 0);
     return `<div class="cdstats">${cell('ผู้มีสิทธิ', s.el)}${cell('ผู้มาใช้สิทธิ', s.to)}${cell('บัตรดี', s.va)}${cell('บัตรเสีย', s.in)}${cell('ไม่ประสงค์ลงคะแนน', s.bl)}</div>
       <table class="cdtab lm-htab"><thead><tr><th>เบอร์</th><th>ผู้สมัคร</th><th>พรรค/กลุ่ม</th><th>คะแนน</th><th>%</th></tr></thead><tbody>${rows}</tbody></table>
+      ${th && rk ? aiBarHTML(` data-ai-src="hist" data-prov="${esc(th)}" data-hr="${esc(rk)}" data-i="${idx == null ? -1 : idx}"`, hasBallot) : ''}
       <div class="lm-note">คะแนนตามวิกิพีเดีย (แหล่งรอง) อาจคลาดจากประกาศ กกต. เล็กน้อย · % คิดจากคะแนนรวมของผู้สมัคร</div>`;
   }
   const HSRC_YEARS = [2547, 2551, 2555, 2556, 2557, 2563];
   function histHTML(th) {
     if (!HIST) return '';
-    const rows = HROUNDS.slice().reverse().map(([rk]) => { const e = HIST.r[rk] && HIST.r[rk][th]; return e ? hRowHTML(rk, e) : ''; }).join('');
+    const rows = HROUNDS.slice().reverse().map(([rk]) => { const e = HIST.r[rk] && HIST.r[rk][th]; return e ? hRowHTML(rk, e, th) : ''; }).join('');
     return !rows ? '' : `<div class="lm-sec">นายก อบจ. ย้อนหลัง <span>2547–2563</span></div><div class="lm-hist" data-prov="${esc(th)}">${rows}</div>` +
       `<div class="lm-hsrc">ที่มา: วิกิพีเดียภาษาไทย ${HSRC_YEARS.map(y => `<a href="${WIKI}${y}" target="_blank" rel="noopener">${y}</a>`).join(' · ')} และหน้ารายจังหวัด ` +
       `— เป็นแหล่งรองที่รวบรวมจากข่าว คะแนนมีเฉพาะบางจังหวัดบางรอบ และอาจคลาดจากประกาศ กกต. เล็กน้อย</div>`;
@@ -705,8 +812,23 @@
       const x = ent && (+hm.dataset.i < 0 ? ent : (ent.next || [])[+hm.dataset.i]);
       if (!x || !x.c) return;
       hm.classList.add('open');
-      const el = document.createElement('div'); el.className = 'cdet'; el.innerHTML = hResultHTML(x);
+      const el = document.createElement('div'); el.className = 'cdet'; el.innerHTML = hResultHTML(x, hl.dataset.prov, hm.dataset.hr, +hm.dataset.i);
       hm.after(el);
+      return;
+    }
+    const aiBtn = e.target.closest('.cdai-btn[data-ai-src]');
+    if (aiBtn) {
+      e.stopPropagation();
+      const src = aiBtn.dataset.aiSrc, th = aiBtn.dataset.prov, kind = aiBtn.dataset.ai;
+      if (src === 'pao' && PAO && PAO[th]) {
+        const R = PAO[th];
+        askLocalAI(kind, th, fmtDate(R.date), paoContext(th, R));
+      } else if (src === 'hist' && HIST && HIST.r) {
+        const rk = aiBtn.dataset.hr, idx = +aiBtn.dataset.i;
+        const ent = (HIST.r[rk] || {})[th];
+        const x = ent && (idx < 0 ? ent : (ent.next || [])[idx]);
+        if (x) askLocalAI(kind, th, x.d ? fmtPart(x.d) : 'รอบ ' + hLabel(rk), histContext(th, rk, x));
+      }
       return;
     }
     const more = e.target.closest('.lm-more');
@@ -724,7 +846,7 @@
           el.innerHTML = t ? teamHTML({ ...o, x: t.x, c: t.c }) : '<div class="cdmiss">โหลดรายชื่อทีมบริหาร/สภาไม่สำเร็จ</div>'; });
       }
       else {                                            // อบจ.: ผลเลือกตั้งขึ้นทันที · ทีมบริหาร/สภา รอไฟล์ pao-team.js
-        el.innerHTML = paoResultHTML(PAO[th]) + '<div class="cdmiss lm-teamwait">กำลังโหลดทีมบริหารและสภา อบจ.…</div>';
+        el.innerHTML = paoResultHTML(PAO[th], th) + '<div class="cdmiss lm-teamwait">กำลังโหลดทีมบริหารและสภา อบจ.…</div>';
         ensureTeam().then(T => { const w = el.querySelector('.lm-teamwait'); if (!w) return;
           const t = T && T[th]; w.outerHTML = t ? teamHTML({ x: t.x, c: t.c }) : '<div class="cdmiss">โหลดรายชื่อทีมบริหาร/สภา อบจ. ไม่สำเร็จ</div>'; });
       }

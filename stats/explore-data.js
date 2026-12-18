@@ -1586,7 +1586,8 @@ var NAV = [
           { pane:"ai-next",      ico:"<svg class='mdico'><use href='#i-shuffle'></use></svg>", label:"ทำนายคำถัดไป & ความสุ่ม", existing:true },
           { pane:"ai-train",     ico:"<svg class='mdico'><use href='#i-graduation-cap'></use></svg>", label:"ฝึก ChatGPT 3 ขั้น", existing:true },
           { pane:"ai-diffusion", ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>", label:"AI สร้างภาพ (Diffusion)", existing:true },
-          { pane:"ai-limits",    ico:"<svg class='mdico'><use href='#i-shield-alert'></use></svg>", label:"ข้อจำกัด & AI ยุคใหม่", existing:true }
+          { pane:"ai-limits",          ico:"<svg class='mdico'><use href='#i-shield-alert'></use></svg>", label:"ข้อจำกัด & AI ยุคใหม่", existing:true },
+          { pane:"ai-future-explorer", ico:"<svg class='mdico'><use href='#i-sparkles'></use></svg>",     label:"AI & อนาคตมนุษยชาติ (Immersive)", existing:true }
       ]},
       { id:"digital", domain:"sci", ico:"<svg class='mdico'><use href='#i-smartphone'></use></svg>", label:"ดิจิทัล & AI ไทย", subs:[
           { pane:"dg-connect", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"อินเทอร์เน็ต & มือถือ", existing:true },
@@ -1608,6 +1609,15 @@ var NAV = [
           { pane:"space-astro",       ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"ดาราศาสตร์ไทย & หอดูดาวแห่งชาติ", existing:true },
           { pane:"space-synchrotron", ico:"<svg class='mdico'><use href='#i-zap'></use></svg>", label:"แสงซินโครตรอน & เทคโนโลยีลึก", existing:true },
           { pane:"space-innovation",  ico:"<svg class='mdico'><use href='#i-lightbulb'></use></svg>", label:"ระบบนิเวศนวัตกรรม & สิทธิบัตร", existing:true }
+      ]},
+      { id:"eng", domain:"sci", ico:"<svg class='mdico'><use href='#i-hard-hat'></use></svg>", label:"วิศวกรรม & ออกแบบอาคาร", subs:[
+          { pane:"eng-bim-mep",     ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"ตึก 8 ชั้น 3D BIM & แปลน MEP (Interactive)", existing:true },
+          { pane:"design-building", ico:"<svg class='mdico'><use href='#i-ruler'></use></svg>", label:"เครื่องมือออกแบบตึก 3D (Interactive)", existing:true },
+          { pane:"design-house",    ico:"<svg class='mdico'><use href='#i-house'></use></svg>",      label:"บ้านตัวอย่าง 3D เดินชมได้ (Interactive)", existing:true },
+          { pane:"eng-structural",  ico:"<svg class='mdico'><use href='#i-ruler'></use></svg>",      label:"โครงสร้าง: สะพาน แรงในคาน & แผ่นดินไหว", existing:true },
+          { pane:"eng-mechanical",  ico:"<svg class='mdico'><use href='#i-settings'></use></svg>",   label:"เครื่องกล: เครื่องยนต์ vs EV & เกียร์", existing:true },
+          { pane:"eng-electrical",  ico:"<svg class='mdico'><use href='#i-zap'></use></svg>",        label:"ไฟฟ้ากำลัง: สายส่ง 500kV & คลื่น 3 เฟส", existing:true },
+          { pane:"eng-disciplines", ico:"<svg class='mdico'><use href='#i-layers'></use></svg>",     label:"6 สายวิศวกร · AI ประสานแบบ & กว. ไทย", existing:true }
       ]}
     ];
 
