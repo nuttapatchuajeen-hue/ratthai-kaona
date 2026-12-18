@@ -1381,7 +1381,8 @@ var NAV = [
           { pane:"world-thc", ico:"<svg class='mdico'><use href='#i-refresh-cw'></use></svg>", label:"สายพานยักษ์มหาสมุทร (Thermohaline)", existing:true },
           { pane:"world-drift", ico:"<svg class='mdico'><use href='#i-layers'></use></svg>", label:"ทวีปเลื่อน 540 ล้านปี (Continental Drift)", existing:true },
           { pane:"world-quake", ico:"<svg class='mdico'><use href='#i-zap'></use></svg>", label:"แผ่นดินไหว (ไล่เวลา)", existing:true },
-          { pane:"world-tsunami", ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"สึนามิ — จำลองคลื่นด้วยฟิสิกส์จริง", existing:true }
+          { pane:"world-tsunami", ico:"<svg class='mdico'><use href='#i-waves'></use></svg>", label:"สึนามิ — จำลองคลื่นด้วยฟิสิกส์จริง", existing:true },
+          { pane:"world-windcity", ico:"<svg class='mdico'><use href='#i-wind'></use></svg>", label:"ลมไหลผ่านเมือง — จำลอง CFD", existing:true }
       ]},
       { id:"solar", domain:"world", ico:"<svg class='mdico'><use href='#i-sun'></use></svg>", label:"ระบบสุริยะ", subs:[
           { pane:"solar-atlas",    ico:"<svg class='mdico'><use href='#i-compass'></use></svg>",  label:"แผนที่ 3 มิติ ซูมผิวดาวถึงทางช้างเผือก (Solar Atlas)", existing:true },
