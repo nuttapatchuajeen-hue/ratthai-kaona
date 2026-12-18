@@ -246,6 +246,7 @@
     "padding:1px 5px;border-radius:5px;background:var(--mdai-surface2);border:1px solid var(--mdai-border)}",
     ".mdai-bubble a{color:var(--mdai-accent2);text-decoration:underline;text-underline-offset:2px}",
     ".me .mdai-bubble a,.me .mdai-bubble code{color:inherit}",
+    ".mdai-fignote{margin-top:9px;padding-top:8px;border-top:1px dashed var(--mdai-border);font-size:12px;line-height:1.5;color:var(--mdai-dim)}",
     ".ai .mdai-bubble.err{border-color:var(--mdai-err);color:var(--mdai-err)}",
 
     // ชิปคำถามตัวอย่าง (Suggestion Chips)
@@ -1638,6 +1639,49 @@
     });
   }
 
+  // ---------- กันตัวเลขผลเลือกตั้งที่โมเดลแต่งเอง ----------
+  // ทดสอบ 18 ธ.ค. 69: ThaiLLM 8B ใส่จำนวนผู้มีสิทธิ/ส่วนต่างคะแนนที่ไม่มีในข้อมูล แม้สั่งห้ามแล้ว
+  // → สั่งย้ำในคำขอ และเทียบตัวเลขในคำตอบกับข้อมูลที่ส่งไปจริง ตัวไหนไม่มีให้ขึ้นหมายเหตุใต้คำตอบ
+  var ELECTION_RE = /เลือกตั้ง|คะแนน|ผู้มาใช้สิทธิ|ผู้มีสิทธิ|บัตรเสีย|บัตรดี|โหวตโน|ไม่ประสงค์ลงคะแนน|election|\bvot(?:e|es|er|ers|ing)\b|turnout|ballot/i;
+  var FIGURE_RULE =
+    "\n\n(กติกาตัวเลข: ใช้เฉพาะตัวเลขที่อยู่ในข้อมูลที่ให้มา ห้ามประมาณหรือคำนวณตัวเลขใหม่ " +
+    "ถ้าไม่มีตัวเลขในข้อมูลให้บอกว่าไม่มีข้อมูล แล้วแนะนำให้ดูหน้าผลเลือกตั้งในเว็บนี้)";
+
+  function figuresIn(text) {
+    var t = String(text || "").replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0e50; });
+    var out = [], re = /\d+(?:,\d{3})*(?:\.\d+)?/g, m;
+    while ((m = re.exec(t))) {
+      out.push({ raw: m[0], n: m[0].replace(/,/g, ""), pct: /^\s*(?:%|เปอร์เซ็นต์|percent)/i.test(t.slice(re.lastIndex)) });
+    }
+    return out;
+  }
+
+  // ตัวเลขในคำตอบ (4 หลักขึ้นไป ทศนิยม หรือร้อยละ) ที่ไม่มีในข้อมูลที่ส่งไป · ข้ามปี พ.ศ./ค.ศ. · ยอมให้ปัดเศษ
+  function unsupportedFigures(reply, source) {
+    var known = figuresIn(source), seen = {};
+    return figuresIn(reply).filter(function (f) {
+      var dot = f.n.indexOf("."), places = dot < 0 ? 0 : f.n.length - dot - 1;
+      if (seen[f.n] || !(f.pct || places || f.n.length >= 4)) return false;
+      if (!f.pct && /^(?:2[45]\d\d|19\d\d|20\d\d)$/.test(f.raw)) return false;
+      seen[f.n] = 1;
+      return !known.some(function (k) {
+        return +k.n === +f.n || ((places || f.pct) && Math.abs(+k.n - +f.n) <= 0.5 * Math.pow(10, -places) + 1e-9);
+      });
+    }).map(function (f) { return f.raw + (f.pct ? "%" : ""); });
+  }
+
+  function addFigureNote(bubble, figs, en) {
+    var list = figs.slice(0, 5).join(" · ") + (figs.length > 5 ? " …" : "");
+    var note = document.createElement("div");
+    note.className = "mdai-fignote";
+    note.textContent = en
+      ? "Not found in the data sent to the AI: " + list + ". These may be wrong — please check the election results page."
+      : "ตัวเลขที่ไม่พบในข้อมูลที่ส่งให้ AI: " + list + " อาจไม่ถูกต้อง โปรดตรวจกับหน้าผลเลือกตั้งก่อนนำไปใช้";
+    bubble.appendChild(note);
+    var msgs = document.getElementById("mdai-msgs");
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
   // before = รุ่นที่ผู้ใช้เลือกไว้ก่อนเราสลับให้ (ส่งไฟล์ไม่สำเร็จแล้วผู้ใช้เอาไฟล์ออก จะได้กลับไปรุ่นเดิม)
   // ctx = บริบทข้อมูลจากหน้าเว็บ (ซ่อนจากฟองคำถามฝั่งผู้ใช้ แต่ส่งให้โมเดลใช้อ้างอิง)
   function send(text, files, before, ctx) {
@@ -1682,7 +1726,15 @@
     // คุยเรื่องไฟล์ต้องเผื่อคำตอบยาวขึ้น ไม่งั้นสรุปขาดกลางประโยค (Gemini นับโทเคนตอนคิดรวมด้วย · proxy ให้ไม่เกิน 4096)
     var withFiles = messages.some(function (m) { return m.files && m.files.length; });
     var maxTokens = !withFiles ? MAX_TOKENS : readsFiles(model) ? 4096 : 2048;
-    var payload = buildPayload(maxTokens, en ? "\n\n(Please reply in English.)" : "");
+    // เรื่องเลือกตั้ง (หรือมีตัวเลขจากหน้าเว็บแนบมา) → ย้ำกติกา และเก็บข้อมูลที่ส่งไว้เทียบตัวเลขในคำตอบ
+    var recent = messages.slice(-12);
+    var checkFigures = !!sent.context || ELECTION_RE.test(sent.content);
+    // ตัวเลขในรูปเทียบไม่ได้
+    if (recent.some(function (m) { return (m.files || []).some(function (f) { return f.image; }); })) checkFigures = false;
+    var source = recent.filter(function (m) { return m.role === "user"; }).map(function (m) {
+      return [m.content, m.context || ""].concat((m.files || []).map(function (f) { return f.text || ""; })).join("\n");
+    }).join("\n");
+    var payload = buildPayload(maxTokens, (checkFigures ? FIGURE_RULE : "") + (en ? "\n\n(Please reply in English.)" : ""));
 
     callProxy({ messages: payload, model: model, max_tokens: maxTokens, temperature: TEMPERATURE }, 0)
       .then(function (data) {
@@ -1693,7 +1745,9 @@
         settleThinking(split.think || String(msg.reasoning_content || "").trim());
         var reply = split.text.trim() || "ขออภัย ไม่ได้รับคำตอบครับ";
         messages.push({ role: "assistant", content: reply });
-        addBubble("ai", reply);
+        var bubble = addBubble("ai", reply);
+        var figs = checkFigures ? unsupportedFigures(reply, source) : [];
+        if (figs.length) addFigureNote(bubble, figs, en);
       })
       .catch(function (err) {
         hideTyping();

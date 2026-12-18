@@ -456,6 +456,15 @@
     .ask-suggest{display:none}
     .hs-pill{font-size:11.8px; padding:6px 11px}
     .pill-crumb{display:none}
+    /* ตำแหน่งป้ายบนจอเล็กจัดโดย layoutPills() ไม่ให้ทับกันหรือหลุดขอบ */
+    .hs-pill{white-space:normal; width:max-content; max-width:calc(100vw - 24px); text-align:left; line-height:1.35}
+    body.pills-no-room #hotspots{opacity:0; visibility:hidden}
+    .hs-popover{max-height:calc(100vh - 152px); overflow-y:auto}
+    .top-left{left:14px; flex-wrap:nowrap; max-width:calc(100vw - 176px)}
+    .top-right{right:14px}
+    .ico-circle{flex:none}
+    #btnBack{min-width:0; padding:0 13px}
+    #backLabel{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   }
 </style>
 </head>
@@ -1416,6 +1425,52 @@
       });
       elHS.appendChild(btn);
     });
+    layoutPills(true);
+  }
+
+  /* จอเล็ก: เรียงป้ายไม่ให้ทับกัน อยู่ระหว่างปุ่มบนกับหัวเรื่อง · จอใหญ่ใช้พิกัด x,y ของซีนตามเดิม
+     fresh = เพิ่งเปิดซีน → พับคำบรรยายให้เองถ้าที่ไม่พอ (ผู้ใช้กางเองทีหลังได้ ป้ายจะหลบให้) */
+  function layoutPills(fresh){
+    var spots = SCENES[state.sceneId] ? SCENES[state.sceneId].hotspots : [];
+    var pills = Array.prototype.slice.call(elHS.querySelectorAll(".hs-pill"));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if(vw > 780){
+      document.body.classList.remove("pills-no-room");
+      pills.forEach(function(p, i){
+        if(!spots[i]) return;
+        p.style.left = spots[i].x + "%"; p.style.top = spots[i].y + "%";
+      });
+      return;
+    }
+    var GAP = 8, TOP = 74;
+    var items = pills.map(function(p, i){
+      return { p:p, w:p.offsetWidth, h:p.offsetHeight, x:spots[i].x / 100 * vw, y:spots[i].y / 100 * vh };
+    }).sort(function(a, b){ return a.y - b.y; });
+    var need = items.reduce(function(n, it){ return n + it.h + GAP; }, 0);
+    var headH = document.getElementById("storyLevel").offsetHeight + 4 + document.getElementById("storyToggle").offsetHeight;
+    var dockBottom = vh - (parseFloat(getComputedStyle(elStory).bottom) || 78);
+    var endShut = dockBottom - headH - 14;
+    var endOpen = endShut - 10 - document.getElementById("storyText").offsetHeight;
+    if(fresh && endOpen - TOP < need) setStoryCollapsed(true);
+    var end = elStory.classList.contains("collapsed") ? endShut : endOpen;
+    document.body.classList.toggle("pills-no-room", end - TOP < need - GAP);
+
+    // ดันลงจากบน แล้วดันกลับขึ้นจากล่าง ให้ใกล้ตำแหน่งเดิมในภาพที่สุด
+    var y = TOP;
+    items.forEach(function(it){ it.t = Math.max(y, it.y - it.h / 2); y = it.t + it.h + GAP; });
+    y = end;
+    for(var i = items.length - 1; i >= 0; i--){
+      items[i].t = Math.min(items[i].t, y - items[i].h); y = items[i].t - GAP;
+    }
+    items.forEach(function(it){
+      it.p.style.left = Math.max(12 + it.w / 2, Math.min(vw - 12 - it.w / 2, it.x)) + "px";
+      it.p.style.top = (it.t + it.h / 2) + "px";
+    });
+  }
+
+  function setStoryCollapsed(on){
+    elStory.classList.toggle("collapsed", on);
+    document.getElementById("storyToggle").setAttribute("aria-expanded", on ? "false" : "true");
   }
 
   function drawTether(x1, y1, x2, y2){
@@ -1460,6 +1515,12 @@
     elPop.style.left = left + "px";
     elPop.style.top  = top + "px";
     elPop.classList.add("open");
+    if(vw <= 780){ // จอเล็ก: วางกลางจอเหนือช่องถาม ไม่ต้องมีเส้นโยง
+      elPop.style.left = (vw - elPop.offsetWidth) / 2 + "px";
+      elPop.style.top = Math.max(74, Math.min(py - 26, vh - 78 - elPop.offsetHeight)) + "px";
+      elTether.innerHTML = "";
+      return;
+    }
 
     var edgeX = onRight ? left : (left + pw);
     drawTether(px, py, edgeX, Math.min(top + 32, top + ph - 20));
@@ -1658,6 +1719,12 @@
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener("resize", resizeFx);
+  var lastVw = window.innerWidth;
+  window.addEventListener("resize", function(){
+    if(window.innerWidth !== lastVw){ lastVw = window.innerWidth; closePopover(); }
+    layoutPills(false);
+  });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ layoutPills(true); });
   resizeFx();
 
   for(var i=0; i<34; i++){
@@ -1728,9 +1795,8 @@
   });
 
   document.getElementById("storyToggle").addEventListener("click", function(){
-    var dock = document.getElementById("storyDock");
-    var isCol = dock.classList.toggle("collapsed");
-    this.setAttribute("aria-expanded", isCol ? "false" : "true");
+    setStoryCollapsed(!elStory.classList.contains("collapsed"));
+    layoutPills(false);
   });
 
   document.getElementById("popClose").addEventListener("click", closePopover);

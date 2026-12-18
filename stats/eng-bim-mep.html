@@ -308,6 +308,32 @@
     .mode-btn span.lbl{display:none;}
     .mode-btn{padding:6px 9px;}
   }
+  .sidebar.collapsed{visibility:hidden; box-shadow:none;}
+
+  /* จอมือถือ: แถบบน 2 แถว · ปุ่มมุมกล้องเลื่อนแนวนอน · มุมมองคู่ซ้อนบน-ล่าง */
+  @media (max-width: 700px){
+    .topbar{height:92px; flex-wrap:wrap; align-content:center; gap:6px 8px; padding:0 10px;}
+    .brand{display:none;}
+    .mode-tabs{order:1; width:100%;}
+    .mode-btn{flex:1; justify-content:center; padding:7px 2px; font-size:11px;}
+    .mode-btn span.lbl{display:inline;}
+    .mode-btn .dot{display:none;}
+    .top-actions{order:2; width:100%; justify-content:space-between;}
+    .clash-toggle{min-width:0; font-size:10.5px; padding:6px 9px;}
+    .icon-btn{flex:none;}
+    .workspace{top:92px;}
+    .sidebar{top:92px; width:min(275px, 86vw);}
+    .viewport-wrap{flex-direction:column;}
+    .pane-3d, .pane-2d{height:auto; min-height:0; width:100%;}
+    .workspace[data-view="split"] .pane-2d{border-left:none; border-top:1px solid var(--line);}
+    .hud-tag{right:12px; max-width:none; padding:7px 10px;}
+    .hud-tag .s{display:none;}
+    .hud-bottom-3d{right:12px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
+    .hud-bottom-3d::-webkit-scrollbar{display:none;}
+    .cam-pill{flex:none; padding:7px 10px;}
+    .spec-card{left:12px; right:12px; top:auto; bottom:62px; width:auto; max-height:55%; overflow-y:auto;}
+    #cadCoord{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -1884,10 +1910,20 @@
     if(state.activeClash >= 0) selectClash(state.activeClash);
   });
 
-  document.getElementById('btnSidebar').addEventListener('click', function(){
-    document.getElementById('sidebar').classList.toggle('collapsed');
+  var smallScreen = window.matchMedia('(max-width: 700px)');
+  function setSidebar(open){
+    document.getElementById('sidebar').classList.toggle('collapsed', !open);
+    document.getElementById('btnSidebar').setAttribute('aria-expanded', open ? 'true' : 'false');
     setTimeout(resizeAll, 230);
+  }
+  document.getElementById('btnSidebar').addEventListener('click', function(){
+    setSidebar(document.getElementById('sidebar').classList.contains('collapsed'));
   });
+  // จอมือถือแผงบังโมเดลทั้งจอ → เริ่มแบบปิด และปิดให้เมื่อเลือกจุดชน จะได้เห็นกล้องบินไป
+  // (capture: selectClash สร้างรายการใหม่ ปุ่มที่กดจะหลุดจากหน้าก่อน event ลอยขึ้นมาถึง)
+  document.getElementById('clashList').addEventListener('click', function(e){
+    if(smallScreen.matches && e.target.closest('.clash-item')) setSidebar(false);
+  }, true);
 
   function syncSliderLabels(){
     document.getElementById('valFloor').textContent = state.floorCut === 8 ? 'ชั้น 8 (เต็มตึก)' : 'ชั้น 1–' + state.floorCut;
@@ -1925,6 +1961,7 @@
   buildClashUI();
   syncSliderLabels();
   syncCeilingBtn();
+  setSidebar(!smallScreen.matches);
   init3D();
   setCameraPreset('ceiling');
 })();
