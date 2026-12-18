@@ -92,6 +92,7 @@
   var messages = [{ role: "system", content: SYSTEM_PROMPT }];
   var busy = false;
   var opened = false;
+  var pendingCtx = ""; // บริบทแนบจากหน้าเว็บสำหรับ prefill() — ส่งไปพร้อมคำถามรอบถัดไป 1 ครั้งแล้วล้าง
 
   // ---------- CSS (scope ด้วย mdai- กันชนกับเว็บ) ----------
   var CSS = [
@@ -1329,7 +1330,9 @@
     modelBefore = ""; // อยู่ที่ Gemini ต่อ จะได้ถามต่อเรื่องไฟล์เดิมได้ จนกว่าผู้ใช้จะเปลี่ยนเอง
     files.forEach(function (it) { it.li.remove(); });
     syncModel();
-    send(text, files, before);
+    var ctx = pendingCtx;
+    pendingCtx = "";
+    send(text, files, before, ctx);
   }
 
   // ---------- การทำงาน ----------
@@ -1385,6 +1388,7 @@
 
   function close() {
     opened = false;
+    pendingCtx = "";
     var root = document.getElementById("mdai-root");
     if (root) root.classList.remove("mdai-open");
     document.getElementById("mdai-panel").classList.remove("mdai-show");
@@ -1575,10 +1579,16 @@
     var room = TOTAL_CHARS;
     if (!gemini) {
       room = 14384 - maxTokens; // ThaiLLM รับทั้งคำขอ 16,384 โทเคน หักคำสั่งระบบ ~2,000
-      recent.forEach(function (m) { room -= tokensOf(m.content); });
+      recent.forEach(function (m) {
+        room -= tokensOf(m.content);
+        if (m.context) room -= tokensOf(m.context) + 60;
+      });
     }
     return recent.map(function (m, i) {
       var text = m.content, pics = [];
+      if (m.context) {
+        text += "\n\n[ข้อมูลจากหน้าเว็บที่ผู้ใช้กำลังดู — ยึดตัวเลขและรายชื่อนี้ในการวิเคราะห์ ห้ามแต่งข้อเท็จจริงหรือประวัติบุคคลเพิ่มเติม]\n" + m.context;
+      }
       (m.files || []).forEach(function (f) {
         var cost = f.image ? 0 : gemini ? f.text.length : f.tokens;
         var fits = f.image ? images > 0 : cost <= room;
@@ -1629,7 +1639,8 @@
   }
 
   // before = รุ่นที่ผู้ใช้เลือกไว้ก่อนเราสลับให้ (ส่งไฟล์ไม่สำเร็จแล้วผู้ใช้เอาไฟล์ออก จะได้กลับไปรุ่นเดิม)
-  function send(text, files, before) {
+  // ctx = บริบทข้อมูลจากหน้าเว็บ (ซ่อนจากฟองคำถามฝั่งผู้ใช้ แต่ส่งให้โมเดลใช้อ้างอิง)
+  function send(text, files, before, ctx) {
     text = (text || "").trim();
     files = files || [];
     if ((!text && !files.length) || busy) return;
@@ -1657,6 +1668,7 @@
       role: "user",
       content: text || (onlyImages ? "ช่วยอธิบายรูปที่แนบมาให้หน่อย" : "ช่วยสรุปไฟล์ที่แนบมาให้หน่อย"),
       files: files,
+      context: ctx ? String(ctx).trim() : "",
     };
     messages.push(sent);
 
@@ -1719,11 +1731,13 @@
     close: close,
     toggle: toggle,
     isOpen: function () { return opened; },
-    ask: function (prompt) {
+    ask: function (prompt, context) {
+      pendingCtx = "";
       if (!opened) open();
-      if (prompt) send(String(prompt));
+      if (prompt) send(String(prompt), [], null, context);
     },
-    prefill: function (prompt) {
+    prefill: function (prompt, context) {
+      pendingCtx = context ? String(context).trim() : "";
       if (!opened) open();
       var inp = document.getElementById("mdai-input");
       if (inp) {

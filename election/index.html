@@ -618,7 +618,10 @@ mdSyncToggle();
   }
   /* loaded = โหลดไฟล์ของปีนั้นได้แล้วหรือยัง — แยก "โหลดไม่สำเร็จ" ออกจาก "ปีนั้นไม่มีข้อมูลเขตนี้"
      (เช่น 2544 วิกิพีเดียไทยมีหน้ารายจังหวัดแค่ 58 จังหวัด อีก 18 จังหวัดจึงไม่มีรายชื่อผู้สมัคร) */
-  function detailHTML(d,loaded){
+  const AI_SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
+  const escA=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const pctOf=(n,d)=>(n!=null&&d>0)?((n*100)/d).toFixed(2)+'%':'';
+  function detailHTML(key,d,loaded){
     if(!d) return `<div class="cdmiss">${loaded?'ยังไม่มีรายชื่อผู้สมัครรายคนของเขตนี้ในแหล่งข้อมูล':'โหลดรายละเอียดเขตไม่สำเร็จ'}</div>`;
     /* ปีย้อนหลังบางเขตแหล่งข้อมูลไม่มีสถิติ (หรือตัวเลขขัดกันเองจนตัดทิ้ง) → ไม่ต้องขึ้นแถบสถิติ */
     const s=d.stats;
@@ -630,8 +633,40 @@ mdSyncToggle();
         <td class="n">${c.b==null?'–':c.b}</td><td class="nm">${c.name}</td>
         <td class="pt"><span class="sw" style="background:${colorOf(c.code)}"></span>${shortOf(c.code)}</td>
         <td class="v">${fmtN(c.votes)}</td><td class="p">${c.pct==null?'':c.pct+'%'}</td></tr>`).join('');
+    const hasBallot=!!(s&&(s.invalid>0||s.blank>0));
+    const ak=` data-ai-key="${escA(key)}"`;
+    const aiBar=`<div class="cdai"><span class="cdai-hd">${AI_SPARK}ถาม AI</span>`+
+      `<button type="button" class="cdai-btn pri" data-ai="sum"${ak}>สรุปผลเขตนี้</button>`+
+      (hasBallot?`<button type="button" class="cdai-btn" data-ai="ballot"${ak}>บัตรเสีย &amp; โหวตโน</button>`:'')+
+      `<button type="button" class="cdai-btn" data-ai="ask"${ak}>ถามเอง…</button></div>`;
     return (stat?`<div class="cdstats">${stat}</div>`:'')+
-      `<table class="cdtab"><thead><tr><th>เบอร์</th><th>ผู้สมัคร</th><th>พรรค</th><th>คะแนน</th><th>%</th></tr></thead><tbody>${rows}</tbody></table>`;
+      `<table class="cdtab"><thead><tr><th>เบอร์</th><th>ผู้สมัคร</th><th>พรรค</th><th>คะแนน</th><th>%</th></tr></thead><tbody>${rows}</tbody></table>`+aiBar;
+  }
+  function mpContext(key,d){
+    const [prov,no]=String(key||'').split('|'), yr=window.EYEAR||'2569', s=d.stats||{};
+    const area=window.ZONE_AREAS&&window.ZONE_AREAS[key];
+    const to=s.turnout||0, inv=s.invalid||0, blk=s.blank||0, nonValid=inv+blk;
+    const lines=[`ประเภท: ผลเลือกตั้ง ส.ส. แบ่งเขต ปี ${yr} จังหวัด${prov} เขต ${no}`];
+    if(area) lines.push('พื้นที่เขต: '+area);
+    const st=[
+      s.reg!=null?`ผู้มีสิทธิ ${fmtN(s.reg)}`:'',
+      s.turnout!=null?`ผู้มาใช้สิทธิ ${fmtN(s.turnout)}${s.tpct?' ('+s.tpct+'%)':''}`:'',
+      s.valid!=null?`บัตรดี ${fmtN(s.valid)}${to?' ('+pctOf(s.valid,to)+' ของผู้มาใช้สิทธิ)':''}`:'',
+      s.invalid!=null?`บัตรเสีย ${fmtN(s.invalid)}${to?' ('+pctOf(s.invalid,to)+')':''}`:'',
+      s.blank!=null?`ไม่ประสงค์ลงคะแนน ${fmtN(s.blank)}${to?' ('+pctOf(s.blank,to)+')':''}`:'',
+      s.units!=null?`หน่วยเลือกตั้ง ${fmtN(s.units)}`:'',
+    ].filter(Boolean);
+    if(st.length) lines.push('สถิติเขต: '+st.join(' · '));
+    if(to>0&&nonValid>0) lines.push(`รวมบัตรเสีย+ไม่ประสงค์ลงคะแนน: ${fmtN(nonValid)} ใบ (${pctOf(nonValid,to)} ของผู้มาใช้สิทธิ)`);
+    const list=d.cands||[];
+    const top=list.slice(0,8).map((c,i)=>`${i+1}. ${c.b!=null?'เบอร์ '+c.b+' ':''}${c.name} (${shortOf(c.code)}): ${fmtN(c.votes)} คะแนน${c.pct==null?'':' ('+c.pct+'% ของบัตรดี)'}`);
+    if(list.length>8) top.push(`…และผู้สมัครอื่นอีก ${list.length-8} คน (รวม ${list.length} คน)`);
+    if(top.length) lines.push('ผลคะแนนผู้สมัคร:\n'+top.join('\n'));
+    if(list.length>=2&&list[0].votes!=null&&list[1].votes!=null){
+      const dp=list[0].pct!=null&&list[1].pct!=null?` (${(list[0].pct-list[1].pct).toFixed(2)} จุด)`:'';
+      lines.push(`ส่วนต่างอันดับ 1–2: ${fmtN(list[0].votes-list[1].votes)} คะแนน${dp}`);
+    }
+    return lines.join('\n');
   }
   function provinceRow(th){const st=provStats[th];return `<div class="prow" data-prov="${th}">
       <span class="dot" style="background:${fillOf(st)}"></span><span class="pn">${th}</span>
@@ -677,6 +712,25 @@ mdSyncToggle();
   panelScroll.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.carea');if(a){e.stopPropagation();a.classList.toggle('open');}},true);
   // แตะ "ดูผู้สมัครทุกคน" เพื่อกาง/พับตารางผู้สมัคร + สถิติเขต (โหลด detail-2569.js ครั้งแรกที่กด)
   panelScroll.addEventListener('click',e=>{
+    const ai=e.target.closest&&e.target.closest('.cdai-btn[data-ai-key]');
+    if(ai){
+      e.stopPropagation();
+      const key=ai.dataset.aiKey, kind=ai.dataset.ai, d=window.EDETAIL&&window.EDETAIL[key];
+      if(!d||!window.MDAI) return;
+      const [prov,no]=key.split('|'), yr=window.EYEAR||'2569', en=!!(window.MDI18N&&window.MDI18N.lang==='en');
+      const ctx=mpContext(key,d);
+      if(kind==='ask'){
+        window.MDAI.prefill(en?`About ${prov} District ${no} (${yr} MP election): `:`เกี่ยวกับผลเลือกตั้ง ส.ส. ${prov} เขต ${no} (ปี ${yr}): `,ctx);
+      }else{
+        const q=kind==='ballot'
+          ?(en?`Analyze the invalid ballots and "no vote" figures in ${prov} District ${no} (${yr} MP election), and explain how "no vote" works under Thai election rules.`
+              :`ช่วยวิเคราะห์ตัวเลขบัตรเสียและไม่ประสงค์ลงคะแนน (โหวตโน) ของเลือกตั้ง ส.ส. ${prov} เขต ${no} (ปี ${yr}) ว่าน่าสังเกตแค่ไหน และโหวตโนมีผลตามกติกาเลือกตั้ง ส.ส. อย่างไร`)
+          :(en?`Summarize and analyze the ${yr} MP election results for ${prov} District ${no} in 3–4 concise points (winner, margin, turnout, and notable figures).`
+              :`ช่วยสรุปและวิเคราะห์ผลเลือกตั้ง ส.ส. ${prov} เขต ${no} (ปี ${yr}) แบบกระชับ 3–4 ข้อ (ผู้ชนะ ส่วนต่างคะแนน อัตราผู้มาใช้สิทธิ และตัวเลขที่น่าสังเกต)`);
+        window.MDAI.ask(q,ctx);
+      }
+      return;
+    }
     const b=e.target.closest&&e.target.closest('.cmore'); if(!b) return;
     e.stopPropagation();
     const box=b.nextElementSibling;
@@ -684,7 +738,7 @@ mdSyncToggle();
     b.classList.add('open');
     const el=document.createElement('div'); el.className='cdet'; el.innerHTML='<div class="cdmiss">กำลังโหลด…</div>';
     b.after(el);
-    ensureDetail().then(D=>{ if(el.isConnected) el.innerHTML=detailHTML(D&&D[b.dataset.key],!!D); });
+    ensureDetail().then(D=>{ if(el.isConnected) el.innerHTML=detailHTML(b.dataset.key,D&&D[b.dataset.key],!!D); });
   },true);
   search.addEventListener('input',e=>renderSearch(e.target.value));
   search.addEventListener('focus',()=>{if(isMobile())expandSheet(true);});

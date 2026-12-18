@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>วิศวกรรมอาคาร 8 ชั้น · 3D BIM &amp; 2D MEP Coordination Blueprint (MC-301)</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../hub/images/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#060a12;
+    --panel:rgba(10,16,28,.86);
+    --panel-solid:#0b1220;
+    --panel-hi:rgba(18,28,48,.92);
+    --line:rgba(148,184,230,.16);
+    --line-hi:rgba(56,189,248,.48);
+    --ink:#f1f5f9;
+    --ink-soft:#cbd5e1;
+    --ink-muted:#8da2be;
+    --cyan:#38bdf8;
+    --blue:#2563eb;
+    --teal:#06b6d4;
+    --red:#ef4444;
+    --amber:#f59e0b;
+    --green:#10b981;
+    --purple:#a855f7;
+    --slate:#94a3b8;
+    --sans:"IBM Plex Sans Thai",system-ui,-apple-system,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0; width:100%; height:100%; overflow:hidden;
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; user-select:none;
+  }
+
+  /* ===== TOP BAR ===== */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; height:52px; z-index:40;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:0 14px;
+    background:linear-gradient(180deg, rgba(6,10,18,.95), rgba(8,14,26,.88));
+    border-bottom:1px solid var(--line);
+    backdrop-filter:blur(12px);
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px; min-width:0;
+  }
+  .brand-badge{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:32px; height:32px; border-radius:9px; flex-shrink:0;
+    background:linear-gradient(135deg,#0ea5e9,#2563eb);
+    box-shadow:0 0 16px rgba(14,165,233,.35);
+    font-family:var(--mono); font-weight:700; font-size:12px; color:#fff;
+  }
+  .brand-tx{min-width:0}
+  .brand-tx b{display:block; font-size:13.5px; font-weight:700; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .brand-tx small{display:block; font-size:10.5px; color:var(--ink-muted); font-family:var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+  .mode-tabs{
+    display:flex; align-items:center; gap:4px;
+    background:rgba(15,23,42,.8); padding:3px; border-radius:10px;
+    border:1px solid var(--line);
+  }
+  .mode-btn{
+    appearance:none; border:none; background:transparent; color:var(--ink-soft);
+    font-family:var(--sans); font-size:12px; font-weight:600;
+    padding:6px 11px; border-radius:7px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:all .18s ease; white-space:nowrap;
+  }
+  .mode-btn:hover{color:#fff; background:rgba(255,255,255,.06);}
+  .mode-btn.active{
+    color:#03121e; background:linear-gradient(135deg,#38bdf8,#60a5fa);
+    box-shadow:0 2px 12px rgba(56,189,248,.35);
+  }
+  .mode-btn .dot{width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.75;}
+
+  .top-actions{
+    display:flex; align-items:center; gap:8px;
+  }
+  .clash-toggle{
+    appearance:none; border:1px solid rgba(16,185,129,.45);
+    background:rgba(16,185,129,.14); color:#6ee7b7;
+    font-family:var(--mono); font-size:11.5px; font-weight:700;
+    padding:6px 11px; border-radius:8px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:7px;
+    transition:all .2s ease; white-space:nowrap;
+  }
+  .clash-toggle .pulse{
+    width:8px; height:8px; border-radius:50%; background:#10b981;
+    box-shadow:0 0 8px #10b981;
+  }
+  .clash-toggle.conflict{
+    border-color:rgba(239,68,68,.65);
+    background:rgba(239,68,68,.18); color:#fca5a5;
+  }
+  .clash-toggle.conflict .pulse{
+    background:#ef4444; box-shadow:0 0 10px #ef4444;
+    animation:blink 1s infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.35)}}
+
+  .icon-btn{
+    appearance:none; border:1px solid var(--line); background:rgba(15,23,42,.7);
+    color:var(--ink-soft); font-family:var(--sans); font-size:11.5px; font-weight:600;
+    padding:6px 10px; border-radius:8px; cursor:pointer; transition:all .16s;
+  }
+  .icon-btn:hover{border-color:var(--line-hi); color:#fff; background:rgba(30,45,74,.85);}
+
+  /* ===== WORKSPACE LAYOUT ===== */
+  .workspace{
+    position:fixed; top:52px; left:0; right:0; bottom:0;
+    display:flex; overflow:hidden;
+  }
+  .viewport-wrap{
+    position:relative; flex:1; min-width:0; height:100%;
+    display:flex; overflow:hidden;
+  }
+  .pane-3d, .pane-2d{
+    position:relative; flex:1; min-width:0; height:100%; overflow:hidden;
+  }
+  .pane-3d{background:radial-gradient(circle at 50% 30%, #142238 0%, #070c16 70%, #04070e 100%);}
+  .pane-3d.ceiling-bright{background:linear-gradient(180deg, #dde4ee 0%, #c6d0de 100%);}
+  .pane-2d{
+    background:#eef2f7; border-left:1px solid var(--line);
+    display:none;
+  }
+  .pane-2d.dark-cad{background:#081224;}
+
+  .workspace[data-view="2d"] .pane-3d{display:none;}
+  .workspace[data-view="2d"] .pane-2d{display:block; border-left:none;}
+  .workspace[data-view="split"] .pane-3d{display:block; flex:1.05;}
+  .workspace[data-view="split"] .pane-2d{display:block; flex:1;}
+
+  #glCanvas{display:block; width:100%; height:100%; cursor:grab;}
+  #glCanvas:active{cursor:grabbing;}
+  #cadCanvas{display:block; width:100%; height:100%; cursor:grab;}
+  #cadCanvas:active{cursor:grabbing;}
+
+  /* ===== FLOATING HUD OVERLAYS ===== */
+  .hud-tag{
+    position:absolute; top:12px; left:12px; z-index:15;
+    background:rgba(10,16,28,.82); border:1px solid var(--line);
+    border-radius:10px; padding:9px 13px; max-width:340px;
+    backdrop-filter:blur(10px); pointer-events:none;
+  }
+  .hud-tag .k{font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.09em; color:var(--cyan); text-transform:uppercase;}
+  .hud-tag .t{font-size:13px; font-weight:700; color:#fff; margin-top:2px;}
+  .hud-tag .s{font-size:11px; color:var(--ink-soft); margin-top:2px; line-height:1.4;}
+
+  .hud-bottom-3d{
+    position:absolute; left:12px; bottom:12px; z-index:15;
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    background:rgba(10,16,28,.82); border:1px solid var(--line);
+    border-radius:10px; padding:6px 8px; backdrop-filter:blur(10px);
+  }
+  .cam-pill{
+    appearance:none; border:1px solid transparent; background:rgba(255,255,255,.06);
+    color:var(--ink-soft); font-family:var(--sans); font-size:11.5px; font-weight:600;
+    padding:5px 9px; border-radius:7px; cursor:pointer; transition:all .15s;
+  }
+  .cam-pill:hover{color:#fff; background:rgba(56,189,248,.16); border-color:rgba(56,189,248,.35);}
+  .cam-pill.active{color:#041320; background:#38bdf8; border-color:#38bdf8;}
+
+  .hud-hint{
+    position:absolute; right:12px; bottom:12px; z-index:15;
+    background:rgba(8,13,24,.72); border:1px solid var(--line);
+    border-radius:8px; padding:5px 10px; font-size:10.5px; color:var(--ink-muted);
+    font-family:var(--mono); pointer-events:none;
+  }
+
+  /* Selected Element Spec Card */
+  .spec-card{
+    position:absolute; right:12px; top:12px; z-index:16; width:260px;
+    background:rgba(10,16,28,.9); border:1px solid var(--line-hi);
+    border-radius:11px; padding:11px 13px; backdrop-filter:blur(12px);
+    box-shadow:0 12px 32px rgba(0,0,0,.45);
+    display:none;
+  }
+  .spec-card.show{display:block;}
+  .spec-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .spec-sys{font-family:var(--mono); font-size:10px; font-weight:700; padding:2px 7px; border-radius:5px; text-transform:uppercase;}
+  .spec-close{appearance:none; border:none; background:transparent; color:var(--ink-muted); cursor:pointer; font-size:14px; line-height:1;}
+  .spec-close:hover{color:#fff;}
+  .spec-title{font-size:13.5px; font-weight:700; margin:6px 0 4px; color:#fff;}
+  .spec-desc{font-size:11.5px; color:var(--ink-soft); line-height:1.45; margin:0 0 8px;}
+  .spec-grid{display:grid; grid-template-columns:1fr 1fr; gap:5px; font-family:var(--mono); font-size:10.5px;}
+  .spec-cell{background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:6px; padding:5px 7px;}
+  .spec-cell small{display:block; color:var(--ink-muted); font-size:9px;}
+  .spec-cell b{color:#fff;}
+
+  /* 2D Blueprint Controls */
+  .cad-tools{
+    position:absolute; left:12px; bottom:12px; z-index:15;
+    display:flex; gap:6px; align-items:center;
+    background:rgba(10,16,28,.86); border:1px solid var(--line);
+    border-radius:9px; padding:5px 8px; backdrop-filter:blur(8px);
+  }
+  .cad-tools button{
+    appearance:none; border:1px solid var(--line); background:rgba(255,255,255,.07);
+    color:#e2e8f0; font-family:var(--mono); font-size:11px; font-weight:600;
+    padding:4px 8px; border-radius:6px; cursor:pointer;
+  }
+  .cad-tools button:hover{background:rgba(56,189,248,.22); border-color:var(--cyan);}
+
+  /* ===== RIGHT INSPECTOR SIDEBAR ===== */
+  .sidebar{
+    width:292px; flex-shrink:0; height:100%; z-index:25;
+    background:var(--panel-solid); border-left:1px solid var(--line);
+    display:flex; flex-direction:column; overflow:hidden;
+    transition:width .2s ease;
+  }
+  .sidebar.collapsed{width:0; border-left:none;}
+  .sb-scroll{flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:12px;}
+  .sb-scroll::-webkit-scrollbar{width:6px}
+  .sb-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,.25); border-radius:3px}
+
+  .sb-box{
+    background:rgba(17,26,44,.72); border:1px solid var(--line);
+    border-radius:11px; padding:10px 11px;
+  }
+  .sb-title{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:11.5px; font-weight:700; color:var(--cyan);
+    text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px;
+  }
+  .sb-title span.cnt{font-family:var(--mono); font-size:10.5px; color:var(--ink-muted);}
+
+  /* Layer Checkboxes */
+  .layer-list{display:flex; flex-direction:column; gap:5px;}
+  .layer-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:6px 8px; border-radius:8px; cursor:pointer;
+    background:rgba(255,255,255,.025); border:1px solid transparent;
+    transition:all .14s;
+  }
+  .layer-row:hover{background:rgba(255,255,255,.06); border-color:var(--line);}
+  .layer-row.off{opacity:.42;}
+  .layer-left{display:flex; align-items:center; gap:8px; min-width:0;}
+  .swatch{width:11px; height:11px; border-radius:3px; flex-shrink:0; box-shadow:0 0 8px currentColor;}
+  .layer-name{font-size:12px; font-weight:600; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .layer-sub{display:block; font-size:10px; color:var(--ink-muted); font-family:var(--mono);}
+  .pill-switch{
+    width:30px; height:16px; border-radius:9px; background:#334155; position:relative; flex-shrink:0;
+    transition:background .15s;
+  }
+  .pill-switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:12px; height:12px;
+    border-radius:50%; background:#fff; transition:transform .15s;
+  }
+  .layer-row:not(.off) .pill-switch{background:#0ea5e9;}
+  .layer-row:not(.off) .pill-switch::after{transform:translateX(14px);}
+
+  /* Sliders */
+  .ctrl-row{margin-bottom:9px;}
+  .ctrl-row:last-child{margin-bottom:0;}
+  .ctrl-lbl{display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft); margin-bottom:4px;}
+  .ctrl-lbl b{font-family:var(--mono); color:var(--cyan);}
+  input[type=range]{
+    width:100%; accent-color:#38bdf8; cursor:pointer; height:5px;
+  }
+
+  /* Agent Coordination Mini Grid */
+  .agents-grid{display:grid; grid-template-columns:1fr 1fr; gap:5px;}
+  .ag-chip{
+    background:rgba(255,255,255,.035); border:1px solid var(--line);
+    border-radius:7px; padding:5px 7px; font-size:10.5px;
+  }
+  .ag-chip b{display:block; font-size:11px; color:#fff;}
+  .ag-chip small{color:var(--ink-muted); font-family:var(--mono); font-size:9.5px;}
+
+  /* Clash List */
+  .clash-list{display:flex; flex-direction:column; gap:5px;}
+  .clash-item{
+    text-align:left; width:100%; appearance:none;
+    background:rgba(255,255,255,.03); border:1px solid var(--line);
+    border-radius:8px; padding:7px 8px; cursor:pointer;
+    color:var(--ink); font-family:var(--sans); transition:all .15s;
+  }
+  .clash-item:hover{border-color:var(--cyan); background:rgba(56,189,248,.1);}
+  .clash-item.active{border-color:#f59e0b; background:rgba(245,158,11,.13);}
+  .clash-top{display:flex; justify-content:space-between; align-items:center; gap:6px; font-family:var(--mono); font-size:10px;}
+  .clash-id{color:#38bdf8; font-weight:700;}
+  .clash-st{padding:1px 6px; border-radius:4px; font-weight:700; font-size:9.5px;}
+  .clash-st.ok{background:rgba(16,185,129,.18); color:#6ee7b7;}
+  .clash-st.bad{background:rgba(239,68,68,.22); color:#fca5a5;}
+  .clash-name{font-size:11.5px; font-weight:600; margin-top:3px; line-height:1.3;}
+  .clash-fix{font-size:10.5px; color:var(--ink-muted); margin-top:2px; line-height:1.35;}
+
+  /* Loading / Fallback */
+  .gl-status{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#070c16; z-index:30; gap:10px; color:var(--ink-soft); font-size:13px;
+  }
+  .gl-status.hidden{display:none;}
+  .spinner{width:34px; height:34px; border:3px solid rgba(56,189,248,.2); border-top-color:#38bdf8; border-radius:50%; animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media (max-width: 900px){
+    .brand-tx small{display:none;}
+    .sidebar{position:fixed; right:0; top:52px; bottom:0; width:275px; box-shadow:-12px 0 32px rgba(0,0,0,.6);}
+    .sidebar.collapsed{width:0;}
+    .hud-hint{display:none;}
+    .mode-btn span.lbl{display:none;}
+    .mode-btn{padding:6px 9px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">BIM</div>
+    <div class="brand-tx">
+      <b>8-Story Atrium Office · 3D BIM &amp; MEP Blueprint</b>
+      <small>SHEET MC-301 · STRUCTURAL + HVAC + ELEC + PLUMBING + FIRE · 6-AGENT COORDINATION</small>
+    </div>
+  </div>
+
+  <div class="mode-tabs" role="tablist" aria-label="โหมดมุมมอง">
+    <button class="mode-btn active" data-mode="ceiling" title="มุมมองเดินสำรวจเหนือฝ้าเพดาน 3D">
+      <span class="dot"></span><span class="lbl">เหนือฝ้า 3D</span>
+    </button>
+    <button class="mode-btn" data-mode="exterior" title="มุมมองอาคาร 8 ชั้นเต็มหลังและผ่าชั้น">
+      <span class="dot"></span><span class="lbl">ตึก 8 ชั้น 3D</span>
+    </button>
+    <button class="mode-btn" data-mode="2d" title="แปลนเขียนแบบ CAD รวมระบบ MEP">
+      <span class="dot"></span><span class="lbl">แปลน CAD 2D</span>
+    </button>
+    <button class="mode-btn" data-mode="split" title="ดู 3D และแปลน CAD 2D คู่กัน">
+      <span class="dot"></span><span class="lbl">คู่ 3D + 2D</span>
+    </button>
+  </div>
+
+  <div class="top-actions">
+    <button class="clash-toggle" id="btnClashMode" title="สลับดูสภาพก่อนและหลัง AI ตรวจแก้จุดชน 371 จุด">
+      <span class="pulse"></span>
+      <span id="clashBadgeTxt">0 OPEN ISSUES · แก้แล้ว 371 จุด</span>
+    </button>
+    <button class="icon-btn" id="btnSidebar" title="เปิด/ซ่อนแผงควบคุม">แผงควบคุม</button>
+  </div>
+</header>
+
+<div class="workspace" id="workspace" data-view="3d">
+  <div class="viewport-wrap">
+    <!-- ===== 3D BIM VIEWPORT ===== -->
+    <div class="pane-3d ceiling-bright" id="pane3d">
+      <canvas id="glCanvas"></canvas>
+
+      <div class="gl-status" id="glStatus">
+        <div class="spinner"></div>
+        <div id="glStatusTxt">กำลังสร้างโมเดล 3D BIM อาคาร 8 ชั้น และโครงข่ายท่อ MEP…</div>
+      </div>
+
+      <div class="hud-tag" id="hudTag">
+        <div class="k" id="hudK">ABOVE THE CEILING · LEVEL 5 (FFL +16.00m)</div>
+        <div class="t" id="hudT">มุมมองเหนือฝ้าเพดาน — ซ่อนแผ่นฝ้า</div>
+        <div class="s" id="hudS">เผยให้เห็นท่อลมแอร์ (น้ำเงิน) · ท่อน้ำเย็น (ฟ้าเขียว) · สปริงเกลอร์ (แดง) · รางสายไฟ (เหลือง) · ประปา (เขียว) ซ้อนระดับกันอย่างเป็นระเบียบ</div>
+      </div>
+
+      <div class="hud-bottom-3d">
+        <button class="cam-pill active" data-cam="ceiling">โถงเหนือฝ้า</button>
+        <button class="cam-pill" data-cam="corridor">ทางเดินรอบ Atrium</button>
+        <button class="cam-pill" data-cam="exterior">ตึกเต็ม 8 ชั้น</button>
+        <button class="cam-pill" data-cam="cutaway">ผ่าครึ่งตึก (Section)</button>
+        <button class="cam-pill" data-cam="exploded">แยกชั้น (Exploded)</button>
+        <button class="cam-pill" id="btnToggleCeiling" title="ซ่อนหรือแสดงแผ่นฝ้าเพดาน">ฝ้าเพดาน: ซ่อนอยู่</button>
+        <button class="cam-pill" id="btnWalk" title="เดินสำรวจอัตโนมัติตามโถงเหนือฝ้า">▶ เดินสำรวจ</button>
+      </div>
+
+      <div class="hud-hint">ลากซ้าย: หมุนกล้อง · ลากขวา: เลื่อน · สกรอลล์: ซูม · คลิกท่อ/เสา: ดูสเปก</div>
+    </div>
+
+    <!-- ===== 2D CAD COMPOSITE MEP BLUEPRINT ===== -->
+    <div class="pane-2d" id="pane2d">
+      <canvas id="cadCanvas"></canvas>
+      <div class="cad-tools">
+        <button id="cadZoomIn" title="ซูมเข้า">＋</button>
+        <button id="cadZoomOut" title="ซูมออก">－</button>
+        <button id="cadReset" title="พอดีหน้าจอ">รีเซ็ต</button>
+        <button id="cadTheme" title="สลับกระดาษขาว CAD / Dark Blueprint">โหมดกระดาษขาว</button>
+        <span style="font-family:var(--mono);font-size:10.5px;color:#94a3b8;padding:0 4px;" id="cadCoord">GRID A–H · 1–7</span>
+      </div>
+    </div>
+
+    <div class="spec-card" id="specCard">
+      <div class="spec-head">
+        <span class="spec-sys" id="specSys">HVAC</span>
+        <button class="spec-close" id="specClose" aria-label="ปิด">✕</button>
+      </div>
+      <div class="spec-title" id="specTitle">ท่อลมจ่ายหลัก (Supply Air Duct)</div>
+      <p class="spec-desc" id="specDesc">ท่อสังกะสีหุ้มฉนวนใยแก้ว 25 มม. ส่งลมเย็นจาก AHU รอบโถง Atrium</p>
+      <div class="spec-grid" id="specGrid"></div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT CONTROL INSPECTOR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-scroll">
+
+      <div class="sb-box">
+        <div class="sb-title"><span>เลเยอร์ระบบวิศวกรรม (MEP + STR)</span><span class="cnt">7 ชั้น</span></div>
+        <div class="layer-list" id="layerList"></div>
+      </div>
+
+      <div class="sb-box">
+        <div class="sb-title"><span>ผ่าชั้นอาคาร &amp; ระยะยกชั้น</span><span class="cnt" id="floorReadout">ชั้น 1–8</span></div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>แสดงถึงชั้น (Floor Cut)</span><b id="valFloor">ชั้น 8 (เต็มตึก)</b></div>
+          <input type="range" id="rngFloor" min="1" max="8" step="1" value="8" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>แยกชั้น Exploded View</span><b id="valExplode">0%</b></div>
+          <input type="range" id="rngExplode" min="0" max="100" step="1" value="0" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-lbl"><span>ความโปร่งใสเปลือกกระจก</span><b id="valGlass">22%</b></div>
+          <input type="range" id="rngGlass" min="0" max="100" step="5" value="22" />
+        </div>
+      </div>
+
+      <div class="sb-box">
+        <div class="sb-title"><span>ทีม 6 วิศวกร / AI Agents</span><span class="cnt">4.5 ชม.</span></div>
+        <div class="agents-grid">
+          <div class="ag-chip"><b style="color:#94a3b8">1. โครงสร้าง (STR)</b><small>เสา-คาน-พื้น-ต้านแรงลม</small></div>
+          <div class="ag-chip"><b style="color:#60a5fa">2. ปรับอากาศ (HVAC)</b><small>ท่อลม AHU · 1,250 TR</small></div>
+          <div class="ag-chip"><b style="color:#22d3ee">3. น้ำเย็น (ChW)</b><small>ท่อ DN150 · ปั๊มหลัก</small></div>
+          <div class="ag-chip"><b style="color:#fbbf24">4. ไฟฟ้า (ELEC)</b><small>Cable Tray · 2,500 kVA</small></div>
+          <div class="ag-chip"><b style="color:#34d399">5. สุขาภิบาล (PLB)</b><small>น้ำดี-น้ำเสีย สโลป 1:100</small></div>
+          <div class="ag-chip"><b style="color:#f87171">6. ดับเพลิง (FIRE)</b><small>Sprinkler NFPA-13</small></div>
+        </div>
+      </div>
+
+      <div class="sb-box">
+        <div class="sb-title"><span>จุดชนตัวอย่าง (Clash Review)</span><span class="cnt" id="clashSummary">8 / 371</span></div>
+        <div style="font-size:11px;color:var(--ink-muted);margin-bottom:7px;line-height:1.4;">
+          คลิกรายการเพื่อบินกล้อง 3D และโฟกัสตำแหน่งบนแปลน CAD 2D ทันที
+        </div>
+        <div class="clash-list" id="clashList"></div>
+      </div>
+
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================================
+     BUILDING ENGINEERING CONSTANTS — 8-STORY ATRIUM OFFICE (42m × 36m × 32m)
+     Grid X: A..H (8 axes, 6m bay -> 42m span, X from -21 to +21)
+     Grid Z: 1..7 (7 axes, 6m bay -> 36m span, Z from -18 to +18)
+     Central Atrium void: X in [-9, +9] (Grid C..F), Z in [-6, +6] (Grid 3..5)
+     Floor-to-floor height: 4.0m (Slab 0.22m, Beam bottom +3.35m, Ceiling +2.82m)
+     ========================================================================= */
+  var NUM_FLOORS = 8;
+  var FLOOR_H = 4.0;
+  var GRID_X = [-21, -15, -9, -3, 3, 9, 15, 21];
+  var GRID_X_LBL = ['A','B','C','D','E','F','G','H'];
+  var GRID_Z = [-18, -12, -6, 0, 6, 12, 18];
+  var GRID_Z_LBL = ['1','2','3','4','5','6','7'];
+
+  // Elevation bands above Finished Floor Level (FFL) — coordinated to eliminate clashes!
+  // Ceiling Grid: FFL +2.78m
+  // Fire Sprinkler Branch: FFL +2.92m (drops to +2.78m)
+  // Electrical Cable Tray: FFL +3.08m
+  // HVAC Supply & Return Ducts: FFL +3.32m (height 0.36m -> +3.14..+3.50m)
+  // Chilled Water Pipes: FFL +3.58m
+  // Plumbing Sanitary (sloped near wet cores): FFL +3.42m
+  // Concrete Structural Slab soffit: FFL +3.78m
+
+  var LAYERS = [
+    { id:'hvac',    name:'ระบบปรับอากาศ (HVAC)',     sub:'ท่อลม Supply / Return · FFL +3.32m', color:'#2563eb', on:true },
+    { id:'chw',     name:'ท่อน้ำเย็น (Chilled Water)', sub:'ท่อ DN150 หุ้มฉนวน · FFL +3.58m',    color:'#06b6d4', on:true },
+    { id:'fire',    name:'ดับเพลิง (Fire Sprinkler)',  sub:'ท่อเมน DN100 + หัวฉีด · FFL +2.92m',  color:'#ef4444', on:true },
+    { id:'elec',    name:'ไฟฟ้า & รางสาย (Cable Tray)',sub:'ราง 450mm + โคม LED · FFL +3.08m',   color:'#f59e0b', on:true },
+    { id:'plumb',   name:'ประปา & สุขาภิบาล (Plumbing)',sub:'น้ำดี + น้ำทิ้งสโลป · Wet Core',     color:'#10b981', on:true },
+    { id:'struct',  name:'โครงสร้าง (เสา คาน พื้น)',   sub:'คอนกรีตเสริมเหล็ก 600×600mm',         color:'#94a3b8', on:true },
+    { id:'ceiling', name:'แผ่นฝ้าเพดาน (Ceiling Tiles)',sub:'ฝ้าทีบาร์ 600×600 · FFL +2.78m',    color:'#cbd5e1', on:false }
+  ];
+
+  // Representative Engineering Clashes (out of 371 resolved across 8 floors)
+  var CLASHES = [
+    {
+      id:'CL-042', grid:'C-2', floor:5, x:-10.2, z:-13.2, yOff:3.18,
+      title:'ท่อลมแอร์หลัก ชน รางสายไฟฟ้าแรงต่ำ',
+      systems:'HVAC × ELEC',
+      issue:'ระดับท่อลม Supply (+3.15m) ซ้อนทับราง Cable Tray (+3.12m) ขาดระยะเคลียร์ 120mm',
+      fix:'AI-HVAC ยกท้องท่อขึ้น +3.32m และ AI-ELEC ลดระดับรางลง +3.06m (เคลียร์ +80mm)'
+    },
+    {
+      id:'CL-089', grid:'F-2', floor:5, x:10.4, z:-12.8, yOff:3.04,
+      title:'ท่อดับเพลิงเมน ชน ท่อแยก VAV แอร์',
+      systems:'FIRE × HVAC',
+      issue:'ท่อสปริงเกลอร์ DN100 พาดตัดหน้าท่อแยก VAV บริเวณโถงลิฟต์ตะวันออก',
+      fix:'AI-FIRE เพิ่มข้อต่อ Drop-offset รอดใต้ท่อลมที่ระดับ +2.92m ตามมาตรฐาน NFPA-13'
+    },
+    {
+      id:'CL-127', grid:'B-4', floor:5, x:-15.0, z:0.8, yOff:3.45,
+      title:'ท่อน้ำเย็น ChW ชน คานคอนกรีตหลัก',
+      systems:'ChW × STR',
+      issue:'ท่อน้ำเย็น DN150 พุ่งชนคานรับพื้นลึก 650mm ตรงแนวเสา B-4',
+      fix:'AI-STR ตรวจแรงเฉือนและเจาะ Sleeve คานเสริมเหล็กปลอก + หุ้มฉนวนกันน้ำหยด'
+    },
+    {
+      id:'CL-164', grid:'G-5', floor:5, x:15.2, z:6.6, yOff:3.38,
+      title:'ท่อน้ำเสียสโลป ชน ท่อลม Return',
+      systems:'PLB × HVAC',
+      issue:'ท่อสุขาภิบาลต้องลาดเอียง 1:100 ทำให้ระดับปลายท่อตกลงมาชนท่อลมคืน',
+      fix:'AI-PLB ขยับแนวท่อชิดช่องชาร์ปต์ตะวันออก และ AI-HVAC เปลี่ยนหน้าตัดท่อให้แบนลง (600×250mm)'
+    },
+    {
+      id:'CL-208', grid:'D-6', floor:5, x:-2.8, z:12.6, yOff:3.12,
+      title:'รางสายสื่อสาร Data ชน สปริงเกลอร์',
+      systems:'ELEC × FIRE',
+      issue:'รางสายไฟเบอร์วางใต้หัวสปริงเกลอร์ บดบังรัศมีกระจายน้ำดับเพลิง',
+      fix:'AI-ELEC เบี่ยงแนวราง 450mm ออกนอกแนวหัวฉีดและเพิ่มระยะห่างตามเกณฑ์ วสท.'
+    },
+    {
+      id:'CL-251', grid:'C-5', floor:5, x:-9.6, z:10.5, yOff:3.30,
+      title:'ท่อลมระบายควัน Atrium ชน ท่อน้ำดี',
+      systems:'HVAC × PLB',
+      issue:'ท่อระบายควันฉุกเฉินรอบโถงกลางตัดผ่านท่อเมนน้ำประปาโซนห้องน้ำ',
+      fix:'AI-PLB ย้ายท่อน้ำดีขึ้นเหนือท่อลม (+3.62m) พร้อมวาล์วแยกโซนและช่องเซอร์วิส'
+    },
+    {
+      id:'CL-312', grid:'E-2', floor:5, x:3.4, z:-13.5, yOff:3.50,
+      title:'ท่อน้ำเย็น ChW ชน ราง Busduct หลัก',
+      systems:'ChW × ELEC',
+      issue:'ท่อน้ำเย็นพาดผ่านเหนือ Busduct ไฟฟ้าแรงสูง เสี่ยงน้ำควบแน่นหยดใส่บัสบาร์',
+      fix:'AI-ELEC เปลี่ยนเส้นทาง Busduct อ้อมช่องชาร์ปต์ + เพิ่มถาดรองน้ำหยดฉุกเฉิน'
+    },
+    {
+      id:'CL-371', grid:'F-6', floor:5, x:10.8, z:12.4, yOff:3.02,
+      title:'โคมไฟ LED ฝ้า ชน แขนแขวนท่อลม',
+      systems:'ARCH × HVAC',
+      issue:'เหล็กแขวนท่อลม (Hanger Rod) ตรงตำแหน่งฝ้าทีบาร์ที่จะติดโคม LED 600×1200',
+      fix:'AI-HVAC ปรับตำแหน่ง Trapeze Hanger ยึดร่วมกับรางไฟ ลดจุดยึดบนท้องพื้น 18%'
+    }
+  ];
+
+  /* ===== APP STATE ===== */
+  var state = {
+    mode: 'ceiling',      // 'ceiling' | 'exterior' | '2d' | 'split'
+    floorCut: 8,          // 1..8
+    explode: 0,           // 0..100
+    glassOpacity: 0.22,
+    clashConflict: false, // false = 0 Open Issues (resolved), true = 371 Clashes (before fix)
+    activeClash: -1,
+    walking: false,
+    walkT: 0,
+    cadDark: false,
+    layers: {}
+  };
+  LAYERS.forEach(function(l){ state.layers[l.id] = l.on; });
+
+  /* ===== UI REFS ===== */
+  var workspace = document.getElementById('workspace');
+  var pane3d = document.getElementById('pane3d');
+  var pane2d = document.getElementById('pane2d');
+  var glCanvas = document.getElementById('glCanvas');
+  var cadCanvas = document.getElementById('cadCanvas');
+  var glStatus = document.getElementById('glStatus');
+  var glStatusTxt = document.getElementById('glStatusTxt');
+  var hudK = document.getElementById('hudK');
+  var hudT = document.getElementById('hudT');
+  var hudS = document.getElementById('hudS');
+  var specCard = document.getElementById('specCard');
+
+  /* ===== BUILD SIDEBAR CONTROLS ===== */
+  function buildLayerUI(){
+    var host = document.getElementById('layerList');
+    host.innerHTML = '';
+    LAYERS.forEach(function(l){
+      var row = document.createElement('div');
+      row.className = 'layer-row' + (state.layers[l.id] ? '' : ' off');
+      row.dataset.layer = l.id;
+      row.innerHTML =
+        '<div class="layer-left">' +
+          '<span class="swatch" style="background:'+l.color+';color:'+l.color+'"></span>' +
+          '<div style="min-width:0"><div class="layer-name">'+l.name+'</div><span class="layer-sub">'+l.sub+'</span></div>' +
+        '</div>' +
+        '<div class="pill-switch"></div>';
+      row.addEventListener('click', function(){
+        state.layers[l.id] = !state.layers[l.id];
+        row.classList.toggle('off', !state.layers[l.id]);
+        if(l.id === 'ceiling') syncCeilingBtn();
+        apply3DVisibility();
+        drawCAD();
+      });
+      host.appendChild(row);
+    });
+  }
+
+  function buildClashUI(){
+    var host = document.getElementById('clashList');
+    host.innerHTML = '';
+    CLASHES.forEach(function(c, idx){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'clash-item' + (state.activeClash === idx ? ' active' : '');
+      btn.innerHTML =
+        '<div class="clash-top">' +
+          '<span class="clash-id">'+c.id+' · GRID '+c.grid+' (ชั้น '+c.floor+')</span>' +
+          '<span class="clash-st '+(state.clashConflict ? 'bad' : 'ok')+'">'+(state.clashConflict ? 'CLASH' : 'SOLVED')+'</span>' +
+        '</div>' +
+        '<div class="clash-name">'+c.title+'</div>' +
+        '<div class="clash-fix">'+(state.clashConflict ? '⚠ '+c.issue : '✓ '+c.fix)+'</div>';
+      btn.addEventListener('click', function(){
+        selectClash(idx);
+      });
+      host.appendChild(btn);
+    });
+  }
+
+  function syncCeilingBtn(){
+    var b = document.getElementById('btnToggleCeiling');
+    b.textContent = state.layers.ceiling ? 'ฝ้าเพดาน: แสดงอยู่' : 'ฝ้าเพดาน: ซ่อนอยู่';
+    b.classList.toggle('active', !state.layers.ceiling);
+    var row = document.querySelector('.layer-row[data-layer="ceiling"]');
+    if(row) row.classList.toggle('off', !state.layers.ceiling);
+    if(state.mode === 'ceiling' || state.mode === 'split'){
+      hudT.textContent = state.layers.ceiling
+        ? 'มุมมองภายในชั้น 5 — แสดงแผ่นฝ้าเพดาน'
+        : 'มุมมองเหนือฝ้าเพดาน — ซ่อนแผ่นฝ้า (Above Ceiling)';
+    }
+  }
+
+  /* =========================================================================
+     THREE.JS 3D BIM ENGINE
+     ========================================================================= */
+  var renderer, scene, camera, raycaster, mouseNDC;
+  var floorGroups = [];     // 8 groups (index 0..7)
+  var layerMeshes = { hvac:[], chw:[], fire:[], elec:[], plumb:[], struct:[], ceiling:[], facade:[] };
+  var clashMarkers = [];    // 3D markers for CLASHES
+  var clashShiftTargets = []; // meshes that shift slightly to show conflict vs resolved
+  var pickables = [];       // clickable meshes with userData.spec
+  var glReady = false;
+
+  // Smooth Orbit / Fly-To Camera Controller
+  var cam = {
+    yaw: 0.62, pitch: 0.08, dist: 16.5,
+    target: { x: -4.0, y: 18.2, z: -8.0 },
+    goalYaw: 0.62, goalPitch: 0.08, goalDist: 16.5,
+    goalTarget: { x: -4.0, y: 18.2, z: -8.0 },
+    dragging: false, panning: false, lastX: 0, lastY: 0, moved: false
+  };
+
+  function setCameraGoal(tx, ty, tz, yaw, pitch, dist){
+    cam.goalTarget.x = tx; cam.goalTarget.y = ty; cam.goalTarget.z = tz;
+    cam.goalYaw = yaw; cam.goalPitch = pitch; cam.goalDist = dist;
+  }
+
+  function init3D(){
+    if(typeof THREE === 'undefined'){
+      glStatusTxt.textContent = 'ไม่สามารถโหลด Three.js จาก CDN ได้ — สามารถใช้งานแท็บ "แปลน CAD 2D" ได้ตามปกติ';
+      return;
+    }
+    try{
+      renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+    }catch(e){
+      glStatusTxt.textContent = 'เบราว์เซอร์ไม่รองรับ WebGL — ลองสลับไปที่แท็บ "แปลน CAD 2D"';
+      return;
+    }
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd8e0ec, 0.0052);
+
+    camera = new THREE.PerspectiveCamera(50, 1, 0.2, 420);
+    raycaster = new THREE.Raycaster();
+    mouseNDC = new THREE.Vector2();
+
+    // Lighting — crisp daylight architectural BIM lighting
+    var hemi = new THREE.HemisphereLight(0xf8fbff, 0x7b8ea8, 0.92);
+    scene.add(hemi);
+
+    var sun = new THREE.DirectionalLight(0xfffaf0, 0.95);
+    sun.position.set(42, 68, 36);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 180;
+    var d = 38;
+    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+    sun.shadow.bias = -0.0006;
+    scene.add(sun);
+
+    var fill = new THREE.DirectionalLight(0x93c5fd, 0.42);
+    fill.position.set(-36, 22, -28);
+    scene.add(fill);
+
+    // Subtle interior fill lights for ceiling plenum clarity
+    var pt1 = new THREE.PointLight(0xffffff, 0.55, 55);
+    pt1.position.set(-12, 18.2, -12);
+    scene.add(pt1);
+    var pt2 = new THREE.PointLight(0xe0f2fe, 0.50, 55);
+    pt2.position.set(12, 18.2, 10);
+    scene.add(pt2);
+
+    buildBuilding3D();
+    apply3DVisibility();
+    resizeAll();
+
+    glReady = true;
+    glStatus.classList.add('hidden');
+    animate3D();
+  }
+
+  function makeSpec(sys, sysColor, title, desc, specs){
+    return { sys:sys, sysColor:sysColor, title:title, desc:desc, specs:specs };
+  }
+
+  function buildBuilding3D(){
+    // Shared materials
+    var matConcrete = new THREE.MeshStandardMaterial({ color: 0xd5dce6, roughness: 0.78, metalness: 0.04 });
+    var matBeam     = new THREE.MeshStandardMaterial({ color: 0xb8c4d4, roughness: 0.72, metalness: 0.06 });
+    var matSlab     = new THREE.MeshStandardMaterial({ color: 0xe6ebf2, roughness: 0.85, metalness: 0.02 });
+    var matCore     = new THREE.MeshStandardMaterial({ color: 0x9aa9be, roughness: 0.80, metalness: 0.05 });
+
+    var matHvacSup  = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.36, metalness: 0.32 });
+    var matHvacRet  = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.42, metalness: 0.25 });
+    var matChw      = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.32, metalness: 0.38 });
+    var matFire     = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.45 });
+    var matElec     = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.38, metalness: 0.52 });
+    var matLed      = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.55, roughness: 0.2 });
+    var matPlumb    = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.36, metalness: 0.28 });
+    var matCeiling  = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88, metalness: 0.02, transparent: true, opacity: 0.90, side: THREE.DoubleSide });
+    var matFacade   = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: state.glassOpacity, depthWrite: false, side: THREE.DoubleSide });
+    var matMullion  = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 });
+
+    // Ground site pad + grid
+    var groundGeo = new THREE.PlaneGeometry(140, 140);
+    var groundMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.92 });
+    var ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.15;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    layerMeshes.facade.push(ground);
+
+    var siteGrid = new THREE.GridHelper(110, 22, 0x38bdf8, 0x334155);
+    siteGrid.position.y = -0.12;
+    siteGrid.material.opacity = 0.28;
+    siteGrid.material.transparent = true;
+    scene.add(siteGrid);
+    layerMeshes.facade.push(siteGrid);
+
+    // Helper to add a box with metadata
+    function addBox(parent, layerKey, w, h, d, x, y, z, mat, spec){
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = (layerKey === 'struct' || layerKey === 'hvac');
+      m.receiveShadow = true;
+      if(spec){ m.userData.spec = spec; pickables.push(m); }
+      parent.add(m);
+      layerMeshes[layerKey].push(m);
+      return m;
+    }
+
+    // Helper to add a cylindrical pipe between two 3D points
+    function addPipe(parent, layerKey, x1, y1, z1, x2, y2, z2, r, mat, spec){
+      var v1 = new THREE.Vector3(x1, y1, z1);
+      var v2 = new THREE.Vector3(x2, y2, z2);
+      var dir = new THREE.Vector3().subVectors(v2, v1);
+      var len = dir.length();
+      if(len < 0.01) return null;
+      var geo = new THREE.CylinderGeometry(r, r, len, 10);
+      var m = new THREE.Mesh(geo, mat);
+      m.position.copy(v1).add(v2).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      if(spec){ m.userData.spec = spec; pickables.push(m); }
+      parent.add(m);
+      layerMeshes[layerKey].push(m);
+      return m;
+    }
+
+    // Specs templates
+    var specCol = makeSpec('STRUCTURAL', '#64748b', 'เสาคอนกรีตเสริมเหล็ก (RC Column)',
+      'เสาโครงสร้างหลักตามแกนกริด A–H × 1–7 รับน้ำหนักบรรทุกแนวดิ่งและแรงแผ่นดินไหว',
+      [['หน้าตัด','600 × 600 mm'],['กำลังคอนกรีต','fc\' 400 ksc'],['เหล็กเสริม','16-DB25 SD40'],['ระยะช่วงเสา','6.00 m']]);
+    var specBeam = makeSpec('STRUCTURAL', '#64748b', 'คานคอนกรีตหลัก (Primary Girder)',
+      'คานรับแผ่นพื้นและถ่ายแรงลงเสา ต้องเจาะช่อง Sleeve อย่างระมัดระวังไม่ให้กระทบแรงเฉือน',
+      [['หน้าตัด','400 × 650 mm'],['ท้องคาน','FFL +3.35 m'],['ระยะเคลียร์ฝ้า','570 mm'],['มาตรฐาน','ACI 318 / วสท.']]);
+    var specHvacMain = makeSpec('HVAC', '#2563eb', 'ท่อลมจ่ายหลัก (Supply Air Duct)',
+      'ท่อสังกะสีหุ้มฉนวนใยแก้ว 25 มม. วนรอบโถง Atrium ส่งลมเย็นจากห้อง AHU สู่ทุกโซนสำนักงาน',
+      [['ขนาดท่อ','900 × 400 mm'],['ระดับกึ่งกลาง','FFL +3.32 m'],['อัตราไหล','12,400 CFM'],['ความเร็วลม','6.8 m/s']]);
+    var specHvacBranch = makeSpec('HVAC', '#3b82f6', 'ท่อแยก VAV & หัวจ่ายลม (Branch Duct)',
+      'ท่อแยกพร้อมกล่องปรับปริมาตรลมอัตโนมัติ (VAV Box) ควบคุมอุณหภูมิแยกแต่ละห้อง',
+      [['ขนาดท่อ','450 × 280 mm'],['ระดับติดตั้ง','FFL +3.24 m'],['แรงดันสถิต','180 Pa'],['มาตรฐาน','ASHRAE 90.1']]);
+    var specChw = makeSpec('CHILLED WATER', '#06b6d4', 'ท่อน้ำเย็น Chilled Water (Supply/Return)',
+      'ท่อเหล็กดำไร้ตะเข็บหุ้มฉนวน Closed-cell ส่งน้ำเย็น 7°C จาก Chiller ขึ้นไปเลี้ยง AHU ทุกชั้น',
+      [['ขนาดท่อ','DN 150 (6")'],['ระดับติดตั้ง','FFL +3.58 m'],['อุณหภูมิ','7°C / 12°C'],['แรงดัน','PN 16']]);
+    var specFire = makeSpec('FIRE PROTECTION', '#ef4444', 'ระบบดับเพลิงอัตโนมัติ (Fire Sprinkler)',
+      'ท่อเหล็กดำ Schedule 40 พ่นสีแดง พร้อมหัวฉีด Pendent ทำงานอัตโนมัติเมื่ออุณหภูมิถึง 68°C',
+      [['ท่อเมน / แยก','DN100 / DN40'],['ระดับติดตั้ง','FFL +2.92 m'],['พื้นที่คลุม','12 ตร.ม./หัว'],['มาตรฐาน','NFPA-13']]);
+    var specElec = makeSpec('ELECTRICAL', '#f59e0b', 'รางสายไฟฟ้า (Perforated Cable Tray)',
+      'รางเหล็กชุบสังกะสีรับสายเมนไฟฟ้าแรงต่ำ (LV), สายไฟส่องสว่าง และสายไฟเบอร์สื่อสารแยกช่อง',
+      [['ขนาดราง','450 × 100 mm'],['ระดับติดตั้ง','FFL +3.08 m'],['พิกัดไฟฟ้า','380/220V 3Ø'],['มาตรฐาน','วสท. / NEC']]);
+    var specPlumb = makeSpec('PLUMBING', '#10b981', 'ท่อประปา & สุขาภิบาล (Wet Core Piping)',
+      'ท่อน้ำประปา PPR และท่อระบายน้ำเสีย uPVC วางความลาดเอียง 1:100 เข้าสู่ปล่องชาร์ปต์น้ำทิ้ง',
+      [['ท่อน้ำดี / ทิ้ง','DN50 / DN100'],['ความลาดเอียง','Slope 1:100'],['โซนบริการ','Wet Core NW/SE'],['มาตรฐาน','IPC / วสท.']]);
+
+    // Build all 8 floors!
+    for(var f = 0; f < NUM_FLOORS; f++){
+      var fg = new THREE.Group();
+      fg.position.y = f * FLOOR_H;
+      fg.userData.baseY = f * FLOOR_H;
+      scene.add(fg);
+      floorGroups.push(fg);
+
+      var isDetailedFloor = (f === 4 || f === 3 || f === 5); // Level 4-6 extra detailed (Level 5 = index 4 is main ceiling walk floor)
+
+      // 1) FLOOR SLAB WITH CENTRAL ATRIUM CUTOUT (4 perimeter strips)
+      // Total 43 × 37, Atrium hole: X in [-9, +9], Z in [-6, +6]
+      addBox(fg, 'struct', 43, 0.22, 12.5,  0, 0.0, -12.25, matSlab, null); // North Wing
+      addBox(fg, 'struct', 43, 0.22, 12.5,  0, 0.0,  12.25, matSlab, null); // South Wing
+      addBox(fg, 'struct', 12.5, 0.22, 12, -15.25, 0.0, 0,  matSlab, null); // West Wing
+      addBox(fg, 'struct', 12.5, 0.22, 12,  15.25, 0.0, 0,  matSlab, null); // East Wing
+
+      // Atrium glass balustrade railing
+      addBox(fg, 'struct', 18.2, 1.05, 0.08, 0, 0.62, -6.0, matFacade, null);
+      addBox(fg, 'struct', 18.2, 1.05, 0.08, 0, 0.62,  6.0, matFacade, null);
+      addBox(fg, 'struct', 0.08, 1.05, 12.0, -9.0, 0.62, 0, matFacade, null);
+      addBox(fg, 'struct', 0.08, 1.05, 12.0,  9.0, 0.62, 0, matFacade, null);
+
+      // 2) STRUCTURAL COLUMNS ON GRID A..H × 1..7 (skipping inside atrium hole)
+      for(var ix = 0; ix < GRID_X.length; ix++){
+        for(var iz = 0; iz < GRID_Z.length; iz++){
+          var gx = GRID_X[ix], gz = GRID_Z[iz];
+          // Skip interior atrium columns strictly inside (-9..9, -6..6)
+          if(Math.abs(gx) < 8.5 && Math.abs(gz) < 5.5) continue;
+          addBox(fg, 'struct', 0.62, FLOOR_H - 0.12, 0.62, gx, FLOOR_H * 0.5, gz, matConcrete, specCol);
+        }
+      }
+
+      // 3) STRUCTURAL BEAMS AT SLAB SOFFIT (y = 3.68m)
+      // Beams along X (Grid Z = -18, -12, -6, 6, 12, 18)
+      [-18, -12, -6, 6, 12, 18].forEach(function(gz){
+        addBox(fg, 'struct', 42.4, 0.42, 0.36, 0, 3.68, gz, matBeam, specBeam);
+      });
+      // Short X beams flanking atrium at Z = 0
+      addBox(fg, 'struct', 12.4, 0.42, 0.36, -15, 3.68, 0, matBeam, specBeam);
+      addBox(fg, 'struct', 12.4, 0.42, 0.36,  15, 3.68, 0, matBeam, specBeam);
+
+      // Beams along Z on main grid lines
+      [-21, -15, -9, 9, 15, 21].forEach(function(gx){
+        addBox(fg, 'struct', 0.36, 0.42, 36.4, gx, 3.68, 0, matBeam, specBeam);
+      });
+      // Structural Core Shafts (Elevator / MEP Risers at Grid B-2 and G-6)
+      addBox(fg, 'struct', 5.2, FLOOR_H - 0.1, 4.4, -18.0, FLOOR_H * 0.5, -15.0, matCore, null);
+      addBox(fg, 'struct', 5.2, FLOOR_H - 0.1, 4.4,  18.0, FLOOR_H * 0.5,  15.0, matCore, null);
+
+      // Floor architectural layout lines & steel MEP hanger rods on Level 5 (Above-Ceiling realism!)
+      if(f === 4){
+        var flGrid = new THREE.GridHelper(42, 28, 0x94a3b8, 0xcbd5e1);
+        flGrid.position.y = 0.125;
+        flGrid.material.opacity = 0.34;
+        flGrid.material.transparent = true;
+        fg.add(flGrid);
+        layerMeshes.struct.push(flGrid);
+        [-12, -6, 0, 6, 12].forEach(function(hx){
+          addPipe(fg, 'hvac', hx, 3.12, -10.8, hx, 3.78, -10.8, 0.018, matMullion, null);
+          addPipe(fg, 'hvac', hx, 3.12,  10.8, hx, 3.78,  10.8, 0.018, matMullion, null);
+        });
+      }
+
+      // 4) HVAC DUCTWORK LOOP AROUND ATRIUM + BRANCHES (Blue)
+      var hvacY = 3.30;
+      // Main supply ring: X = -12.4 & +12.4, Z = -10.8 & +10.8
+      addBox(fg, 'hvac', 26.0, 0.40, 0.88,  0, hvacY, -10.8, matHvacSup, specHvacMain);
+      addBox(fg, 'hvac', 26.0, 0.40, 0.88,  0, hvacY,  10.8, matHvacSup, specHvacMain);
+      addBox(fg, 'hvac', 0.88, 0.40, 22.4, -12.4, hvacY, 0,  matHvacSup, specHvacMain);
+      addBox(fg, 'hvac', 0.88, 0.40, 22.4,  12.4, hvacY, 0,  matHvacSup, specHvacMain);
+
+      // Return main ducts running parallel slightly further out
+      addBox(fg, 'hvac', 28.0, 0.32, 0.64,  0, hvacY + 0.04, -13.4, matHvacRet, specHvacMain);
+      addBox(fg, 'hvac', 28.0, 0.32, 0.64,  0, hvacY + 0.04,  13.4, matHvacRet, specHvacMain);
+
+      // HVAC VAV Branches extending toward perimeter bays
+      var branchXs = [-18, -12, -6, 0, 6, 12, 18];
+      branchXs.forEach(function(bx){
+        if(Math.abs(bx) <= 12){
+          addBox(fg, 'hvac', 0.42, 0.26, 6.2, bx, hvacY - 0.06, -14.2, matHvacSup, specHvacBranch);
+          addBox(fg, 'hvac', 0.42, 0.26, 6.2, bx, hvacY - 0.06,  14.2, matHvacSup, specHvacBranch);
+          // VAV diffuser boxes dropping toward ceiling
+          if(isDetailedFloor){
+            addBox(fg, 'hvac', 0.72, 0.22, 0.72, bx, 2.95, -15.6, matHvacRet, specHvacBranch);
+            addBox(fg, 'hvac', 0.72, 0.22, 0.72, bx, 2.95,  15.6, matHvacRet, specHvacBranch);
+          }
+        }
+      });
+      // East/West lateral branches
+      [-6, 0, 6].forEach(function(bz){
+        addBox(fg, 'hvac', 7.2, 0.26, 0.42, -16.4, hvacY - 0.06, bz, matHvacSup, specHvacBranch);
+        addBox(fg, 'hvac', 7.2, 0.26, 0.42,  16.4, hvacY - 0.06, bz, matHvacSup, specHvacBranch);
+        if(isDetailedFloor){
+          addBox(fg, 'hvac', 0.72, 0.22, 0.72, -18.4, 2.95, bz, matHvacRet, specHvacBranch);
+          addBox(fg, 'hvac', 0.72, 0.22, 0.72,  18.4, 2.95, bz, matHvacRet, specHvacBranch);
+        }
+      });
+
+      // 5) CHILLED WATER PIPING (Cyan/Teal — FFL +3.58m)
+      var chwY = 3.55;
+      addPipe(fg, 'chw', -16.5, chwY, -11.9,  16.5, chwY, -11.9, 0.11, matChw, specChw);
+      addPipe(fg, 'chw', -16.5, chwY, -11.6,  16.5, chwY, -11.6, 0.11, matChw, specChw);
+      addPipe(fg, 'chw', -16.5, chwY,  11.9,  16.5, chwY,  11.9, 0.11, matChw, specChw);
+      addPipe(fg, 'chw', -13.6, chwY, -11.9, -13.6, chwY,  11.9, 0.10, matChw, specChw);
+      addPipe(fg, 'chw',  13.6, chwY, -11.9,  13.6, chwY,  11.9, 0.10, matChw, specChw);
+      // Vertical riser in NW shaft
+      addPipe(fg, 'chw', -15.6, 0.1, -13.5, -15.6, FLOOR_H, -13.5, 0.13, matChw, specChw);
+
+      // 6) ELECTRICAL CABLE TRAYS (Amber/Gold — FFL +3.08m)
+      var elecY = 3.08;
+      var trayN = addBox(fg, 'elec', 32.0, 0.09, 0.46, 0, elecY, -9.2, matElec, specElec);
+      var trayS = addBox(fg, 'elec', 32.0, 0.09, 0.46, 0, elecY,  9.2, matElec, specElec);
+      addBox(fg, 'elec', 0.46, 0.09, 19.0, -10.8, elecY, 0, matElec, specElec);
+      addBox(fg, 'elec', 0.46, 0.09, 19.0,  10.8, elecY, 0, matElec, specElec);
+      if(f === 4){
+        // Save reference so Clash Conflict mode shifts this tray up into HVAC duct!
+        clashShiftTargets.push({ mesh: trayN, baseY: elecY, conflictY: elecY + 0.24 });
+        clashShiftTargets.push({ mesh: trayS, baseY: elecY, conflictY: elecY + 0.20 });
+      }
+      // Branch feeders + LED panels on detailed floors
+      if(isDetailedFloor){
+        [-15, -9, -3, 3, 9, 15].forEach(function(lx){
+          addBox(fg, 'elec', 1.2, 0.05, 0.55, lx, 2.82, -14.8, matLed, specElec);
+          addBox(fg, 'elec', 1.2, 0.05, 0.55, lx, 2.82,  14.8, matLed, specElec);
+        });
+      }
+
+      // 7) FIRE PROTECTION SPRINKLER PIPING (Red — FFL +2.92m)
+      var fireY = 2.92;
+      var fireN = addPipe(fg, 'fire', -19.5, fireY, -14.8, 19.5, fireY, -14.8, 0.07, matFire, specFire);
+      addPipe(fg, 'fire', -19.5, fireY,  14.8, 19.5, fireY,  14.8, 0.07, matFire, specFire);
+      addPipe(fg, 'fire', -14.6, fireY, -15.0, -14.6, fireY, 15.0, 0.07, matFire, specFire);
+      addPipe(fg, 'fire',  14.6, fireY, -15.0,  14.6, fireY, 15.0, 0.07, matFire, specFire);
+      if(f === 4 && fireN){
+        clashShiftTargets.push({ mesh: fireN, baseY: fireY, conflictY: fireY + 0.34 });
+      }
+      // Sprinkler branches & pendent drops on detailed floors
+      if(isDetailedFloor){
+        [-18, -12, -6, 0, 6, 12, 18].forEach(function(sx){
+          addPipe(fg, 'fire', sx, fireY, -17.2, sx, fireY, -9.6, 0.038, matFire, specFire);
+          addPipe(fg, 'fire', sx, fireY,   9.6, sx, fireY, 17.2, 0.038, matFire, specFire);
+          // Pendent drops to ceiling plane
+          addPipe(fg, 'fire', sx, fireY, -12.8, sx, 2.74, -12.8, 0.022, matFire, specFire);
+          addPipe(fg, 'fire', sx, fireY,  12.8, sx, 2.74,  12.8, 0.022, matFire, specFire);
+        });
+        // Fire standpipe riser
+        addPipe(fg, 'fire', 15.5, 0.1, 13.4, 15.5, FLOOR_H, 13.4, 0.10, matFire, specFire);
+      }
+
+      // 8) PLUMBING & SANITARY (Green — Wet cores NW & SE + sloped drains)
+      var plbY = 3.44;
+      // NW wet core branches
+      addPipe(fg, 'plumb', -19.5, plbY, -12.5, -9.5, plbY - 0.12, -12.5, 0.085, matPlumb, specPlumb);
+      addPipe(fg, 'plumb', -17.2, plbY, -16.8, -17.2, plbY - 0.08, -7.2, 0.075, matPlumb, specPlumb);
+      // SE wet core branches
+      addPipe(fg, 'plumb',  9.5, plbY,  12.5,  19.5, plbY - 0.12,  12.5, 0.085, matPlumb, specPlumb);
+      addPipe(fg, 'plumb',  17.2, plbY,  7.2,  17.2, plbY - 0.08,  16.8, 0.075, matPlumb, specPlumb);
+      // Vertical risers
+      addPipe(fg, 'plumb', -15.9, 0.1, -13.1, -15.9, FLOOR_H, -13.1, 0.095, matPlumb, specPlumb);
+      addPipe(fg, 'plumb',  15.9, 0.1,  13.1,  15.9, FLOOR_H,  13.1, 0.095, matPlumb, specPlumb);
+
+      // 9) SUSPENDED CEILING TILES (y = 2.76m — toggleable!)
+      addBox(fg, 'ceiling', 42.2, 0.05, 11.8,  0, 2.76, -12.1, matCeiling, null);
+      addBox(fg, 'ceiling', 42.2, 0.05, 11.8,  0, 2.76,  12.1, matCeiling, null);
+      addBox(fg, 'ceiling', 11.8, 0.05, 12.2, -15.1, 2.76, 0,  matCeiling, null);
+      addBox(fg, 'ceiling', 11.8, 0.05, 12.2,  15.1, 2.76, 0,  matCeiling, null);
+
+      // 10) GLASS CURTAIN WALL FACADE (Perimeter)
+      var fwN = new THREE.Mesh(new THREE.PlaneGeometry(43, FLOOR_H - 0.25), matFacade);
+      fwN.position.set(0, FLOOR_H * 0.5, -18.5);
+      fg.add(fwN); layerMeshes.facade.push(fwN);
+
+      var fwS = new THREE.Mesh(new THREE.PlaneGeometry(43, FLOOR_H - 0.25), matFacade);
+      fwS.position.set(0, FLOOR_H * 0.5, 18.5);
+      fg.add(fwS); layerMeshes.facade.push(fwS);
+
+      var fwW = new THREE.Mesh(new THREE.PlaneGeometry(37, FLOOR_H - 0.25), matFacade);
+      fwW.rotation.y = Math.PI / 2;
+      fwW.position.set(-21.5, FLOOR_H * 0.5, 0);
+      fg.add(fwW); layerMeshes.facade.push(fwW);
+
+      var fwE = new THREE.Mesh(new THREE.PlaneGeometry(37, FLOOR_H - 0.25), matFacade);
+      fwE.rotation.y = Math.PI / 2;
+      fwE.position.set(21.5, FLOOR_H * 0.5, 0);
+      fg.add(fwE); layerMeshes.facade.push(fwE);
+
+      // Horizontal aluminum facade spandrel band
+      addBox(fg, 'facade', 43.3, 0.28, 0.16, 0, 0.05, -18.52, matMullion, null);
+      addBox(fg, 'facade', 43.3, 0.28, 0.16, 0, 0.05,  18.52, matMullion, null);
+      addBox(fg, 'facade', 0.16, 0.28, 37.3, -21.52, 0.05, 0, matMullion, null);
+      addBox(fg, 'facade', 0.16, 0.28, 37.3,  21.52, 0.05, 0, matMullion, null);
+    }
+
+    // ROOFTOP MECHANICAL PENTHOUSE & COOLING TOWERS (attached to floor 8 group)
+    var topGrp = floorGroups[NUM_FLOORS - 1];
+    addBox(topGrp, 'struct', 43.2, 0.32, 37.2, 0, FLOOR_H + 0.08, 0, matSlab, null);
+    // Atrium skylight glass dome frame
+    addBox(topGrp, 'facade', 18.4, 0.8, 12.4, 0, FLOOR_H + 0.55, 0, matFacade, null);
+    // Rooftop Chillers & Cooling Towers
+    addBox(topGrp, 'hvac', 8.5, 2.8, 5.2, -13.5, FLOOR_H + 1.55, -12.0, matHvacSup,
+      makeSpec('ROOFTOP PLANT', '#2563eb', 'หอผึ่งน้ำ & เครื่องทำน้ำเย็น (Chiller Plant)',
+        'ศูนย์กลางผลิตน้ำเย็นขนาด 1,250 ตันความเย็น (TR) บนดาดฟ้า ส่งลงท่อ ChW หลักสู่ทุกชั้น',
+        [['ความจุทำความเย็น','1,250 TR'],['จำนวนเครื่อง','3 × 420 TR'],['Cooling Tower','3 Cells FRP'],['ระดับติดตั้ง','Roof +32.0m']]));
+    addBox(topGrp, 'elec', 6.0, 2.2, 4.2, 14.0, FLOOR_H + 1.25, 12.0, matElec,
+      makeSpec('ROOFTOP PLANT', '#f59e0b', 'เครื่องกำเนิดไฟฟ้าสำรอง (Backup Generator)',
+        'เครื่องปั่นไฟดีเซล 1,500 kVA สำหรับลิฟต์ดับเพลิง ปั๊มน้ำดับเพลิง และระบบฉุกเฉินทั้งอาคาร',
+        [['กำลังผลิต','1,500 kVA'],['โอนโหลด (ATS)','< 10 วินาที'],['ถังน้ำมัน','สำรอง 24 ชม.'],['มาตรฐาน','NFPA-110']]));
+
+    // BUILD 3D CLASH DETECTION MARKERS ON LEVEL 5 (index 4)
+    var f5 = floorGroups[4];
+    CLASHES.forEach(function(c, idx){
+      var grp = new THREE.Group();
+      grp.position.set(c.x, c.yOff, c.z);
+
+      var sphGeo = new THREE.SphereGeometry(0.42, 16, 16);
+      var sphMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.72 });
+      var sph = new THREE.Mesh(sphGeo, sphMat);
+      sph.userData.clashIndex = idx;
+      pickables.push(sph);
+      grp.add(sph);
+
+      var ringGeo = new THREE.RingGeometry(0.55, 0.76, 24);
+      var ringMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+      var ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      grp.add(ring);
+
+      f5.add(grp);
+      clashMarkers.push({ grp: grp, sph: sph, ring: ring, data: c });
+    });
+
+    // Save material ref for opacity slider
+    scene.userData.matFacade = matFacade;
+  }
+
+  function apply3DVisibility(){
+    if(!floorGroups.length) return;
+    var expGap = (state.explode / 100) * 5.2;
+    for(var f = 0; f < NUM_FLOORS; f++){
+      floorGroups[f].visible = (f < state.floorCut);
+      floorGroups[f].position.y = f * (FLOOR_H + expGap);
+    }
+    LAYERS.forEach(function(l){
+      var arr = layerMeshes[l.id] || [];
+      var vis = !!state.layers[l.id];
+      for(var i = 0; i < arr.length; i++){ arr[i].visible = vis; }
+    });
+    // Hide exterior curtain glass in ceiling walkthrough mode so interior view stays bright & crisp
+    var hideGlass = (state.mode === 'ceiling') || (state.glassOpacity <= 0.01);
+    layerMeshes.facade.forEach(function(m){ m.visible = !hideGlass; });
+    if(scene && scene.userData.matFacade){
+      scene.userData.matFacade.opacity = state.glassOpacity;
+    }
+
+    // Update clash marker colors & visibility
+    clashMarkers.forEach(function(cm, idx){
+      var isSel = (state.activeClash === idx);
+      var col = state.clashConflict ? 0xef4444 : 0x10b981;
+      if(isSel) col = 0xf59e0b;
+      cm.sph.material.color.setHex(col);
+      cm.ring.material.color.setHex(col);
+      cm.grp.visible = state.clashConflict || isSel;
+    });
+  }
+
+  /* ===== CAMERA PRESETS ===== */
+  function setCameraPreset(preset){
+    state.walking = false;
+    document.getElementById('btnWalk').textContent = '▶ เดินสำรวจ';
+    document.querySelectorAll('.cam-pill[data-cam]').forEach(function(b){
+      b.classList.toggle('active', b.dataset.cam === preset);
+    });
+
+    var f5Y = floorGroups[4] ? floorGroups[4].position.y : 16;
+
+    if(preset === 'ceiling'){
+      pane3d.classList.add('ceiling-bright');
+      if(scene && scene.fog) scene.fog.color.setHex(0xd8e0ec);
+      state.floorCut = 8; document.getElementById('rngFloor').value = 8;
+      state.explode = 0; document.getElementById('rngExplode').value = 0;
+      state.layers.ceiling = false;
+      syncSliderLabels(); syncCeilingBtn(); apply3DVisibility();
+      // Eye-level inside Level 5 looking slightly upward at the MEP plenum, just like the reference screenshot!
+      setCameraGoal(-10.5, f5Y + 2.55, -12.8,  0.66, -0.09, 11.2);
+      hudK.textContent = 'ABOVE THE CEILING · LEVEL 5 (FFL +16.00m)';
+      hudT.textContent = 'มุมมองเหนือฝ้าเพดาน — ซ่อนแผ่นฝ้า (Above Ceiling)';
+      hudS.textContent = 'ท่อลมแอร์สีน้ำเงิน · ท่อน้ำเย็นฟ้าเขียว · สปริงเกลอร์แดง · รางสายไฟเหลือง · ประปาเขียว — คลิกที่ท่อหรือเสาเพื่อดูสเปก';
+    } else if(preset === 'corridor'){
+      pane3d.classList.add('ceiling-bright');
+      if(scene && scene.fog) scene.fog.color.setHex(0xd8e0ec);
+      state.layers.ceiling = false; syncCeilingBtn(); apply3DVisibility();
+      setCameraGoal(9.5, f5Y + 2.45, -10.5, -0.82, -0.06, 12.5);
+      hudK.textContent = 'ATRIUM CORRIDOR · LEVEL 5';
+      hudT.textContent = 'แนวท่อหลักรอบโถง Atrium ชั้น 5';
+      hudS.textContent = 'สังเกตการจัดระดับความสูง (Elevation Zoning): สปริงเกลอร์ +2.92m < รางไฟ +3.08m < ท่อแอร์ +3.32m < น้ำเย็น +3.58m';
+    } else if(preset === 'exterior'){
+      pane3d.classList.remove('ceiling-bright');
+      if(scene && scene.fog) scene.fog.color.setHex(0x0a1222);
+      state.floorCut = 8; document.getElementById('rngFloor').value = 8;
+      state.explode = 0; document.getElementById('rngExplode').value = 0;
+      syncSliderLabels(); apply3DVisibility();
+      setCameraGoal(0, 15.5, 0, 0.72, 0.36, 62);
+      hudK.textContent = '8-STORY ATRIUM OFFICE · BIM MODEL';
+      hudT.textContent = 'ภาพรวมโครงสร้างและระบบตึก 8 ชั้น';
+      hudS.textContent = 'พื้นที่ใช้สอย ~10,800 ตร.ม. · เสาตารางกริด 6×6 ม. · โถง Atrium ตรงกลาง · ระบบ Chiller Plant บนดาดฟ้า';
+    } else if(preset === 'cutaway'){
+      pane3d.classList.remove('ceiling-bright');
+      if(scene && scene.fog) scene.fog.color.setHex(0x0a1222);
+      state.floorCut = 5; document.getElementById('rngFloor').value = 5;
+      state.explode = 0; document.getElementById('rngExplode').value = 0;
+      state.layers.ceiling = false; syncCeilingBtn();
+      syncSliderLabels(); apply3DVisibility();
+      setCameraGoal(0, 14.5, 0, 0.68, 0.56, 48);
+      hudK.textContent = 'HORIZONTAL SECTION CUT · LEVELS 1–5';
+      hudT.textContent = 'ผ่าตัดขวางชั้น 5 — มองเห็นแปลนระบบท่อ 3 มิติ';
+      hudS.textContent = 'ใช้สไลเดอร์ "แสดงถึงชั้น" ด้านขวาเพื่อผ่าดูระบบท่อตั้งแต่ชั้น 1 ถึงชั้น 8';
+    } else if(preset === 'exploded'){
+      pane3d.classList.remove('ceiling-bright');
+      if(scene && scene.fog) scene.fog.color.setHex(0x0a1222);
+      state.floorCut = 8; document.getElementById('rngFloor').value = 8;
+      state.explode = 68; document.getElementById('rngExplode').value = 68;
+      state.layers.ceiling = false; syncCeilingBtn();
+      syncSliderLabels(); apply3DVisibility();
+      setCameraGoal(0, 27, 0, 0.76, 0.32, 82);
+      hudK.textContent = 'EXPLODED AXONOMETRIC · 8 FLOORS';
+      hudT.textContent = 'แยกชั้นอาคาร (Exploded View)';
+      hudS.textContent = 'แยกแต่ละชั้นออกจากกันเพื่อดูความต่อเนื่องของปล่องชาร์ปต์แนวดิ่ง (Vertical Risers) และการวางระบบแต่ละชั้น';
+    }
+  }
+
+  function animate3D(){
+    requestAnimationFrame(animate3D);
+    if(!glReady || state.mode === '2d') return;
+
+    var t = performance.now() * 0.001;
+
+    // Optional automated walkthrough along Level 5 ceiling corridor
+    if(state.walking){
+      state.walkT += 0.0045;
+      var f5Y = floorGroups[4].position.y;
+      var ang = state.walkT;
+      var rx = 14.2, rz = 12.6;
+      var wx = Math.cos(ang) * rx;
+      var wz = Math.sin(ang) * rz;
+      var nx = Math.cos(ang + 0.35) * rx;
+      var nz = Math.sin(ang + 0.35) * rz;
+      cam.goalTarget.x = nx; cam.goalTarget.y = f5Y + 2.68; cam.goalTarget.z = nz;
+      cam.goalYaw = Math.atan2(wx - nx, wz - nz);
+      cam.goalPitch = -0.07;
+      cam.goalDist = 6.2;
+    }
+
+    // Smooth camera damping
+    var k = 0.095;
+    cam.yaw   += (cam.goalYaw   - cam.yaw)   * k;
+    cam.pitch += (cam.goalPitch - cam.pitch) * k;
+    cam.dist  += (cam.goalDist  - cam.dist)  * k;
+    cam.target.x += (cam.goalTarget.x - cam.target.x) * k;
+    cam.target.y += (cam.goalTarget.y - cam.target.y) * k;
+    cam.target.z += (cam.goalTarget.z - cam.target.z) * k;
+
+    var cp = Math.cos(cam.pitch);
+    camera.position.set(
+      cam.target.x + Math.sin(cam.yaw) * cp * cam.dist,
+      cam.target.y + Math.sin(cam.pitch) * cam.dist,
+      cam.target.z + Math.cos(cam.yaw) * cp * cam.dist
+    );
+    camera.lookAt(cam.target.x, cam.target.y, cam.target.z);
+
+    // Smoothly animate clash pipe shift (before vs after coordination)
+    clashShiftTargets.forEach(function(ct){
+      var dest = state.clashConflict ? ct.conflictY : ct.baseY;
+      ct.mesh.position.y += (dest - ct.mesh.position.y) * 0.12;
+    });
+
+    // Pulse clash markers
+    clashMarkers.forEach(function(cm, idx){
+      if(!cm.grp.visible) return;
+      var s = 1.0 + 0.22 * Math.sin(t * 4.5 + idx);
+      cm.ring.scale.set(s, s, s);
+      cm.ring.rotation.z = t * 1.4;
+    });
+
+    renderer.render(scene, camera);
+  }
+
+  /* ===== 3D MOUSE / TOUCH CONTROLS + RAYCAST PICKING ===== */
+  glCanvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  glCanvas.addEventListener('pointerdown', function(e){
+    state.walking = false;
+    document.getElementById('btnWalk').textContent = '▶ เดินสำรวจ';
+    cam.dragging = true;
+    cam.panning = (e.button === 2 || e.shiftKey);
+    cam.lastX = e.clientX; cam.lastY = e.clientY;
+    cam.moved = false;
+    glCanvas.setPointerCapture(e.pointerId);
+  });
+  glCanvas.addEventListener('pointermove', function(e){
+    if(!cam.dragging) return;
+    var dx = e.clientX - cam.lastX;
+    var dy = e.clientY - cam.lastY;
+    cam.lastX = e.clientX; cam.lastY = e.clientY;
+    if(Math.abs(dx) + Math.abs(dy) > 2) cam.moved = true;
+
+    if(cam.panning){
+      var panScale = cam.goalDist * 0.0018;
+      var rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
+      cam.goalTarget.x -= rightX * dx * panScale;
+      cam.goalTarget.z -= rightZ * dx * panScale;
+      cam.goalTarget.y += dy * panScale;
+    } else {
+      cam.goalYaw -= dx * 0.0058;
+      cam.goalPitch = Math.max(-0.52, Math.min(1.38, cam.goalPitch + dy * 0.0052));
+    }
+  });
+  glCanvas.addEventListener('pointerup', function(e){
+    if(cam.dragging && !cam.moved){
+      pick3DObject(e);
+    }
+    cam.dragging = false;
+  });
+  glCanvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    cam.goalDist = Math.max(3.5, Math.min(125, cam.goalDist * (1 + e.deltaY * 0.0011)));
+  }, { passive: false });
+
+  function pick3DObject(e){
+    if(!glReady) return;
+    var rect = glCanvas.getBoundingClientRect();
+    mouseNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouseNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+    var visPick = pickables.filter(function(m){
+      var o = m;
+      while(o){ if(!o.visible) return false; o = o.parent; }
+      return true;
+    });
+    var hits = raycaster.intersectObjects(visPick, false);
+    if(!hits.length) return;
+    var obj = hits[0].object;
+    if(typeof obj.userData.clashIndex === 'number'){
+      selectClash(obj.userData.clashIndex);
+      return;
+    }
+    if(obj.userData.spec){
+      showSpec(obj.userData.spec);
+    }
+  }
+
+  function showSpec(sp){
+    var elSys = document.getElementById('specSys');
+    elSys.textContent = sp.sys;
+    elSys.style.background = sp.sysColor + '28';
+    elSys.style.color = sp.sysColor;
+    elSys.style.border = '1px solid ' + sp.sysColor + '88';
+    document.getElementById('specTitle').textContent = sp.title;
+    document.getElementById('specDesc').textContent = sp.desc;
+    var grid = document.getElementById('specGrid');
+    grid.innerHTML = sp.specs.map(function(kv){
+      return '<div class="spec-cell"><small>'+kv[0]+'</small><b>'+kv[1]+'</b></div>';
+    }).join('');
+    specCard.classList.add('show');
+  }
+  document.getElementById('specClose').addEventListener('click', function(){ specCard.classList.remove('show'); });
+
+  /* =========================================================================
+     2D CAD COMPOSITE MEP COORDINATION PLAN (SHEET MC-301) — HIGH-DPI CANVAS
+     Styled directly after professional architectural/MEP coordination sheets!
+     ========================================================================= */
+  var cad = { zoom: 1.0, panX: 0, panY: 0, dragging: false, lx: 0, ly: 0 };
+
+  function drawCAD(){
+    var rect = pane2d.getBoundingClientRect();
+    if(rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cadCanvas.width = Math.round(rect.width * dpr);
+    cadCanvas.height = Math.round(rect.height * dpr);
+
+    var ctx = cadCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var W = rect.width, H = rect.height;
+    var dark = state.cadDark;
+
+    // Sheet background
+    ctx.fillStyle = dark ? '#081224' : '#f4f6fa';
+    ctx.fillRect(0, 0, W, H);
+
+    // Compute virtual CAD sheet dimensions (1280 × 840 logical units)
+    var sheetW = 1280, sheetH = 840;
+    var fitScale = Math.min((W - 28) / sheetW, (H - 28) / sheetH);
+    var sc = fitScale * cad.zoom;
+    var ox = (W - sheetW * sc) * 0.5 + cad.panX;
+    var oy = (H - sheetH * sc) * 0.5 + cad.panY;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(sc, sc);
+
+    // 1. CAD Paper Sheet + Double Border
+    ctx.fillStyle = dark ? '#0b1830' : '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.22)';
+    ctx.shadowBlur = 18;
+    ctx.fillRect(0, 0, sheetW, sheetH);
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = dark ? '#38bdf8' : '#1e293b';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(14, 14, sheetW - 28, sheetH - 28);
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(20, 20, sheetW - 40, sheetH - 40);
+
+    // Drawing Area (left 980px) vs Title Block (right 254px)
+    var tbX = 1006, tbW = sheetW - 20 - tbX;
+    ctx.beginPath();
+    ctx.moveTo(tbX, 20); ctx.lineTo(tbX, sheetH - 20);
+    ctx.strokeStyle = dark ? '#38bdf8' : '#1e293b';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Map world building coords X[-21..+21] (42m), Z[-18..+18] (36m) to Drawing Area
+    var planCX = 514, planCY = 415;
+    var ppm = 17.2; // pixels per meter on logical sheet
+    function wx(x){ return planCX + x * ppm; }
+    function wz(z){ return planCY + z * ppm; }
+
+    // 2. STRUCTURAL GRID LINES (A..H & 1..7) + BUBBLES
+    ctx.save();
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+    GRID_X.forEach(function(gx, i){
+      var px = wx(gx);
+      ctx.beginPath();
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = dark ? 'rgba(148,184,230,0.22)' : 'rgba(100,116,139,0.34)';
+      ctx.lineWidth = 0.8;
+      ctx.moveTo(px, wz(-20.4)); ctx.lineTo(px, wz(20.4));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Top & Bottom Grid Bubbles
+      [wz(-21.3), wz(21.3)].forEach(function(by){
+        ctx.beginPath();
+        ctx.arc(px, by, 12, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? '#0f2344' : '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = dark ? '#38bdf8' : '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+        ctx.fillText(GRID_X_LBL[i], px, by + 0.5);
+      });
+    });
+
+    GRID_Z.forEach(function(gz, i){
+      var pz = wz(gz);
+      ctx.beginPath();
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = dark ? 'rgba(148,184,230,0.22)' : 'rgba(100,116,139,0.34)';
+      ctx.lineWidth = 0.8;
+      ctx.moveTo(wx(-23.5), pz); ctx.lineTo(wx(23.5), pz);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      [wx(-24.4), wx(24.4)].forEach(function(bx){
+        ctx.beginPath();
+        ctx.arc(bx, pz, 12, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? '#0f2344' : '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = dark ? '#38bdf8' : '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+        ctx.fillText(GRID_Z_LBL[i], bx, pz + 0.5);
+      });
+    });
+    ctx.restore();
+
+    // 3. ARCHITECTURAL / STRUCTURAL PLAN LAYER
+    if(state.layers.struct){
+      // Building outer envelope
+      ctx.fillStyle = dark ? 'rgba(30,58,95,0.26)' : 'rgba(241,245,249,0.55)';
+      ctx.strokeStyle = dark ? '#94a3b8' : '#334155';
+      ctx.lineWidth = 2.0;
+      ctx.fillRect(wx(-21.5), wz(-18.5), 43 * ppm, 37 * ppm);
+      ctx.strokeRect(wx(-21.5), wz(-18.5), 43 * ppm, 37 * ppm);
+
+      // Office room partitions (light architectural lines)
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.55)';
+      ctx.lineWidth = 0.8;
+      [-15, -9, -3, 3, 9, 15].forEach(function(x){
+        ctx.beginPath(); ctx.moveTo(wx(x), wz(-18.5)); ctx.lineTo(wx(x), wz(-12.5)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wx(x), wz(12.5));  ctx.lineTo(wx(x), wz(18.5));  ctx.stroke();
+      });
+
+      // Central Atrium Open Void
+      ctx.fillStyle = dark ? '#081224' : '#e8eef5';
+      ctx.fillRect(wx(-9), wz(-6), 18 * ppm, 12 * ppm);
+      ctx.strokeStyle = dark ? '#64748b' : '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(wx(-9), wz(-6), 18 * ppm, 12 * ppm);
+      // Atrium diagonal void cross
+      ctx.beginPath();
+      ctx.strokeStyle = dark ? 'rgba(100,116,139,0.35)' : 'rgba(100,116,139,0.4)';
+      ctx.lineWidth = 0.8;
+      ctx.moveTo(wx(-9), wz(-6)); ctx.lineTo(wx(9), wz(6));
+      ctx.moveTo(wx(9), wz(-6));  ctx.lineTo(wx(-9), wz(6));
+      ctx.stroke();
+      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('OPEN TO BELOW · ATRIUM', planCX, planCY - 8);
+      ctx.font = '500 10.5px "JetBrains Mono", monospace';
+      ctx.fillText('18.0m × 12.0m CLEAR VOID', planCX, planCY + 10);
+
+      // Service Cores (NW & SE Elevators / MEP Shafts)
+      function drawCore(x, z, label){
+        ctx.fillStyle = dark ? 'rgba(71,85,105,0.45)' : 'rgba(203,213,225,0.65)';
+        ctx.strokeStyle = dark ? '#cbd5e1' : '#334155';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(wx(x - 2.6), wz(z - 2.2), 5.2 * ppm, 4.4 * ppm);
+        ctx.strokeRect(wx(x - 2.6), wz(z - 2.2), 5.2 * ppm, 4.4 * ppm);
+        ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillText(label, wx(x), wz(z));
+      }
+      drawCore(-18.0, -15.0, 'CORE-NW / AHU');
+      drawCore( 18.0,  15.0, 'CORE-SE / ELEC');
+
+      // Structural Columns (solid squares)
+      ctx.fillStyle = dark ? '#cbd5e1' : '#1e293b';
+      GRID_X.forEach(function(gx){
+        GRID_Z.forEach(function(gz){
+          if(Math.abs(gx) < 8.5 && Math.abs(gz) < 5.5) return;
+          var sz = 0.7 * ppm;
+          ctx.fillRect(wx(gx) - sz * 0.5, wz(gz) - sz * 0.5, sz, sz);
+        });
+      });
+    }
+
+    // 4. CEILING GRID LAYER (600×600 T-Bar faint hatch)
+    if(state.layers.ceiling){
+      ctx.strokeStyle = dark ? 'rgba(203,213,225,0.12)' : 'rgba(148,163,184,0.28)';
+      ctx.lineWidth = 0.5;
+      for(var cx = -21; cx <= 21; cx += 1.5){
+        ctx.beginPath(); ctx.moveTo(wx(cx), wz(-18.2)); ctx.lineTo(wx(cx), wz(-6.2)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wx(cx), wz(6.2));   ctx.lineTo(wx(cx), wz(18.2)); ctx.stroke();
+      }
+    }
+
+    // 5. HVAC DUCTWORK (Double-line Blue Ducts + Branch VAV + Diffusers)
+    if(state.layers.hvac){
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(37,99,235,0.28)' : 'rgba(37,99,235,0.18)';
+      ctx.strokeStyle = dark ? '#60a5fa' : '#1d4ed8';
+      ctx.lineWidth = 1.5;
+      // Main loop rectangles
+      function ductRect(x, z, w, h){
+        ctx.fillRect(wx(x - w/2), wz(z - h/2), w * ppm, h * ppm);
+        ctx.strokeRect(wx(x - w/2), wz(z - h/2), w * ppm, h * ppm);
+      }
+      ductRect(0, -10.8, 25.8, 0.92);
+      ductRect(0,  10.8, 25.8, 0.92);
+      ductRect(-12.4, 0, 0.92, 22.4);
+      ductRect( 12.4, 0, 0.92, 22.4);
+
+      // Return ducts (dashed outline light blue)
+      ctx.strokeStyle = dark ? '#38bdf8' : '#0284c7';
+      ctx.setLineDash([5, 3]);
+      ductRect(0, -13.4, 27.6, 0.65);
+      ductRect(0,  13.4, 27.6, 0.65);
+      ctx.setLineDash([]);
+
+      // Branch ducts + diffusers
+      [-12, -6, 0, 6, 12].forEach(function(bx){
+        ductRect(bx, -14.2, 0.48, 5.8);
+        ductRect(bx,  14.2, 0.48, 5.8);
+        // Diffuser X symbol
+        [-15.6, 15.6].forEach(function(dz){
+          var dx = wx(bx), dy = wz(dz), s = 6.5;
+          ctx.strokeRect(dx - s, dy - s, s * 2, s * 2);
+          ctx.beginPath(); ctx.moveTo(dx - s, dy - s); ctx.lineTo(dx + s, dy + s);
+          ctx.moveTo(dx + s, dy - s); ctx.lineTo(dx - s, dy + s); ctx.stroke();
+        });
+      });
+      [-6, 0, 6].forEach(function(bz){
+        ductRect(-16.4, bz, 7.0, 0.48);
+        ductRect( 16.4, bz, 7.0, 0.48);
+      });
+      ctx.restore();
+    }
+
+    // 6. CHILLED WATER PIPING (Teal Double Parallel Lines)
+    if(state.layers.chw){
+      ctx.strokeStyle = dark ? '#22d3ee' : '#0891b2';
+      ctx.lineWidth = 1.8;
+      function pipeLine(x1, z1, x2, z2){
+        ctx.beginPath(); ctx.moveTo(wx(x1), wz(z1)); ctx.lineTo(wx(x2), wz(z2)); ctx.stroke();
+      }
+      pipeLine(-16.5, -11.9, 16.5, -11.9);
+      pipeLine(-16.5, -11.6, 16.5, -11.6);
+      pipeLine(-16.5,  11.9, 16.5,  11.9);
+      pipeLine(-13.6, -11.9, -13.6, 11.9);
+      pipeLine( 13.6, -11.9,  13.6, 11.9);
+    }
+
+    // 7. ELECTRICAL CABLE TRAYS (Amber/Gold Ladder Pattern)
+    if(state.layers.elec){
+      ctx.save();
+      ctx.strokeStyle = dark ? '#fbbf24' : '#d97706';
+      ctx.fillStyle = dark ? 'rgba(245,158,11,0.16)' : 'rgba(245,158,11,0.14)';
+      ctx.lineWidth = 1.4;
+      function tray(x, z, w, h){
+        ctx.fillRect(wx(x - w/2), wz(z - h/2), w * ppm, h * ppm);
+        ctx.strokeRect(wx(x - w/2), wz(z - h/2), w * ppm, h * ppm);
+      }
+      tray(0, -9.2, 31.6, 0.5);
+      tray(0,  9.2, 31.6, 0.5);
+      tray(-10.8, 0, 0.5, 19.0);
+      tray( 10.8, 0, 0.5, 19.0);
+      ctx.restore();
+    }
+
+    // 8. PLUMBING & SANITARY (Green)
+    if(state.layers.plumb){
+      ctx.strokeStyle = dark ? '#34d399' : '#059669';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(wx(-19.5), wz(-12.5)); ctx.lineTo(wx(-9.5), wz(-12.5));
+      ctx.moveTo(wx(-17.2), wz(-16.8)); ctx.lineTo(wx(-17.2), wz(-7.2));
+      ctx.moveTo(wx(9.5), wz(12.5));    ctx.lineTo(wx(19.5), wz(12.5));
+      ctx.moveTo(wx(17.2), wz(7.2));    ctx.lineTo(wx(17.2), wz(16.8));
+      ctx.stroke();
+    }
+
+    // 9. FIRE PROTECTION SPRINKLER PIPING & HEADS (Red)
+    if(state.layers.fire){
+      ctx.strokeStyle = dark ? '#f87171' : '#dc2626';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(wx(-19.5), wz(-14.8)); ctx.lineTo(wx(19.5), wz(-14.8));
+      ctx.moveTo(wx(-19.5), wz(14.8));  ctx.lineTo(wx(19.5), wz(14.8));
+      ctx.moveTo(wx(-14.6), wz(-15.0)); ctx.lineTo(wx(-14.6), wz(15.0));
+      ctx.moveTo(wx(14.6), wz(-15.0));  ctx.lineTo(wx(14.6), wz(15.0));
+      ctx.stroke();
+
+      ctx.lineWidth = 1.0;
+      [-18, -12, -6, 0, 6, 12, 18].forEach(function(sx){
+        ctx.beginPath();
+        ctx.moveTo(wx(sx), wz(-17.2)); ctx.lineTo(wx(sx), wz(-9.6));
+        ctx.moveTo(wx(sx), wz(9.6));   ctx.lineTo(wx(sx), wz(17.2));
+        ctx.stroke();
+        // Sprinkler heads
+        [-16.4, -12.8, -10.2, 10.2, 12.8, 16.4].forEach(function(sz){
+          ctx.beginPath();
+          ctx.arc(wx(sx), wz(sz), 3.1, 0, Math.PI * 2);
+          ctx.fillStyle = dark ? '#081224' : '#ffffff';
+          ctx.fill();
+          ctx.stroke();
+        });
+      });
+    }
+
+    // 10. CLASH / REVISION CLOUD MARKERS ON 2D SHEET
+    CLASHES.forEach(function(c, idx){
+      var cx = wx(c.x), cy = wz(c.z);
+      var isSel = (state.activeClash === idx);
+      var col = isSel ? '#f59e0b' : (state.clashConflict ? '#ef4444' : '#10b981');
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isSel ? 2.6 : 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, isSel ? 17 : 12, 0, Math.PI * 2);
+      ctx.stroke();
+      if(state.clashConflict || isSel){
+        ctx.fillStyle = col + '26';
+        ctx.fill();
+      }
+      // Callout label
+      ctx.fillStyle = dark ? '#0b1830' : '#ffffff';
+      ctx.fillRect(cx + 13, cy - 9, 48, 16);
+      ctx.strokeRect(cx + 13, cy - 9, 48, 16);
+      ctx.fillStyle = col;
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(c.id, cx + 17, cy - 1);
+      ctx.restore();
+    });
+
+    // Bottom Drawing Caption Bar
+    ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('1  TYPICAL FLOOR LEVELS 4–8 · COMPOSITE MEP COORDINATION PLAN — OVERALL', 36, sheetH - 42);
+    ctx.font = '500 10.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+    ctx.fillText('SCALE 1:100 @ A1   ·   FFL +16.00m (LEVEL 5)   ·   DIMENSIONS IN MILLIMETERS', 36, sheetH - 27);
+
+    // =========================================================================
+    // RIGHT TITLE BLOCK (Matching Reference Image 1!)
+    // =========================================================================
+    var bx = tbX + 12, bw = tbW - 24;
+    ctx.textAlign = 'left';
+
+    // Key Plan Mini Box
+    ctx.strokeStyle = dark ? '#334155' : '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, 32, bw, 94);
+    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    ctx.fillText('KEY PLAN · 8-STORY ATRIUM', bx + 8, 46);
+    // Mini footprint inside key plan
+    ctx.fillStyle = dark ? 'rgba(56,189,248,0.18)' : 'rgba(37,99,235,0.12)';
+    ctx.strokeStyle = dark ? '#38bdf8' : '#1d4ed8';
+    ctx.fillRect(bx + 54, 56, 118, 60);
+    ctx.strokeRect(bx + 54, 56, 118, 60);
+    ctx.fillStyle = dark ? '#0b1830' : '#ffffff';
+    ctx.fillRect(bx + 88, 72, 50, 28);
+    ctx.strokeRect(bx + 88, 72, 50, 28);
+
+    // MEP Color Code Legend
+    var ly = 142;
+    ctx.strokeStyle = dark ? '#334155' : '#cbd5e1';
+    ctx.strokeRect(bx, ly, bw, 224);
+    ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+    ctx.fillText('MEP COLOR CODE & ELEVATION', bx + 10, ly + 18);
+
+    var legendItems = [
+      ['#2563eb', 'HVAC Supply Duct',    'FFL +3.32m'],
+      ['#0284c7', 'HVAC Return Duct',    'FFL +3.36m'],
+      ['#06b6d4', 'Chilled Water (ChW)', 'FFL +3.58m'],
+      ['#ef4444', 'Fire Sprinkler',      'FFL +2.92m'],
+      ['#f59e0b', 'Electrical Tray',     'FFL +3.08m'],
+      ['#10b981', 'Plumbing / Sanitary', 'Slope 1:100'],
+      ['#64748b', 'RC Structure Grid',   '600×600mm']
+    ];
+    legendItems.forEach(function(it, idx){
+      var ry = ly + 38 + idx * 25;
+      ctx.fillStyle = it[0];
+      ctx.fillRect(bx + 10, ry - 4, 22, 7);
+      ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillText(it[1], bx + 38, ry + 2);
+      ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+      ctx.font = '500 9px "JetBrains Mono", monospace';
+      ctx.fillText(it[2], bx + bw - 68, ry + 2);
+    });
+
+    // AI COORDINATION REVIEW STATUS BOX (Iconic Black Card from Image 1!)
+    var ay = 382;
+    ctx.fillStyle = state.clashConflict ? '#3b0a0a' : '#111827';
+    ctx.fillRect(bx, ay, bw, 114);
+    ctx.strokeStyle = state.clashConflict ? '#ef4444' : '#10b981';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, ay, bw, 114);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    ctx.fillText('AI COORDINATION REVIEW (6 AGENTS)', bx + 12, ay + 22);
+    ctx.fillStyle = state.clashConflict ? '#fca5a5' : '#ffffff';
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.fillText(state.clashConflict ? '371 CLASHES' : '0 OPEN ISSUES', bx + 12, ay + 56);
+    ctx.fillStyle = state.clashConflict ? '#f87171' : '#6ee7b7';
+    ctx.font = '600 10.5px "JetBrains Mono", monospace';
+    ctx.fillText(state.clashConflict ? 'BEFORE COORDINATION · COLLISION' : '371 resolved by 6 agents · 4.5 hrs', bx + 12, ay + 80);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 9px "JetBrains Mono", monospace';
+    ctx.fillText('VERIFIED: NFPA-13 · ASHRAE · วสท.', bx + 12, ay + 99);
+
+    // Elevation Clearance Diagram (Mini Cross-Section inside Title Block!)
+    var ey = 512;
+    ctx.strokeStyle = dark ? '#334155' : '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, ey, bw, 152);
+    ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText('PLENUM SECTION (FFL → SLAB)', bx + 10, ey + 18);
+
+    // Mini section bands
+    var bands = [
+      { y: ey + 34, h: 14, col: '#94a3b8', lbl: 'RC SLAB +3.78m' },
+      { y: ey + 52, h: 12, col: '#06b6d4', lbl: 'CHW PIPE +3.58m' },
+      { y: ey + 68, h: 20, col: '#2563eb', lbl: 'HVAC DUCT +3.32m' },
+      { y: ey + 92, h: 12, col: '#f59e0b', lbl: 'CABLE TRAY +3.08m' },
+      { y: ey + 108, h: 11, col: '#ef4444', lbl: 'SPRINKLER +2.92m' },
+      { y: ey + 125, h: 8,  col: '#cbd5e1', lbl: 'CEILING GRID +2.78m' }
+    ];
+    bands.forEach(function(b){
+      ctx.fillStyle = b.col;
+      ctx.fillRect(bx + 12, b.y, 64, b.h);
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.fillText(b.lbl, bx + 84, b.y + b.h * 0.72);
+    });
+
+    // Sheet Title & Sheet Number MC-301
+    var sy = 680;
+    ctx.strokeStyle = dark ? '#38bdf8' : '#1e293b';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(bx, sy, bw, 126);
+    ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+    ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.fillText('PROJECT', bx + 10, sy + 18);
+    ctx.fillStyle = dark ? '#ffffff' : '#0f172a';
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.fillText('8-STORY ATRIUM OFFICE', bx + 10, sy + 36);
+    ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+    ctx.font = '500 9.5px "JetBrains Mono", monospace';
+    ctx.fillText('TYPICAL FLOOR MEP COORDINATION', bx + 10, sy + 54);
+    ctx.beginPath(); ctx.moveTo(bx, sy + 68); ctx.lineTo(bx + bw, sy + 68); ctx.stroke();
+    ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+    ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.fillText('DRAWING NO.', bx + 10, sy + 86);
+    ctx.fillStyle = dark ? '#38bdf8' : '#0f172a';
+    ctx.font = '700 28px "JetBrains Mono", monospace';
+    ctx.fillText('MC-301', bx + 10, sy + 114);
+    ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText('REV 04', bx + bw - 52, sy + 112);
+
+    ctx.restore();
+  }
+
+  /* ===== 2D CAD PAN / ZOOM / CLICK + LIVE GRID COORDS ===== */
+  var cadMoved = false;
+  function cadEventToWorld(e){
+    var rect = pane2d.getBoundingClientRect();
+    var W = rect.width, H = rect.height;
+    var sheetW = 1280, sheetH = 840;
+    var fitScale = Math.min((W - 28) / sheetW, (H - 28) / sheetH);
+    var sc = fitScale * cad.zoom;
+    var ox = (W - sheetW * sc) * 0.5 + cad.panX;
+    var oy = (H - sheetH * sc) * 0.5 + cad.panY;
+    var sx = (e.clientX - rect.left - ox) / sc;
+    var sy = (e.clientY - rect.top - oy) / sc;
+    return { wx: (sx - 514) / 17.2, wz: (sy - 415) / 17.2 };
+  }
+  cadCanvas.addEventListener('pointerdown', function(e){
+    cad.dragging = true; cadMoved = false; cad.lx = e.clientX; cad.ly = e.clientY;
+    cadCanvas.setPointerCapture(e.pointerId);
+  });
+  cadCanvas.addEventListener('pointermove', function(e){
+    var p = cadEventToWorld(e);
+    var elCoord = document.getElementById('cadCoord');
+    if(elCoord && Math.abs(p.wx) <= 23 && Math.abs(p.wz) <= 20){
+      var ix = Math.max(0, Math.min(7, Math.round((p.wx + 21) / 6)));
+      var iz = Math.max(0, Math.min(6, Math.round((p.wz + 18) / 6)));
+      elCoord.textContent = 'GRID ' + GRID_X_LBL[ix] + '-' + GRID_Z_LBL[iz] + ' · (' + p.wx.toFixed(1) + 'm, ' + p.wz.toFixed(1) + 'm)';
+    }
+    if(!cad.dragging) return;
+    var dx = e.clientX - cad.lx, dy = e.clientY - cad.ly;
+    if(Math.abs(dx) + Math.abs(dy) > 2) cadMoved = true;
+    cad.panX += dx;
+    cad.panY += dy;
+    cad.lx = e.clientX; cad.ly = e.clientY;
+    drawCAD();
+  });
+  cadCanvas.addEventListener('pointerup', function(e){
+    if(cad.dragging && !cadMoved){
+      var p = cadEventToWorld(e);
+      var best = -1, bestD = 2.4;
+      CLASHES.forEach(function(c, idx){
+        var d = Math.hypot(c.x - p.wx, c.z - p.wz);
+        if(d < bestD){ bestD = d; best = idx; }
+      });
+      if(best >= 0) selectClash(best);
+    }
+    cad.dragging = false;
+  });
+  cadCanvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var f = e.deltaY < 0 ? 1.12 : 0.89;
+    cad.zoom = Math.max(0.65, Math.min(4.2, cad.zoom * f));
+    drawCAD();
+  }, { passive: false });
+
+  document.getElementById('cadZoomIn').addEventListener('click', function(){ cad.zoom = Math.min(4.2, cad.zoom * 1.25); drawCAD(); });
+  document.getElementById('cadZoomOut').addEventListener('click', function(){ cad.zoom = Math.max(0.65, cad.zoom * 0.8); drawCAD(); });
+  document.getElementById('cadReset').addEventListener('click', function(){ cad.zoom = 1.0; cad.panX = 0; cad.panY = 0; drawCAD(); });
+  document.getElementById('cadTheme').addEventListener('click', function(){
+    state.cadDark = !state.cadDark;
+    pane2d.classList.toggle('dark-cad', state.cadDark);
+    this.textContent = state.cadDark ? 'โหมด Dark Blueprint' : 'โหมดกระดาษขาว';
+    drawCAD();
+  });
+
+  /* ===== SELECT CLASH (SYNCS BOTH 3D & 2D!) ===== */
+  function selectClash(idx){
+    state.activeClash = idx;
+    var c = CLASHES[idx];
+    buildClashUI();
+    apply3DVisibility();
+    drawCAD();
+
+    // Fly 3D camera right to that clash on Level 5
+    var f5Y = floorGroups[4] ? floorGroups[4].position.y : 16;
+    state.layers.ceiling = false;
+    syncCeilingBtn();
+    apply3DVisibility();
+    setCameraGoal(c.x, f5Y + c.yOff - 0.15, c.z, 0.72, -0.05, 6.8);
+
+    showSpec(makeSpec(
+      state.clashConflict ? 'CLASH DETECTED' : 'RESOLVED · ' + c.id,
+      state.clashConflict ? '#ef4444' : '#10b981',
+      c.title,
+      state.clashConflict ? 'ปัญหาที่พบ: ' + c.issue : 'แนวทางแก้โดย AI Coordination: ' + c.fix,
+      [['รหัสจุดชน', c.id], ['ตำแหน่งกริด', 'Grid ' + c.grid + ' (ชั้น ' + c.floor + ')'], ['ระบบที่ชน', c.systems], ['สถานะ', state.clashConflict ? 'รอแก้ไข' : 'ผ่านเกณฑ์ 0 Issue']]
+    ));
+  }
+
+  /* ===== MODE & SLIDER EVENTS ===== */
+  function setMode(mode){
+    state.mode = mode;
+    document.querySelectorAll('.mode-btn').forEach(function(b){
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    if(mode === '2d'){
+      workspace.setAttribute('data-view', '2d');
+    } else if(mode === 'split'){
+      workspace.setAttribute('data-view', 'split');
+    } else {
+      workspace.setAttribute('data-view', '3d');
+    }
+
+    if(mode === 'ceiling') setCameraPreset('ceiling');
+    else if(mode === 'exterior') setCameraPreset('exterior');
+    else if(mode === 'split') setCameraPreset('ceiling');
+
+    resizeAll();
+    apply3DVisibility();
+    drawCAD();
+  }
+
+  document.querySelectorAll('.mode-btn').forEach(function(b){
+    b.addEventListener('click', function(){ setMode(b.dataset.mode); });
+  });
+  document.querySelectorAll('.cam-pill[data-cam]').forEach(function(b){
+    b.addEventListener('click', function(){ setCameraPreset(b.dataset.cam); });
+  });
+
+  document.getElementById('btnToggleCeiling').addEventListener('click', function(){
+    state.layers.ceiling = !state.layers.ceiling;
+    syncCeilingBtn();
+    apply3DVisibility();
+    drawCAD();
+  });
+
+  document.getElementById('btnWalk').addEventListener('click', function(){
+    state.walking = !state.walking;
+    this.textContent = state.walking ? '⏸ หยุดเดิน' : '▶ เดินสำรวจ';
+    if(state.walking){
+      state.layers.ceiling = false;
+      syncCeilingBtn(); apply3DVisibility();
+    }
+  });
+
+  document.getElementById('btnClashMode').addEventListener('click', function(){
+    state.clashConflict = !state.clashConflict;
+    this.classList.toggle('conflict', state.clashConflict);
+    document.getElementById('clashBadgeTxt').textContent = state.clashConflict
+      ? 'พบจุดชน 371 จุด (ก่อน AI แก้)'
+      : '0 OPEN ISSUES · แก้แล้ว 371 จุด';
+    buildClashUI();
+    apply3DVisibility();
+    drawCAD();
+    if(state.activeClash >= 0) selectClash(state.activeClash);
+  });
+
+  document.getElementById('btnSidebar').addEventListener('click', function(){
+    document.getElementById('sidebar').classList.toggle('collapsed');
+    setTimeout(resizeAll, 230);
+  });
+
+  function syncSliderLabels(){
+    document.getElementById('valFloor').textContent = state.floorCut === 8 ? 'ชั้น 8 (เต็มตึก)' : 'ชั้น 1–' + state.floorCut;
+    document.getElementById('floorReadout').textContent = 'ชั้น 1–' + state.floorCut;
+    document.getElementById('valExplode').textContent = state.explode + '%';
+    document.getElementById('valGlass').textContent = Math.round(state.glassOpacity * 100) + '%';
+  }
+
+  document.getElementById('rngFloor').addEventListener('input', function(){
+    state.floorCut = +this.value;
+    syncSliderLabels(); apply3DVisibility();
+  });
+  document.getElementById('rngExplode').addEventListener('input', function(){
+    state.explode = +this.value;
+    syncSliderLabels(); apply3DVisibility();
+  });
+  document.getElementById('rngGlass').addEventListener('input', function(){
+    state.glassOpacity = (+this.value) / 100;
+    syncSliderLabels(); apply3DVisibility();
+  });
+
+  function resizeAll(){
+    if(renderer && camera && pane3d.offsetWidth > 0 && pane3d.offsetHeight > 0){
+      var w = pane3d.offsetWidth, h = pane3d.offsetHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    drawCAD();
+  }
+  window.addEventListener('resize', resizeAll);
+
+  // Boot
+  buildLayerUI();
+  buildClashUI();
+  syncSliderLabels();
+  syncCeilingBtn();
+  init3D();
+  setCameraPreset('ceiling');
+})();
+</script>
+</body>
+</html>
