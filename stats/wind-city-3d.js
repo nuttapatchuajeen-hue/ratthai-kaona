@@ -5,7 +5,8 @@
    ภาพแบบเดียวกับงาน CFD ของสถาปนิก: ตึกเป็นกล่อง 3 มิติ + เส้นกระแสลมไล่สีตามความเร็ว
 
    ── ฟิสิกส์ ──────────────────────────────────────────────────────────────
-   Lattice Boltzmann แบบ D3Q19 + BGK + Smagorinsky คำนวณใน Web Worker (ไม่ให้หน้าเว็บค้าง)
+   Lattice Boltzmann แบบ D3Q19 + BGK + Smagorinsky คำนวณบนการ์ดจอ (WebGL2 fragment shader)
+   ถ้าเครื่องไม่รองรับจะถอยไปใช้ CPU ใน Web Worker (สมการชุดเดียวกัน)
      • กริด 96×64×32 ช่อง · ช่องละ 6 ม. → พื้นที่ 576 × 384 ม. สูง 192 ม.
      • ผนังตึก: bounce-back (ลมไม่ทะลุ) · พื้นดิน: free-slip (กริดหยาบเกินจะจับแรงเสียดทานพื้น
        จึงใช้โปรไฟล์ลมขาเข้าแทนผลของพื้น)
@@ -221,6 +222,169 @@ window.WindCity3D = (function () {
     };
   }
 
+
+  /* ===================================================================
+     เอนจิน GPU (WebGL2) — สมการชุดเดียวกับ engineFactory ทุกบรรทัด แต่รันใน fragment shader
+     ทำเร็วกว่า CPU หลายสิบเท่า ถ้าเครื่องไม่รองรับจะถอยไปใช้ Web Worker เอง
+
+     เก็บข้อมูลเป็น "แผนที่ภาพ" (atlas) แบบ RGBA32F:
+       • ชั้นความสูง z แต่ละชั้น (NX×NY) วางเป็นแผ่นเรียง 8 แผ่นต่อแถว × 4 แถว → 768×256
+       • ค่ากระจาย 19 ทิศ อัดลง 4 ช่องสี × 5 กลุ่ม วางซ้อนแนวตั้ง → ภาพเต็ม 768×1280
+     แต่ละพิกเซลคำนวณการชนของช่องตัวเองครบ 19 ทิศ แล้วเขียนออกเฉพาะ 4 ทิศของกลุ่มตน
+     (คำนวณซ้ำ 5 รอบต่อช่อง แต่ไม่ต้องพึ่ง multiple render targets จึงใช้ได้ทุกเครื่องที่มี WebGL2)
+     =================================================================== */
+  var TXA = 8, WA = NX * TXA, HA = NY * Math.ceil(NZ / TXA), NG = 5;
+  var GL_EX = [0, 1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0];
+  var GL_EY = [0, 0, 0, 1, -1, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1];
+  var GL_EZ = [0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1];
+  var GL_W = [1 / 3, 1 / 18, 1 / 18, 1 / 18, 1 / 18, 1 / 18, 1 / 18,
+              1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
+
+  function glsl() {
+    function arr(t, a) { return t + '[19](' + a.map(function (v) { return t === 'float' ? v.toFixed(10) : String(v); }).join(',') + ')'; }
+    var E = 'ivec3[19](' + GL_EX.map(function (x, a) { return 'ivec3(' + x + ',' + GL_EY[a] + ',' + GL_EZ[a] + ')'; }).join(',') + ')';
+    var head = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n' +
+      'const int NX=' + NX + ',NY=' + NY + ',NZ=' + NZ + ',TX=' + TXA + ',HA=' + HA + ';\n' +
+      'const ivec3 E[19]=' + E + ';\n' +
+      'const float WQ[19]=' + arr('float', GL_W) + ';\n' +
+      'uniform sampler2D uF;\nuniform sampler2D uS;\nout vec4 o;\n' +
+      'ivec2 cellPx(int x,int y,int z){return ivec2((z%TX)*NX+x,(z/TX)*NY+y);}\n' +
+      'float fget(int a,ivec2 p){vec4 t=texelFetch(uF,p+ivec2(0,(a/4)*HA),0);return t[a%4];}\n';
+    var step = head +
+      'const int OPP[19]=' + arr('int', [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17]) + ';\n' +
+      'const int MZ[19]=' + arr('int', [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 13, 14, 11, 12, 17, 18, 15, 16]) + ';\n' +
+      'uniform vec2 uWind;uniform float uU0,uZref,uAlpha,uTau0,uC;\n' +
+      'bool solidAt(ivec2 p){return texelFetch(uS,p,0).r>0.5;}\n' +
+      'float feq(int a,float r,vec3 u){float eu=3.0*dot(vec3(E[a]),u);return WQ[a]*r*(1.0+eu+0.5*eu*eu-1.5*dot(u,u));}\n' +
+      'void main(){\n' +
+      ' ivec2 P=ivec2(gl_FragCoord.xy);int grp=P.y/HA,ly=P.y-grp*HA;\n' +
+      ' int tx=P.x/NX,x=P.x-tx*NX,ty=ly/NY,y=ly-ty*NY,z=ty*TX+tx;\n' +
+      ' if(solidAt(ivec2(P.x,ly))){o=texelFetch(uF,P,0);return;}\n' +
+      ' bool inflow=z==NZ-1||(x==0&&uWind.x>1e-6)||(x==NX-1&&uWind.x<-1e-6)||(y==0&&uWind.y>1e-6)||(y==NY-1&&uWind.y<-1e-6);\n' +
+      ' if(inflow){float pu=uU0*pow(max(float(z)+0.5,0.5)/uZref,uAlpha);vec3 u=vec3(uWind*pu,0.0);\n' +
+      '   vec4 q;for(int k=0;k<4;k++){int a=grp*4+k;q[k]=a<19?feq(a,1.0,u):0.0;}o=q;return;}\n' +
+      /* ขอบใต้ลม = ค่าเท่าช่องข้างใน → คำนวณช่องข้างในแทน (ผลเท่ากับคัดลอก) */
+      ' if(x==0)x=1;else if(x==NX-1)x=NX-2;if(y==0)y=1;else if(y==NY-1)y=NY-2;\n' +
+      ' ivec2 me=cellPx(x,y,z);\n' +
+      ' float fl[19];float r=0.0;vec3 m=vec3(0.0);\n' +
+      ' for(int a=0;a<19;a++){ivec3 e=E[a];int sx=clamp(x-e.x,0,NX-1),sy=clamp(y-e.y,0,NY-1),sz=z-e.z;float v;\n' +
+      '  if(sz<0){ivec2 sp=cellPx(sx,sy,0);v=solidAt(sp)?fget(OPP[a],me):fget(MZ[a],sp);}\n' +
+      '  else{ivec2 sp=cellPx(sx,sy,min(sz,NZ-1));v=solidAt(sp)?fget(OPP[a],me):fget(a,sp);}\n' +
+      '  fl[a]=v;r+=v;m+=v*vec3(e);}\n' +
+      ' vec3 u=m/r;float pxx=0.0,pyy=0.0,pzz=0.0,pxy=0.0,pxz=0.0,pyz=0.0;\n' +
+      ' for(int a=0;a<19;a++){vec3 e=vec3(E[a]);float ne=fl[a]-feq(a,r,u);\n' +
+      '  pxx+=e.x*e.x*ne;pyy+=e.y*e.y*ne;pzz+=e.z*e.z*ne;pxy+=e.x*e.y*ne;pxz+=e.x*e.z*ne;pyz+=e.y*e.z*ne;}\n' +
+      ' float Q=sqrt(pxx*pxx+pyy*pyy+pzz*pzz+2.0*(pxy*pxy+pxz*pxz+pyz*pyz));\n' +
+      ' float om=2.0/(uTau0+sqrt(uTau0*uTau0+uC*Q/r));\n' +
+      ' vec4 q;for(int k=0;k<4;k++){int a=grp*4+k;q[k]=a<19?fl[a]+om*(feq(a,r,u)-fl[a]):0.0;}o=q;\n' +
+      '}\n';
+    var vel = head +
+      'void main(){ivec2 P=ivec2(gl_FragCoord.xy);float r=0.0;vec3 m=vec3(0.0);\n' +
+      ' if(texelFetch(uS,P,0).r>0.5){o=vec4(0.0,0.0,0.0,1.0);return;}\n' +
+      ' for(int a=0;a<19;a++){float v=fget(a,P);r+=v;m+=v*vec3(E[a]);}\n' +
+      ' o=vec4(m/r,r);}\n';
+    var vs = '#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}\n';
+    return { vs: vs, step: step, vel: vel };
+  }
+
+  function GpuEngine() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 1;
+    var gl = cv.getContext('webgl2', { antialias: false, depth: false, preserveDrawingBuffer: false });
+    if (!gl) throw new Error('ไม่มี WebGL2');
+    if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('การ์ดจอเขียนพื้นผิวทศนิยมไม่ได้');
+    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < HA * NG) throw new Error('พื้นผิวใหญ่เกินการ์ดจอ');
+    this.gl = gl;
+    var src = glsl();
+    function prog(fs) {
+      function sh(t, c) { var s = gl.createShader(t); gl.shaderSource(s, c); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+      var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, src.vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+    this.pStep = prog(src.step); this.pVel = prog(src.vel);
+    function tex(w, h, ifmt, fmt, type) {
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, null);
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); });
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
+      return t;
+    }
+    function fbo(t) { var f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer ใช้ไม่ได้'); return f; }
+    this.tF = [tex(WA, HA * NG, gl.RGBA32F, gl.RGBA, gl.FLOAT), tex(WA, HA * NG, gl.RGBA32F, gl.RGBA, gl.FLOAT)];
+    this.fF = [fbo(this.tF[0]), fbo(this.tF[1])];
+    this.tS = tex(WA, HA, gl.R8, gl.RED, gl.UNSIGNED_BYTE);
+    this.tV = tex(WA, HA, gl.RGBA32F, gl.RGBA, gl.FLOAT); this.fV = fbo(this.tV);
+    this.vao = gl.createVertexArray();
+    this.cur = 0; this.steps = 0;
+    this.velBuf = new Float32Array(WA * HA * 4);
+    this.prof = new Float32Array(NZ);
+    for (var z = 0; z < NZ; z++) this.prof[z] = U0 * Math.pow(Math.max(z + 0.5, 0.5) / ZREF, ALPHA);
+  }
+  function atlasIdx(x, y, z) { return ((z % TXA) * NX + x) + ((z / TXA | 0) * NY + y) * WA; }
+  GpuEngine.prototype.init = function (solid, dx, dy) {
+    var gl = this.gl, L = Math.sqrt(dx * dx + dy * dy);
+    this.dx = dx / L; this.dy = dy / L; this.solid = solid;
+    var S = new Uint8Array(WA * HA), F = new Float32Array(WA * HA * NG * 4);
+    for (var z = 0; z < NZ; z++) for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
+      var i = x + y * NX + z * NX * NY, p = atlasIdx(x, y, z), sd = solid[i];
+      S[p] = sd ? 255 : 0;
+      var u = sd ? 0 : this.prof[z], ux = u * this.dx, uy = u * this.dy, usq = 1.5 * (ux * ux + uy * uy);
+      for (var a = 0; a < 19; a++) {
+        var eu = 3 * (GL_EX[a] * ux + GL_EY[a] * uy);
+        F[(p + (a >> 2) * HA * WA) * 4 + (a & 3)] = GL_W[a] * (1 + eu + 0.5 * eu * eu - usq);
+      }
+    }
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.bindTexture(gl.TEXTURE_2D, this.tS); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WA, HA, gl.RED, gl.UNSIGNED_BYTE, S);
+    gl.bindTexture(gl.TEXTURE_2D, this.tF[0]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WA, HA * NG, gl.RGBA, gl.FLOAT, F);
+    this.cur = 0; this.steps = 0;
+  };
+  GpuEngine.prototype.step = function (n) {
+    var gl = this.gl, p = this.pStep;
+    gl.useProgram(p); gl.bindVertexArray(this.vao); gl.viewport(0, 0, WA, HA * NG);
+    gl.uniform1i(gl.getUniformLocation(p, 'uF'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uS'), 1);
+    gl.uniform2f(gl.getUniformLocation(p, 'uWind'), this.dx, this.dy);
+    gl.uniform1f(gl.getUniformLocation(p, 'uU0'), U0); gl.uniform1f(gl.getUniformLocation(p, 'uZref'), ZREF);
+    gl.uniform1f(gl.getUniformLocation(p, 'uAlpha'), ALPHA); gl.uniform1f(gl.getUniformLocation(p, 'uTau0'), 0.515);
+    gl.uniform1f(gl.getUniformLocation(p, 'uC'), 18 * 1.41421356 * 0.17 * 0.17);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tS);
+    for (var k = 0; k < n; k++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fF[1 - this.cur]);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tF[this.cur]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.cur = 1 - this.cur; this.steps++;
+    }
+  };
+  /* วัดความเร็วจริง (บังคับรอการ์ดจอด้วย readPixels 1 จุด) — มิลลิวินาทีต่อก้าว */
+  GpuEngine.prototype.bench = function (n) {
+    var gl = this.gl, px = new Float32Array(4);
+    this.step(1); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fF[this.cur]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px);
+    var t0 = performance.now();
+    this.step(n); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fF[this.cur]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px);
+    return (performance.now() - t0) / n;
+  };
+  /* อ่านความเร็วกลับมาที่ CPU (สำหรับวาดเส้นลม/แผ่นสี) — คืนรูปแบบเดียวกับ snapshot ของ Worker */
+  GpuEngine.prototype.read = function () {
+    var gl = this.gl, p = this.pVel;
+    gl.useProgram(p); gl.bindVertexArray(this.vao); gl.viewport(0, 0, WA, HA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fV);
+    gl.uniform1i(gl.getUniformLocation(p, 'uF'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uS'), 1);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tS);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tF[this.cur]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, WA, HA, gl.RGBA, gl.FLOAT, this.velBuf);
+    var N = NX * NY * NZ, ux = new Float32Array(N), uy = new Float32Array(N), uz = new Float32Array(N), b = this.velBuf, bad = false;
+    for (var z = 0; z < NZ; z++) for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
+      var i = x + y * NX + z * NX * NY, q = atlasIdx(x, y, z) * 4;
+      ux[i] = b[q]; uy[i] = b[q + 1]; uz[i] = b[q + 2];
+    }
+    var c = (NX >> 1) + (NY >> 1) * NX + (NZ >> 1) * NX * NY; if (!isFinite(ux[c])) bad = true;
+    return { type: 'snap', steps: this.steps, ux: ux, uy: uy, uz: uz, bad: bad };
+  };
+
   /* ===================================================================== */
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
@@ -246,7 +410,7 @@ window.WindCity3D = (function () {
     card.innerHTML =
       '<div class="card-head"><h2><svg class="mdico"><use href="#i-wind"></use></svg> อุโมงค์ลม 3 มิติ — ลมข้ามหลังคาและม้วนลงจากตึกสูง</h2><span class="tag">ลากหมุน · หมุนล้อซูม</span></div>' +
       '<p class="sub">เส้นสีคือ<b>เส้นกระแสลม</b> ไล่สีตามความเร็ว (แดง = แรง) · แผ่นสีบนพื้นคือความเร็วลมที่<b>ระดับคนเดิน</b> (เลื่อนขึ้นไปดูชั้นสูงได้) · ' +
-      'ลองปรับ<b>ความสูงตึกหลัก</b>แล้วดูลมแรงที่พื้นรอบฐานตึกเปลี่ยนไป — นี่คือสิ่งที่แบบ 2 มิติจับไม่ได้ · ต้องคำนวณราว 30–60 วินาทีกว่าการไหลจะนิ่ง (ขึ้นกับความเร็วเครื่อง)</p>';
+      'ลองปรับ<b>ความสูงตึกหลัก</b>แล้วดูลมแรงที่พื้นรอบฐานตึกเปลี่ยนไป — นี่คือสิ่งที่แบบ 2 มิติจับไม่ได้ · การไหลจะนิ่งภายในไม่กี่วินาทีบนการ์ดจอ (ถ้าใช้ CPU ราว 30–60 วินาที)</p>';
     var tb = el('div', 'tl-toolbar');
     var sPre = el('select'); PRESETS.forEach(function (p, k) { var o = el('option', null, 'ผัง: ' + p.th); o.value = k; sPre.appendChild(o); });
     var sDir = el('select'); DIRS.forEach(function (d, k) { var o = el('option', null, d.th); o.value = k; sDir.appendChild(o); });
@@ -265,7 +429,7 @@ window.WindCity3D = (function () {
     card.appendChild(box);
     var leg = el('div', 'tl-legend wc-legend'); card.appendChild(leg);
     card.appendChild(el('div', 'src',
-      'Lattice Boltzmann แบบ D3Q19 บนกริด ' + NX + '×' + NY + '×' + NZ + ' ช่อง (ช่องละ ' + DX + ' ม.) คำนวณใน Web Worker · ' +
+      'Lattice Boltzmann แบบ D3Q19 บนกริด ' + NX + '×' + NY + '×' + NZ + ' ช่อง (ช่องละ ' + DX + ' ม.) คำนวณบนการ์ดจอด้วย WebGL2 (ถ้าเครื่องไม่รองรับจะใช้ CPU ใน Web Worker) · ' +
       'โปรไฟล์ลมตามความสูงแบบกฎยกกำลัง α = ' + ALPHA + ' · แสดงผลด้วย three.js · ' +
       '<b>กริดหยาบ 6 ม. ใช้ดูรูปแบบการไหล ไม่ใช่ตัวเลขออกแบบ</b> — งานจริงใช้กริดละเอียดระดับเมตรตามแนวทาง AIJ/COST 732'));
     h.appendChild(card);
@@ -325,6 +489,21 @@ window.WindCity3D = (function () {
     this.buildCity();
     this.snap = null;
     this.ui.k.dir.textContent = this.dir.th;
+    if (this.gpu === undefined) {
+      try {
+        this.gpu = new GpuEngine();
+        /* การ์ดจอซอฟต์แวร์/อ่อนมากอาจช้ากว่า CPU — ลองวัดก่อน ถ้าช้ากว่า 25 มิลลิวินาที/ก้าวให้ใช้ CPU */
+        this.gpu.init(this.solid, this.dir.dx, this.dir.dy);
+        var ms = this.gpu.bench(6);
+        if (ms > 25 && !window.WC3_FORCE_GPU) { this.gpuErr = 'การ์ดจอช้ากว่า CPU (' + ms.toFixed(0) + ' มิลลิวินาที/ก้าว)'; this.gpu = null; }
+      } catch (err) { this.gpu = null; this.gpuErr = err && err.message; }
+    }
+    if (this.gpu) {
+      this.gpu.init(this.solid, this.dir.dx, this.dir.dy);
+      this.spf = 8; this.lastRead = 0;
+      this.ui.st.hidden = false; this.ui.st.className = 'tsu-state'; this.ui.st.textContent = 'กำลังคำนวณการไหลบนการ์ดจอ…';
+      return;
+    }
     if (!this.worker) {
       var src = '(' + workerMain.toString().replace('engineFactory()', '(' + engineFactory.toString() + ')()') + ')();';
       this.worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
@@ -427,7 +606,8 @@ window.WindCity3D = (function () {
     this.drawSlice(); this.traceLines(); this.kpis();
     var s = this.snap, tsec = s.steps * U10 * DX / this.uref;
     this.ui.eng.textContent = 'ก้าวที่ ' + s.steps.toLocaleString() + ' · เวลาจำลอง ' + (tsec / 60).toFixed(1) + ' นาที' +
-      (s.ms ? ' · ' + s.ms.toFixed(0) + ' มิลลิวินาที/ก้าว' : '') + (s.steps < 900 ? ' · การไหลยังไม่นิ่ง' : '');
+      (this.gpu ? ' · การ์ดจอ (WebGL2) ~' + Math.round(s.sps || 0) + ' ก้าว/วิ' :
+        ' · CPU' + (s.ms ? ' ' + s.ms.toFixed(0) + ' มิลลิวินาที/ก้าว' : '') + (this.gpuErr ? ' (ใช้การ์ดจอไม่ได้: ' + this.gpuErr + ')' : '')) + (s.steps < 900 ? ' · การไหลยังไม่นิ่ง' : '');
   };
 
   App.prototype.drawSlice = function () {
@@ -530,6 +710,17 @@ window.WindCity3D = (function () {
   App.prototype.frame = function () {
     var self = this; this.raf = null;
     if (!this.three) return;
+    if (this.gpu && this.playing) {
+      var now = performance.now(), dtf = this._lastF ? now - this._lastF : 16; this._lastF = now;
+      /* ปรับจำนวนก้าวต่อเฟรมตามความลื่นของเฟรม (การ์ดจอทำงานแบบอะซิงก์ จึงวัดจากช่วงห่างเฟรม) */
+      if (dtf > 34 && this.spf > 2) this.spf = Math.max(2, this.spf - 2); else if (dtf < 22 && this.spf < 60) this.spf++;
+      this.gpu.step(this.spf);
+      if (now - this.lastRead > 300) {
+        var sn = this.gpu.read(); this.lastRead = now;
+        if (sn.bad) this.gpu.init(this.solid, this.dir.dx, this.dir.dy);
+        else { sn.sps = this.spf * 1000 / Math.max(dtf, 1); this.snap = sn; this.applySnap(); }
+      }
+    }
     this.animParticles();
     this.three.ctl.update();
     this.three.r.render(this.three.scene, this.three.cam);
@@ -555,5 +746,5 @@ window.WindCity3D = (function () {
     app.start();
   }
 
-  return { render: render, Engine: engineFactory, NX: NX, NY: NY, NZ: NZ, U0: U0, ZREF: ZREF, ALPHA: ALPHA, DX: DX, PRESETS: PRESETS };
+  return { render: render, Engine: engineFactory, GpuEngine: GpuEngine, NX: NX, NY: NY, NZ: NZ, U0: U0, ZREF: ZREF, ALPHA: ALPHA, DX: DX, PRESETS: PRESETS };
 })();
