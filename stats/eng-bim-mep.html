@@ -127,19 +127,40 @@
   .pane-3d.ceiling-bright{background:linear-gradient(180deg, #dde4ee 0%, #c6d0de 100%);}
   .pane-2d{
     background:#eef2f7; border-left:1px solid var(--line);
-    display:none;
+    display:none; flex-direction:column;
   }
-  .pane-2d.dark-cad{background:#081224;}
+  .plan-bar{
+    flex:none; display:flex; align-items:center; gap:6px; padding:6px 10px; overflow-x:auto; scrollbar-width:none;
+    background:#0b1220; border-bottom:1px solid var(--line); z-index:15;
+  }
+  .plan-bar::-webkit-scrollbar, .cad-tools::-webkit-scrollbar{display:none;}
+  .seg{display:flex; flex:none; gap:2px; padding:2px; border-radius:9px; background:rgba(255,255,255,.07);}
+  .seg button{
+    appearance:none; border:0; background:transparent; color:var(--ink-soft); font-family:var(--sans); font-size:12px; font-weight:600;
+    padding:6px 10px; border-radius:7px; cursor:pointer; white-space:nowrap;
+  }
+  .seg button:hover{color:#fff;}
+  .seg button[aria-pressed="true"]{background:#38bdf8; color:#041320;}
+  .seg-lbl{flex:none; font-size:11.5px; color:var(--ink-muted); margin-left:6px;}
+  .plan-stage{position:relative; flex:1; min-height:0; overflow:hidden; background:#e8ecf1;}
+  .plan-stage canvas{position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:none;}
+  .plan-stage canvas:active{cursor:grabbing;}
+  #planGl{visibility:hidden;}
+  .pane-2d[data-style="iso"] #cadCanvas{z-index:2; pointer-events:none;}
+  .pane-2d[data-style="iso"] #planGl{visibility:visible;}
+  .plan-note{
+    position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:16; max-width:90%;
+    background:#0b1220; color:#fff; font-size:12px; padding:7px 12px; border-radius:8px;
+  }
+  .plan-note[hidden]{display:none;}
 
   .workspace[data-view="2d"] .pane-3d{display:none;}
-  .workspace[data-view="2d"] .pane-2d{display:block; border-left:none;}
+  .workspace[data-view="2d"] .pane-2d{display:flex; border-left:none;}
   .workspace[data-view="split"] .pane-3d{display:block; flex:1.05;}
-  .workspace[data-view="split"] .pane-2d{display:block; flex:1;}
+  .workspace[data-view="split"] .pane-2d{display:flex; flex:1;}
 
   #glCanvas{display:block; width:100%; height:100%; cursor:grab;}
   #glCanvas:active{cursor:grabbing;}
-  #cadCanvas{display:block; width:100%; height:100%; cursor:grab;}
-  #cadCanvas:active{cursor:grabbing;}
 
   /* ===== FLOATING HUD OVERLAYS ===== */
   .hud-tag{
@@ -195,7 +216,7 @@
 
   /* 2D Blueprint Controls */
   .cad-tools{
-    position:absolute; left:12px; bottom:12px; z-index:15;
+    position:absolute; left:8px; bottom:8px; z-index:15; max-width:calc(100% - 16px); overflow-x:auto; scrollbar-width:none;
     display:flex; gap:6px; align-items:center;
     background:rgba(10,16,28,.86); border:1px solid var(--line);
     border-radius:9px; padding:5px 8px; backdrop-filter:blur(8px);
@@ -206,6 +227,17 @@
     padding:4px 8px; border-radius:6px; cursor:pointer;
   }
   .cad-tools button:hover{background:rgba(56,189,248,.22); border-color:var(--cyan);}
+  .cad-tools > *{flex:none; white-space:nowrap;}
+  .cad-tools button{font-family:var(--sans); padding:6px 10px;}
+  .sys-btn{display:inline-flex; align-items:center; gap:6px;}
+  .sys-btn i{width:9px; height:9px; border-radius:3px; background:var(--c); opacity:.55;}
+  .sys-btn[aria-pressed="true"]{background:var(--c)!important; border-color:var(--c)!important; color:#fff!important;}
+  .sys-btn[aria-pressed="true"] i{background:#fff; opacity:1;}
+  .pane-2d:not([data-style="cad"]) #cadTheme, .pane-2d:not([data-style="iso"]) #cadRotate,
+  .pane-2d[data-style="iso"] #cadCoord,
+  .pane-2d[data-style="cad"] .sys-btn, .pane-2d[data-style="blueprint"] .sys-btn{display:none;}
+  .workspace:not([data-view="3d"]) .spec-card{top:56px;}
+  .workspace[data-view="split"] .hud-hint{display:none;}
 
   /* ===== RIGHT INSPECTOR SIDEBAR ===== */
   .sidebar{
@@ -331,7 +363,11 @@
     .hud-bottom-3d{right:12px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
     .hud-bottom-3d::-webkit-scrollbar{display:none;}
     .cam-pill{flex:none; padding:7px 10px;}
-    .spec-card{left:12px; right:12px; top:auto; bottom:62px; width:auto; max-height:55%; overflow-y:auto;}
+    .plan-bar{padding:5px 8px;}
+    .plan-bar .seg button{padding:8px 7px; font-size:11.5px;}
+    .plan-bar .seg-lbl{display:none;}
+    .cad-tools button{padding:8px 11px;}
+    .spec-card, .workspace:not([data-view="3d"]) .spec-card{left:12px; right:12px; top:auto; bottom:62px; width:auto; max-height:55%; overflow-y:auto;}
     #cadCoord{display:none;}
   }
 </style>
@@ -342,7 +378,7 @@
   <div class="brand">
     <div class="brand-badge">BIM</div>
     <div class="brand-tx">
-      <b>8-Story Atrium Office · 3D BIM &amp; MEP Blueprint</b>
+      <b data-atrium>8-Story Atrium Office · 3D BIM &amp; MEP Blueprint</b>
       <small>SHEET MC-301 · STRUCTURAL + HVAC + ELEC + PLUMBING + FIRE · 6-AGENT COORDINATION</small>
     </div>
   </div>
@@ -354,11 +390,11 @@
     <button class="mode-btn" data-mode="exterior" title="มุมมองอาคาร 8 ชั้นเต็มหลังและผ่าชั้น">
       <span class="dot"></span><span class="lbl">ตึก 8 ชั้น 3D</span>
     </button>
-    <button class="mode-btn" data-mode="2d" title="แปลนเขียนแบบ CAD รวมระบบ MEP">
-      <span class="dot"></span><span class="lbl">แปลน CAD 2D</span>
+    <button class="mode-btn" data-mode="2d" title="แปลนชั้น เลือกได้ 4 แบบ">
+      <span class="dot"></span><span class="lbl">แปลนชั้น</span>
     </button>
-    <button class="mode-btn" data-mode="split" title="ดู 3D และแปลน CAD 2D คู่กัน">
-      <span class="dot"></span><span class="lbl">คู่ 3D + 2D</span>
+    <button class="mode-btn" data-mode="split" title="ดู 3D และแปลนชั้น คู่กัน">
+      <span class="dot"></span><span class="lbl">คู่ 3D + แปลน</span>
     </button>
   </div>
 
@@ -390,7 +426,7 @@
 
       <div class="hud-bottom-3d">
         <button class="cam-pill active" data-cam="ceiling">โถงเหนือฝ้า</button>
-        <button class="cam-pill" data-cam="corridor">ทางเดินรอบ Atrium</button>
+        <button class="cam-pill" data-cam="corridor" data-atrium>ทางเดินรอบ Atrium</button>
         <button class="cam-pill" data-cam="exterior">ตึกเต็ม 8 ชั้น</button>
         <button class="cam-pill" data-cam="cutaway">ผ่าครึ่งตึก (Section)</button>
         <button class="cam-pill" data-cam="exploded">แยกชั้น (Exploded)</button>
@@ -402,14 +438,37 @@
     </div>
 
     <!-- ===== 2D CAD COMPOSITE MEP BLUEPRINT ===== -->
-    <div class="pane-2d" id="pane2d">
-      <canvas id="cadCanvas"></canvas>
-      <div class="cad-tools">
-        <button id="cadZoomIn" title="ซูมเข้า">＋</button>
-        <button id="cadZoomOut" title="ซูมออก">－</button>
-        <button id="cadReset" title="พอดีหน้าจอ">รีเซ็ต</button>
-        <button id="cadTheme" title="สลับกระดาษขาว CAD / Dark Blueprint">โหมดกระดาษขาว</button>
-        <span style="font-family:var(--mono);font-size:10.5px;color:#94a3b8;padding:0 4px;" id="cadCoord">GRID A–H · 1–7</span>
+    <div class="pane-2d" id="pane2d" data-style="color">
+      <div class="plan-bar">
+        <div class="seg" role="group" aria-label="แบบแปลน">
+          <button type="button" data-plan="color" aria-pressed="true">แปลนสี</button>
+          <button type="button" data-plan="iso" aria-pressed="false">3 มิติ</button>
+          <button type="button" data-plan="blueprint" aria-pressed="false">พิมพ์เขียว</button>
+          <button type="button" data-plan="cad" aria-pressed="false">CAD</button>
+        </div>
+        <span class="seg-lbl">ผังอาคาร</span>
+        <div class="seg" role="group" aria-label="ผังอาคาร">
+          <button type="button" data-layout="A" aria-pressed="true">โถงกลาง</button>
+          <button type="button" data-layout="B" aria-pressed="false">แกนกลาง</button>
+        </div>
+      </div>
+      <div class="plan-stage" id="planStage">
+        <canvas id="cadCanvas"></canvas>
+        <canvas id="planGl"></canvas>
+        <div class="plan-note" id="planNote" role="status" hidden></div>
+        <div class="cad-tools">
+          <button type="button" id="cadZoomIn" title="ซูมเข้า" aria-label="ซูมเข้า">＋</button>
+          <button type="button" id="cadZoomOut" title="ซูมออก" aria-label="ซูมออก">－</button>
+          <button type="button" id="cadReset" title="พอดีหน้าจอ">รีเซ็ต</button>
+          <button type="button" id="cadRotate" title="หมุนมุมมอง">หมุน</button>
+          <button type="button" id="cadTheme" title="สลับพื้นขาวหรือพื้นมืด">พื้นมืด</button>
+          <button type="button" class="sys-btn" data-sys="hvac" style="--c:#2563eb" aria-pressed="false"><i></i>แอร์</button>
+          <button type="button" class="sys-btn" data-sys="chw" style="--c:#0891b2" aria-pressed="false"><i></i>น้ำเย็น</button>
+          <button type="button" class="sys-btn" data-sys="elec" style="--c:#d97706" aria-pressed="false"><i></i>ไฟฟ้า</button>
+          <button type="button" class="sys-btn" data-sys="plumb" style="--c:#059669" aria-pressed="false"><i></i>ประปา</button>
+          <button type="button" class="sys-btn" data-sys="fire" style="--c:#dc2626" aria-pressed="false"><i></i>ดับเพลิง</button>
+          <span style="font-family:var(--mono);font-size:10.5px;color:#94a3b8;padding:0 4px;" id="cadCoord">GRID A–H · 1–7</span>
+        </div>
       </div>
     </div>
 
@@ -427,6 +486,14 @@
   <!-- ===== RIGHT CONTROL INSPECTOR ===== -->
   <aside class="sidebar" id="sidebar">
     <div class="sb-scroll">
+
+      <div class="sb-box">
+        <div class="sb-title"><span>ผังอาคาร</span></div>
+        <div class="seg" role="group" aria-label="ผังอาคาร">
+          <button type="button" style="flex:1" data-layout="A" aria-pressed="true">โถงกลางเปิดโล่ง</button>
+          <button type="button" style="flex:1" data-layout="B" aria-pressed="false">แกนลิฟต์กลาง</button>
+        </div>
+      </div>
 
       <div class="sb-box">
         <div class="sb-title"><span>เลเยอร์ระบบวิศวกรรม (MEP + STR)</span><span class="cnt">7 ชั้น</span></div>
@@ -464,7 +531,7 @@
       <div class="sb-box">
         <div class="sb-title"><span>จุดชนตัวอย่าง (Clash Review)</span><span class="cnt" id="clashSummary">8 / 371</span></div>
         <div style="font-size:11px;color:var(--ink-muted);margin-bottom:7px;line-height:1.4;">
-          คลิกรายการเพื่อบินกล้อง 3D และโฟกัสตำแหน่งบนแปลน CAD 2D ทันที
+          คลิกรายการเพื่อบินกล้อง 3D และโฟกัสตำแหน่งบนแปลนชั้น ทันที
         </div>
         <div class="clash-list" id="clashList"></div>
       </div>
@@ -521,7 +588,7 @@
       fix:'AI-HVAC ยกท้องท่อขึ้น +3.32m และ AI-ELEC ลดระดับรางลง +3.06m (เคลียร์ +80mm)'
     },
     {
-      id:'CL-089', grid:'F-2', floor:5, x:10.4, z:-12.8, yOff:3.04,
+      id:'CL-089', onlyA:true, grid:'F-2', floor:5, x:10.4, z:-12.8, yOff:3.04,
       title:'ท่อดับเพลิงเมน ชน ท่อแยก VAV แอร์',
       systems:'FIRE × HVAC',
       issue:'ท่อสปริงเกลอร์ DN100 พาดตัดหน้าท่อแยก VAV บริเวณโถงลิฟต์ตะวันออก',
@@ -535,7 +602,7 @@
       fix:'AI-STR ตรวจแรงเฉือนและเจาะ Sleeve คานเสริมเหล็กปลอก + หุ้มฉนวนกันน้ำหยด'
     },
     {
-      id:'CL-164', grid:'G-5', floor:5, x:15.2, z:6.6, yOff:3.38,
+      id:'CL-164', onlyA:true, grid:'G-5', floor:5, x:15.2, z:6.6, yOff:3.38,
       title:'ท่อน้ำเสียสโลป ชน ท่อลม Return',
       systems:'PLB × HVAC',
       issue:'ท่อสุขาภิบาลต้องลาดเอียง 1:100 ทำให้ระดับปลายท่อตกลงมาชนท่อลมคืน',
@@ -549,7 +616,7 @@
       fix:'AI-ELEC เบี่ยงแนวราง 450mm ออกนอกแนวหัวฉีดและเพิ่มระยะห่างตามเกณฑ์ วสท.'
     },
     {
-      id:'CL-251', grid:'C-5', floor:5, x:-9.6, z:10.5, yOff:3.30,
+      id:'CL-251', onlyA:true, grid:'C-5', floor:5, x:-9.6, z:10.5, yOff:3.30,
       title:'ท่อลมระบายควัน Atrium ชน ท่อน้ำดี',
       systems:'HVAC × PLB',
       issue:'ท่อระบายควันฉุกเฉินรอบโถงกลางตัดผ่านท่อเมนน้ำประปาโซนห้องน้ำ',
@@ -571,6 +638,92 @@
     }
   ];
 
+  /* ===== ผังห้อง 2 แบบ (ชั้น 5) — A โถงกลางเปิดโล่ง · B แกนลิฟต์และห้องน้ำอยู่กลางตึก =====
+     x,z เป็นเมตรจากกลางอาคาร · door = ด้านที่มีประตู · ชื่อใช้ | ขึ้นบรรทัดใหม่ */
+  function room(t, name, x1, z1, x2, z2, door){ return { t:t, name:name, x1:x1, z1:z1, x2:x2, z2:z2, door:door }; }
+  var ROOMS = {
+    A: [
+      room('lift',  'ลิฟต์|และ AHU',       -21.5, -18.5, -15, -12.5, 's'),
+      room('wc',    'ห้องน้ำ',             -15,   -18.5,  -9, -12.5, 's'),
+      room('meet',  'ห้องประชุมใหญ่',       -9,   -18.5,   3, -12.5, 's'),
+      room('meet',  'ประชุม|เล็ก',           3,   -18.5,   9, -12.5, 's'),
+      room('exec',  'ห้อง|ผู้บริหาร',          9,   -18.5,  15, -12.5, 's'),
+      room('stair', 'บันได|หนีไฟ',           15,   -18.5,  21.5, -12.5, 's'),
+      room('office','พื้นที่ทำงาน|ตะวันตก', -21.5, -12.5, -15,  12.5, ''),
+      room('office','พื้นที่ทำงาน|ตะวันออก',  15,  -12.5,  21.5, 12.5, ''),
+      room('stair', 'บันได|หนีไฟ',          -21.5,  12.5, -15,  18.5, 'n'),
+      room('store', 'ห้อง|เก็บเอกสาร',      -15,    12.5,  -9,  18.5, 'n'),
+      room('train', 'ห้องอบรม',             -9,    12.5,   3,  18.5, 'n'),
+      room('pantry','แพนทรี',                3,    12.5,   9,  18.5, 'n'),
+      room('wc',    'ห้องน้ำ',                9,    12.5,  15,  18.5, 'n'),
+      room('lift',  'ลิฟต์|และไฟฟ้า',        15,    12.5,  21.5, 18.5, 'n')
+    ],
+    B: [
+      room('stair', 'บันได 1',              -9,    -6,    -5,   0, 'w'),
+      room('lift',  'โถงลิฟต์',              -5,    -6,     5,   0, 'n'),
+      room('elec',  'ไฟฟ้า|และ AHU',         5,    -6,     9,   0, 'e'),
+      room('wc',    'ห้องน้ำหญิง',           -9,     0,    -2,   6, 's'),
+      room('wc',    'ห้องน้ำชาย',            -2,     0,     5,   6, 's'),
+      room('stair', 'บันได 2',               5,     0,     9,   6, 'e'),
+      room('exec',  'ห้อง|ผู้บริหาร',       -21.5, -18.5, -15, -12.5, 's'),
+      room('meet',  'ประชุม 1',            -15,   -18.5,  -9, -12.5, 's'),
+      room('meet',  'ประชุม 2',             -9,   -18.5,  -3, -12.5, 's'),
+      room('meet',  'ห้องประชุมใหญ่',       -3,   -18.5,   9, -12.5, 's'),
+      room('exec',  'ห้อง|รับรอง',            9,   -18.5,  15, -12.5, 's'),
+      room('exec',  'ห้อง|ผู้บริหาร',         15,   -18.5,  21.5, -12.5, 's'),
+      room('office','พื้นที่ทำงาน|ตะวันตก', -21.5, -12.5, -15,  12.5, ''),
+      room('office','พื้นที่ทำงาน|ตะวันออก',  15,  -12.5,  21.5, 12.5, ''),
+      room('office','พื้นที่ทำงานร่วม',     -21.5,  12.5,  -9,  18.5, ''),
+      room('pantry','แพนทรี',               -9,    12.5,  -3,  18.5, 'n'),
+      room('train', 'ห้องอบรม',             -3,    12.5,   9,  18.5, 'n'),
+      room('store', 'ห้อง|เก็บเอกสาร',        9,    12.5,  15,  18.5, 'n'),
+      room('office','พื้นที่ทำงาน',           15,    12.5,  21.5, 18.5, '')
+    ]
+  };
+
+  // ท่อที่ต่างกันตามผัง [ระบบ, x1, z1, x2, z2, ระดับ y, รัศมี] — 3D กับแปลนทุกแบบอ่านจากที่นี่
+  // ผัง B ท่อทิ้งแพนทรีลอดใต้รางไฟ (+3.04) · น้ำเย็นข้ามเหนือท่อลม (+3.50) · ดับเพลิงอยู่ใต้รางไฟ
+  var LAYOUT_PIPES = {
+    A: [
+      ['plumb', -19.5, -12.5, -9.5, -12.5, 3.38, 0.085], ['plumb', -17.2, -16.8, -17.2, -7.2, 3.40, 0.075],
+      ['plumb', 9.5, 12.5, 19.5, 12.5, 3.38, 0.085],     ['plumb', 17.2, 7.2, 17.2, 16.8, 3.40, 0.075]
+    ],
+    B: [
+      ['plumb', -8.2, 4.4, 4.2, 4.4, 3.36, 0.085], ['plumb', -4.5, 4.4, -4.5, 13.2, 2.92, 0.085],
+      ['chw', -13.6, -1.5, -8, -1.5, 3.62, 0.10],  ['fire', 8, -1.5, 14.6, -1.5, 2.92, 0.07]
+    ]
+  };
+
+  function planSystems(){
+    var out = [];
+    function duct(sys, x, z, w, d, y, h){ out.push({ sys:sys, x:x, z:z, w:w, d:d, y:y, h:h }); }
+    function pipe(sys, x1, z1, x2, z2, y, r){ out.push({ sys:sys, x1:x1, z1:z1, x2:x2, z2:z2, y:y, r:r }); }
+    [-1, 1].forEach(function(q){
+      duct('hvac', 0, 10.8 * q, 26, 0.88, 3.30, 0.40); duct('hvac', 12.4 * q, 0, 0.88, 22.4, 3.30, 0.40);
+      duct('hvac', 0, 13.4 * q, 28, 0.64, 3.34, 0.32);
+      [-12, -6, 0, 6, 12].forEach(function(x){ duct('hvac', x, 14.2 * q, 0.42, 6.2, 3.24, 0.26); });
+      [-6, 0, 6].forEach(function(z){ duct('hvac', 16.4 * q, z, 7.2, 0.42, 3.24, 0.26); });
+      duct('elec', 0, 9.2 * q, 32, 0.46, 3.08, 0.09); duct('elec', 10.8 * q, 0, 0.46, 19, 3.08, 0.09);
+      pipe('chw', -16.5, 11.9 * q, 16.5, 11.9 * q, 3.55, 0.11); pipe('chw', 13.6 * q, -11.9, 13.6 * q, 11.9, 3.55, 0.10);
+      pipe('fire', -19.5, 14.8 * q, 19.5, 14.8 * q, 2.92, 0.07); pipe('fire', 14.6 * q, -15, 14.6 * q, 15, 2.92, 0.07);
+      [-18, -12, -6, 0, 6, 12, 18].forEach(function(x){ pipe('fire', x, 9.6 * q, x, 17.2 * q, 2.92, 0.038); });
+    });
+    pipe('chw', -16.5, -11.6, 16.5, -11.6, 3.55, 0.11);
+    LAYOUT_PIPES[state.layout].forEach(function(a){ pipe.apply(null, a); });
+    return out;
+  }
+
+  // ข้อความเดิมเขียนถึงโถง Atrium — ผัง B ไม่มีโถง จึงแปลงคำให้ตรงกับผังที่ดูอยู่
+  var B_WORDS = [
+    ['โถง Atrium ตรงกลาง', 'แกนลิฟต์ตรงกลาง'], ['รอบโถง Atrium', 'รอบแกนกลาง'], ['รอบ Atrium', 'รอบแกนกลาง'],
+    ['~10,800', '~12,700'], ['ATRIUM CORRIDOR', 'CORE CORRIDOR'], ['ATRIUM OFFICE', 'CORE OFFICE'], ['8-STORY ATRIUM', '8-STORY CORE'],
+    ['Atrium Office', 'Central-Core Office'], ['Wet Core NW/SE', 'แกนกลาง']
+  ];
+  function L(s){
+    if(state.layout === 'B') B_WORDS.forEach(function(w){ s = s.split(w[0]).join(w[1]); });
+    return s;
+  }
+
   /* ===== APP STATE ===== */
   var state = {
     mode: 'ceiling',      // 'ceiling' | 'exterior' | '2d' | 'split'
@@ -582,6 +735,9 @@
     walking: false,
     walkT: 0,
     cadDark: false,
+    planStyle: 'color',   // 'color' | 'iso' | 'blueprint' | 'cad'
+    layout: 'A',          // ผังห้อง ดู ROOMS
+    planSys: {},          // ระบบท่อที่เปิดดูในแปลนสีและแปลน 3 มิติ
     layers: {}
   };
   LAYERS.forEach(function(l){ state.layers[l.id] = l.on; });
@@ -592,6 +748,8 @@
   var pane2d = document.getElementById('pane2d');
   var glCanvas = document.getElementById('glCanvas');
   var cadCanvas = document.getElementById('cadCanvas');
+  var planStage = document.getElementById('planStage');
+  var planGl = document.getElementById('planGl');
   var glStatus = document.getElementById('glStatus');
   var glStatusTxt = document.getElementById('glStatusTxt');
   var hudK = document.getElementById('hudK');
@@ -627,7 +785,9 @@
   function buildClashUI(){
     var host = document.getElementById('clashList');
     host.innerHTML = '';
+    document.getElementById('clashSummary').textContent = CLASHES.filter(clashShown).length + ' / 371';
     CLASHES.forEach(function(c, idx){
+      if(!clashShown(c)) return;
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'clash-item' + (state.activeClash === idx ? ' active' : '');
@@ -685,7 +845,7 @@
 
   function init3D(){
     if(typeof THREE === 'undefined'){
-      glStatusTxt.textContent = 'ไม่สามารถโหลด Three.js จาก CDN ได้ — สามารถใช้งานแท็บ "แปลน CAD 2D" ได้ตามปกติ';
+      glStatusTxt.textContent = 'ไม่สามารถโหลด Three.js จาก CDN ได้ — สามารถใช้งานแท็บ "แปลนชั้น" ได้ตามปกติ';
       return;
     }
     try{
@@ -696,7 +856,7 @@
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
     }catch(e){
-      glStatusTxt.textContent = 'เบราว์เซอร์ไม่รองรับ WebGL — ลองสลับไปที่แท็บ "แปลน CAD 2D"';
+      glStatusTxt.textContent = 'เบราว์เซอร์ไม่รองรับ WebGL — ลองสลับไปที่แท็บ "แปลนชั้น"';
       return;
     }
 
@@ -784,10 +944,12 @@
     scene.add(siteGrid);
     layerMeshes.facade.push(siteGrid);
 
+    var only = null; // 'A' / 'B' = ชิ้นส่วนที่มีเฉพาะผังนั้น
     // Helper to add a box with metadata
     function addBox(parent, layerKey, w, h, d, x, y, z, mat, spec){
       var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       m.position.set(x, y, z);
+      m.userData.layout = only;
       m.castShadow = (layerKey === 'struct' || layerKey === 'hvac');
       m.receiveShadow = true;
       if(spec){ m.userData.spec = spec; pickables.push(m); }
@@ -805,6 +967,7 @@
       if(len < 0.01) return null;
       var geo = new THREE.CylinderGeometry(r, r, len, 10);
       var m = new THREE.Mesh(geo, mat);
+      m.userData.layout = only;
       m.position.copy(v1).add(v2).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
       if(spec){ m.userData.spec = spec; pickables.push(m); }
@@ -856,11 +1019,23 @@
       addBox(fg, 'struct', 12.5, 0.22, 12, -15.25, 0.0, 0,  matSlab, null); // West Wing
       addBox(fg, 'struct', 12.5, 0.22, 12,  15.25, 0.0, 0,  matSlab, null); // East Wing
 
+      // ผัง B: ปิดพื้นโถงกลาง แล้วตั้งแกนลิฟต์ บันได ห้องน้ำ ตรงกลาง
+      only = 'B';
+      addBox(fg, 'struct', 18, 0.22, 12, 0, 0.0, 0, matSlab, null);
+      addBox(fg, 'struct', 17.4, FLOOR_H - 0.1, 11.4, 0, FLOOR_H * 0.5, 0, matCore, null);
+      LAYOUT_PIPES.B.forEach(function(a){
+        var sp = { plumb:[matPlumb, specPlumb], chw:[matChw, specChw], fire:[matFire, specFire] }[a[0]];
+        addPipe(fg, a[0], a[1], a[5], a[2], a[3], a[5], a[4], a[6], sp[0], sp[1]);
+      });
+      only = 'A';
+
       // Atrium glass balustrade railing
       addBox(fg, 'struct', 18.2, 1.05, 0.08, 0, 0.62, -6.0, matFacade, null);
       addBox(fg, 'struct', 18.2, 1.05, 0.08, 0, 0.62,  6.0, matFacade, null);
       addBox(fg, 'struct', 0.08, 1.05, 12.0, -9.0, 0.62, 0, matFacade, null);
       addBox(fg, 'struct', 0.08, 1.05, 12.0,  9.0, 0.62, 0, matFacade, null);
+
+      only = null;
 
       // 2) STRUCTURAL COLUMNS ON GRID A..H × 1..7 (skipping inside atrium hole)
       for(var ix = 0; ix < GRID_X.length; ix++){
@@ -886,8 +1061,10 @@
         addBox(fg, 'struct', 0.36, 0.42, 36.4, gx, 3.68, 0, matBeam, specBeam);
       });
       // Structural Core Shafts (Elevator / MEP Risers at Grid B-2 and G-6)
+      only = 'A';
       addBox(fg, 'struct', 5.2, FLOOR_H - 0.1, 4.4, -18.0, FLOOR_H * 0.5, -15.0, matCore, null);
       addBox(fg, 'struct', 5.2, FLOOR_H - 0.1, 4.4,  18.0, FLOOR_H * 0.5,  15.0, matCore, null);
+      only = null;
 
       // Floor architectural layout lines & steel MEP hanger rods on Level 5 (Above-Ceiling realism!)
       if(f === 4){
@@ -946,7 +1123,9 @@
       addPipe(fg, 'chw', -13.6, chwY, -11.9, -13.6, chwY,  11.9, 0.10, matChw, specChw);
       addPipe(fg, 'chw',  13.6, chwY, -11.9,  13.6, chwY,  11.9, 0.10, matChw, specChw);
       // Vertical riser in NW shaft
+      only = 'A';
       addPipe(fg, 'chw', -15.6, 0.1, -13.5, -15.6, FLOOR_H, -13.5, 0.13, matChw, specChw);
+      only = null;
 
       // 6) ELECTRICAL CABLE TRAYS (Amber/Gold — FFL +3.08m)
       var elecY = 3.08;
@@ -986,11 +1165,14 @@
           addPipe(fg, 'fire', sx, fireY,  12.8, sx, 2.74,  12.8, 0.022, matFire, specFire);
         });
         // Fire standpipe riser
+        only = 'A';
         addPipe(fg, 'fire', 15.5, 0.1, 13.4, 15.5, FLOOR_H, 13.4, 0.10, matFire, specFire);
+        only = null;
       }
 
       // 8) PLUMBING & SANITARY (Green — Wet cores NW & SE + sloped drains)
       var plbY = 3.44;
+      only = 'A';
       // NW wet core branches
       addPipe(fg, 'plumb', -19.5, plbY, -12.5, -9.5, plbY - 0.12, -12.5, 0.085, matPlumb, specPlumb);
       addPipe(fg, 'plumb', -17.2, plbY, -16.8, -17.2, plbY - 0.08, -7.2, 0.075, matPlumb, specPlumb);
@@ -1000,6 +1182,8 @@
       // Vertical risers
       addPipe(fg, 'plumb', -15.9, 0.1, -13.1, -15.9, FLOOR_H, -13.1, 0.095, matPlumb, specPlumb);
       addPipe(fg, 'plumb',  15.9, 0.1,  13.1,  15.9, FLOOR_H,  13.1, 0.095, matPlumb, specPlumb);
+
+      only = null;
 
       // 9) SUSPENDED CEILING TILES (y = 2.76m — toggleable!)
       addBox(fg, 'ceiling', 42.2, 0.05, 11.8,  0, 2.76, -12.1, matCeiling, null);
@@ -1037,7 +1221,11 @@
     var topGrp = floorGroups[NUM_FLOORS - 1];
     addBox(topGrp, 'struct', 43.2, 0.32, 37.2, 0, FLOOR_H + 0.08, 0, matSlab, null);
     // Atrium skylight glass dome frame
+    only = 'A';
     addBox(topGrp, 'facade', 18.4, 0.8, 12.4, 0, FLOOR_H + 0.55, 0, matFacade, null);
+    only = 'B'; // ห้องเครื่องลิฟต์
+    addBox(topGrp, 'struct', 10, 2.6, 6, 0, FLOOR_H + 1.5, -2.6, matCore, null);
+    only = null;
     // Rooftop Chillers & Cooling Towers
     addBox(topGrp, 'hvac', 8.5, 2.8, 5.2, -13.5, FLOOR_H + 1.55, -12.0, matHvacSup,
       makeSpec('ROOFTOP PLANT', '#2563eb', 'หอผึ่งน้ำ & เครื่องทำน้ำเย็น (Chiller Plant)',
@@ -1075,6 +1263,8 @@
     scene.userData.matFacade = matFacade;
   }
 
+  function inLayout(m){ return !m.userData.layout || m.userData.layout === state.layout; }
+
   function apply3DVisibility(){
     if(!floorGroups.length) return;
     var expGap = (state.explode / 100) * 5.2;
@@ -1085,11 +1275,11 @@
     LAYERS.forEach(function(l){
       var arr = layerMeshes[l.id] || [];
       var vis = !!state.layers[l.id];
-      for(var i = 0; i < arr.length; i++){ arr[i].visible = vis; }
+      for(var i = 0; i < arr.length; i++){ arr[i].visible = vis && inLayout(arr[i]); }
     });
     // Hide exterior curtain glass in ceiling walkthrough mode so interior view stays bright & crisp
     var hideGlass = (state.mode === 'ceiling') || (state.glassOpacity <= 0.01);
-    layerMeshes.facade.forEach(function(m){ m.visible = !hideGlass; });
+    layerMeshes.facade.forEach(function(m){ m.visible = !hideGlass && inLayout(m); });
     if(scene && scene.userData.matFacade){
       scene.userData.matFacade.opacity = state.glassOpacity;
     }
@@ -1101,12 +1291,13 @@
       if(isSel) col = 0xf59e0b;
       cm.sph.material.color.setHex(col);
       cm.ring.material.color.setHex(col);
-      cm.grp.visible = state.clashConflict || isSel;
+      cm.grp.visible = clashShown(cm.data) && (state.clashConflict || isSel);
     });
   }
 
   /* ===== CAMERA PRESETS ===== */
   function setCameraPreset(preset){
+    state.preset = preset;
     state.walking = false;
     document.getElementById('btnWalk').textContent = '▶ เดินสำรวจ';
     document.querySelectorAll('.cam-pill[data-cam]').forEach(function(b){
@@ -1168,6 +1359,7 @@
       hudT.textContent = 'แยกชั้นอาคาร (Exploded View)';
       hudS.textContent = 'แยกแต่ละชั้นออกจากกันเพื่อดูความต่อเนื่องของปล่องชาร์ปต์แนวดิ่ง (Vertical Risers) และการวางระบบแต่ละชั้น';
     }
+    [hudK, hudT, hudS].forEach(function(el){ el.textContent = L(el.textContent); });
   }
 
   function animate3D(){
@@ -1296,10 +1488,10 @@
     elSys.style.color = sp.sysColor;
     elSys.style.border = '1px solid ' + sp.sysColor + '88';
     document.getElementById('specTitle').textContent = sp.title;
-    document.getElementById('specDesc').textContent = sp.desc;
+    document.getElementById('specDesc').textContent = L(sp.desc);
     var grid = document.getElementById('specGrid');
     grid.innerHTML = sp.specs.map(function(kv){
-      return '<div class="spec-cell"><small>'+kv[0]+'</small><b>'+kv[1]+'</b></div>';
+      return '<div class="spec-cell"><small>'+kv[0]+'</small><b>'+L(kv[1])+'</b></div>';
     }).join('');
     specCard.classList.add('show');
   }
@@ -1311,18 +1503,20 @@
      ========================================================================= */
   var cad = { zoom: 1.0, panX: 0, panY: 0, dragging: false, lx: 0, ly: 0 };
 
-  function drawCAD(){
-    var rect = pane2d.getBoundingClientRect();
+  function drawSheet(){
+    var view = planView(), rect = view.rect;
     if(rect.width < 10 || rect.height < 10) return;
+    var blue = state.planStyle === 'blueprint';
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     cadCanvas.width = Math.round(rect.width * dpr);
     cadCanvas.height = Math.round(rect.height * dpr);
 
     var ctx = cadCanvas.getContext('2d');
+    if(blue) ctx = blueCtx(ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     var W = rect.width, H = rect.height;
-    var dark = state.cadDark;
+    var dark = blue || state.cadDark;
 
     // Sheet background
     ctx.fillStyle = dark ? '#081224' : '#f4f6fa';
@@ -1330,10 +1524,7 @@
 
     // Compute virtual CAD sheet dimensions (1280 × 840 logical units)
     var sheetW = 1280, sheetH = 840;
-    var fitScale = Math.min((W - 28) / sheetW, (H - 28) / sheetH);
-    var sc = fitScale * cad.zoom;
-    var ox = (W - sheetW * sc) * 0.5 + cad.panX;
-    var oy = (H - sheetH * sc) * 0.5 + cad.panY;
+    var sc = view.sc, ox = view.ox, oy = view.oy;
 
     ctx.save();
     ctx.translate(ox, oy);
@@ -1431,11 +1622,14 @@
       // Office room partitions (light architectural lines)
       ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.55)';
       ctx.lineWidth = 0.8;
-      [-15, -9, -3, 3, 9, 15].forEach(function(x){
-        ctx.beginPath(); ctx.moveTo(wx(x), wz(-18.5)); ctx.lineTo(wx(x), wz(-12.5)); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(wx(x), wz(12.5));  ctx.lineTo(wx(x), wz(18.5));  ctx.stroke();
+      ctx.beginPath();
+      rooms().forEach(function(r){
+        roomWalls(r).forEach(function(s){ ctx.moveTo(wx(s[0]), wz(s[1])); ctx.lineTo(wx(s[2]), wz(s[3])); });
       });
+      ctx.stroke();
 
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if(state.layout === 'A'){
       // Central Atrium Open Void
       ctx.fillStyle = dark ? '#081224' : '#e8eef5';
       ctx.fillRect(wx(-9), wz(-6), 18 * ppm, 12 * ppm);
@@ -1457,7 +1651,7 @@
       ctx.fillText('18.0m × 12.0m CLEAR VOID', planCX, planCY + 10);
 
       // Service Cores (NW & SE Elevators / MEP Shafts)
-      function drawCore(x, z, label){
+      var drawCore = function(x, z, label){
         ctx.fillStyle = dark ? 'rgba(71,85,105,0.45)' : 'rgba(203,213,225,0.65)';
         ctx.strokeStyle = dark ? '#cbd5e1' : '#334155';
         ctx.lineWidth = 1.4;
@@ -1466,9 +1660,22 @@
         ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
         ctx.font = '700 9.5px "JetBrains Mono", monospace';
         ctx.fillText(label, wx(x), wz(z));
-      }
+      };
       drawCore(-18.0, -15.0, 'CORE-NW / AHU');
       drawCore( 18.0,  15.0, 'CORE-SE / ELEC');
+      } else {
+        ctx.fillStyle = dark ? 'rgba(71,85,105,0.45)' : 'rgba(203,213,225,0.65)';
+        ctx.fillRect(wx(-9), wz(-6), 18 * ppm, 12 * ppm);
+        ctx.strokeStyle = dark ? '#cbd5e1' : '#334155'; ctx.lineWidth = 1.6;
+        ctx.strokeRect(wx(-9), wz(-6), 18 * ppm, 12 * ppm);
+        ctx.lineWidth = 1.1; ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        [['STAIR 1', 0], ['LIFT LOBBY', 1], ['ELEC / AHU', 2], ['WC (F)', 3], ['WC (M)', 4], ['STAIR 2', 5]].forEach(function(q){
+          var r = ROOMS.B[q[1]];
+          ctx.strokeRect(wx(r.x1), wz(r.z1), (r.x2 - r.x1) * ppm, (r.z2 - r.z1) * ppm);
+          ctx.fillText(q[0], wx((r.x1 + r.x2) / 2), wz((r.z1 + r.z2) / 2));
+        });
+      }
 
       // Structural Columns (solid squares)
       ctx.fillStyle = dark ? '#cbd5e1' : '#1e293b';
@@ -1533,6 +1740,14 @@
       ctx.restore();
     }
 
+    function layoutLines(sys){ // แนวท่อที่ต่างกันตามผัง
+      ctx.beginPath();
+      LAYOUT_PIPES[state.layout].forEach(function(a){
+        if(a[0] === sys){ ctx.moveTo(wx(a[1]), wz(a[2])); ctx.lineTo(wx(a[3]), wz(a[4])); }
+      });
+      ctx.stroke();
+    }
+
     // 6. CHILLED WATER PIPING (Teal Double Parallel Lines)
     if(state.layers.chw){
       ctx.strokeStyle = dark ? '#22d3ee' : '#0891b2';
@@ -1545,6 +1760,7 @@
       pipeLine(-16.5,  11.9, 16.5,  11.9);
       pipeLine(-13.6, -11.9, -13.6, 11.9);
       pipeLine( 13.6, -11.9,  13.6, 11.9);
+      layoutLines('chw');
     }
 
     // 7. ELECTRICAL CABLE TRAYS (Amber/Gold Ladder Pattern)
@@ -1568,12 +1784,7 @@
     if(state.layers.plumb){
       ctx.strokeStyle = dark ? '#34d399' : '#059669';
       ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(wx(-19.5), wz(-12.5)); ctx.lineTo(wx(-9.5), wz(-12.5));
-      ctx.moveTo(wx(-17.2), wz(-16.8)); ctx.lineTo(wx(-17.2), wz(-7.2));
-      ctx.moveTo(wx(9.5), wz(12.5));    ctx.lineTo(wx(19.5), wz(12.5));
-      ctx.moveTo(wx(17.2), wz(7.2));    ctx.lineTo(wx(17.2), wz(16.8));
-      ctx.stroke();
+      layoutLines('plumb');
     }
 
     // 9. FIRE PROTECTION SPRINKLER PIPING & HEADS (Red)
@@ -1586,6 +1797,7 @@
       ctx.moveTo(wx(-14.6), wz(-15.0)); ctx.lineTo(wx(-14.6), wz(15.0));
       ctx.moveTo(wx(14.6), wz(-15.0));  ctx.lineTo(wx(14.6), wz(15.0));
       ctx.stroke();
+      layoutLines('fire');
 
       ctx.lineWidth = 1.0;
       [-18, -12, -6, 0, 6, 12, 18].forEach(function(sx){
@@ -1606,6 +1818,7 @@
 
     // 10. CLASH / REVISION CLOUD MARKERS ON 2D SHEET
     CLASHES.forEach(function(c, idx){
+      if(!clashShown(c)) return;
       var cx = wx(c.x), cy = wz(c.z);
       var isSel = (state.activeClash === idx);
       var col = isSel ? '#f59e0b' : (state.clashConflict ? '#ef4444' : '#10b981');
@@ -1651,13 +1864,13 @@
     ctx.strokeRect(bx, 32, bw, 94);
     ctx.fillStyle = dark ? '#94a3b8' : '#475569';
     ctx.font = '700 9.5px "JetBrains Mono", monospace';
-    ctx.fillText('KEY PLAN · 8-STORY ATRIUM', bx + 8, 46);
+    ctx.fillText(L('KEY PLAN · 8-STORY ATRIUM'), bx + 8, 46);
     // Mini footprint inside key plan
     ctx.fillStyle = dark ? 'rgba(56,189,248,0.18)' : 'rgba(37,99,235,0.12)';
     ctx.strokeStyle = dark ? '#38bdf8' : '#1d4ed8';
     ctx.fillRect(bx + 54, 56, 118, 60);
     ctx.strokeRect(bx + 54, 56, 118, 60);
-    ctx.fillStyle = dark ? '#0b1830' : '#ffffff';
+    ctx.fillStyle = state.layout === 'B' ? (dark ? '#94a3b8' : '#64748b') : (dark ? '#0b1830' : '#ffffff');
     ctx.fillRect(bx + 88, 72, 50, 28);
     ctx.strokeRect(bx + 88, 72, 50, 28);
 
@@ -1747,7 +1960,7 @@
     ctx.fillText('PROJECT', bx + 10, sy + 18);
     ctx.fillStyle = dark ? '#ffffff' : '#0f172a';
     ctx.font = '700 12px "JetBrains Mono", monospace';
-    ctx.fillText('8-STORY ATRIUM OFFICE', bx + 10, sy + 36);
+    ctx.fillText(L('8-STORY ATRIUM OFFICE'), bx + 10, sy + 36);
     ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
     ctx.font = '500 9.5px "JetBrains Mono", monospace';
     ctx.fillText('TYPICAL FLOOR MEP COORDINATION', bx + 10, sy + 54);
@@ -1765,66 +1978,481 @@
     ctx.restore();
   }
 
-  /* ===== 2D CAD PAN / ZOOM / CLICK + LIVE GRID COORDS ===== */
-  var cadMoved = false;
-  function cadEventToWorld(e){
-    var rect = pane2d.getBoundingClientRect();
-    var W = rect.width, H = rect.height;
-    var sheetW = 1280, sheetH = 840;
-    var fitScale = Math.min((W - 28) / sheetW, (H - 28) / sheetH);
-    var sc = fitScale * cad.zoom;
-    var ox = (W - sheetW * sc) * 0.5 + cad.panX;
-    var oy = (H - sheetH * sc) * 0.5 + cad.panY;
-    var sx = (e.clientX - rect.left - ox) / sc;
-    var sy = (e.clientY - rect.top - oy) / sc;
-    return { wx: (sx - 514) / 17.2, wz: (sy - 415) / 17.2 };
+  /* =========================================================================
+     แปลนแบบอื่น: สีห้อง · พิมพ์เขียว · 3 มิติ (ใช้ห้องและแนวท่อชุดเดียวกันจาก ROOMS / planSystems)
+     ========================================================================= */
+  var ROOM_COL = {
+    office:'#dcebf9', meet:'#fde9c4', exec:'#e7e0f7', wc:'#cdeeeb', lift:'#d3dae4', stair:'#e6dfd2',
+    pantry:'#fbd9d1', store:'#e9e5da', train:'#fdf2b3', elec:'#f6dcae'
+  };
+  var ROOM_KIND = {
+    office:'พื้นที่ทำงาน', meet:'ห้องประชุม', exec:'ห้องทำงานส่วนตัว', wc:'ห้องน้ำ', lift:'สัญจรแนวตั้ง', stair:'ทางหนีไฟ',
+    pantry:'ส่วนบริการ', store:'ส่วนบริการ', train:'ห้องอบรม', elec:'ห้องงานระบบ'
+  };
+  var SYS_COL = { hvac:'#2563eb', chw:'#0891b2', elec:'#d97706', plumb:'#059669', fire:'#dc2626' };
+
+  function rooms(){ return ROOMS[state.layout]; }
+  function roomArea(r){ return Math.round((r.x2 - r.x1) * (r.z2 - r.z1)); }
+
+  // ผนังของห้องเป็นท่อนตรง เว้นช่องประตูด้านที่ติดทางเดิน
+  function roomWalls(r){
+    if(r.t === 'office' && !r.door) return [];
+    var out = [], gap = (r.x2 - r.x1 > 9) ? 1.8 : 1.1;
+    [['n', r.x1, r.z1, r.x2, r.z1], ['s', r.x1, r.z2, r.x2, r.z2], ['w', r.x1, r.z1, r.x1, r.z2], ['e', r.x2, r.z1, r.x2, r.z2]].forEach(function(s){
+      if(s[0] !== r.door){ out.push(s.slice(1)); return; }
+      var mx = (s[1] + s[3]) / 2, mz = (s[2] + s[4]) / 2, horiz = s[2] === s[4], g = gap / 2;
+      out.push(horiz ? [s[1], s[2], mx - g, s[2]] : [s[1], s[2], s[1], mz - g]);
+      out.push(horiz ? [mx + g, s[2], s[3], s[4]] : [s[1], mz + g, s[3], s[4]]);
+    });
+    return out;
   }
-  cadCanvas.addEventListener('pointerdown', function(e){
-    cad.dragging = true; cadMoved = false; cad.lx = e.clientX; cad.ly = e.clientY;
-    cadCanvas.setPointerCapture(e.pointerId);
-  });
-  cadCanvas.addEventListener('pointermove', function(e){
-    var p = cadEventToWorld(e);
-    var elCoord = document.getElementById('cadCoord');
-    if(elCoord && Math.abs(p.wx) <= 23 && Math.abs(p.wz) <= 20){
-      var ix = Math.max(0, Math.min(7, Math.round((p.wx + 21) / 6)));
-      var iz = Math.max(0, Math.min(6, Math.round((p.wz + 18) / 6)));
-      elCoord.textContent = 'GRID ' + GRID_X_LBL[ix] + '-' + GRID_Z_LBL[iz] + ' · (' + p.wx.toFixed(1) + 'm, ' + p.wz.toFixed(1) + 'm)';
+
+  // เฟอร์นิเจอร์เป็นกล่อง [x กลาง, z กลาง, กว้าง, ลึก, สูง]
+  function roomFurniture(r){
+    var w = r.x2 - r.x1, d = r.z2 - r.z1, cx = (r.x1 + r.x2) / 2, cz = (r.z1 + r.z2) / 2, f = [], i, j, n;
+    var back = r.door === 's' ? -1 : 1; // ผนังด้านตรงข้ามประตู
+    if(r.t === 'office'){
+      var nx = Math.max(1, Math.floor((w - 1.6) / 2.6)), nz = Math.max(1, Math.floor((d - 1.6) / 3));
+      for(i = 0; i < nx; i++) for(j = 0; j < nz; j++){
+        var dx = cx + (i - (nx - 1) / 2) * 2.6, dz = cz + (j - (nz - 1) / 2) * 3;
+        f.push([dx, dz - 0.4, 1.6, 0.7, 0.74], [dx, dz + 0.4, 1.6, 0.7, 0.74]);
+      }
+    } else if(r.t === 'meet'){
+      f.push([cx, cz, w * 0.5, 1.4, 0.74]);
+      n = Math.max(2, Math.floor(w * 0.5 / 0.95));
+      for(i = 0; i < n; i++){
+        var sx = cx + (i - (n - 1) / 2) * 0.95;
+        f.push([sx, cz - 1.15, 0.5, 0.5, 0.45], [sx, cz + 1.15, 0.5, 0.5, 0.45]);
+      }
+    } else if(r.t === 'exec'){
+      f.push([cx, cz + back * 1.2, 2, 0.9, 0.74], [cx, cz + back * 2.1, 0.6, 0.6, 0.5], [cx - w * 0.28, cz - back * 1.4, 0.9, 1.8, 0.45]);
+    } else if(r.t === 'train'){
+      n = Math.floor((w - 2) / 1.9);
+      for(i = 0; i < n; i++) for(j = 0; j < 3; j++) f.push([cx + (i - (n - 1) / 2) * 1.9, cz + (j - 1) * 1.5, 1.4, 0.5, 0.74]);
+    } else if(r.t === 'wc'){
+      n = Math.floor((w - 0.8) / 1.15);
+      for(i = 0; i < n; i++) f.push([cx + (i - (n - 1) / 2) * 1.15, cz - (r.door === 's' ? 1 : -1) * (d / 2 - 0.95), 0.95, 1.5, 1.0]);
+    } else if(r.t === 'lift'){
+      n = Math.min(4, Math.floor((w - 0.6) / 2.3));
+      for(i = 0; i < n; i++) f.push([cx + (i - (n - 1) / 2) * 2.3, cz + back * (d / 2 - 1.4), 1.9, 1.9, 1.15]);
+    } else if(r.t === 'stair'){
+      for(i = 0; i < 9; i++) f.push([cx - w * 0.2, cz + (i - 4) * 0.4, w * 0.34, 0.38, 0.12 * (i + 1)], [cx + w * 0.2, cz - (i - 4) * 0.4, w * 0.34, 0.38, 0.12 * (i + 1)]);
+    } else if(r.t === 'pantry'){
+      f.push([cx, cz + back * (d / 2 - 0.6), w * 0.8, 0.7, 0.9], [cx - 1.2, cz - back * 1.2, 1, 1, 0.74], [cx + 1.2, cz - back * 1.2, 1, 1, 0.74]);
+    } else { // store / elec
+      for(i = -1; i <= 1; i++) f.push([cx + i * w * 0.27, cz + back * 0.6, w * 0.14, d * 0.55, 1.1]);
     }
-    if(!cad.dragging) return;
-    var dx = e.clientX - cad.lx, dy = e.clientY - cad.ly;
-    if(Math.abs(dx) + Math.abs(dy) > 2) cadMoved = true;
-    cad.panX += dx;
-    cad.panY += dy;
-    cad.lx = e.clientX; cad.ly = e.clientY;
+    return f;
+  }
+
+  // วาดแปลนสีลง canvas ใดก็ได้ — ใช้ทั้งหน้าแปลนสีและเป็นลายพื้นของแปลน 3 มิติ
+  function paintRooms(ctx, X, Z, m, o){
+    function rect(x1, z1, x2, z2){ ctx.fillRect(X(x1), Z(z1), (x2 - x1) * m, (z2 - z1) * m); }
+    ctx.fillStyle = '#f7f4ee'; rect(-21.5, -18.5, 21.5, 18.5);
+    rooms().forEach(function(r){ ctx.fillStyle = ROOM_COL[r.t]; rect(r.x1, r.z1, r.x2, r.z2); });
+
+    if(state.layout === 'A'){ // ช่องเปิดโถงกลาง
+      ctx.fillStyle = '#c9d4e0'; rect(-9, -6, 9, 6);
+      ctx.strokeStyle = 'rgba(71,85,105,.35)'; ctx.lineWidth = Math.max(0.6, 0.05 * m);
+      ctx.beginPath(); ctx.moveTo(X(-9), Z(-6)); ctx.lineTo(X(9), Z(6)); ctx.moveTo(X(9), Z(-6)); ctx.lineTo(X(-9), Z(6)); ctx.stroke();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = Math.max(1, 0.1 * m);
+      ctx.strokeRect(X(-9), Z(-6), 18 * m, 12 * m);
+    }
+    if(o.solid){
+      ctx.lineWidth = Math.max(0.4, 0.035 * m);
+      rooms().forEach(function(r){
+        roomFurniture(r).forEach(function(b){
+          ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.strokeStyle = 'rgba(51,65,85,.38)';
+          ctx.fillRect(X(b[0] - b[2] / 2), Z(b[1] - b[3] / 2), b[2] * m, b[3] * m);
+          ctx.strokeRect(X(b[0] - b[2] / 2), Z(b[1] - b[3] / 2), b[2] * m, b[3] * m);
+        });
+      });
+      ctx.strokeStyle = '#334155'; ctx.lineCap = 'square'; ctx.lineWidth = Math.max(1, 0.16 * m);
+      ctx.beginPath();
+      rooms().forEach(function(r){ roomWalls(r).forEach(function(s){ ctx.moveTo(X(s[0]), Z(s[1])); ctx.lineTo(X(s[2]), Z(s[3])); }); });
+      ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.lineWidth = Math.max(1.6, 0.26 * m); ctx.strokeRect(X(-21.5), Z(-18.5), 43 * m, 37 * m);
+      ctx.fillStyle = '#1e293b';
+      eachColumn(function(x, z){ ctx.fillRect(X(x) - 0.31 * m, Z(z) - 0.31 * m, 0.62 * m, 0.62 * m); });
+    }
+  }
+
+  function eachColumn(cb){
+    GRID_X.forEach(function(x){ GRID_Z.forEach(function(z){ if(!(Math.abs(x) < 8.5 && Math.abs(z) < 5.5)) cb(x, z); }); });
+  }
+
+  function labelList(){
+    var list = rooms().map(function(r){ return { l:r.name.split('|'), x:(r.x1 + r.x2) / 2, z:(r.z1 + r.z2) / 2, w:r.x2 - r.x1, d:r.z2 - r.z1, bg:ROOM_COL[r.t], sub:roomArea(r) + ' ตร.ม.' }; });
+    if(state.layout === 'A') list.push({ l:['โถงกลาง', '(เปิดโล่ง)'], x:0, z:0, w:18, d:12, bg:'#c9d4e0', sub:'216 ตร.ม.' });
+    return list;
+  }
+
+  // at(x, z) คืน {x, y, m} = ตำแหน่งบนจอและพิกเซลต่อเมตรตรงจุดนั้น
+  function paintLabels(ctx, at, maxPx, noArea){
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    labelList().forEach(function(L0){
+      var q = at(L0.x, L0.z);
+      function font(px, wt){ ctx.font = wt + ' ' + px + 'px "IBM Plex Sans Thai", sans-serif'; }
+      var px = maxPx, room = L0.w * q.m * 0.92;
+      font(px, 700);
+      var widest = Math.max.apply(null, L0.l.map(function(s){ return ctx.measureText(s).width; }));
+      px = Math.min(px, px * room / widest, L0.d * q.m * 0.95 / (L0.l.length * 1.28));
+      if(px < 7.5) return; // ห้องเล็กเกินจะอ่านออก ไม่เขียนทับกัน (แตะห้องดูชื่อได้)
+      var sub = !noArea && px >= 9.5 && L0.d * q.m > (L0.l.length + 0.9) * px * 1.28, lines = L0.l.length + (sub ? 0.9 : 0), lh = px * 1.28, h = lines * lh;
+      font(px, 700);
+      widest = Math.max.apply(null, L0.l.map(function(s){ return ctx.measureText(s).width; }));
+      ctx.globalAlpha = 0.88; ctx.fillStyle = L0.bg;
+      ctx.fillRect(q.x - widest / 2 - 3, q.y - h / 2 - 1, widest + 6, h + 2);
+      ctx.globalAlpha = 1; ctx.fillStyle = '#172033';
+      L0.l.forEach(function(s, i){ ctx.fillText(s, q.x, q.y - h / 2 + lh * (i + 0.5)); });
+      if(sub){ font(px * 0.8, 500); ctx.fillStyle = '#475569'; ctx.fillText(L0.sub, q.x, q.y + h / 2 - lh * 0.42); }
+    });
+  }
+
+  // ขนาด/ตำแหน่งแปลนบนจอ ใช้ร่วมกันทั้งตอนวาดและตอนแปลงจุดที่แตะกลับเป็นเมตร
+  function planView(){
+    var r = planStage.getBoundingClientRect(), W = r.width, H = r.height, base, v;
+    if(state.planStyle === 'color'){
+      base = Math.max(1, Math.min((W - 16) / 43.6, (H - 66) / 37.6)) * cad.zoom;
+      v = { m:base, cx:W / 2 + cad.panX, cy:(H - 48) / 2 + 2 + cad.panY };
+    } else if(W < 700){ // จอเล็ก: ขยายให้ตัวแปลนเต็มจอ กรอบชื่อแบบอยู่ทางขวา เลื่อนไปดูได้
+      base = Math.min((W - 12) / 890, (H - 12) / 780) * cad.zoom;
+      v = { sc:base, ox:W / 2 - 514 * base + cad.panX, oy:H / 2 - 415 * base + cad.panY };
+    } else {
+      base = Math.min((W - 28) / 1280, (H - 62) / 840) * cad.zoom;
+      v = { sc:base, ox:(W - 1280 * base) / 2 + cad.panX, oy:(H - 42 - 840 * base) / 2 + cad.panY };
+    }
+    v.W = W; v.H = H; v.rect = r;
+    return v;
+  }
+
+  function drawColorPlan(){
+    var v = planView();
+    if(v.W < 10 || v.H < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cadCanvas.width = Math.round(v.W * dpr); cadCanvas.height = Math.round(v.H * dpr);
+    var ctx = cadCanvas.getContext('2d'), m = v.m;
+    function X(x){ return v.cx + x * m; }
+    function Z(z){ return v.cy + z * m; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#e8ecf1'; ctx.fillRect(0, 0, v.W, v.H);
+    paintRooms(ctx, X, Z, m, { solid:true });
+
+    ctx.save(); ctx.globalAlpha = 0.5;
+    planSystems().forEach(function(p){
+      if(!state.planSys[p.sys]) return;
+      ctx.fillStyle = ctx.strokeStyle = SYS_COL[p.sys];
+      if(p.w) ctx.fillRect(X(p.x - p.w / 2), Z(p.z - p.d / 2), p.w * m, p.d * m);
+      else { ctx.lineWidth = Math.max(1.4, p.r * 2.4 * m); ctx.beginPath(); ctx.moveTo(X(p.x1), Z(p.z1)); ctx.lineTo(X(p.x2), Z(p.z2)); ctx.stroke(); }
+    });
+    ctx.restore();
+    paintLabels(ctx, function(x, z){ return { x: X(x), y: Z(z), m: m }; }, Math.min(16, Math.max(10, m * 0.78)));
+
+    var c = CLASHES[state.activeClash];
+    if(c){
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(X(c.x), Z(c.z), 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#92400e';
+      ctx.fillText(c.id, X(c.x), Z(c.z) - 21);
+    }
+  }
+
+  // พิมพ์เขียว: วาดด้วยโค้ดชุดเดียวกับ CAD แต่แปลงสีทุกเส้นเป็นขาวบนพื้นน้ำเงิน
+  var BLUE = {
+    '#081224':'#0b3680', '#0b1830':'#0f459c', '#0f2344':'#0f459c', '#111827':'#0b3680', '#3b0a0a':'#5c1f45',
+    '#38bdf8':'#ffffff', '#e2e8f0':'#ffffff', '#cbd5e1':'#ffffff', '#94a3b8':'rgba(255,255,255,.78)',
+    '#64748b':'rgba(255,255,255,.8)', '#334155':'rgba(255,255,255,.45)',
+    '#60a5fa':'#cfe3ff', '#2563eb':'#9cc5ff', '#0284c7':'#c5e8ff', '#22d3ee':'#a5f3fc', '#06b6d4':'#a5f3fc',
+    '#fbbf24':'#fde68a', '#f59e0b':'#fde68a', '#34d399':'#bbf7d0', '#10b981':'#bbf7d0', '#6ee7b7':'#bbf7d0',
+    '#f87171':'#fecaca', '#ef4444':'#fecaca', '#fca5a5':'#fecaca'
+  };
+  function blueCtx(ctx){
+    function tone(c, fill){
+      if(typeof c !== 'string') return c;
+      if(c.charAt(0) === '#'){
+        var hit = BLUE[c.slice(0, 7).toLowerCase()] || c.slice(0, 7);
+        return c.length === 9 && hit.charAt(0) === '#' ? hit + c.slice(7) : hit;
+      }
+      return c.replace(/rgba\([^)]*,\s*([\d.]+)\)/, function(_m, a){ return 'rgba(255,255,255,' + Math.min(1, a * (fill ? 0.3 : 1.3)) + ')'; });
+    }
+    return new Proxy(ctx, {
+      get: function(t, k){ var val = t[k]; return typeof val === 'function' ? val.bind(t) : val; },
+      set: function(t, k, val){ t[k] = (k === 'fillStyle' || k === 'strokeStyle') ? tone(val, k === 'fillStyle') : val; return true; }
+    });
+  }
+
+  /* ----- แปลน 3 มิติ: ตัดผนังที่ 1.2 ม. มองเฉียงจากด้านบน ----- */
+  var iso = { r:null, scene:null, cam:null, group:null, key:'', yaw:0, pitch:1.02, failed:false, queued:false };
+
+  function isoInit(){
+    if(iso.r || iso.failed) return !iso.failed;
+    try{
+      iso.r = new THREE.WebGLRenderer({ canvas: planGl, antialias: true });
+    }catch(e){
+      iso.failed = true;
+      return false;
+    }
+    iso.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    iso.r.shadowMap.enabled = true; iso.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    iso.r.setClearColor(0xe8ecf1);
+    iso.scene = new THREE.Scene();
+    iso.cam = new THREE.PerspectiveCamera(32, 1, 1, 400);
+    iso.scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.42);
+    sun.position.set(-24, 46, -20); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    var sc = sun.shadow.camera; sc.left = sc.bottom = -32; sc.right = sc.top = 32; sc.near = 5; sc.far = 120;
+    sun.shadow.bias = -0.0008;
+    iso.scene.add(sun);
+    return true;
+  }
+
+  function isoBuild(){
+    var key = [state.layout, state.activeClash].concat(Object.keys(SYS_COL).map(function(k){ return +!!state.planSys[k]; })).join();
+    if(key === iso.key) return;
+    iso.key = key;
+    if(iso.group){
+      iso.scene.remove(iso.group);
+      iso.group.traverse(function(o){
+        if(o.geometry) o.geometry.dispose();
+        if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      });
+    }
+    var g = iso.group = new THREE.Group(), mats = {};
+    function mat(c, op){
+      return mats[c + op] || (mats[c + op] = new THREE.MeshLambertMaterial({ color: c, transparent: !!op, opacity: op || 1 }));
+    }
+    function box(x, y, z, w, h, d, m, noShadow){
+      var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      b.position.set(x, y, z); b.castShadow = !noShadow; b.receiveShadow = true; g.add(b); return b;
+    }
+
+    // พื้นชั้น ลงสีตามห้อง
+    var m = 40, cv = document.createElement('canvas'); cv.width = 43 * m; cv.height = 37 * m;
+    var c2 = cv.getContext('2d'), X = function(x){ return (x + 21.5) * m; }, Z = function(z){ return (z + 18.5) * m; };
+    paintRooms(c2, X, Z, m, { solid:false });
+    var shape = new THREE.Shape([[-21.5, -18.5], [21.5, -18.5], [21.5, 18.5], [-21.5, 18.5]].map(function(p){ return new THREE.Vector2(p[0], p[1]); }));
+    if(state.layout === 'A') shape.holes.push(new THREE.Path([[-9, -6], [-9, 6], [9, 6], [9, -6]].map(function(p){ return new THREE.Vector2(p[0], p[1]); })));
+    var geo = new THREE.ShapeGeometry(shape), pos = geo.attributes.position, uv = geo.attributes.uv;
+    for(var i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 21.5) / 43, (pos.getY(i) + 18.5) / 37);
+    var tex = new THREE.CanvasTexture(cv); tex.anisotropy = iso.r.capabilities.getMaxAnisotropy();
+    var floor = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+
+    // ขอบพื้น และชั้นล่างที่มองทะลุโถงกลางลงไปเห็น
+    var slab = mat(0xb9c3cf);
+    [[0, -18.5, 43.2, 0.2], [0, 18.5, 43.2, 0.2]].forEach(function(s){ box(s[0], -0.28, s[1], s[2], 0.5, s[3], slab); });
+    [-21.5, 21.5].forEach(function(x){ box(x, -0.28, 0, 0.2, 0.5, 37, slab); });
+    if(state.layout === 'A'){
+      box(0, -4.1, 0, 22, 0.2, 16, mat(0xaebccb));
+      var glass = mat(0x7dd3fc, 0.45);
+      [-6, 6].forEach(function(z){ box(0, 0.55, z, 18, 1.1, 0.07, glass, true); box(0, -0.28, z, 18, 0.5, 0.1, slab); });
+      [-9, 9].forEach(function(x){ box(x, 0.55, 0, 0.07, 1.1, 12, glass, true); box(x, -0.28, 0, 0.1, 0.5, 12, slab); });
+    }
+    var wall = mat(0xfafafa), furn = mat(0xd9b98c), dark = mat(0x64748b), col = mat(0x475569);
+    var skin = mat(0x93c5fd, 0.5);
+    [-18.5, 18.5].forEach(function(z){ box(0, 0.6, z, 43, 1.2, 0.14, skin, true); });
+    [-21.5, 21.5].forEach(function(x){ box(x, 0.6, 0, 0.14, 1.2, 37, skin, true); });
+    rooms().forEach(function(r){
+      roomWalls(r).forEach(function(s){
+        if(Math.abs(s[1]) === 18.5 && s[1] === s[3] || Math.abs(s[0]) === 21.5 && s[0] === s[2]) return; // ผนังนอกเป็นกระจกแล้ว
+        box((s[0] + s[2]) / 2, 0.6, (s[1] + s[3]) / 2, Math.abs(s[2] - s[0]) + 0.16, 1.2, Math.abs(s[3] - s[1]) + 0.16, wall);
+      });
+      var fm = /lift|elec|store/.test(r.t) ? dark : (r.t === 'stair' || r.t === 'wc') ? slab : furn;
+      roomFurniture(r).forEach(function(b){ box(b[0], b[4] / 2, b[1], b[2], b[4], b[3], fm); });
+    });
+    eachColumn(function(x, z){ box(x, 0.65, z, 0.62, 1.3, 0.62, col); });
+
+    planSystems().forEach(function(p){
+      if(!state.planSys[p.sys]) return;
+      var pm = mat(SYS_COL[p.sys], 0.82);
+      if(p.w){ box(p.x, p.y, p.z, p.w, p.h, p.d, pm, true); return; }
+      var len = Math.hypot(p.x2 - p.x1, p.z2 - p.z1), horiz = p.z1 === p.z2;
+      box((p.x1 + p.x2) / 2, p.y, (p.z1 + p.z2) / 2, horiz ? len : p.r * 2, p.r * 2, horiz ? p.r * 2 : len, pm, true);
+    });
+    var c = CLASHES[state.activeClash];
+    if(c){
+      var mk = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 14), mat(0xf59e0b));
+      mk.position.set(c.x, c.yOff, c.z); g.add(mk);
+    }
+    iso.scene.add(g);
+  }
+
+  function drawIso(){
+    if(iso.queued) return;
+    iso.queued = true;
+    requestAnimationFrame(function(){
+      iso.queued = false;
+      var r = planStage.getBoundingClientRect();
+      if(state.planStyle !== 'iso' || r.width < 10 || r.height < 10) return;
+      if(typeof THREE === 'undefined' || !isoInit()){ setPlanStyle('color'); planNote('เบราว์เซอร์นี้แสดง 3 มิติไม่ได้ จึงใช้แปลนสีแทน'); return; }
+      isoBuild();
+      iso.r.setSize(r.width, r.height, false);
+      var cam2 = iso.cam; cam2.aspect = r.width / r.height;
+      // ถอยกล้องให้เห็นครบทั้งชั้น ไม่ว่าจอแนวตั้งหรือแนวนอน
+      var tv = Math.tan(cam2.fov * Math.PI / 360), hw = 21.5 * Math.cos(iso.yaw) + 18.5 * Math.abs(Math.sin(iso.yaw)), hd = 18.5 * Math.cos(iso.yaw) + 21.5 * Math.abs(Math.sin(iso.yaw));
+      var dist = Math.max(hw / (tv * cam2.aspect), (hd * Math.sin(iso.pitch) + 1.5) / (tv * (1 - 58 / r.height))) * 1.03 + hd * Math.cos(iso.pitch);
+      dist /= cad.zoom;
+      var per = 2 * dist * tv / r.height, sy = Math.sin(iso.yaw), cy = Math.cos(iso.yaw);
+      var px = -cad.panX * per, pz = -(cad.panY - 22) * per / Math.sin(iso.pitch);
+      var tx = px * cy + pz * sy, tz = -px * sy + pz * cy, cp = Math.cos(iso.pitch);
+      cam2.position.set(tx + sy * cp * dist, Math.sin(iso.pitch) * dist, tz + cy * cp * dist);
+      cam2.lookAt(tx, 0, tz); cam2.updateProjectionMatrix();
+      iso.r.render(iso.scene, cam2);
+
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cadCanvas.getContext('2d');
+      cadCanvas.width = Math.round(r.width * dpr); cadCanvas.height = Math.round(r.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var v3 = new THREE.Vector3();
+      paintLabels(ctx, function(x, z){
+        v3.set(x, 0.6, z);
+        var d = v3.distanceTo(cam2.position);
+        v3.project(cam2);
+        return { x: (v3.x + 1) / 2 * r.width, y: (1 - v3.y) / 2 * r.height, m: r.height / (2 * d * tv) };
+      }, Math.min(15, Math.max(10, 0.75 / per)), true);
+    });
+  }
+
+  /* ----- ตัวเลือกแบบแปลน / ผังอาคาร / ระบบท่อ ----- */
+  function drawCAD(){
+    if(state.planStyle === 'iso') drawIso();
+    else if(state.planStyle === 'color') drawColorPlan();
+    else drawSheet();
+  }
+
+  function planNote(msg){
+    var n = document.getElementById('planNote');
+    n.textContent = msg; n.hidden = false;
+    clearTimeout(planNote.t); planNote.t = setTimeout(function(){ n.hidden = true; }, 4500);
+  }
+
+  function resetPlanView(){ cad.zoom = 1; cad.panX = cad.panY = 0; iso.yaw = 0; }
+
+  function setPlanStyle(s){
+    state.planStyle = s;
+    pane2d.setAttribute('data-style', s);
+    document.querySelectorAll('[data-plan]').forEach(function(b){
+      b.setAttribute('aria-pressed', b.dataset.plan === s ? 'true' : 'false');
+    });
+    resetPlanView();
+    drawCAD();
+  }
+
+  function clashShown(c){ return !(state.layout === 'B' && c.onlyA); }
+
+  function setLayout(l){
+    state.layout = l;
+    if(state.activeClash >= 0 && !clashShown(CLASHES[state.activeClash])) state.activeClash = -1;
+    document.querySelectorAll('[data-layout]').forEach(function(b){
+      b.setAttribute('aria-pressed', b.dataset.layout === l ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-atrium]').forEach(function(el){
+      if(!el.dataset.atrium) el.dataset.atrium = el.textContent;
+      el.textContent = L(el.dataset.atrium);
+    });
+    specCard.classList.remove('show');
+    buildClashUI();
+    setCameraPreset(state.preset || 'ceiling');
+    drawCAD();
+  }
+
+  function showRoomAt(x, z){
+    var r = rooms().filter(function(q){ return x >= q.x1 && x <= q.x2 && z >= q.z1 && z <= q.z2; })[0];
+    if(!r) return;
+    showSpec(makeSpec('ROOM', '#0284c7', r.name.replace('|', ' '), ROOM_KIND[r.t] + 'ในผัง' + (state.layout === 'A' ? 'โถงกลาง' : 'แกนกลาง') + ' ชั้น 5',
+      [['ขนาด', (r.x2 - r.x1).toFixed(1) + ' × ' + (r.z2 - r.z1).toFixed(1) + ' ม.'], ['พื้นที่', roomArea(r) + ' ตร.ม.']]));
+  }
+
+  document.querySelectorAll('[data-plan]').forEach(function(b){
+    b.addEventListener('click', function(){ setPlanStyle(b.dataset.plan); });
+  });
+  document.querySelectorAll('[data-layout]').forEach(function(b){
+    b.addEventListener('click', function(){ setLayout(b.dataset.layout); });
+  });
+  document.querySelectorAll('[data-sys]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k = b.dataset.sys; state.planSys[k] = !state.planSys[k];
+      b.setAttribute('aria-pressed', state.planSys[k] ? 'true' : 'false');
+      drawCAD();
+    });
+  });
+  document.getElementById('cadRotate').addEventListener('click', function(){
+    iso.yaw = iso.yaw === 0 ? 0.6 : iso.yaw > 0 ? -0.6 : 0;
     drawCAD();
   });
-  cadCanvas.addEventListener('pointerup', function(e){
-    if(cad.dragging && !cadMoved){
+
+  /* ===== เลื่อน ซูม แตะ (เมาส์ นิ้วเดียว สองนิ้ว) ใช้ร่วมกันทุกแบบแปลน ===== */
+  var cadMoved = false, fingers = {}, pinch = 0;
+  function zoomPlan(f){ cad.zoom = Math.max(0.65, Math.min(6, cad.zoom * f)); drawCAD(); }
+  function cadEventToWorld(e){
+    var v = planView(), sx = e.clientX - v.rect.left, sy = e.clientY - v.rect.top;
+    if(v.m) return { wx: (sx - v.cx) / v.m, wz: (sy - v.cy) / v.m };
+    return { wx: ((sx - v.ox) / v.sc - 514) / 17.2, wz: ((sy - v.oy) / v.sc - 415) / 17.2 };
+  }
+  function spread(){
+    var k = Object.keys(fingers);
+    return k.length < 2 ? 0 : Math.hypot(fingers[k[0]].x - fingers[k[1]].x, fingers[k[0]].y - fingers[k[1]].y);
+  }
+  [cadCanvas, planGl].forEach(function(cv){
+    cv.addEventListener('pointerdown', function(e){
+      if(!Object.keys(fingers).length) cadMoved = false;
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      cad.dragging = true; cad.lx = e.clientX; cad.ly = e.clientY;
+      pinch = spread(); if(pinch) cadMoved = true;
+      cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', function(e){
+      var elCoord = document.getElementById('cadCoord');
+      if(state.planStyle !== 'iso'){
+        var p = cadEventToWorld(e);
+        if(Math.abs(p.wx) <= 23 && Math.abs(p.wz) <= 20){
+          var ix = Math.max(0, Math.min(7, Math.round((p.wx + 21) / 6)));
+          var iz = Math.max(0, Math.min(6, Math.round((p.wz + 18) / 6)));
+          elCoord.textContent = 'GRID ' + GRID_X_LBL[ix] + '-' + GRID_Z_LBL[iz] + ' · (' + p.wx.toFixed(1) + 'm, ' + p.wz.toFixed(1) + 'm)';
+        }
+      }
+      if(!fingers[e.pointerId]) return;
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if(pinch){
+        var now = spread();
+        if(now > 10){ var f = now / pinch; pinch = now; zoomPlan(f); }
+        return;
+      }
+      var dx = e.clientX - cad.lx, dy = e.clientY - cad.ly;
+      if(!cadMoved && Math.abs(dx) + Math.abs(dy) < 5) return; // นิ้วสั่นเล็กน้อยยังนับเป็นแตะ
+      cadMoved = true;
+      cad.panX += dx; cad.panY += dy;
+      cad.lx = e.clientX; cad.ly = e.clientY;
+      drawCAD();
+    });
+    function up(e){
+      if(!fingers[e.pointerId]) return;
+      delete fingers[e.pointerId];
+      pinch = spread();
+      var left = Object.keys(fingers)[0];
+      if(left){ cad.lx = fingers[left].x; cad.ly = fingers[left].y; return; }
+      cad.dragging = false;
+      if(cadMoved || e.type !== 'pointerup' || state.planStyle === 'iso') return;
       var p = cadEventToWorld(e);
+      if(state.planStyle === 'color'){ showRoomAt(p.wx, p.wz); return; }
       var best = -1, bestD = 2.4;
       CLASHES.forEach(function(c, idx){
         var d = Math.hypot(c.x - p.wx, c.z - p.wz);
-        if(d < bestD){ bestD = d; best = idx; }
+        if(clashShown(c) && d < bestD){ bestD = d; best = idx; }
       });
       if(best >= 0) selectClash(best);
     }
-    cad.dragging = false;
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', function(e){ e.preventDefault(); zoomPlan(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
   });
-  cadCanvas.addEventListener('wheel', function(e){
-    e.preventDefault();
-    var f = e.deltaY < 0 ? 1.12 : 0.89;
-    cad.zoom = Math.max(0.65, Math.min(4.2, cad.zoom * f));
-    drawCAD();
-  }, { passive: false });
 
-  document.getElementById('cadZoomIn').addEventListener('click', function(){ cad.zoom = Math.min(4.2, cad.zoom * 1.25); drawCAD(); });
-  document.getElementById('cadZoomOut').addEventListener('click', function(){ cad.zoom = Math.max(0.65, cad.zoom * 0.8); drawCAD(); });
-  document.getElementById('cadReset').addEventListener('click', function(){ cad.zoom = 1.0; cad.panX = 0; cad.panY = 0; drawCAD(); });
+  document.getElementById('cadZoomIn').addEventListener('click', function(){ zoomPlan(1.25); });
+  document.getElementById('cadZoomOut').addEventListener('click', function(){ zoomPlan(0.8); });
+  document.getElementById('cadReset').addEventListener('click', function(){ resetPlanView(); drawCAD(); });
   document.getElementById('cadTheme').addEventListener('click', function(){
     state.cadDark = !state.cadDark;
-    pane2d.classList.toggle('dark-cad', state.cadDark);
-    this.textContent = state.cadDark ? 'โหมด Dark Blueprint' : 'โหมดกระดาษขาว';
+    this.textContent = state.cadDark ? 'พื้นขาว' : 'พื้นมืด';
     drawCAD();
   });
 
@@ -1964,6 +2592,8 @@
   setSidebar(!smallScreen.matches);
   init3D();
   setCameraPreset('ceiling');
+  // ฟอนต์ไทยมาทีหลัง → วาดชื่อห้องใหม่
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ iso.key = ''; drawCAD(); });
 })();
 </script>
 </body>
