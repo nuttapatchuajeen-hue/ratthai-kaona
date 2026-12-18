@@ -4353,6 +4353,7 @@ MDI18N.add("explore",{"d":{
 "นับเฉพาะเหตุที่แสดงบนแผนที่ (M≥6) — โดยเฉลี่ยโลกมีแผ่นดินไหว M≥6 ราว 120–150 ครั้งต่อปี · ปีที่มีมหันตภัยใหญ่มักมีอาฟเตอร์ช็อกตามมามาก":"Counts only the events shown on the map (M≥6) — on average the world has about 120–150 earthquakes of M≥6 per year · years with major catastrophes often see many aftershocks follow",
 "ที่มา: USGS Earthquake Catalog (นับจากชุดข้อมูลเดียวกับแผนที่)":"Source: USGS Earthquake Catalog (counted from the same dataset as the map)",
 "สึนามิ — จำลองคลื่นด้วยฟิสิกส์จริง":"Tsunami — Simulating Waves with Real Physics",
+"ลมไหลผ่านเมือง — จำลอง CFD":"Wind Through the City — CFD Simulation",
 "ขนาดแผ่นดินไหว ·":"Earthquake Size ·",
 "พื้นทะเลยกตัวสูงสุด":"Max Seafloor Uplift",
 "คำนวณจากสูตร Okada (1985) — การยกตัวของผิวโลกจากรอยเลื่อนในครึ่งปริภูมิยืดหยุ่น":"Calculated with the Okada (1985) formula — uplift of the Earth's surface from a fault in an elastic half-space",

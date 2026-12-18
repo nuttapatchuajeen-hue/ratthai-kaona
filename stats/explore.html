@@ -427,6 +427,13 @@
   .tsu-map{position:relative;width:100%;aspect-ratio:2160/793;min-height:260px;border-radius:14px;overflow:hidden;background:var(--paper-2);border:1px solid var(--rule);cursor:crosshair;touch-action:none}
   .tsu-map canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .tsu-map canvas#tsuOv{pointer-events:none}
+  .wc-map{position:relative;width:100%;aspect-ratio:5/3;min-height:240px;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--rule);cursor:crosshair;touch-action:none}
+  .wc-map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:auto}
+  .wc-map canvas.wc-ov{pointer-events:none}
+  .wc-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12px}
+  .wc-legend .wc-bar{display:inline-block;width:220px;max-width:40vw;height:10px;border-radius:5px}
+  .wc-legend .wc-sw{display:inline-flex;align-items:center;gap:6px}
+  .wc-legend .wc-sw i{width:12px;height:12px;border-radius:3px;display:inline-block}
   .tsu-map.dragging{cursor:grabbing}
   .tsu-state{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;
     background:var(--paper-2);color:var(--ink-soft);font-size:14px;font-weight:600;z-index:3}
@@ -6987,6 +6994,15 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
         </div>
         <div class="src">จัดทำเพื่อการศึกษาและนำเสนอ ไม่ใช่เอกสารราชการและไม่ใช่ระบบเตือนภัย · ข้อมูล ETOPO1 และผลงานของ NOAA ที่อ้างถึงเป็นสาธารณสมบัติ (public domain) ตามนโยบายของหน่วยงาน</div>
       </div>
+    </section>
+
+
+    <!-- ============ ศูนย์ข้อมูลโลก · ลมไหลผ่านเมือง (CFD 2 มิติ คำนวณสด) ============
+         ที่มาของหัวข้อ: ภาพ CFD ลมรอบตึกที่สถาปนิก/วิศวกรใช้ (แผนที่สีความเร็ว + เส้นกระแสลม)
+         เอนจิน: wind-city.js (window.WindCity) — Lattice Boltzmann D2Q9 บน CPU · สร้าง UI เองในกล่อง #wcHost -->
+    <section class="tabpane" id="pane-world-windcity" role="tabpanel">
+      <div class="ph-head"><span class="ph-crumb">ศูนย์ข้อมูลโลก</span><h2 class="ph-title"><svg class="mdico"><use href="#i-wind"></use></svg> ลมไหลผ่านเมือง — จำลอง CFD</h2></div>
+      <div id="wcHost"></div>
     </section>
     <!-- ============ การคลังภาครัฐ · หนี้สาธารณะ ============ -->
     <section class="tabpane" id="pane-fiscal-debt" role="tabpanel">
@@ -14972,6 +14988,8 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
   <script src="co2-map.js"></script>
   <!-- เอนจินจำลองสึนามิ (แผง "สึนามิ — จำลองคลื่นด้วยฟิสิกส์จริง") -->
   <script src="tsunami-sim.js"></script>
+  <!-- เอนจินอุโมงค์ลมเสมือน (แผง "ลมไหลผ่านเมือง — จำลอง CFD") -->
+  <script src="wind-city.js"></script>
   <!-- หลุมดำหมุน 3 มิติ คำนวณเส้นทางแสงจริง (แผง "หลุมดำ & กาล-อวกาศบิดเบี้ยว") -->
   <script src="bh3d.js"></script>
   <!-- ป้อนค่าผิวน้ำทะเลจริงจากกริดชุดเดียวกันให้ลูกโลก ENSO (ต้องมาหลัง climate-map.js) -->
@@ -17880,6 +17898,13 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       });
     }
 
+    /* ===== แผง "ลมไหลผ่านเมือง — จำลอง CFD" — เอนจิน wind-city.js สร้าง UI และวนเฟรมเอง
+       ที่นี่แค่บอกว่าแผงเปิดอยู่ไหม (ปิดแผง = หยุดคำนวณ ไม่กินเครื่อง) ===== */
+    function renderWindCity(){
+      var host = $("#wcHost"); if (!host || !window.WindCity) return;
+      WindCity.render(host, !paneHidden(host));
+    }
+
     function renderTsunami(){
       var box = $("#tsuMap"); if (!box || !window.TsunamiSim) return;
       if (paneHidden(box)){ if (tsu.playing) tsuSetPlaying(false); return; }   // ออกจากแผงแล้วให้หยุดเดินเวลา
@@ -17922,7 +17947,7 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
         .catch(function(e){ engl.loading = false; engl.err = e; });
     }
 
-    function renderAll(){ renderAiHowAll(); renderEngAll(); renderGistempMap(); renderCo2Year(); renderTemp(); renderDis(); renderCo2Ppm(); renderEarthIndex(); renderCo2Timelapse(); renderSeaLevel(); renderRisk(); renderArctic(); renderIceMass(); renderHeatField(); renderHotDays(); renderPmField(); renderPm25(); renderAseanAll(); renderFinanceAll(); renderEnergyAll(); renderBkkAll(); renderGpoAll(); renderTeAll(); renderEduAll(); renderFloodBiv(); renderWorldOcean(); renderThcAll(); renderQuake(); renderDrift(); renderTsunami(); renderEnsoBlock(); renderFiscalAll(); renderPopAll(); renderHealthAll(); renderIneqAll(); renderDigitalAll(); renderGovAll(); renderAgriAll(); renderTransAll(); renderMathAll(); renderMathEduAll(); renderSolarAll(); afterPaint(zoomifyMaps); }
+    function renderAll(){ renderAiHowAll(); renderEngAll(); renderGistempMap(); renderCo2Year(); renderTemp(); renderDis(); renderCo2Ppm(); renderEarthIndex(); renderCo2Timelapse(); renderSeaLevel(); renderRisk(); renderArctic(); renderIceMass(); renderHeatField(); renderHotDays(); renderPmField(); renderPm25(); renderAseanAll(); renderFinanceAll(); renderEnergyAll(); renderBkkAll(); renderGpoAll(); renderTeAll(); renderEduAll(); renderFloodBiv(); renderWorldOcean(); renderThcAll(); renderQuake(); renderDrift(); renderTsunami(); renderWindCity(); renderEnsoBlock(); renderFiscalAll(); renderPopAll(); renderHealthAll(); renderIneqAll(); renderDigitalAll(); renderGovAll(); renderAgriAll(); renderTransAll(); renderMathAll(); renderMathEduAll(); renderSolarAll(); afterPaint(zoomifyMaps); }
 
     /* ===== คลิกประเทศ/จังหวัดบนแผนที่ → บินเข้าไปหา (ไอเดียจาก past-election-map.elect.in.th) =====
        แผนที่ในหน้านี้เป็น Plot.geo ล้วน ๆ ไม่มีสถานะ "เลือกอยู่" ให้ยึด จึงจับที่ตัวรูปโดยตรง:
