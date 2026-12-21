@@ -1288,6 +1288,45 @@ canvas:active { cursor: grabbing; }
   #fx-toolbar .fx-sep { margin: 0; }
 }
 
+/* ═══ ปุ่มย่อ "สีหมวด" (จอแคบ) — อยู่แถวเดียวกับแถบลอยสลับมุมมอง ฝั่งซ้าย · กางแล้วรายการวาดบนแคนวาสใต้ปุ่ม ═══ */
+#ring-leg-btn {
+  position: absolute; top: 10px; left: 10px; z-index: 26;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 41px; min-height: 0; padding: 0 12px 0 10px; border-radius: 22px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  box-shadow: 0 3px 14px rgba(0,0,0,.22);
+  color: var(--text-mid); cursor: pointer;
+  font-family: 'Sarabun', sans-serif; font-size: 12.5px; font-weight: 600; line-height: 1;
+}
+#ring-leg-btn[hidden] { display: none; }
+#ring-leg-btn .rlb-dots { display: inline-flex; }
+#ring-leg-btn .rlb-dots i { width: 8px; height: 8px; border-radius: 50%; margin-right: -2px; box-shadow: 0 0 0 1.5px var(--bg2); }
+#ring-leg-btn .rlb-car { font-size: 10px; transition: transform .2s; }
+#ring-leg-btn[aria-expanded="true"] { color: var(--gold); border-color: var(--gold-dim); background: var(--gold-glow); }
+#ring-leg-btn[aria-expanded="true"] .rlb-car { transform: rotate(180deg); }
+
+/* ปุ่มซูมบนจอแคบที่เตี้ย: แถวเดียวสูงเกินจนชนแถบลอยด้านบน → resize() สลับเป็น 2 คอลัมน์ */
+#zoom-ctrl.zc-2col { display: grid; grid-template-columns: repeat(2, auto); }
+#zoom-ctrl.zc-2col .z-sep { display: none; }
+/* ข้อความแนะนำใต้ผัง: จอแคบที่ไม่มีที่ระหว่างปุ่มกลับหน้าหลักกับผู้ช่วย AI → ซ่อน (syncLegToggleBtn) */
+#canvas-hint.ch-nofit { display: none; }
+
+/* ═══ เมนู ⋯ ของแถวหัว (ใช้เฉพาะจอแคบ — ปุ่ม ⋯ แสดงในบล็อก @media ท้าย <style> ชุดที่ 2) ═══ */
+#btn-hd-more { display: none; }
+#btn-hd-more.active { color: var(--gold); border-color: var(--gold-dim); background: var(--gold-glow); }
+#hd-more-menu {
+  position: fixed; top: calc(var(--header-h) + 8px); right: 8px; z-index: 100000;
+  min-width: 220px; max-width: calc(100vw - 16px); box-sizing: border-box;
+  padding: 6px; display: none;
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg);
+  box-shadow: 0 14px 38px rgba(0,0,0,.45), 0 0 0 1px var(--gold-glow);
+}
+#hd-more-menu.show { display: block; animation: navDrop .18s ease; }
+#hd-more-menu .hdm-item {
+  width: 100%; min-height: 40px; border: 0; background: none; cursor: pointer; text-align: left;
+}
+#hd-more-menu .sitenav-ico { display: inline-flex; align-items: center; justify-content: center; }
+
 /* ═══ แถบเตือนใต้หัวเว็บ (ปิดได้) — จุดที่ 2 ═══ */
 #data-notice {
   grid-column: 1 / -1; grid-row: 2;   /* แถวของตัวเอง เต็มความกว้าง — ไม่งั้นถูกบีบลงช่อง sidebar */
@@ -2886,6 +2925,31 @@ body {
     /* ปุ่มซูมขยับขึ้นพ้นแถวปุ่มลอย — ระยะจริงตั้งใน resize() (inline !important ตามความสูงแถบคำอธิบาย)
        เมนูกรองพื้นที่ที่เปิดข้างปุ่มซูม ขยับตาม */
     #terr-menu { bottom: 188px !important; }
+
+    /* ===== จัด UI จอแคบ (16 ธ.ค. 2569) ===== */
+    /* แถวหัว: ปุ่มเกินหนึ่งแถว ปุ่ม ▤ ขวาสุดโดนตัด → ปุ่มรอง 5 ตัวย้ายเข้าเมนู ⋯ (#hd-more-menu)
+       เหลือ ☰ · TH/EN · ธีม · ครม. · ? · ⋯ พอดีหนึ่งแถว */
+    #btn-lucky, #btn-compare-min, #btn-export, #btn-reset, #btn-sitenav { display: none !important; }
+    #btn-hd-more { display: flex; flex-shrink: 0; }
+    /* ชิดขวาด้วย margin-left:auto ที่ลูกตัวแรก — ตัวแรก (ปุ่มสุ่ม) ถูกซ่อนแล้ว → ให้ปุ่มภาษาเป็นตัวดันแทน */
+    .hd-right > .md-lang { margin-left: auto; }
+    /* แถบคำอธิบายล่าง: กฎหลัก scrollbar-width:thin อยู่หลังบล็อกมือถือชุดแรก จึงทับ none
+       → แถบเลื่อนโผล่ (Windows มีลูกศรด้วย) กินความสูง 48px ตัดตัวหนังสือแถวล่าง
+       ซ่อนแถบเลื่อน แล้วบอกว่ายังมีต่อด้วยขอบจางซ้าย/ขวา (--lb-l/--lb-r ตั้งตามตำแหน่งเลื่อนในสคริปต์) */
+    #legend-bar {
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--lb-l, 0px), #000 calc(100% - var(--lb-r, 0px)), transparent 100%);
+              mask-image: linear-gradient(90deg, transparent 0, #000 var(--lb-l, 0px), #000 calc(100% - var(--lb-r, 0px)), transparent 100%);
+    }
+    #legend-bar::-webkit-scrollbar { display: none; }
+  }
+  @media (max-width: 360px) {
+    /* จอแคบมาก: ปุ่มสีหมวดเหลือแค่จุดสี กันชนแถบลอยสลับมุมมอง */
+    #ring-leg-btn .rlb-tx { display: none; }
+    /* แถวหัวยังล้น (จอ 320px เกิน ~53px) → ปุ่ม ครม. เหลือไอคอนมงกุฎ · ปุ่ม ? ย้ายเข้าเมนู ⋯ */
+    #btn-cabinet { font-size: 0 !important; padding: 4px 9px !important; }
+    #btn-cabinet .mdico { width: 16px; height: 16px; }
+    #btn-help { display: none !important; }
   }
 </style>
 <script>
@@ -2974,6 +3038,8 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
       <button class="action-btn" id="btn-export" title="บันทึกภาพแผนภาพเป็นไฟล์ PNG (มุมมองปัจจุบัน)"><svg class="mdico"><use href="#i-camera"></use></svg></button>
       <button class="action-btn" id="btn-reset" title="รีเซตมุมมอง">⟳</button>
       <button id="btn-sitenav" title="เมนูหน้าอื่นๆ ของ รัฐไทยก้าวหน้า" aria-expanded="false" aria-controls="sitenav-menu" onclick="toggleSiteNav(event)">▤<span class="snv-txt"> เมนู</span></button>
+      <!-- จอแคบ (≤640px): ปุ่มสุ่ม/เปรียบเทียบ/บันทึกภาพ/รีเซต/เมนูหน้าอื่น ย้ายมาอยู่ในเมนูนี้ (ดู #hd-more-menu) -->
+      <button class="action-btn" id="btn-hd-more" type="button" title="เครื่องมือเพิ่มเติม" aria-label="เครื่องมือเพิ่มเติม" aria-haspopup="menu" aria-expanded="false" aria-controls="hd-more-menu" onclick="toggleHdMore(event)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.6" fill="currentColor"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/><circle cx="13" cy="8" r="1.6" fill="currentColor"/></svg></button>
     </div>
   </header>
 
@@ -3013,6 +3079,66 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     document.addEventListener('keydown', function(e){
       if (e.key === 'Escape' && menu.classList.contains('show')) closeNav();
     });
+  })();
+  </script>
+
+  <!-- ══════ เมนู ⋯ บนจอแคบ: แถวหัวมีปุ่มมากเกินหนึ่งแถว (ปุ่มขวาสุดโดนตัด) → ปุ่มรองย้ายมาไว้ที่นี่ ══════ -->
+  <div id="hd-more-menu" role="menu" aria-label="เครื่องมือเพิ่มเติม"></div>
+  <script>
+  (function(){
+    var btn = document.getElementById('btn-hd-more');
+    var menu = document.getElementById('hd-more-menu');
+    if (!btn || !menu) return;
+    // [id ปุ่มเดิม, ชื่อในเมนู] — กดรายการ = กดปุ่มเดิมที่ถูกซ่อน (ตัวจัดการของปุ่มเดิมทำงานครบเหมือนเดิม)
+    // ปุ่มสุ่ม/เปรียบเทียบ ถูกใส่เพิ่มทีหลังโดย js/structure-toolkit.js → สร้างรายการใหม่ทุกครั้งที่เปิดเมนู
+    // แสดงเฉพาะปุ่มที่ถูกซ่อนจากแถวหัวจริง ๆ (จอ ≤360px ซ่อนปุ่ม ? เพิ่มอีกตัว) — ปุ่มที่ยังเห็นอยู่ไม่ซ้ำในเมนู
+    var ITEMS = [
+      ['btn-lucky',       'สุ่มสำรวจหน่วยงาน'],
+      ['btn-compare-min', 'เปรียบเทียบกระทรวง'],
+      ['btn-export',      'บันทึกภาพ PNG'],
+      ['btn-reset',       'รีเซตมุมมอง'],
+      ['btn-help',        'วิธีใช้งาน'],
+      ['btn-sitenav',     'หน้าอื่น ๆ ของเว็บ']
+    ];
+    var tr = function(s){ return (window.MDI18N && MDI18N.t) ? MDI18N.t(s) : s; };
+    function close(){ menu.classList.remove('show'); btn.classList.remove('active'); btn.setAttribute('aria-expanded', 'false'); }
+    function build(){
+      menu.textContent = '';
+      ITEMS.forEach(function(it){
+        var src = document.getElementById(it[0]);
+        if (!src || getComputedStyle(src).display !== 'none') return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sitenav-item hdm-item';
+        b.setAttribute('role', 'menuitem');
+        var ico = document.createElement('span');
+        ico.className = 'sitenav-ico';
+        // ไอคอนเดิมของปุ่ม (svg หรืออักษร) — ไม่เอาคำว่า " เมนู" ที่ซ่อนไว้ของปุ่ม ▤
+        [].forEach.call(src.childNodes, function(n){
+          if (n.nodeType === 1 && n.classList.contains('snv-txt')) return;
+          ico.appendChild(n.cloneNode(true));
+        });
+        b.appendChild(ico);
+        b.appendChild(document.createTextNode(tr(it[1])));
+        b.onclick = function(e){ e.stopPropagation(); close(); src.click(); };
+        menu.appendChild(b);
+      });
+    }
+    window.toggleHdMore = function(e){
+      if (e) e.stopPropagation();
+      if (menu.classList.contains('show')) { close(); return; }
+      build();
+      menu.classList.add('show');
+      btn.classList.add('active');
+      btn.setAttribute('aria-expanded', 'true');
+    };
+    document.addEventListener('click', function(e){
+      if (menu.classList.contains('show') && !menu.contains(e.target) && !btn.contains(e.target)) close();
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && menu.classList.contains('show')) close();
+    });
+    window.addEventListener('resize', function(){ if (window.innerWidth > 640) close(); });
   })();
   </script>
 
@@ -3113,6 +3239,13 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
       <button class="view-btn"        id="btn-view-force"   type="button" title="สถานการณ์คอร์รัปชัน">
         <span class="vb-ico"><svg class="mdico"><use href="#i-triangle-alert"></use></svg></span><span class="vb-tx">ทุจริต</span></button>
     </div>
+
+    <!-- จอแคบ (≤640px): รายการสีของแต่ละวง (วาดบนแคนวาสมุมซ้ายบน) ทับวงล้อ → ย่อเหลือปุ่มนี้ กดแล้วค่อยกาง
+         การแสดง/ซ่อนปุ่มคุมโดย syncRingLegBtn() (เฉพาะผังรวม) · จอคอมไม่ใช้ปุ่มนี้ รายการแสดงตลอดเหมือนเดิม -->
+    <button id="ring-leg-btn" type="button" aria-expanded="false" title="แสดง/ซ่อน สีของแต่ละวง" hidden>
+      <span class="rlb-dots" aria-hidden="true"><i style="background:#c9a84c"></i><i style="background:#3ecf6e"></i><i style="background:#4fa3f7"></i><i style="background:#f59e42"></i></span>
+      <span class="rlb-tx">สีหมวด</span><span class="rlb-car" aria-hidden="true">▾</span>
+    </button>
 
     <div id="zoom-ctrl">
       <button class="zbtn" id="zin" title="ซูมเข้า">+</button>
@@ -4144,6 +4277,7 @@ function resize() {
     const el = document.getElementById(id);
     if (el) el.style.setProperty('bottom', (id === 'zoom-ctrl' ? Math.max(legH + 16, fabFloor) : legH + 16) + 'px', 'important');
   });
+  syncZoomCols();
   syncLegToggleBtn();
   const dpr = window.devicePixelRatio || 1;
   // กัน W/H ติดลบตอนเฟรมแรก (คอนเทนเนอร์สูง 0 แต่แถบ legend ~72px → H ติดลบ)
@@ -4436,12 +4570,80 @@ function buildUniNodes(cx, cy, R_min, step, CAT_RING_MAP){
   }
 }
 
+// ── จอแคบ: รายการสีของแต่ละวง (มุมซ้ายบน) ย่อเป็นปุ่ม #ring-leg-btn ──
+let ringLegOpen = false;
+let _exportingPNG = false;          // exportPNG() วาดเฟรมให้รายการสีหมวดออกเต็มที่มุมเสมอ
+function ringLegCompact(){ return window.innerWidth <= 640; }
+function syncRingLegBtn(){
+  const b = document.getElementById('ring-leg-btn');
+  if(!b) return;
+  const hide = !(currentView === 'radial' && ringGuides.length && ringLegCompact());
+  if(b.hidden !== hide) b.hidden = hide;
+}
+(function(){
+  const b = document.getElementById('ring-leg-btn');
+  if(!b) return;
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    ringLegOpen = !ringLegOpen;
+    b.setAttribute('aria-expanded', ringLegOpen ? 'true' : 'false');
+    draw();
+  });
+})();
+
 // ── AUTO-FIT VIEW ──
+// ── จอแคบ ผังรวม: ปุ่มลอยบนแคนวาสบังขอบวงล้อและป้ายวงนอก ──
+// แถวบน = ปุ่มสีหมวด + แถบสลับมุมมอง · ขวา = ปุ่มซูม · ล่าง = แท็บคำอธิบาย + กลับหน้าหลัก + ผู้ช่วย AI
+// → หาวงกลมใหญ่สุด (เลื่อนศูนย์กลางได้เล็กน้อย) ที่ไม่ชนปุ่มเหล่านี้ แล้ววางวงล้อลงวงนั้น
+const FIT_AVOID_IDS = ['ring-leg-btn', 'fx-toolbar', 'zoom-ctrl', 'leg-toggle', 'hub-back-btn', 'mdai-fab-slot'];
+function fitAvoidRects(){
+  const cv = canvas.getBoundingClientRect();
+  const out = [];
+  FIT_AVOID_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if(!el || el.hidden) return;
+    const cs = getComputedStyle(el);
+    if(cs.display === 'none' || cs.visibility === 'hidden') return;
+    const r = el.getBoundingClientRect();
+    if(r.width < 2 || r.height < 2) return;
+    out.push({ l: r.left - cv.left, t: r.top - cv.top, r: r.right - cv.left, b: r.bottom - cv.top });
+  });
+  return out;
+}
+function circleHitsRect(cx, cy, R, q){
+  const nx = Math.max(q.l, Math.min(cx, q.r)), ny = Math.max(q.t, Math.min(cy, q.b));
+  return (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) < R * R;
+}
+// dFull = เส้นผ่านศูนย์กลางบนจอของวงล้อตามการจัดแบบเดิม · คืน {cx, cy, d} หรือ null (ไม่มีปุ่มให้หลบ/หาไม่เจอ)
+function mobileFitCircle(dFull){
+  const rects = fitAvoidRects();
+  if(!rects.length) return null;
+  const MARGIN = 12;                                  // เผื่อป้ายกลุ่มมหาวิทยาลัยที่อยู่นอกวงส้ม
+  // ระยะเลื่อนศูนย์กลาง: จอแนวตั้งมีที่ว่างบน-ล่างเหลือ → ยกวงขึ้นพ้นปุ่มซูมที่อยู่ครึ่งล่างฝั่งขวาได้ (วงใหญ่ขึ้น)
+  const SPAN_Y = Math.round(H * 0.3), SPAN_X = Math.round(W * 0.15);
+  for(let k = 0; k <= 30; k++){                       // ลดทีละ 1.5% สูงสุด 45%
+    const d = dFull * (1 - k * 0.015), R = d / 2 + MARGIN;
+    let best = null;
+    for(let dy = -SPAN_Y; dy <= SPAN_Y; dy += 6){
+      for(let dx = -SPAN_X; dx <= SPAN_X; dx += 6){
+        const cx = W / 2 + dx, cy = H / 2 + dy;
+        if(cx - d / 2 < 2 || cx + d / 2 > W - 2 || cy - d / 2 < 2 || cy + d / 2 > H - 2) continue;
+        if(rects.some(q => circleHitsRect(cx, cy, R, q))) continue;
+        const cost = dx * dx + dy * dy;               // ใกล้กึ่งกลางจอที่สุดก่อน
+        if(!best || cost < best.cost) best = { cx, cy, d, cost };
+      }
+    }
+    if(best) return best;
+  }
+  return null;
+}
+
 function fitView() {
   if(!nodes.length) return;
   if(W <= 0 || H <= 0) return;      // ผืนผ้าใบยังไม่มีขนาด — คำนวณต่อได้ scale ติดลบ
   const isMob = window.innerWidth <= 640;
   const radial = (currentView === 'radial');
+  syncRingLegBtn();                 // ปุ่มสีหมวดต้องแสดง/ซ่อนให้ถูกก่อน mobileFitCircle วัดตำแหน่งปุ่ม
   // เฟรมเริ่มต้นแบบ machineryofgovernment.uk: เฟรมรอบ "วงล้อหลัก" เท่านั้น → นายกฯ อยู่
   // กึ่งกลางพอดี + ขยายวงให้เต็มจอ. คลัสเตอร์ standalone ("นอกบังคับบัญชาฝ่ายบริหาร")
   // วางใต้วง เลื่อน/ซูมออกไปดูได้ (ไม่ดึงให้วงเล็กลงและลอยขึ้นอีกต่อไป)
@@ -4463,6 +4665,15 @@ function fitView() {
   // ขยายเต็มขึ้นในโหมด radial (วงเดียว) เพื่อให้ใกล้เคียงเว็บอ้างอิง
   const fillF = radial ? (isMob ? 0.92 : 0.95) : (isMob ? 0.88 : 0.93);
   scale = Math.min(W/gW, avH/gH) * fillF;
+  if(radial && isMob){
+    const c = mobileFitCircle(Math.max(gW, gH) * scale);
+    if(c){
+      scale = c.d / Math.max(gW, gH);
+      offsetX = c.cx - (minX + gW/2) * scale;
+      offsetY = c.cy - (minY + gH/2) * scale;
+      return;
+    }
+  }
   offsetX = W/2 - (minX+gW/2)*scale;
   // โหมด radial จัดให้นายกฯ อยู่กึ่งกลาง "พื้นที่ที่มองเห็น" (เหนือแถบ legend)
   offsetY = (radial ? avH/2 : H/2) - (minY+gH/2)*scale;
@@ -5997,10 +6208,16 @@ function draw() {
   window._lastConnectedSet = connectedSet;
 
   // ── แคปซูลสรุปความสัมพันธ์เชิงอำนาจ 1 บรรทัดใต้ป้ายวงแหวนฝั่งซ้าย (ปุ่มจริง คลิกเปิดใน #info-panel ได้) ──
-  drawRelPill(relInfo, (currentView === 'radial' && ringGuides.length) ? (18 + ringGuides.length * 22 + 10) : 18);
+  // จอแคบ: รายการสีของแต่ละวงย่อเป็นปุ่ม #ring-leg-btn (กางแล้ววาดใต้ปุ่ม) · ตอนบันทึก PNG วาดเต็มที่มุมเสมอ
+  syncRingLegBtn();
+  const _rlCompact = ringLegCompact() && !_exportingPNG;
+  const _rlShow = !_rlCompact || ringLegOpen;
+  const _rlTop = _rlCompact ? 66 : 18;               // ใต้ปุ่มสีหมวด (top 10 สูง 41) + ช่องไฟ
+  const _rlOn = currentView === 'radial' && ringGuides.length;
+  drawRelPill(relInfo, !_rlOn ? 18 : _rlShow ? (_rlTop + ringGuides.length * 22 + 10) : (_rlCompact ? 60 : 18));
 
   // ── Ring labels — screen space (อยู่นิ่ง ไม่เลื่อนตามกราฟ) ──
-  if(currentView === 'radial' && ringGuides.length && nodes[0]) {
+  if(currentView === 'radial' && ringGuides.length && nodes[0] && _rlShow) {
     const LABEL_COLORS = [
       '#c9a84c',  // กระทรวง
       '#3ecf6e',  // ส่วนราชการ
@@ -6014,9 +6231,25 @@ function draw() {
 
     // วาด label แต่ละ ring ที่มุมซ้ายบนของ canvas (ไม่ชน #fx-toolbar และ #cab-panel ด้านขวา)
     const padLeft  = 24;
-    const padTop   = 18;
+    const padTop   = _rlTop;
     const lineH    = 22;
     const dotR     = 4.5;
+
+    // จอแคบ: กางจากปุ่ม → มีพื้นรองแบบกล่องเมนู ให้อ่านออกเมื่อลอยทับวงล้อ
+    if(_rlCompact) {
+      ctx.font = 'bold 12px Sarabun, sans-serif';
+      const tw = Math.max(...ringGuides.map(rg => ctx.measureText(rg.label).width));
+      const bx = 10, by = padTop - 9, bw = (padLeft - bx) + dotR * 2 + 6 + tw + 14, bh = ringGuides.length * lineH + 8;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 12); else ctx.rect(bx, by, bw, bh);
+      ctx.fillStyle = isDk ? 'rgba(17,20,27,0.94)' : 'rgba(255,255,255,0.95)';
+      ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+      ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = _theme.border || (isDk ? 'rgba(255,255,255,0.12)' : 'rgba(10,30,60,0.14)');
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
 
     ringGuides.forEach((rg, i) => {
       const col = LABEL_COLORS[i] || '#aaa';
@@ -8804,8 +9037,57 @@ function syncLegToggleBtn() {
   if (!btn || !leg) return;
   const baseH = document.body.classList.contains('leg-collapsed') ? 0 : leg.offsetHeight;
   btn.style.bottom = baseH + 'px';
-  if (hint) hint.style.bottom = (baseH + 30) + 'px';
+  if (hint) {
+    hint.style.bottom = (baseH + 30) + 'px';
+    // จอแคบ: ข้อความแนะนำอยู่แถวเดียวกับปุ่ม "กลับหน้าหลัก" (ซ้าย) และผู้ช่วย AI (ขวา)
+    // ถ้าช่องว่างตรงกลางไม่พอ ข้อความจะทับปุ่ม → ซ่อนไปเลย (วิธีใช้ยังอ่านได้จากปุ่ม ? บนหัวเว็บ)
+    hint.classList.remove('ch-nofit');
+    // (เทียบเฉพาะแนวนอน: บนจอแคบทั้งสามอยู่แถวล่างเสมอ และ bottom ของข้อความมี transition ทำให้ค่าแนวตั้งตอนนี้ยังไม่นิ่ง)
+    if (window.innerWidth <= 640) {
+      const h = hint.getBoundingClientRect();
+      const hit = ['hub-back-btn', 'mdai-fab-slot'].some(id => {
+        const el = document.getElementById(id);
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.left < Math.min(h.right + 8, window.innerWidth) && r.right > h.left - 8;
+      });
+      if (hit) hint.classList.add('ch-nofit');
+    }
+  }
 }
+
+// ปุ่มซูมบนจอแคบ: ถ้าแถวเดียวสูงจนขึ้นไปชนแถบลอยสลับมุมมองด้านบน → จัดเป็น 2 คอลัมน์ (เตี้ยลงครึ่งหนึ่ง)
+function syncZoomCols() {
+  const zc = document.getElementById('zoom-ctrl');
+  const tb = document.getElementById('fx-toolbar');
+  if (!zc) return;
+  zc.classList.remove('zc-2col');
+  if (window.innerWidth > 640 || !tb) return;
+  const z = zc.getBoundingClientRect(), t = tb.getBoundingClientRect();
+  if (z.height && t.height && z.top < t.bottom + 8) zc.classList.add('zc-2col');
+}
+
+// แถบคำอธิบายล่างเลื่อนแนวนอนได้ (จอแคบซ่อนแถบเลื่อน):
+// --lb-l/--lb-r = ขอบจางซ้าย/ขวาเมื่อยังมีเนื้อหาต่อทางนั้น (CSS ใช้เฉพาะจอแคบ)
+// ลูกกลิ้งเมาส์แนวตั้ง = เลื่อนแนวนอน (หน้าต่างแคบบนคอมไม่มีแถบเลื่อนให้ลาก)
+(function () {
+  const lb = document.getElementById('legend-bar');
+  if (!lb) return;
+  function edges() {
+    const max = lb.scrollWidth - lb.clientWidth;
+    lb.style.setProperty('--lb-l', lb.scrollLeft > 2 ? '28px' : '0px');
+    lb.style.setProperty('--lb-r', lb.scrollLeft < max - 2 ? '28px' : '0px');
+  }
+  lb.addEventListener('scroll', edges, { passive: true });
+  window.addEventListener('resize', edges);
+  window.addEventListener('load', edges);
+  lb.addEventListener('wheel', e => {
+    if (lb.scrollWidth <= lb.clientWidth + 1 || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    lb.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+  edges();
+})();
 
 // ── วิธีใช้ (? Help Modal) ──
 function openHelpModal() {
@@ -8869,7 +9151,11 @@ function exportPNG(){
     const o = out.getContext('2d');
     const bg = _theme.bg || getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim() || (dark?'#0a0c10':'#f4f6fa');
     o.fillStyle = bg; o.fillRect(0,0,out.width,out.height);
-    o.drawImage(src, 0, 0);
+    // จอแคบที่ย่อรายการสีหมวดเป็นปุ่ม: ภาพที่บันทึกยังต้องมีรายการสีครบ (ปุ่ม HTML ไม่ติดไปในภาพ)
+    // → วาดเฟรมแบบเต็มชั่วคราว ก๊อปลงภาพ แล้ววาดกลับเป็นแบบเดิม
+    _exportingPNG = true;
+    try { draw(); o.drawImage(src, 0, 0); }
+    finally { _exportingPNG = false; draw(); }
     // เส้นคั่นแถบท้าย
     o.fillStyle = dark ? 'rgba(255,255,255,.09)' : 'rgba(10,40,60,.10)';
     o.fillRect(0, src.height, out.width, Math.max(1, Math.round(dpr)));

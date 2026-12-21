@@ -1265,5 +1265,12 @@ MDI18N.add("structure",{"d":{
 "ทรัพยากรธรรมชาติและสิ่งแวดล้อม":"Natural Resources and Environment",
 "พาณิชย์":"Commerce",
 "ยุติธรรม":"Justice",
-"แรงงาน":"Labour"
+"แรงงาน":"Labour",
+"เครื่องมือเพิ่มเติม":"More tools",
+"สุ่มสำรวจหน่วยงาน":"Random agency",
+"วิธีใช้งาน":"How to use",
+"บันทึกภาพ PNG":"Save as PNG",
+"หน้าอื่น ๆ ของเว็บ":"Other pages",
+"สีหมวด":"Categories",
+"แสดง/ซ่อน สีของแต่ละวง":"Show/hide ring colours"
 }});
