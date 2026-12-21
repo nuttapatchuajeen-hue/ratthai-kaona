@@ -4,6 +4,7 @@
 
    ทำ 3 อย่าง
    1) โบว์ดำที่มุมซ้ายบน (SVG วาดเอง ไม่ใช้รูป) — กดเพื่อเปิด/ปิดแถบข้อความ
+      ปิดแถบแล้ว โบว์ย่อชิดขอบซ้ายสุด · ถ้าใต้โบว์มีปุ่ม/ลิงก์ของหน้า (โลโก้ เมนู ☰ ปุ่มย้อนกลับ) โบว์คลิกทะลุไปถึงปุ่มนั้น
    2) แถบข้อความด้านบน กด × ปิดได้ — ปิดแล้วจำไว้ทุกหน้าจนจบช่วง (localStorage)
    3) window.MD_MOURNING.quiet() — js/cyber-audio.js และ election/intro.js ถามก่อนเล่นเพลงเอง
       ช่วงนี้งดเล่นอัตโนมัติตอนเปิดหน้า แต่ผู้ใช้กดเล่นเองได้ (กดแล้ว หน้าถัดไปในแท็บเดียวกันเล่นต่อตามปกติ)
@@ -82,13 +83,20 @@
     '#md-mourn-bar .mm-x:focus-visible,#md-mourn-ribbon:focus-visible{outline:2px solid #fff;outline-offset:2px}',
     '#md-mourn-ribbon{position:fixed;top:0;left:14px;z-index:99991;box-sizing:content-box;display:block;',
     'width:32px;height:53px;margin:0;padding:0;border:0;background:none;cursor:pointer;',
+    // กันกฎปุ่มของหน้า (เช่น button{min-height:38px} บนมือถือ) ยืดกรอบโบว์ที่ย่อแล้ว
+    'min-width:0;min-height:0;max-width:none;max-height:none;',
     'filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}',
     '#md-mourn-ribbon svg{display:block;width:100%;height:100%}',
+    // ปิดแถบข้อความแล้ว: โบว์ย่อชิดขอบซ้ายสุด ไม่บังโลโก้/ปุ่มเมนู/ปุ่มย้อนกลับที่มุมซ้ายบนของหลายหน้า
+    '#md-mourn-ribbon.mm-tuck{left:-2px;width:22px;height:36px}',
+    // ใต้โบว์ยังมีปุ่มหรือลิงก์ → คลิกทะลุไปถึงปุ่มนั้น (syncThru)
+    '#md-mourn-ribbon.mm-thru{pointer-events:none}',
     '@media (max-width:600px){',
     '#md-mourn-bar{min-height:46px;padding:6px 42px 6px 46px;font-size:11.5px;line-height:1.55}',
     '#md-mourn-bar .mm-l2{font-size:10.5px}',
     '#md-mourn-bar .mm-x{right:4px}',
-    '#md-mourn-ribbon{left:10px;width:26px;height:43px}}'
+    '#md-mourn-ribbon{left:10px;width:26px;height:43px}',
+    '#md-mourn-ribbon.mm-tuck{left:-2px;width:16px;height:27px}}'
   ].join('');
 
   // โบว์ไว้ทุกข์: แถบผ้าคล้องเป็นห่วงด้านบน ปลายไขว้กันลงล่าง — ขอบขาวบาง ๆ (drop-shadow) ให้เห็นบนพื้นมืด
@@ -108,7 +116,30 @@
     try { return localStorage.getItem(CLOSE_KEY) === String(END); } catch (e) { return false; }
   }
 
-  var bar, ribbon;
+  var bar, ribbon, thruT = 0;
+
+  // สิ่งที่กดได้ซึ่งอาจอยู่ใต้โบว์ · จุดตัวอย่างตามแนวโบว์ (สัดส่วนของกรอบ: ห่วงบน · กลาง · ปลายสองข้าง)
+  var HIT = 'a[href],button,input,select,textarea,label,summary,[role="button"],[role="link"],[onclick]';
+  var PTS = [[0.5, 0.12], [0.3, 0.55], [0.7, 0.55], [0.2, 0.9], [0.8, 0.9]];
+
+  // ถ้าสิ่งที่อยู่บนสุดใต้โบว์เป็นปุ่ม/ลิงก์ ให้โบว์คลิกทะลุ (กดปุ่มนั้นได้ตามปกติ)
+  // ใต้โบว์เป็นแถบข้อความหรือพื้นว่าง → โบว์กดได้ (เปิด/ปิดแถบข้อความ)
+  function syncThru() {
+    thruT = 0;
+    if (!ribbon || !document.elementsFromPoint) return;
+    var r = ribbon.getBoundingClientRect(), hit = false;
+    for (var i = 0; i < PTS.length && !hit; i++) {
+      var els = document.elementsFromPoint(r.left + r.width * PTS[i][0], r.top + r.height * PTS[i][1]);
+      for (var j = 0; j < els.length; j++) {
+        var el = els[j];
+        if (el === ribbon || ribbon.contains(el)) continue;
+        if (!(el === bar || bar.contains(el))) hit = !!(el.closest && el.closest(HIT));
+        break;
+      }
+    }
+    ribbon.classList.toggle('mm-thru', hit);
+  }
+  function queueThru() { if (!thruT) thruT = setTimeout(syncThru, 120); }
 
   function render() {
     var t = TEXT[lang()];
@@ -127,6 +158,8 @@
   function show(on, remember) {
     bar.hidden = !on;
     ribbon.setAttribute('aria-expanded', on ? 'true' : 'false');
+    ribbon.classList.toggle('mm-tuck', !on);
+    syncThru();
     if (!remember) return;
     try {
       if (on) localStorage.removeItem(CLOSE_KEY);
@@ -164,7 +197,13 @@
       if (e.target.closest && e.target.closest('.mm-x')) show(false, true);
     });
     ribbon.addEventListener('click', function () { show(bar.hidden, true); });
-    window.addEventListener('md-langchange', render);
+    window.addEventListener('md-langchange', function () { render(); queueThru(); });
+    // ของใต้โบว์เปลี่ยนได้: ขนาดจอ · เลื่อนหน้า/กล่องเลื่อน · สคริปต์ของหน้าใส่ปุ่มเพิ่มทีหลัง
+    window.addEventListener('resize', queueThru);
+    document.addEventListener('scroll', queueThru, { capture: true, passive: true });
+    window.addEventListener('load', queueThru);
+    setTimeout(queueThru, 1500);
+    setTimeout(queueThru, 4000);
   }
 
   if (document.body) build();
