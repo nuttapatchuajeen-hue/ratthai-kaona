@@ -399,6 +399,9 @@
   }
   .ask-btn:hover{background:rgba(255,255,255,.1); color:var(--accent)}
   .ask-btn svg{width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8}
+  /* ผู้ช่วย AI ของเว็บ (js/ai-chat.js) โหลดเฉพาะตอนเปิดเต็มจอ — ช่อง "ถาม AI" นี้เป็นทางเข้าแทนปุ่มลอย
+     จึงซ่อนปุ่มลอยไว้ ไม่ให้ซ้อนกับช่องถามมุมขวาล่าง (แผงแชตยังเปิดได้ตามปกติ) */
+  #mdai-fab-slot{display:none !important}
 
   /* ===== INTERACTIVE ZOOM & PAN EXPLORATION MAP MODAL ===== */
   .map-modal{
@@ -1508,6 +1511,52 @@
     document.getElementById("askReply").classList.add("open");
   }
 
+  /* คำถามที่พิมพ์เอง → ส่งให้ "ผู้ช่วย AI ข้อมูลรัฐ" ตัวจริง (js/ai-chat.js · window.MDAI) พร้อมบอกว่ากำลังดูมุมมองไหน
+     - อยู่ในกรอบของ explore.html → ใช้แผงแชตของหน้าแม่ (ไม่โหลดซ้ำในกรอบ จะได้ไม่มีปุ่ม AI สองอัน)
+     - เปิดเต็มจอ → โหลด ai-chat.js เอง
+     ชิปคำถามแนะนำยังตอบจากคำตอบที่เขียนไว้ในหน้า (answerAsk) — ขึ้นทันทีและไม่เปลืองโควตา AI */
+  var EMBEDDED = window.self !== window.top;
+  if(!EMBEDDED){
+    var aiJs = document.createElement("script");
+    aiJs.src = "../js/ai-chat.js";
+    document.body.appendChild(aiJs);
+  }
+  function findAI(){
+    if(window.MDAI) return { api: window.MDAI, doc: document, here: true };
+    try{
+      if(EMBEDDED && window.parent.MDAI) return { api: window.parent.MDAI, doc: window.parent.document, here: false };
+    }catch(e){ /* กรอบจากโดเมนอื่น — เข้าหน้าแม่ไม่ได้ */ }
+    return null;
+  }
+  function showAskNote(title, text){
+    document.getElementById("askReplyTitle").textContent = title;
+    document.getElementById("askReplyText").textContent = text;
+    document.getElementById("askReply").classList.add("open");
+  }
+  function askAI(q){
+    var ai = findAI();
+    if(!ai){
+      showAskNote("✦ ผู้ช่วย AI ยังไม่พร้อม", "ลองกดถามใหม่อีกครั้งในอีกสักครู่ หรือเลือกคำถามแนะนำด้านบนได้เลยครับ");
+      return false;
+    }
+    var sc = SCENES[state.sceneId];
+    var prompt = "[หน้าเจาะลึกยุทธการ & ระบบอาวุธ · มุมมอง «" + sc.title + "»] " + q;
+    var sendBtn = ai.doc.getElementById("mdai-send");
+    if(sendBtn && sendBtn.disabled){
+      // ผู้ช่วยยังตอบคำถามก่อนหน้าไม่เสร็จ — MDAI.ask จะทิ้งคำถามเงียบ ๆ จึงใส่ไว้ในช่องแชตให้กดส่งเอง
+      ai.api.prefill(prompt);
+      showAskNote("✦ ผู้ช่วย AI กำลังตอบคำถามก่อนหน้า", "ใส่คำถามนี้ไว้ในช่องแชตของผู้ช่วย AI แล้ว กดส่งได้เมื่อตอบเสร็จครับ");
+      return true;
+    }
+    ai.api.ask(prompt);
+    if(ai.here){
+      document.getElementById("askReply").classList.remove("open");
+    } else {
+      showAskNote("✦ ส่งถึงผู้ช่วย AI แล้ว", "คำตอบจะขึ้นในแผง «ผู้ช่วย AI ข้อมูลรัฐ» ของหน้านี้ ถามต่อได้ทั้งในช่องนี้และในแผงแชตครับ");
+    }
+    return true;
+  }
+
   /* =========================================================================
      6. SUBTLE PARALLAX & ATMOSPHERE PARTICLES
      ========================================================================= */
@@ -1662,8 +1711,7 @@
     var inp = document.getElementById("askInput");
     var q = inp.value.trim();
     if(!q) return;
-    answerAsk(q);
-    inp.value = "";
+    if(askAI(q)) inp.value = "";
   });
   document.getElementById("askReplyClose").addEventListener("click", function(){
     document.getElementById("askReply").classList.remove("open");
