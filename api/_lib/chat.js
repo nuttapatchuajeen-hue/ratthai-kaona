@@ -230,7 +230,8 @@ const SITE_PATHS = new Set([
   "election", "election/parliament", "election/partylist", "election/standings",
   "election/bangkok", "election/timeline", "election/referendum", "election/committees",
   "election/sso", "election/credits", "stats", "stats/explore", "stats/bkk-city",
-  "stats/tax-simulator", "stats/tactical-explorer", "solar-atlas",
+  "stats/tax-simulator", "stats/tactical-explorer", "stats/ai-future-explorer",
+  "stats/design-building", "stats/design-house", "stats/eng-bim-mep", "solar-atlas",
 ]);
 
 // แหล่งข้อมูลที่เว็บอ้างอยู่แล้ว (ผู้ใช้เลือกให้เก็บไว้) — นอกนั้นตัดทิ้งทั้งหมด
