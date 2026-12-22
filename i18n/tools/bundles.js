@@ -30,7 +30,7 @@ module.exports = {
     ],
     bkkcity: [
       "stats/bkk-city.html", "stats/bkk-datacenter.js", "stats/bkk-zoning.js", "stats/bkk-brand-logos.js",
-      "stats/bkk-landmark-icons.js", "stats/bkk-3d-host.js", "stats/bkk-elevated.js", "stats/bkk-traffic.js",
+      "stats/bkk-landmark-icons.js", "stats/bkk-3d-host.js", "stats/bkk-elevated.js", "stats/bkk-elevated-lines.js", "stats/bkk-traffic.js",
       "stats/bkk-rail3d.js", "stats/bkk-airport3d.js", "stats/bkk-port3d.js", "stats/bkk-bus3d.js", "stats/bkk-flood.js",
       "stats/bkk-rivers.js", "stats/bkk-fuel.js", "stats/bkk-ev.js", "stats/bkk-nature.js", "stats/bkk-dam.js",
       "stats/bkk-warn.js", "stats/bkk-cctv.js", "stats/bkk-quake.js", "stats/bkk-landslide.js", "stats/bkk-air.js",
