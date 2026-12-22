@@ -385,11 +385,24 @@
     y = Math.min(b.B - 30, y);
     return [Math.round(x - (m.left + m.width / 2)), Math.round(y - (m.top + m.height / 2))];
   }
+  // รอกล้องนิ่งแล้วค่อยทำ fn — moveend ยิงจากข้างในคำสั่งกล้องครั้งใหม่ได้ด้วย (flyTo ใหม่สั่งหยุดการบินเก่าก่อน)
+  // ถ้าสั่ง panBy ซ้อนตรงนั้น แผนที่จะค้างทั้งแผ่นเมื่อผู้ใช้ลากระหว่างบิน → เช็กในจังหวะถัดไปแทน
+  // ยังขยับแต่จุดกลางกับซูมเท่าเดิม = หน้าเว็บกำลังเอียงกล้องอัตโนมัติ → รอต่อ · ไปที่อื่นแล้ว = ผู้ใช้หรือชั้นอื่นพาไป → ไม่ดึงกลับมาหาการ์ด
+  function afterMove(fn) {
+    map.once("moveend", function () {
+      var c = map.getCenter(), z = map.getZoom();
+      setTimeout(function check() {
+        if (map.isMoving()) { map.once("moveend", function () { setTimeout(check, 0); }); return; }
+        var n = map.getCenter();
+        if (Math.abs(n.lng - c.lng) < 1e-5 && Math.abs(n.lat - c.lat) < 1e-5 && Math.abs(map.getZoom() - z) < 0.01) fn();
+      }, 0);
+    });
+  }
   // การ์ดต้องอยู่ในพื้นที่ที่มองเห็น: จำกัดความสูง แล้วเลื่อนแผนที่เล็กน้อยถ้ายังล้น (รอให้แผนที่หยุดก่อน)
   // me._capH = เพดานความสูงที่ fitAround ตั้งบนมือถือ (การ์ดยึดบนสุด ต้องไม่ลงมาทับคลอง)
   function fitPopup(me) {
     if (popup !== me || !map) return;
-    if (map.isMoving()) { map.once("moveend", function () { fitPopup(me); }); return; }
+    if (map.isMoving()) { afterMove(function () { fitPopup(me); }); return; }
     var el = me.getElement(), ct = el && el.querySelector(".maplibregl-popup-content");
     if (!ct) return;
     var b = safeBox(el.classList.contains("wt-popup-m")), h = Math.max(150, b.B - b.T - 22);
@@ -397,7 +410,8 @@
     var r = el.getBoundingClientRect(), dx = 0, dy = 0;
     if (r.top < b.T) dy = r.top - b.T; else if (r.bottom > b.B) dy = Math.min(r.bottom - b.B, r.top - b.T);
     if (r.left < b.L) dx = r.left - b.L; else if (r.right > b.R) dx = Math.min(r.right - b.R, r.left - b.L);
-    if (dx || dy) map.panBy([dx, dy], { duration: 350 });
+    // ผู้ใช้กำลังจับแผนที่อยู่ → ไม่เลื่อนให้ (สั่งกล้องตอนนี้การลากจะหลุด แล้วการปล่อยเมาส์กลายเป็นคลิกที่ปิดการ์ด)
+    if ((dx || dy) && !map.dragPan.isActive() && !map.scrollZoom.isActive()) map.panBy([dx, dy], { duration: 350 });
   }
   // มือถือ: ย่อแผงไฟฟ้า/ประปาที่เปิดอยู่เหลือหัวแผง ให้การ์ด/แผนที่มีที่ (แบบ bkk-toxic.js — ไม่บันทึกเป็นค่าที่ผู้ใช้เลือก กดขยายคืนเองได้)
   function foldPanels() {
@@ -467,7 +481,7 @@
     if (!me) return;
     var done = function () {
       if (popup !== me) return;
-      if (map.isMoving()) { map.once("moveend", done); return; }
+      if (map.isMoving()) { afterMove(done); return; }
       if (side === "dock") dockCard(me, pad.top); else if (side) pinCard(me, coords, side);
       fitPopup(me);
     };
@@ -764,7 +778,9 @@
     // แผงที่ย่ออยู่สูงคงที่ (หัวแผง) → วัดแผงประปา หักให้แผงไฟฟ้า, วัดแผงไฟฟ้า ยกแผงประปา, แล้ววัดแผงประปาซ้ำ (ถ้าแผงประปาเป็นแผงที่กาง ความสูงเพิ่งเปลี่ยนตาม --wt-lift)
     var room = function () { if (pw) pw.style.setProperty("--pw-room", both ? Math.round(p.getBoundingClientRect().height) + 6 + "px" : "0px"); };
     room();
-    var lift = both ? Math.round(pw.getBoundingClientRect().height) + 6 : 0;
+    // ย่อทั้งคู่ = ปุ่มเล็กชิดขวา CSS ของหน้าเรียงให้แล้ว ไม่ต้องยก
+    var pills = both && p.classList.contains("min") && pw.classList.contains("min");
+    var lift = both && !pills ? Math.round(pw.getBoundingClientRect().height) + 6 : 0;
     p.style.marginBottom = lift ? lift + "px" : "";
     p.style.setProperty("--wt-lift", lift + "px");
     if (both) room();

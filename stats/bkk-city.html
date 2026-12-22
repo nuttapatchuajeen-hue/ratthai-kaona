@@ -2133,6 +2133,22 @@
     #shadowPanel, #toxPanel, #pwrPanel, #watPanel, #busPill { bottom: 116px !important; }
     #pw3Card { top: auto !important; bottom: 116px !important; max-height: 46vh !important; }
     #cctvPanel { bottom: 116px !important; max-height: calc(100% - 140px) !important; }
+    /* แผงที่ย่ออยู่ = ปุ่มเล็กชิดขวา ไม่พาดเต็มจอทับแผนที่ (ฝั่งซ้ายเป็นของปุ่มชั้นข้อมูล/ซูม/การเดินทาง) — แตะตรงไหนก็กาง
+       z 19 = เหนือหมุดบนแผนที่ (12) แต่ใต้การ์ดและแผงที่กางอยู่ (20 ขึ้นไป) ไม่บังปุ่มในนั้น
+       :not(#map) = เพิ่มน้ำหนักให้ชนะกฎ #id ในแต่ละโมดูล */
+    .stage > [id$="Panel"].min:not(#map) { left: auto !important; right: 14px !important; width: auto !important; transform: none !important; padding: 0; border-radius: 999px; overflow: hidden; cursor: pointer; z-index: 19; }
+    .stage > [id$="Panel"].min:not(#map) > :first-child { box-sizing: border-box; height: 38px; padding: 0 8px 0 14px; white-space: nowrap; }
+    .stage > [id$="Panel"].min [data-a="min"] { background: none; }
+    .stage > [id$="Panel"].min [data-a="min"] > * { display: none; }
+    .stage > [id$="Panel"].min [data-a="min"]::before { content: ""; width: 6px; height: 6px; border: solid; border-width: 1.5px 0 0 1.5px; transform: translateY(2px) rotate(45deg); }
+    .stage > [id$="Panel"].min [data-a="close"] { position: relative; }
+    .stage > [id$="Panel"].min [data-a="close"]::after { content: ""; position: absolute; inset: -7px -8px; }
+    /* แถบชื่อสายรถเมล์ใช้ที่เดียวกัน → ปุ่มย่อขยับขึ้นไปอยู่เหนือแถบ */
+    .stage:has(> #busPill.open) > .open.min[id$="Panel"] { bottom: 162px !important; }
+    /* ย่อไว้หลายแผง → เรียงขึ้นไปแผงละ 46px */
+    .stage > .open.min[id$="Panel"] ~ .open.min[id$="Panel"] { translate: 0 -46px; }
+    .stage > .open.min[id$="Panel"] ~ .open.min[id$="Panel"] ~ .open.min[id$="Panel"] { translate: 0 -92px; }
+    .stage > .open.min[id$="Panel"] ~ .open.min[id$="Panel"] ~ .open.min[id$="Panel"] ~ .open.min[id$="Panel"] { translate: 0 -138px; }
   }
 
   
@@ -3742,6 +3758,10 @@
   function camBusy(map) {
     return !!map && (map.isMoving() || map.isZooming() || map.isRotating());
   }
+  /* ผู้ใช้กำลังจับแผนที่อยู่ (เมาส์/นิ้ว/ล้อ) แม้ยังไม่ขยับ — สั่งกล้องตอนนี้ MapLibre จะทิ้งการลากกลางคัน */
+  function userHolds(map) {
+    return map.dragPan.isActive() || map.dragRotate.isActive() || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
+  }
 
   /* หยุด animation ที่ค้างอยู่ก่อนสั่งกล้องใหม่เสมอ
      กัน flyTo/easeTo สองคำสั่งแย่งกล้องกันแล้วภาพกระตุก */
@@ -3817,7 +3837,12 @@
     STATE.map.on("move", updateCameraInfo);
     // zoomend ยิงจากข้างในคำสั่งกล้องของชั้นอื่นได้ (flyTo ใหม่สั่งหยุดการบินเก่าก่อน) ถ้าสั่งกล้องซ้อนตรงนั้น
     // แผนที่จะค้างทั้งแผ่นเมื่อผู้ใช้ลากระหว่างบิน → รอให้คำสั่งนั้นเริ่มก่อน แล้ว applyAutoTilt จะข้ามไปเองเพราะกล้องยังเคลื่อนอยู่
-    STATE.map.on("zoomend", function () { setTimeout(applyAutoTilt, 0); });
+    // ผู้ใช้จับแผนที่ไว้ระหว่างบิน → รอปล่อยมือและหยุดไหลก่อนค่อยเอียง
+    STATE.map.on("zoomend", function () {
+      setTimeout(function tilt(held) {
+        if (userHolds(STATE.map) || held && STATE.map.isMoving()) setTimeout(tilt, 150, true); else applyAutoTilt();
+      }, 0);
+    });
     STATE.map.on("render", function() {
       updatePins();
       updatePOIs();
@@ -6633,6 +6658,12 @@
     $("#closeProjectDrawer").addEventListener("click", closeProjectDrawer);
 
     // Getting Around Drawer Toggle
+    // มือถือ: แผงชั้นข้อมูลที่ย่อเป็นปุ่มเล็ก (CSS .min) แตะตรงไหนของปุ่มก็กาง
+    $(".stage").addEventListener("click", function (e) {
+      var p = window.innerWidth <= 760 && !e.target.closest("button") && e.target.closest('[id$="Panel"].min');
+      if (p) p.querySelector('[data-a="min"]').click();
+    });
+
     $("#btnGettingAround").addEventListener("click", function() {
       var dr = $("#transitDrawer");
       var isOpen = dr.classList.toggle("open");
