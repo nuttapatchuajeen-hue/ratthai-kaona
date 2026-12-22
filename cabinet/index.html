@@ -642,7 +642,7 @@ mdSyncToggle();
     <div class="hero-grid">
       <div class="hero-left rv">
         <div class="hero-emblem">
-          <img class="em-seal" src="3629a889-55ea-446d-9531-11012d347606.png" alt="ตราสัญลักษณ์รัฐบาลแห่งประเทศไทย" />
+          <img class="em-seal" src="../cabinet/3629a889-55ea-446d-9531-11012d347606.png" alt="ตราสัญลักษณ์รัฐบาลแห่งประเทศไทย" />
           <span class="em-txt">ฝ่ายบริหารของรัฐ<b>The Executive Branch</b>ราชอาณาจักรไทย</span>
         </div>
         <span class="eyebrow"><span class="idx">๐๑</span> ทำเนียบคณะรัฐมนตรี</span>
@@ -910,7 +910,7 @@ const PHOTOS = {
 function portrait(name){
   const f = PHOTOS[name];
   const cls = "portrait" + (f ? "" : " no-photo");
-  const img = f ? `<img class="pf" src="photos/${f}" alt="${name}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.classList.add('no-photo');this.remove()">` : "";
+  const img = f ? `<img class="pf" src="../cabinet/photos/${f}" alt="${name}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.classList.add('no-photo');this.remove()">` : "";
   return `<div class="${cls}">${img}<span class="mono">${monogram(name)}</span></div>`;
 }
 /* รองนายกรัฐมนตรี 7 ท่านของ ครม.66 (2 ท่านหลังคุมเฉพาะรองนายกฯ ไม่มีกระทรวง) */
@@ -1034,7 +1034,7 @@ function buildChips(){
   MINISTRIES.forEach(m=>{
     const lead = m.ministers[0] && m.ministers[0][0];
     const svg = MIN_EMBLEM[m.id];
-    const pImg = svg ? `../hub/images/ministries/${svg}` : (lead && PHOTOS[lead] ? `photos/${PHOTOS[lead]}` : "");
+    const pImg = svg ? `../hub/images/ministries/${svg}` : (lead && PHOTOS[lead] ? `../cabinet/photos/${PHOTOS[lead]}` : "");
     const pMode = svg ? "logo" : "portrait";
     const pAttrs = pImg
       ? ` data-preview-img="${pImg}" data-preview-mode="${pMode}" data-preview-accent="gold" data-preview-tag="${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน" data-preview-title="${m.name}" data-preview-sub="${lead ? lead + " · " : ""}${m.desc}"`
@@ -1272,7 +1272,7 @@ function renderMinistryDirectory(){
     const leadRole = m.ministers[0] && m.ministers[0][1];
     const photo = lead && PHOTOS[lead];
     const pAttrs = photo
-      ? ` data-preview-img="photos/${photo}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${m.short}" data-preview-title="${lead}" data-preview-sub="${roleShort(leadRole, lead)} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
+      ? ` data-preview-img="../cabinet/photos/${photo}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${m.short}" data-preview-title="${lead}" data-preview-sub="${roleShort(leadRole, lead)} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
       : "";
     return `
     <div class="minrow" data-f="${m.id}"${pAttrs}>
