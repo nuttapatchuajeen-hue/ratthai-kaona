@@ -3074,7 +3074,13 @@ MDI18N.add("bkkcity",{"d":{
 "จุดของ กปน. ในแผนที่":"MWA points on the map",
 "ขอบเขตนี้รวมขอบเขตแขวง/ตำบลของ 3 จังหวัดที่ กปน. รับผิดชอบ (คำนวณเอง) — นอกเขตนี้เป็นพื้นที่ของการประปาส่วนภูมิภาค (กปภ.) หรือประปาท้องถิ่น":"This boundary merges the subdistrict boundaries of the 3 provinces MWA serves (computed by this site) — outside it is served by the Provincial Waterworks Authority (PWA) or local waterworks",
 "ระบบประปา 1,829 จุดทั่วประเทศ และคลองส่งน้ำดิบของ กปน. ~139 กม. (ชั้นประปา)":"1,829 water-supply points nationwide and ~139 km of MWA raw-water canals (Water supply layer)",
-"OpenStreetMap ผ่าน Overpass API 5 ธ.ค. 2569 (ODbL) — โรงผลิตน้ำ สถานีสูบ สำนักงาน แหล่งน้ำดิบ ถังเก็บน้ำ หอถังสูง · ยังไม่ครบ โดยเฉพาะของ กปภ. และประปาหมู่บ้าน · คัดจุดที่ไม่มีหลักฐานว่าเป็นของประปาออก · ผู้ดูแลบางจุดอนุมานจากชื่อ/ที่ตั้ง (บอกในการ์ด) · เขตบริการ กปน.: รวมขอบเขตแขวง/ตำบลของ กทม. นนทบุรี สมุทรปราการ · ไม่มีแนวท่อประปา เพราะยังไม่มีข้อมูลเปิด":"OpenStreetMap via Overpass API, 5 Dec 2569 (ODbL) — treatment plants, pumping stations, offices, raw-water sources, storage tanks, water towers · still incomplete, especially for PWA and village waterworks · points with no evidence of belonging to a waterworks are excluded · some operators are inferred from name/location (stated on the card) · MWA service area: merged subdistrict boundaries of Bangkok, Nonthaburi and Samut Prakan · no water-main routes, as there is no open data"
+"OpenStreetMap ผ่าน Overpass API 5 ธ.ค. 2569 (ODbL) — โรงผลิตน้ำ สถานีสูบ สำนักงาน แหล่งน้ำดิบ ถังเก็บน้ำ หอถังสูง · ยังไม่ครบ โดยเฉพาะของ กปภ. และประปาหมู่บ้าน · คัดจุดที่ไม่มีหลักฐานว่าเป็นของประปาออก · ผู้ดูแลบางจุดอนุมานจากชื่อ/ที่ตั้ง (บอกในการ์ด) · เขตบริการ กปน.: รวมขอบเขตแขวง/ตำบลของ กทม. นนทบุรี สมุทรปราการ · ไม่มีแนวท่อประปา เพราะยังไม่มีข้อมูลเปิด":"OpenStreetMap via Overpass API, 5 Dec 2569 (ODbL) — treatment plants, pumping stations, offices, raw-water sources, storage tanks, water towers · still incomplete, especially for PWA and village waterworks · points with no evidence of belonging to a waterworks are excluded · some operators are inferred from name/location (stated on the card) · MWA service area: merged subdistrict boundaries of Bangkok, Nonthaburi and Samut Prakan · no water-main routes, as there is no open data",
+"ชั้นข้อมูล":"Map Layers",
+"ปิดแผงชั้นข้อมูล":"Close map layers panel",
+"เปิดแผงชั้นข้อมูลและตัวกรองแบรนด์":"Open map layers and brand filter",
+"เปิดไว้":"On",
+"ปิดทุกชั้น":"Turn all off",
+"เปิดกลับ":"Turn back on"
 },"p":[
 ["^(.*?)( ?)(<?\\d[\\d.,]*(?:–[\\d.,]+)?) มก\\./ล\\.( ?)(.*)$","{1}$2$3 mg/L$4{5}"],
 ["^(.*?)( ?)(<?\\d[\\d.,]*(?:–[\\d.,]+)?) มก\\./กก\\.( ?)(.*)$","{1}$2$3 mg/kg$4{5}"],

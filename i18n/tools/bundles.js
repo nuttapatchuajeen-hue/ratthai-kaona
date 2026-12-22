@@ -35,7 +35,7 @@ module.exports = {
       "stats/bkk-rivers.js", "stats/bkk-fuel.js", "stats/bkk-ev.js", "stats/bkk-nature.js", "stats/bkk-dam.js",
       "stats/bkk-warn.js", "stats/bkk-cctv.js", "stats/bkk-quake.js", "stats/bkk-landslide.js", "stats/bkk-air.js",
       "stats/bkk-emergency.js", "stats/bkk-floodsim-extra.js", "stats/bkk-sealevel.js", "stats/bkk-floodsim.js",
-      "stats/bkk-landmarks3d.js", "stats/bkk-shadow.js", "stats/bkk-menu-cats.js", "stats/bkk-bldg-legend.js",
+      "stats/bkk-landmarks3d.js", "stats/bkk-shadow.js", "stats/bkk-menu-cats.js", "stats/bkk-layer-panel.js", "stats/bkk-bldg-legend.js",
       "stats/bkk-aircraft-models.js", "stats/bkk-train-models.js", "stats/bkk-fuel-logos.js", "stats/landmarks3d/manifest.js",
       "stats/bkk-toxic.js", "stats/bkk-power.js", "stats/bkk-power3d.js", "stats/bkk-water.js"
     ],
