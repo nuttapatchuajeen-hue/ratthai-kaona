@@ -84,6 +84,8 @@
   a:hover { text-decoration: underline; }
 
   /* ---------- Luxury Header ---------- */
+  /* แถบน้อมรำลึก (js/mourning.js): หน้านี้ให้อยู่เหนือหัวเว็บและดันลง ไม่ลอยทับปุ่ม */
+  body > #md-mourn-bar { position: relative; order: -1; flex: none; }
   .header {
     flex: 0 0 auto;
     background: var(--card-bg);
@@ -2131,6 +2133,19 @@
     #closeDrawer::after { content: ""; position: absolute; inset: -8px; }
     .cat-chip { min-height: 32px; }
   }
+  /* จอเตี้ย: ปุ่มซูมเรียงแถวเดียว ไม่ลงไปทับปุ่มแถวล่าง (โหมด 50 เขตคงเดิม) */
+  @media (max-width: 768px) and (max-height: 650px), (max-height: 480px) {
+    .toolbar-stack.collapsed:not(.lyp-2d) { top: 10px; }
+    .toolbar-stack.collapsed:not(.lyp-2d) > .map-zoom-controls { flex-direction: row; }
+  }
+  /* มือถือแนวนอน: ต่อแถวเดียวกับปุ่มชั้นข้อมูล กว้างเต็มแถว → safeBox ในโมดูลไฟฟ้า/ประปา/สารพิษนับเป็นแถบบน ไม่ใช่คอลัมน์ซ้าย
+     แถบวันที่ข้อมูลใช้ข้อความสั้นแบบมือถือแนวตั้ง */
+  @media (max-height: 480px) {
+    .toolbar-stack.collapsed:not(.lyp-2d) { flex-direction: row; align-items: center; top: 4px; }
+    .toolbar-stack.collapsed:not(.lyp-2d) > .map-zoom-controls { flex: 1 1 0; margin-top: 0; pointer-events: none; }
+    .toolbar-stack.collapsed:not(.lyp-2d) .zoom-btn { pointer-events: auto; }
+    #md-data-notice .mddn-long { display: none; }
+  }
   @media (max-width: 760px) {
     #airPanel, #emerPanel, #evPanel, #fuelPanel, #floodPanel, #damPanel, #warnPanel, #quakePanel, #slidePanel, #fsPanel,
     #shadowPanel, #toxPanel, #pwrPanel, #watPanel, #busPill { bottom: 116px !important; }
@@ -2157,6 +2172,12 @@
     .stage > .open.min[id$="Panel"] ~ .open.min[id$="Panel"] { translate: 0 -46px; }
     .stage > .open.min[id$="Panel"] ~ .open.min[id$="Panel"] ~ .open.min[id$="Panel"] { translate: 0 -92px; }
     .stage > .open.min[id$="Panel"] ~ .open.min[id$="Panel"] ~ .open.min[id$="Panel"] ~ .open.min[id$="Panel"] { translate: 0 -138px; }
+  }
+  /* มือถือแนวนอน: แผงชั้นข้อมูลและปุ่มย่อลงไปมุมขวาล่างที่ว่าง (ปุ่มแถวล่างอยู่ฝั่งซ้าย) สูงเกือบเต็มแผนที่ */
+  @media (max-width: 760px) and (max-height: 480px) {
+    .stage > :is([id$="Panel"], #pw3Card):where(:not(#dcxPanel, #znxPanel, #droneTourPanel)) { left: auto !important; right: 14px !important; width: 330px !important; bottom: 12px !important; transform: none !important; max-height: calc(100% - 20px - var(--pw-room, 0px) - var(--wt-lift, 0px)) !important; }
+    #busPill { bottom: 12px !important; }
+    .stage:has(> #busPill.open) > .open.min[id$="Panel"] { bottom: 58px !important; }
   }
 
   
@@ -3839,6 +3860,12 @@
       attributionControl: { compact: true }
     });
 
+    // MapLibre ข้ามสัญญาณเปลี่ยนขนาดครั้งแรกเสมอ — ถ้ากรอบเปลี่ยนสูงช่วงนั้นพอดี (ฟอนต์หัวเว็บ/แถบน้อมรำลึกเพิ่งมา)
+    // จะเหลือแถบดำที่ขอบล่าง → วัดใหม่ให้ครั้งเดียว หลังจากนี้ MapLibre ตามเอง
+    if (window.ResizeObserver) {
+      var sizeRO = new ResizeObserver(function () { sizeRO.disconnect(); STATE.map.resize(); });
+      sizeRO.observe(STATE.map.getContainer());
+    }
     window.__DEBUG_MAP = STATE.map; /*TEMP-DEBUG*/
     STATE.map.on("style.load", onStyleLoaded);
     STATE.map.on("load", onStyleLoaded);
@@ -6678,13 +6705,14 @@
       var dr = $("#transitDrawer"), ts = $("#toolbarStack"), zc = $(".map-zoom-controls"), w = window.innerWidth;
       dr.style.cssText = "";
       if (!dr.offsetHeight) return;
-      var top = ts.offsetTop + zc.offsetTop, room = dr.offsetTop + dr.offsetHeight - top;
-      if (w > 768 && ts.classList.contains("collapsed") && dr.offsetTop >= top + zc.offsetHeight + 8) return;
+      var row = zc.offsetWidth > zc.offsetHeight;   // จอเตี้ย ปุ่มซูมเรียงแถวเดียว → แผงอยู่ใต้แถว
+      var top = ts.offsetTop + (row ? ts.offsetHeight + 8 : zc.offsetTop), room = dr.offsetTop + dr.offsetHeight - top;
+      if (w > 768 && ts.classList.contains("collapsed") && dr.offsetTop >= top + (row ? 0 : zc.offsetHeight + 8)) return;
       dr.style.cssText =
-        room >= 200 ? "left:" + (ts.offsetLeft + zc.offsetLeft + zc.offsetWidth + 8) + "px;max-height:" + Math.min(380, room) + "px" +
+        room >= 200 ? "left:" + (row ? 14 : ts.offsetLeft + zc.offsetLeft + zc.offsetWidth + 8) + "px;max-height:" + Math.min(380, room) + "px" +
           (w > 768 ? "" : ";right:14px;width:auto;max-width:350px") :
         w > window.innerHeight ? "left:auto;right:14px;bottom:12px;max-height:calc(100% - 24px)" :
-        "left:14px;right:14px;width:auto;max-height:calc(100% - 126px);z-index:23";
+        "left:14px;right:14px;width:auto;max-height:calc(100% - 122px);z-index:23";
     }
     function setTransit(on) {
       var legend = on && $("#bldgLegend.open .bl-x");

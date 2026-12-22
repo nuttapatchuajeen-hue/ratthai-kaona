@@ -572,8 +572,8 @@
     if (pn && pn.classList.contains("open")) {
       var p = pn.getBoundingClientRect();
       if (p.width && p.height) {
-        if (p.left > m.left + m.width / 2) b.R = Math.min(b.R, p.left - 8);          // จอคอม: แผงอยู่ขวา
-        else if (p.top > m.top + m.height / 2) b.B = Math.min(b.B, p.top - 8);      // มือถือ: แผงอยู่ล่าง
+        if (!isMob() && p.left > m.left + m.width / 2) b.R = Math.min(b.R, p.left - 8);   // จอคอม: แผงอยู่ขวา
+        else if (p.bottom > m.top + m.height / 2) b.B = Math.min(b.B, p.top - 8);         // มือถือ: แผง (หรือปุ่มย่อ) อยู่ล่าง
       }
     }
     return b;
@@ -587,7 +587,7 @@
       var b = safeBox(el.classList.contains("tx-popup-m"));
       // เผื่อที่ให้หมุดฝั่งที่ป๊อปอัปชี้ไป (~34px) ไม่งั้นหมุดไปซ่อนใต้แถบเครื่องมือ ดูไม่ออกว่าป๊อปอัปเป็นของจุดไหน
       if (el.classList.contains("maplibregl-popup-anchor-top")) b.T += PIN_ROOM; else b.B -= PIN_ROOM;
-      ct.style.maxHeight = Math.max(160, Math.min(560, b.B - b.T - 16)) + "px";
+      ct.style.maxHeight = Math.max(isMob() ? 110 : 160, Math.min(560, b.B - b.T - 16)) + "px";
       var r = el.getBoundingClientRect();
       var dx = r.right > b.R ? r.right - b.R : r.left < b.L ? r.left - b.L : 0;
       var dy = r.bottom > b.B ? r.bottom - b.B : r.top < b.T ? r.top - b.T : 0;
