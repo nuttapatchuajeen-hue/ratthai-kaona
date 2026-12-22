@@ -3742,6 +3742,10 @@
   function camBusy(map) {
     return !!map && (map.isMoving() || map.isZooming() || map.isRotating());
   }
+  /* ผู้ใช้กำลังจับแผนที่อยู่ (เมาส์/นิ้ว/ล้อ) แม้ยังไม่ขยับ — สั่งกล้องตอนนี้ MapLibre จะทิ้งการลากกลางคัน */
+  function userHolds(map) {
+    return map.dragPan.isActive() || map.dragRotate.isActive() || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
+  }
 
   /* หยุด animation ที่ค้างอยู่ก่อนสั่งกล้องใหม่เสมอ
      กัน flyTo/easeTo สองคำสั่งแย่งกล้องกันแล้วภาพกระตุก */
@@ -3817,7 +3821,12 @@
     STATE.map.on("move", updateCameraInfo);
     // zoomend ยิงจากข้างในคำสั่งกล้องของชั้นอื่นได้ (flyTo ใหม่สั่งหยุดการบินเก่าก่อน) ถ้าสั่งกล้องซ้อนตรงนั้น
     // แผนที่จะค้างทั้งแผ่นเมื่อผู้ใช้ลากระหว่างบิน → รอให้คำสั่งนั้นเริ่มก่อน แล้ว applyAutoTilt จะข้ามไปเองเพราะกล้องยังเคลื่อนอยู่
-    STATE.map.on("zoomend", function () { setTimeout(applyAutoTilt, 0); });
+    // ผู้ใช้จับแผนที่ไว้ระหว่างบิน → รอปล่อยมือและหยุดไหลก่อนค่อยเอียง
+    STATE.map.on("zoomend", function () {
+      setTimeout(function tilt(held) {
+        if (userHolds(STATE.map) || held && STATE.map.isMoving()) setTimeout(tilt, 150, true); else applyAutoTilt();
+      }, 0);
+    });
     STATE.map.on("render", function() {
       updatePins();
       updatePOIs();
