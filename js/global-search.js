@@ -10,6 +10,9 @@
     { title: "ส.ส. ผู้แทนราษฎร (รายเขต / บัญชีรายชื่อ / พรรค)", category: "ผู้แทนราษฎร", url: "election/index.html" },
     { title: "ทำเนียบคณะรัฐมนตรี", category: "คณะรัฐมนตรี", url: "cabinet/index.html" },
     { title: "แดชบอร์ดสถิติข้อมูลภาครัฐ", category: "สถิติ", url: "stats/index.html" },
+    { title: "แผนที่ทางด่วนและป้ายทางแยกกรุงเทพฯ (15 สาย · คำนวณค่าผ่านทาง)", category: "แผนที่คมนาคม", url: "stats/bkk-tollway.html" },
+    { title: "กรุงเทพฯ ทะลุมิติ — แผนที่เมือง 3 มิติ 50 เขต กทม.", category: "แผนที่ 3 มิติ", url: "stats/bkk-city.html" },
+    { title: "Human Atlas 3D — แผนที่ร่างกายมนุษย์ 3 มิติ กายวิภาคศาสตร์ สรีรวิทยา & CT/MRI", category: "วิทย์ & การแพทย์ 3D", url: "stats/human-atlas.html" },
     { title: "เกี่ยวกับโครงการและวิสัยทัศน์", category: "เกี่ยวกับเรา", url: "hub/about.html" },
     { title: "แบบประเมินความพึงพอใจ", category: "ประเมิน", url: "hub/survey.html" },
 
