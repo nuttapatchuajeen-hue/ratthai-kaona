@@ -15,6 +15,8 @@
  *   - ป้ายรถเมล์ (MapLibre circle) · เส้นทางของสายที่เลือก (MapLibre line)
  *   - กดรถ → การ์ดรถ (ความเร็ว ป้ายถัดไป ความถี่ ค่าโดยสาร) · กดป้าย → สายที่ผ่าน + เวลารถคันถัดไป · ค้นหาเลขสาย
  *
+ * แนววิ่ง: เส้น GTFS คลาดจากถนน → bkk-bus-road.js จัดให้ทับถนนของแผนที่ฐาน (ซูม 14 ขึ้นไป)
+ *
  * ⚠ สีรถ = รหัสสีของสายใน GTFS (ขสมก./ไทยสมายล์บัสใกล้เคียงสีรถจริง · รถร่วม/รถตู้ใช้ตัวรถสีขาวคาดแถบสีสาย) ไม่ใช่ลายรถจริงทุกคัน
  * ⚠ รถบนเส้นทางทางด่วนวิ่งที่ระดับพื้น (ยังไม่ยกขึ้นตามความสูงทางยกระดับ)
  */
@@ -56,7 +58,7 @@
 
   var H = null, T = null, D = null, map = null;
   var visible = false, loading = null, failed = false, uiBuilt = false, lastError = null;
-  var group = null, model = null;
+  var group = null, model = null, road = null, selLineTimer = null;
   var grpOn = {};
   var selRoute = null, routeOnly = false, selBus = null, hoverKey = null, follow = false;
 
@@ -334,8 +336,10 @@
       v = ds / dt * (1 - Math.cos(2 * Math.PI * f));
     }
     shapeAt(tr.sh, s, o);
+    o.lane = LANE;
+    if (road) road.at(tr.sh, s, o);                      // มีถนนของแผนที่ฐานให้จับคู่ → ใช้แนวถนนแทนเส้น GTFS
     var k = tr.sh.k;
-    o.x -= o.hy * LANE * k; o.y += o.hx * LANE * k;
+    o.x -= o.hy * o.lane * k; o.y += o.hx * o.lane * k;
     o.i = i; o.dwell = dwell; o.v = v; o.s = s; o.e = e; o.k = k;
     return o;
   }
@@ -598,6 +602,7 @@
       if (!T || !D) throw new Error("THREE/BKK_BUS missing");
       var t0 = performance.now();
       decode();
+      if (window.BKK_BUS_ROAD) road = window.BKK_BUS_ROAD.create(map, H.toLocal);
       return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
         group = new T.Group();
         group.name = "bus3d";
@@ -646,6 +651,7 @@
     var now = bkkNow(); _now = now;
     refreshList(now, z, false);
     var sec = now.sec, cull = viewBox(z), show3D = z >= MODEL_ZOOM, dots = z < DOT_ZOOM, hB = badgeSize(z);
+    if (road) road.update(z, model.list, function (bb) { return !cull || !(bb[2] < cull[0] || bb[0] > cull[2] || bb[3] < cull[1] || bb[1] > cull[3]); }, roadChanged);
     var F = model.fleets, B = model.bb, R, i, st, sel = null, hov = null;
     F.forEach(function (f) { f.n = 0; });
     B.n = 0;
@@ -707,6 +713,11 @@
     if (cont !== animOn) { animOn = cont; H.setAnim(MOD_ID, cont); }
     if (!cont && !wake && visible) wake = setTimeout(function () { wake = null; if (visible) H.repaint(); }, !rendered.length ? 2000 : dots ? 700 : 160);
   }
+  /* แนวถนนของสายที่เลือกเปลี่ยน → วาดเส้นทางใหม่ให้ตรงกับรถ (รวบหลายเส้นเป็นครั้งเดียว) */
+  function roadChanged(sh) {
+    if (selLineTimer || !selRoute || !selRoute.trips.some(function (tr) { return tr.sh === sh; })) return;
+    selLineTimer = setTimeout(function () { selLineTimer = null; updateSelLayers(); }, 200);
+  }
   function doFollow() {
     if (!follow || !model || !model.followTo || map.isEasing()) return;   // ระหว่างบิน/ซูม ไม่ขัดจังหวะกล้อง
     map.setCenter(model.followTo);
@@ -760,7 +771,8 @@
         if (seen[tr.sh.n + ":" + tr.sh.len]) return;
         seen[tr.sh.n + ":" + tr.sh.len] = 1;
         var c = [];
-        for (var i = 0; i < tr.sh.n; i++) c.push([tr.sh.lon[i], tr.sh.lat[i]]);
+        if (road) road.line(tr.sh).forEach(function (p) { var ll = H.toLngLat(p[0], p[1]); c.push(Array.isArray(ll) ? ll : [ll.lng, ll.lat]); });
+        else for (var i = 0; i < tr.sh.n; i++) c.push([tr.sh.lon[i], tr.sh.lat[i]]);
         fs.push({ type: "Feature", properties: { col: selRoute.col }, geometry: { type: "LineString", coordinates: c } });
       });
     }
@@ -1307,7 +1319,8 @@
         routes: routes.length, trips: trips.length, stops: stops ? stops.n : 0, shapes: shapes.length,
         listed: model ? model.list.length : 0, rendered: model ? model.rendered.length / 5 : 0, running: model ? countRunning(now, null) : 0,
         models: model ? model.fleets.map(function (f) { return f.n; }) : null, billboards: model ? model.bb.n : 0,
-        zoom: map && map.getZoom(), time: hms(now.sec), day: D ? dayLabel(now) : null, selRoute: selRoute && selRoute.main, routeOnly: routeOnly, follow: follow
+        zoom: map && map.getZoom(), time: hms(now.sec), day: D ? dayLabel(now) : null, selRoute: selRoute && selRoute.main, routeOnly: routeOnly, follow: follow,
+        road: road && road.stats()
       };
     },
     internals: function () { return { model: model, routes: routes, groups: groups, trips: trips, stops: stops, busState: busState, pick: pick, enumerate: enumerate, arrivals: arrivals }; }

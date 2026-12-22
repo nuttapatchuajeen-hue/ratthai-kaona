@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>แผนที่ร่างกายมนุษย์ 3 มิติ · Human Atlas 3D — รัฐไทยก้าวหน้า</title>
+<meta name="description" content="แผนที่กายวิภาคศาสตร์และสรีรวิทยามนุษย์แบบ 3 มิติ โต้ตอบได้ 12 ระบบ 53 โครงสร้าง พร้อมภาพตัดขวาง CT/MRI จำลองสรีรวิทยา ECG-ปอด-ไต และแบบทดสอบ" />
+<link rel="icon" type="image/png" sizes="32x32" href="../hub/images/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root{
+    --bg-center:#0e2444;
+    --bg-mid:#071428;
+    --bg-edge:#040b18;
+    --glass:rgba(9,20,38,.82);
+    --glass-hi:rgba(15,31,58,.92);
+    --glass-bd:rgba(148,184,230,.19);
+    --glass-bd-hi:rgba(56,189,248,.48);
+    --ink-dark:#f1f5f9;
+    --ink-soft:#cbd5e1;
+    --ink-muted:#8da4c4;
+    --accent:#2563eb;
+    --accent-hi:#3b82f6;
+    --cyan:#38bdf8;
+    --card-bg:#ffffff;
+    --card-sub:#f8fafc;
+    --card-bd:#e2e8f0;
+    --card-ink:#0f172a;
+    --card-muted:#475569;
+    --green:#10b981;
+    --amber:#f59e0b;
+    --red:#ef4444;
+    --drawer-w:420px;
+    --active-drawer-w:420px;
+    --sans:"IBM Plex Sans Thai","Inter",system-ui,-apple-system,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0; width:100%; height:100%; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 42%, var(--bg-center) 0%, var(--bg-mid) 56%, var(--bg-edge) 100%);
+    color:var(--ink-dark); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font-family:inherit}
+  /* ซ่อนปุ่ม AI ลอยซ้ำซ้อนเวลาเปิดเต็มจอ เพราะเรามีปุ่ม ถามผู้ช่วย AI ใน HUD อยู่แล้ว */
+  #mdai-fab-slot{display:none !important}
+
+  /* ===== 3D STAGE ===== */
+  #stageWrap{
+    position:fixed; inset:0; z-index:1;
+    transition:right .28s cubic-bezier(.2,.8,.2,1), width .28s cubic-bezier(.2,.8,.2,1);
+  }
+  #glCanvas{width:100%; height:100%; display:block; outline:none; touch-action:none}
+  body.mode-ct #stageWrap, body.mode-mri #stageWrap{opacity:0; pointer-events:none}
+  body.mode-compare #stageWrap{right:50%; width:50%; border-right:1px solid var(--glass-bd)}
+
+  /* Hover tooltip on 3D */
+  #hoverTip{
+    position:fixed; z-index:45; pointer-events:none; display:none;
+    padding:6px 11px; border-radius:9px;
+    background:rgba(7,16,33,.92); border:1px solid var(--glass-bd-hi);
+    box-shadow:0 8px 24px rgba(0,0,0,.45);
+    backdrop-filter:blur(10px);
+    transform:translate(14px,-50%);
+  }
+  #hoverTip b{display:block; font-size:12.5px; color:#fff; line-height:1.25}
+  #hoverTip small{display:block; font-size:10.5px; color:#93c5fd; font-family:var(--mono)}
+
+  /* ===== PRIMARY HEADER BAR ===== */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; height:54px; z-index:40;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:0 14px;
+    background:linear-gradient(180deg, rgba(5,13,27,.92), rgba(7,17,34,.74));
+    border-bottom:1px solid var(--glass-bd);
+    backdrop-filter:blur(12px);
+  }
+  .brand{display:flex; align-items:center; gap:9px; min-width:0}
+  .brand-mark{
+    width:32px; height:32px; border-radius:9px; flex:none;
+    background:linear-gradient(135deg,#2563eb,#06b6d4);
+    display:grid; place-items:center;
+    box-shadow:0 0 18px rgba(37,99,235,.45);
+  }
+  .brand-mark svg{width:18px; height:18px; stroke:#fff; fill:none; stroke-width:2}
+  .brand-tx{min-width:0}
+  .brand-tx b{display:block; font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff}
+  .brand-tx small{display:block; font-size:10.5px; color:var(--ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brand-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 10px; border-radius:999px;
+    background:rgba(255,255,255,.94); color:#0f172a;
+    font-size:11px; font-weight:700; white-space:nowrap;
+    box-shadow:0 2px 10px rgba(0,0,0,.22);
+  }
+  .brand-pill span{color:#2563eb}
+
+  .top-actions{display:flex; align-items:center; gap:7px; flex:none}
+  .hbtn{
+    appearance:none; border:1px solid var(--glass-bd);
+    background:rgba(15,28,52,.78); color:var(--ink-dark);
+    height:34px; padding:0 11px; border-radius:9px;
+    font-size:12px; font-weight:600; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:all .16s ease; white-space:nowrap; text-decoration:none;
+  }
+  .hbtn:hover{border-color:var(--glass-bd-hi); background:rgba(24,44,78,.92); color:#fff}
+  .hbtn svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; flex:none}
+  .hbtn .kbd{
+    font-family:var(--mono); font-size:10px; padding:1px 5px; border-radius:5px;
+    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); color:#cbd5e1;
+  }
+  .hbtn-primary{
+    background:linear-gradient(135deg,#2563eb,#1d4ed8); border-color:#3b82f6; color:#fff;
+    box-shadow:0 3px 14px rgba(37,99,235,.4);
+  }
+  .hbtn-primary:hover{background:linear-gradient(135deg,#3b82f6,#2563eb); border-color:#60a5fa}
+  .hbtn-white{background:#ffffff; color:#0f172a; border-color:#e2e8f0}
+  .hbtn-white:hover{background:#f1f5f9; color:#0f172a; border-color:#cbd5e1}
+  .hbtn-icon{padding:0; width:34px; justify-content:center}
+
+  /* ===== TOP-CENTER MODE DOCK ===== */
+  .mode-dock{
+    position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:34;
+    display:flex; align-items:center; gap:6px;
+    padding:4px; border-radius:13px;
+    background:var(--glass); border:1px solid var(--glass-bd);
+    backdrop-filter:blur(14px); box-shadow:0 8px 28px rgba(0,0,0,.38);
+    transition:left .28s ease;
+  }
+  body.drawer-open:not(.mode-ct):not(.mode-mri) .mode-dock{
+    left:calc(50% - var(--active-drawer-w) * 0.42);
+  }
+  .dock-util{
+    appearance:none; border:0; background:transparent; color:var(--ink-soft);
+    height:30px; padding:0 9px; border-radius:8px; cursor:pointer;
+    font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:5px;
+    transition:all .15s;
+  }
+  .dock-util:hover{background:rgba(255,255,255,.09); color:#fff}
+  .dock-util:disabled{opacity:.38; cursor:default}
+  .dock-sep{width:1px; height:18px; background:var(--glass-bd); margin:0 2px}
+  .mode-seg{display:flex; align-items:center; gap:3px; background:rgba(4,10,22,.55); padding:2px; border-radius:9px}
+  .mode-tab{
+    appearance:none; border:0; background:transparent; color:var(--ink-soft);
+    height:28px; padding:0 11px; border-radius:7px; cursor:pointer;
+    font-size:12px; font-weight:600; transition:all .16s; white-space:nowrap;
+  }
+  .mode-tab:hover{color:#fff}
+  .mode-tab.active{background:var(--accent); color:#fff; box-shadow:0 2px 10px rgba(37,99,235,.45)}
+
+  /* ===== LEFT FLOATING SYSTEMS DRAWER ===== */
+  .sys-drawer{
+    position:fixed; top:64px; left:14px; bottom:74px; width:252px; z-index:32;
+    display:flex; flex-direction:column;
+    background:var(--glass); border:1px solid var(--glass-bd);
+    border-radius:15px; backdrop-filter:blur(14px);
+    box-shadow:0 14px 40px rgba(0,0,0,.44);
+    transition:transform .24s ease, opacity .2s ease;
+  }
+  body.mode-ct .sys-drawer, body.mode-mri .sys-drawer{display:none}
+  .sys-drawer.collapsed{transform:translateX(-275px); opacity:0; pointer-events:none}
+
+  .sys-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:11px 12px 8px; border-bottom:1px solid var(--glass-bd);
+  }
+  .sys-head b{font-size:13px; color:#fff; display:flex; align-items:center; gap:6px}
+  .sys-head .cnt{font-family:var(--mono); font-size:11px; color:var(--cyan); background:rgba(56,189,248,.14); padding:1px 7px; border-radius:99px}
+  .sys-close{
+    appearance:none; border:0; background:transparent; color:var(--ink-muted);
+    width:26px; height:26px; border-radius:7px; cursor:pointer; display:grid; place-items:center;
+  }
+  .sys-close:hover{background:rgba(255,255,255,.1); color:#fff}
+
+  .sex-seg{
+    display:grid; grid-template-columns:1fr 1fr; gap:4px;
+    margin:8px 10px 6px; padding:3px; border-radius:9px;
+    background:rgba(4,10,22,.55); border:1px solid var(--glass-bd);
+  }
+  .sex-btn{
+    appearance:none; border:0; background:transparent; color:var(--ink-soft);
+    padding:5px 0; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; transition:all .15s;
+  }
+  .sex-btn.active{background:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(37,99,235,.4)}
+
+  .quick-pills{display:flex; gap:5px; padding:0 10px 8px}
+  .qpill{
+    flex:1; appearance:none; border:1px solid var(--glass-bd);
+    background:rgba(255,255,255,.04); color:var(--ink-soft);
+    padding:4px 6px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer; transition:all .15s;
+  }
+  .qpill:hover{border-color:var(--glass-bd-hi); color:#fff; background:rgba(56,189,248,.12)}
+
+  .sys-list{flex:1; overflow-y:auto; padding:4px 8px 8px; scrollbar-width:thin; scrollbar-color:rgba(148,184,230,.3) transparent}
+  .sys-row{
+    display:flex; align-items:center; gap:7px;
+    padding:6px 7px; border-radius:9px; transition:background .14s;
+  }
+  .sys-row:hover{background:rgba(255,255,255,.07)}
+  .sys-dot{width:9px; height:9px; border-radius:50%; flex:none; box-shadow:0 0 8px currentColor}
+  .sys-lbl{
+    flex:1; min-width:0; appearance:none; border:0; background:transparent;
+    color:var(--ink-dark); text-align:left; cursor:pointer; padding:0;
+    font-size:12.2px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .sys-lbl:hover{color:var(--cyan)}
+  .sys-num{font-family:var(--mono); font-size:10.5px; color:var(--ink-muted); flex:none}
+
+  /* Toggle Switch */
+  .sw{position:relative; width:30px; height:17px; flex:none; cursor:pointer}
+  .sw input{opacity:0; width:0; height:0}
+  .sw-track{
+    position:absolute; inset:0; border-radius:99px;
+    background:rgba(148,163,184,.28); border:1px solid rgba(148,163,184,.24);
+    transition:all .18s;
+  }
+  .sw-track::after{
+    content:""; position:absolute; top:2px; left:2px; width:11px; height:11px;
+    border-radius:50%; background:#e2e8f0; transition:transform .18s;
+  }
+  .sw input:checked + .sw-track{background:var(--accent); border-color:var(--accent-hi)}
+  .sw input:checked + .sw-track::after{transform:translateX(13px); background:#fff}
+
+  .sys-foot{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:8px 12px; border-top:1px solid var(--glass-bd); font-size:11.5px; color:var(--ink-muted);
+  }
+  .sys-foot button{
+    appearance:none; border:0; background:transparent; color:var(--cyan);
+    font-size:11.5px; font-weight:600; cursor:pointer; padding:2px 4px;
+  }
+  .sys-foot button:hover{text-decoration:underline}
+
+  #sysOpenBtn{
+    position:fixed; top:64px; left:14px; z-index:31; display:none;
+  }
+  body.sys-collapsed:not(.mode-ct):not(.mode-mri) #sysOpenBtn{display:inline-flex}
+
+  /* ===== RIGHT FLOATING CAMERA & TOOL RAIL ===== */
+  .cam-rail{
+    position:fixed; top:50%; right:14px; transform:translateY(-50%); z-index:33;
+    display:flex; flex-direction:column; gap:3px; padding:5px;
+    background:var(--glass); border:1px solid var(--glass-bd);
+    border-radius:14px; backdrop-filter:blur(14px);
+    box-shadow:0 12px 34px rgba(0,0,0,.42);
+    transition:right .28s cubic-bezier(.2,.8,.2,1);
+  }
+  body.drawer-open:not(.mode-ct):not(.mode-mri) .cam-rail{right:calc(var(--active-drawer-w) + 18px)}
+  body.mode-ct .cam-rail, body.mode-mri .cam-rail{display:none}
+  body.mode-compare .cam-rail{right:calc(50% + 12px)}
+  .rail-btn{
+    appearance:none; border:0; background:transparent; color:var(--ink-soft);
+    width:36px; height:32px; border-radius:9px; cursor:pointer;
+    font-size:11px; font-weight:700; display:grid; place-items:center;
+    transition:all .15s;
+  }
+  .rail-btn:hover{background:rgba(255,255,255,.1); color:#fff}
+  .rail-btn.active{background:var(--accent); color:#fff; box-shadow:0 2px 10px rgba(37,99,235,.45)}
+  .rail-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2}
+  .rail-sep{height:1px; background:var(--glass-bd); margin:3px 4px}
+
+  /* Cross-Section Popover beside rail */
+  .clip-pop{
+    position:fixed; top:50%; right:64px; transform:translateY(-50%); z-index:36;
+    width:248px; padding:12px 14px; border-radius:14px;
+    background:var(--card-bg); color:var(--card-ink);
+    border:1px solid var(--card-bd); box-shadow:0 16px 40px rgba(0,0,0,.42);
+    display:none;
+    transition:right .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .clip-pop.open{display:block}
+  body.drawer-open .clip-pop{right:calc(var(--active-drawer-w) + 68px)}
+  body.mode-compare .clip-pop{right:calc(50% + 62px)}
+  .clip-pop h4{margin:0 0 8px; font-size:13px; display:flex; align-items:center; justify-content:space-between}
+  .clip-planes{display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:10px}
+  .clip-planes button{
+    appearance:none; border:1px solid var(--card-bd); background:var(--card-sub); color:var(--card-muted);
+    padding:5px 2px; border-radius:7px; font-size:11px; font-weight:700; cursor:pointer;
+  }
+  .clip-planes button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .clip-row{display:flex; align-items:center; justify-content:space-between; font-size:11.5px; color:var(--card-muted); margin-bottom:4px}
+  .clip-pop input[type=range]{width:100%; accent-color:var(--accent)}
+
+  /* ===== BOTTOM EXPLODE CONTROL & HINTS ===== */
+  .explode-bar{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:32;
+    display:flex; align-items:center; gap:9px; padding:7px 12px;
+    background:var(--glass); border:1px solid var(--glass-bd);
+    border-radius:13px; backdrop-filter:blur(14px);
+    box-shadow:0 10px 30px rgba(0,0,0,.42);
+    transition:left .28s ease, transform .28s ease;
+  }
+  body.mode-ct .explode-bar, body.mode-mri .explode-bar{display:none}
+  body.mode-compare .explode-bar{left:25%}
+  .explode-bar.dock-left{left:14px; transform:none}
+  body.drawer-open:not(.mode-compare):not(.mode-ct):not(.mode-mri) .explode-bar:not(.dock-left){
+    left:calc(50% - var(--active-drawer-w) * 0.42);
+  }
+  .explode-bar label{font-size:12px; font-weight:600; color:#e2e8f0; white-space:nowrap; display:flex; align-items:center; gap:5px}
+  .explode-bar label b{font-family:var(--mono); color:var(--cyan); min-width:34px}
+  .explode-bar input[type=range]{width:150px; accent-color:var(--accent-hi); cursor:pointer}
+  .eb-btn{
+    appearance:none; border:1px solid var(--glass-bd); background:rgba(255,255,255,.06); color:var(--ink-soft);
+    padding:4px 9px; border-radius:8px; font-size:11.5px; font-weight:600; cursor:pointer;
+  }
+  .eb-btn:hover{border-color:var(--glass-bd-hi); color:#fff}
+
+  .hint-strip{
+    position:fixed; bottom:18px; left:16px; z-index:25;
+    font-size:11px; color:rgba(203,213,225,.66); pointer-events:none;
+  }
+  body.mode-ct .hint-strip, body.mode-mri .hint-strip{display:none}
+
+  /* Bottom-Right AI Q&A Button */
+  .ai-fab{
+    position:fixed; bottom:16px; right:16px; z-index:34;
+    display:inline-flex; align-items:center; gap:7px;
+    padding:9px 15px; border-radius:999px;
+    border:1px solid rgba(56,189,248,.5);
+    background:linear-gradient(135deg, rgba(15,36,72,.94), rgba(29,78,216,.90));
+    color:#fff; font-size:12.5px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 26px rgba(37,99,235,.42);
+    backdrop-filter:blur(10px);
+    transition:right .28s cubic-bezier(.2,.8,.2,1), transform .16s ease, opacity .2s ease;
+  }
+  .ai-fab:hover{transform:translateY(-2px); box-shadow:0 12px 30px rgba(37,99,235,.55)}
+  body.drawer-open:not(.mode-ct):not(.mode-mri) .ai-fab{right:calc(var(--active-drawer-w) + 18px)}
+  body.quiz-active .ai-fab{opacity:0; pointer-events:none}
+
+  /* ===== RIGHT WHITE READING DRAWER (STRUCTURE / LEARN / PHYSIOLOGY / QUIZ) ===== */
+  .right-drawer{
+    position:fixed; top:54px; right:0; bottom:0; width:var(--active-drawer-w); max-width:100vw; z-index:38;
+    background:var(--card-bg); color:var(--card-ink);
+    border-left:1px solid var(--card-bd);
+    box-shadow:-12px 0 42px rgba(0,0,0,.42);
+    display:flex; flex-direction:column;
+    transform:translateX(102%); transition:transform .28s cubic-bezier(.2,.8,.2,1), width .24s ease;
+  }
+  body.drawer-open .right-drawer{transform:translateX(0)}
+  body.drawer-wide{--active-drawer-w:min(740px, 96vw)}
+
+  .rd-head{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    padding:14px 16px 10px; border-bottom:1px solid var(--card-bd); background:#fff;
+  }
+  .rd-title-wrap{min-width:0}
+  .rd-crumb{display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.03em}
+  .rd-title{margin:3px 0 2px; font-size:18px; font-weight:800; color:var(--card-ink); line-height:1.25}
+  .rd-sub{font-size:12px; color:var(--card-muted); font-family:var(--mono)}
+  .rd-head-btns{display:flex; align-items:center; gap:5px; flex:none}
+  .rd-icon-btn{
+    appearance:none; border:1px solid var(--card-bd); background:var(--card-sub); color:var(--card-muted);
+    width:30px; height:30px; border-radius:8px; cursor:pointer; display:grid; place-items:center;
+    font-size:14px; transition:all .14s;
+  }
+  .rd-icon-btn:hover{border-color:#94a3b8; color:var(--card-ink); background:#e2e8f0}
+
+  .rd-tabs{
+    display:flex; gap:2px; padding:6px 10px 0; border-bottom:1px solid var(--card-bd);
+    background:var(--card-sub); overflow-x:auto; scrollbar-width:none;
+  }
+  .rd-tabs::-webkit-scrollbar{display:none}
+  .rd-tab{
+    appearance:none; border:0; background:transparent; color:var(--card-muted);
+    padding:7px 9px; font-size:12px; font-weight:700; cursor:pointer;
+    border-bottom:2.5px solid transparent; white-space:nowrap; transition:all .14s;
+  }
+  .rd-tab:hover{color:var(--card-ink)}
+  .rd-tab.active{color:var(--accent); border-bottom-color:var(--accent)}
+
+  .rd-body{
+    flex:1; overflow-y:auto; padding:14px 16px 20px;
+    font-size:13.5px; line-height:1.62; color:#1e293b;
+  }
+  .rd-foot{
+    display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px;
+    border-top:1px solid var(--card-bd); background:var(--card-sub);
+  }
+  .act-btn{
+    appearance:none; border:1px solid var(--card-bd); background:#fff; color:#1e293b;
+    padding:6px 10px; border-radius:8px; font-size:11.8px; font-weight:600; cursor:pointer;
+    display:inline-flex; align-items:center; gap:5px; transition:all .14s;
+  }
+  .act-btn:hover{border-color:var(--accent); color:var(--accent); background:#eff6ff}
+  .act-btn.active{background:var(--accent); border-color:var(--accent); color:#fff}
+  .act-btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+
+  /* White drawer content cards */
+  .c-box{
+    background:var(--card-sub); border:1px solid var(--card-bd);
+    border-radius:12px; padding:11px 13px; margin-bottom:11px;
+  }
+  .c-box h5{margin:0 0 5px; font-size:12.2px; font-weight:700; color:#334155; display:flex; align-items:center; justify-content:space-between}
+  .c-box p{margin:0; font-size:13px; color:#334155}
+  .chip-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:7px}
+  .nchip{
+    appearance:none; border:1px solid #cbd5e1; background:#fff; color:#1e40af;
+    padding:4px 9px; border-radius:99px; font-size:11.8px; font-weight:600; cursor:pointer;
+  }
+  .nchip:hover{background:#eff6ff; border-color:#2563eb}
+  .badge-fma{
+    display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:6px;
+    background:#eff6ff; color:#1d4ed8; font-family:var(--mono); font-size:11px; font-weight:700;
+  }
+  details.vig{
+    background:#fffbeb; border:1px solid #fde68a; border-radius:11px; padding:10px 12px; margin-bottom:11px;
+  }
+  details.vig summary{cursor:pointer; font-weight:700; font-size:12.8px; color:#92400e}
+  details.vig .vig-ans{margin-top:8px; padding-top:8px; border-top:1px dashed #fcd34d; font-size:12.8px; color:#1e293b}
+
+  /* Journey cards */
+  .j-card{
+    border:1px solid var(--card-bd); border-radius:12px; padding:11px 13px; margin-bottom:9px;
+    background:#fff; cursor:pointer; transition:all .15s; display:flex; gap:11px; align-items:flex-start;
+  }
+  .j-card:hover{border-color:var(--accent); box-shadow:0 4px 16px rgba(37,99,235,.1)}
+  .j-num{
+    width:32px; height:32px; border-radius:9px; background:#eff6ff; color:var(--accent);
+    font-family:var(--mono); font-weight:800; font-size:13px; display:grid; place-items:center; flex:none;
+  }
+  .j-card b{display:block; font-size:13.5px; color:#0f172a; margin-bottom:2px}
+  .j-card small{display:block; font-size:12px; color:#64748b; line-height:1.45}
+
+  /* Physiology Live Simulator Box */
+  .sim-panel{
+    background:#071428; color:#f1f5f9; border-radius:13px; padding:12px 13px; margin-bottom:13px;
+    border:1px solid #1e3a5f;
+  }
+  .sim-tabs{display:flex; gap:4px; margin-bottom:10px}
+  .sim-tab{
+    flex:1; appearance:none; border:1px solid rgba(148,184,230,.2);
+    background:rgba(255,255,255,.04); color:#cbd5e1;
+    padding:6px 4px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;
+  }
+  .sim-tab.active{background:var(--accent); border-color:var(--accent-hi); color:#fff}
+  .sim-canvas{width:100%; height:112px; border-radius:9px; background:#030914; border:1px solid rgba(56,189,248,.22); display:block; margin-bottom:9px}
+  .sim-kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:9px}
+  .sim-kpi{background:rgba(15,28,52,.85); border:1px solid rgba(148,184,230,.15); border-radius:8px; padding:6px 8px; text-align:center}
+  .sim-kpi small{display:block; font-size:10px; color:#94a3b8}
+  .sim-kpi b{font-family:var(--mono); font-size:14px; color:#38bdf8}
+  .sim-ctrl{margin-bottom:7px}
+  .sim-ctrl label{display:flex; justify-content:space-between; font-size:11.5px; color:#cbd5e1; margin-bottom:2px}
+  .sim-ctrl label b{font-family:var(--mono); color:#60a5fa}
+  .sim-ctrl input[type=range]{width:100%; accent-color:#38bdf8}
+
+  /* Quiz UI */
+  .quiz-scorebar{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:12px;
+  }
+  .qstat{background:var(--card-sub); border:1px solid var(--card-bd); border-radius:10px; padding:8px; text-align:center}
+  .qstat small{display:block; font-size:10.5px; color:#64748b}
+  .qstat b{font-family:var(--mono); font-size:17px; color:#0f172a}
+  .quiz-opt{
+    width:100%; text-align:left; appearance:none;
+    border:1.5px solid var(--card-bd); background:#fff; color:#0f172a;
+    padding:10px 12px; border-radius:10px; margin-bottom:7px;
+    font-size:13px; font-weight:600; cursor:pointer; transition:all .14s;
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .quiz-opt small{font-family:var(--mono); font-size:11px; color:#64748b; font-weight:500}
+  .quiz-opt:hover:not(:disabled){border-color:var(--accent); background:#eff6ff}
+  .quiz-opt.correct{border-color:#10b981; background:#ecfdf5; color:#065f46}
+  .quiz-opt.wrong{border-color:#ef4444; background:#fef2f2; color:#991b1b}
+
+  /* ===== CT / MRI / COMPARE WORKSPACE ===== */
+  #ctWorkspace{
+    position:fixed; top:112px; left:16px; right:16px; bottom:16px; z-index:28;
+    display:none; overflow-y:auto; padding-bottom:64px;
+  }
+  body.mode-ct #ctWorkspace, body.mode-mri #ctWorkspace{display:block}
+  body.mode-compare #ctWorkspace{
+    display:block; left:calc(50% + 12px); right:14px; top:112px; bottom:14px;
+  }
+  .ct-shell{
+    max-width:1100px; margin:0 auto; display:grid; grid-template-columns:300px 1fr; gap:14px;
+  }
+  body.mode-compare .ct-shell{grid-template-columns:1fr; max-width:none}
+  body.mode-compare .ct-viewer-card{order:-1}
+  body.mode-compare .ct-stage-box{max-height:360px}
+  .ct-card{
+    background:#fff; color:var(--card-ink); border-radius:15px;
+    border:1px solid var(--card-bd); padding:14px 16px;
+    box-shadow:0 14px 36px rgba(0,0,0,.35);
+  }
+  .ct-card h3{margin:0 0 8px; font-size:14.5px; font-weight:800; color:#0f172a}
+  .ct-stage-box{
+    position:relative; background:#020612; border-radius:12px; overflow:hidden;
+    aspect-ratio:1/1; max-height:460px; margin:0 auto;
+    display:grid; place-items:center; border:1px solid #1e293b;
+  }
+  #ctCanvas{width:100%; height:100%; image-rendering:auto; cursor:crosshair; transform-origin:center}
+  .ct-ori{
+    position:absolute; font-family:var(--mono); font-size:11px; font-weight:700;
+    color:rgba(56,189,248,.92); background:rgba(2,6,18,.68); padding:2px 6px; border-radius:5px;
+    pointer-events:none;
+  }
+  .ct-ori.top{top:7px; left:50%; transform:translateX(-50%)}
+  .ct-ori.bot{bottom:7px; left:50%; transform:translateX(-50%)}
+  .ct-ori.lft{left:7px; top:50%; transform:translateY(-50%)}
+  .ct-ori.rgt{right:7px; top:50%; transform:translateY(-50%)}
+  .ct-readout{
+    position:absolute; top:8px; left:8px; z-index:4;
+    background:rgba(2,6,18,.82); color:#e2e8f0; border:1px solid rgba(56,189,248,.35);
+    padding:4px 9px; border-radius:7px; font-size:11.5px; pointer-events:none;
+  }
+  .ct-readout b{color:#38bdf8}
+  .ct-btn-row{display:flex; flex-wrap:wrap; gap:5px; margin:8px 0}
+  .ct-btn{
+    appearance:none; border:1px solid var(--card-bd); background:var(--card-sub); color:#334155;
+    padding:5px 10px; border-radius:8px; font-size:11.8px; font-weight:700; cursor:pointer;
+  }
+  .ct-btn.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .ct-lm{
+    width:100%; text-align:left; appearance:none; border:1px solid var(--card-bd);
+    background:#fff; padding:8px 10px; border-radius:9px; margin-bottom:6px; cursor:pointer;
+    transition:all .14s;
+  }
+  .ct-lm:hover, .ct-lm.active{border-color:var(--accent); background:#eff6ff}
+  .ct-lm b{display:block; font-size:12.2px; color:#0f172a}
+  .ct-lm small{display:block; font-size:11px; color:#64748b}
+
+  /* ===== SEARCH & ABOUT MODALS ===== */
+  .modal-bg{
+    position:fixed; inset:0; z-index:60; background:rgba(3,9,22,.66);
+    backdrop-filter:blur(6px); display:none; place-items:center; padding:16px;
+  }
+  .modal-bg.open{display:grid}
+  .modal-card{
+    width:min(540px, 100%); max-height:82vh; overflow:hidden;
+    background:#fff; color:var(--card-ink); border-radius:16px;
+    border:1px solid var(--card-bd); box-shadow:0 24px 64px rgba(0,0,0,.5);
+    display:flex; flex-direction:column;
+  }
+  .search-head{padding:12px 14px; border-bottom:1px solid var(--card-bd); display:flex; align-items:center; gap:9px}
+  .search-head input{
+    flex:1; border:0; outline:none; font-size:15px; color:#0f172a; background:transparent;
+  }
+  .search-res{flex:1; overflow-y:auto; padding:8px 12px 14px}
+  .s-item{
+    width:100%; appearance:none; border:0; background:transparent; text-align:left;
+    padding:9px 10px; border-radius:10px; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .s-item:hover{background:#eff6ff}
+  .s-item b{display:block; font-size:13.5px; color:#0f172a}
+  .s-item small{display:block; font-size:11.5px; color:#64748b; font-family:var(--mono)}
+  .s-tag{font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; background:#f1f5f9; color:#334155; white-space:nowrap}
+
+  /* Toast notification */
+  #toast{
+    position:fixed; top:112px; left:50%; transform:translateX(-50%) translateY(-10px); z-index:70;
+    background:#0f172a; color:#fff; border:1px solid #38bdf8;
+    padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:600;
+    box-shadow:0 10px 28px rgba(0,0,0,.45); opacity:0; pointer-events:none;
+    transition:all .22s ease;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 960px){
+    .brand-pill{display:none}
+    .hbtn span.lbl{display:none}
+    .hbtn .kbd{display:none}
+    .sys-drawer{width:230px}
+    :root{--drawer-w:360px; --active-drawer-w:360px}
+    .ct-shell{grid-template-columns:1fr}
+  }
+  @media (max-width: 680px){
+    .mode-dock{top:58px; padding:3px; gap:3px}
+    .dock-util span{display:none}
+    .mode-tab{padding:0 8px; font-size:11.5px}
+    .explode-bar{bottom:10px; padding:5px 9px; gap:6px}
+    .explode-bar input[type=range]{width:92px}
+    .hint-strip{display:none}
+    .ai-fab{bottom:64px; right:12px; padding:7px 12px; font-size:11.8px}
+    body.mode-compare #stageWrap{right:0; width:100%; height:44%; bottom:auto}
+    body.mode-compare #ctWorkspace{left:10px; right:10px; top:calc(44% + 8px)}
+    .right-drawer{width:100vw}
+    body.drawer-open .cam-rail{right:10px; opacity:.2; pointer-events:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- 3D WebGL Stage -->
+<div id="stageWrap">
+  <canvas id="glCanvas" aria-label="แบบจำลองร่างกายมนุษย์ 3 มิติ"></canvas>
+</div>
+<div id="hoverTip"><b></b><small></small></div>
+<div id="toast"></div>
+
+<!-- Top Header Bar -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M6 10h12l-1.5 12h-9L6 10z"/><path d="M9 10v12M15 10v12"/></svg>
+    </div>
+    <div class="brand-tx">
+      <b data-i18n="title">Human Atlas 3D · แผนที่ร่างกายมนุษย์</b>
+      <small data-i18n="subtitle">กายวิภาคศาสตร์ &amp; สรีรวิทยา · 12 ระบบ · 53 โครงสร้าง</small>
+    </div>
+    <div class="brand-pill">รัฐไทยก้าวหน้า <span>· สื่อการศึกษา</span></div>
+  </div>
+
+  <div class="top-actions">
+    <button class="hbtn" id="btnSearch" title="ค้นหาโครงสร้าง (/)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="lbl" data-i18n="find">ค้นหาโครงสร้าง</span>
+      <span class="kbd">/</span>
+    </button>
+    <button class="hbtn hbtn-primary" id="btnLearn" title="เปิดศูนย์การเรียนรู้และแบบทดสอบ">
+      <svg viewBox="0 0 24 24"><path d="M2 6s4-2 10 0c6-2 10 0 10 0v13s-4-2-10 0c-6-2-10 0-10 0z"/><path d="M12 6v13"/></svg>
+      <span class="lbl" data-i18n="learn">เรียนรู้</span>
+    </button>
+    <button class="hbtn hbtn-white" id="btnPhysio" title="เปิดห้องจำลองสรีรวิทยา (ECG / ปอด / ไต)">
+      <svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4 14 2.5-7H21"/></svg>
+      <span class="lbl" data-i18n="physio">สรีรวิทยา</span>
+    </button>
+    <button class="hbtn hbtn-icon" id="btnLang" title="สลับภาษา TH / EN">TH</button>
+    <button class="hbtn hbtn-icon" id="btnAbout" title="เกี่ยวกับ Human Atlas 3D">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- Top-Center Mode Dock -->
+<nav class="mode-dock" aria-label="โหมดการดูข้อมูล">
+  <button class="dock-util" id="btnHome" title="รีเซ็ตมุมมองและระบบร่างกาย">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    <span data-i18n="home">เริ่มต้น</span>
+  </button>
+  <button class="dock-util" id="btnBack" disabled title="ย้อนกลับโครงสร้างก่อนหน้า">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+    <span data-i18n="back">ย้อนกลับ</span>
+  </button>
+  <span class="dock-sep"></span>
+  <div class="mode-seg" role="tablist">
+    <button class="mode-tab active" data-mode="3d" role="tab">3D กายวิภาค</button>
+    <button class="mode-tab" data-mode="ct" role="tab">CT</button>
+    <button class="mode-tab" data-mode="mri" role="tab">MRI</button>
+    <button class="mode-tab" data-mode="compare" role="tab">เทียบคู่</button>
+  </div>
+</nav>
+
+<!-- Re-open Systems Button when collapsed -->
+<button class="hbtn" id="sysOpenBtn">
+  <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  <span>ระบบร่างกาย</span>
+</button>
+
+<!-- Left Floating Systems Drawer -->
+<aside class="sys-drawer" id="sysDrawer" aria-label="ระบบร่างกาย 12 ระบบ">
+  <div class="sys-head">
+    <b><span data-i18n="systems">ระบบร่างกาย</span> <span class="cnt" id="sysCount">12</span></b>
+    <button class="sys-close" id="btnSysCollapse" title="พับแถบระบบ">✕</button>
+  </div>
+  <div class="sex-seg">
+    <button class="sex-btn active" data-sex="male">ชาย (Male)</button>
+    <button class="sex-btn" data-sex="female">หญิง (Female)</button>
+  </div>
+  <div class="quick-pills">
+    <button class="qpill" data-preset="all">เปิดหมด</button>
+    <button class="qpill" data-preset="skeleton">โครงกระดูก</button>
+    <button class="qpill" data-preset="organs">อวัยวะภายใน</button>
+  </div>
+  <div class="sys-list" id="sysList"></div>
+  <div class="sys-foot">
+    <span id="sysActiveTxt">8 / 12 ระบบ</span>
+    <button id="btnSysToggleAll">ซ่อนทั้งหมด</button>
+  </div>
+</aside>
+
+<!-- Right Floating Camera & Tool Rail -->
+<div class="cam-rail" aria-label="เครื่องมือควบคุมมุมกล้อง 3 มิติ">
+  <button class="rail-btn" id="camZoomIn" title="ซูมเข้า (+)">+</button>
+  <button class="rail-btn" id="camZoomOut" title="ซูมออก (−)">−</button>
+  <button class="rail-btn" id="camFit" title="จัดเต็มเฟรม">Fit</button>
+  <button class="rail-btn" id="camFull" title="เต็มหน้าจอ">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+  <div class="rail-sep"></div>
+  <button class="rail-btn active" data-view="3d" title="มุมมอง 3 มิติ">3D</button>
+  <button class="rail-btn" data-view="front" title="ด้านหน้า">หน้า</button>
+  <button class="rail-btn" data-view="side" title="ด้านข้าง">ข้าง</button>
+  <button class="rail-btn" data-view="back" title="ด้านหลัง">หลัง</button>
+  <div class="rail-sep"></div>
+  <button class="rail-btn" id="camSpin" title="หมุนโมเดลอัตโนมัติ">
+    <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+  </button>
+  <button class="rail-btn" id="camClip" title="ผ่าตัดขวาง 3 มิติ (Cross-section)">
+    <svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 5l5 5 5-5"/><path d="M7 19l5-5 5 5"/></svg>
+  </button>
+  <button class="rail-btn" id="camShot" title="บันทึกภาพ PNG">
+    <svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+  </button>
+  <button class="rail-btn" id="camCopyLink" title="คัดลอกลิงก์มุมมองนี้">
+    <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 0 0 7.1 7.1L13 19.1"/></svg>
+  </button>
+</div>
+
+<!-- Cross-Section Slicing Popover -->
+<div class="clip-pop" id="clipPop" role="dialog" aria-label="ตั้งค่าระนาบตัดขวาง">
+  <h4>
+    <span>ผ่าตัดขวาง 3D (Cross-section)</span>
+    <button class="rd-icon-btn" id="clipClose" style="width:24px;height:24px">✕</button>
+  </h4>
+  <div class="clip-planes">
+    <button class="active" data-cplane="off">ปิด</button>
+    <button data-cplane="axial">Axial</button>
+    <button data-cplane="coronal">Coronal</button>
+    <button data-cplane="sagittal">Sagittal</button>
+  </div>
+  <div class="clip-row"><span>ระดับระนาบตัด</span><b id="clipPct">68%</b></div>
+  <input type="range" id="clipSlider" min="0" max="100" value="68" />
+  <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center">
+    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer">
+      <input type="checkbox" id="clipFlip" /> กลับด้านที่ตัดออก
+    </label>
+    <button class="act-btn" id="clipReset" style="padding:4px 8px">รีเซ็ต</button>
+  </div>
+</div>
+
+<!-- Bottom Explode Bar -->
+<div class="explode-bar" id="explodeBar">
+  <button class="eb-btn" id="btnDockMove" title="สลับตำแหน่งแถบไปซ้าย/กลาง">⇄</button>
+  <label for="explodeRange"><span>แยกชิ้นส่วน</span> <b id="explodeVal">0%</b></label>
+  <input type="range" id="explodeRange" min="0" max="100" value="0" />
+  <button class="eb-btn" id="btnExplodeReset">รีเซ็ต</button>
+</div>
+
+<div class="hint-strip">ลากเพื่อหมุน · เลื่อนเพื่อซูม · คลิกดูรายละเอียดอวัยวะ · ดับเบิลคลิกเพื่อโฟกัส</div>
+
+<!-- Bottom-Right AI Assistant CTA -->
+<button class="ai-fab" id="btnAskAI" title="ถามผู้ช่วย AI ของเว็บรัฐไทยก้าวหน้า">
+  <span>✦</span>
+  <span>ถามผู้ช่วย AI</span>
+</button>
+
+<!-- CT / MRI / Compare Workspace -->
+<section id="ctWorkspace" aria-label="ห้องอ่านภาพตัดขวาง CT และ MRI">
+  <div class="ct-shell">
+    <div class="ct-card">
+      <h3 id="ctPanelTitle">ภาพตัดขวาง CT / MRI สังเคราะห์</h3>
+      <p style="margin:0 0 9px; font-size:12px; color:#475569; line-height:1.5">
+        คำนวณจากพิกัด 3 มิติของอวัยวะในโมเดล ชี้เมาส์บนภาพเพื่ออ่านชื่อโครงสร้างและค่าความหนาแน่น (HU) ได้ทันที
+      </p>
+
+      <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px">โหมดภาพ (Modality)</div>
+      <div class="ct-btn-row" id="ctModBtns">
+        <button class="ct-btn active" data-mod="ct">CT Scan</button>
+        <button class="ct-btn" data-mod="mri_t1">MRI T1</button>
+        <button class="ct-btn" data-mod="mri_t2">MRI T2</button>
+      </div>
+
+      <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px">ระนาบตัด (Plane)</div>
+      <div class="ct-btn-row" id="ctPlaneBtns">
+        <button class="ct-btn active" data-plane="axial">Axial (ขวาง)</button>
+        <button class="ct-btn" data-plane="coronal">Coronal (หน้า-หลัง)</button>
+        <button class="ct-btn" data-plane="sagittal">Sagittal (ซ้าย-ขวา)</button>
+      </div>
+
+      <div id="ctWinGroup">
+        <div style="font-size:11.5px; font-weight:700; color:#334155; margin-bottom:4px">CT Window Preset</div>
+        <div class="ct-btn-row" id="ctWinBtns">
+          <button class="ct-btn active" data-win="soft">Soft Tissue</button>
+          <button class="ct-btn" data-win="lung">Lung</button>
+          <button class="ct-btn" data-win="bone">Bone</button>
+          <button class="ct-btn" data-win="brain">Brain</button>
+        </div>
+        <div class="clip-row"><span>Window Level (L)</span><b id="ctLvlVal">40 HU</b></div>
+        <input type="range" id="ctLvl" min="-800" max="700" value="40" style="width:100%; accent-color:#2563eb" />
+        <div class="clip-row"><span>Window Width (W)</span><b id="ctWidVal">400 HU</b></div>
+        <input type="range" id="ctWid" min="60" max="2400" value="400" style="width:100%; accent-color:#2563eb" />
+      </div>
+
+      <div style="margin-top:10px; font-size:11.5px; font-weight:700; color:#334155; margin-bottom:6px">
+        จุดสังเกตสำคัญ (Clinical Landmarks)
+      </div>
+      <div id="ctLandmarkList"></div>
+    </div>
+
+    <div class="ct-card ct-viewer-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap">
+        <b id="ctSliceHeader" style="font-size:14px">Axial Slice · 112 / 160</b>
+        <div style="display:flex; gap:5px">
+          <button class="act-btn" id="ctZoomIn">ซูม +</button>
+          <button class="act-btn" id="ctZoomOut">ซูม −</button>
+          <button class="act-btn" id="ctZoomReset">รีเซ็ต 2D</button>
+          <button class="act-btn primary" id="ctFocus3D" style="display:none">โฟกัสอวัยวะใน 3D</button>
+        </div>
+      </div>
+
+      <div class="ct-stage-box" id="ctStageBox">
+        <canvas id="ctCanvas" width="256" height="256"></canvas>
+        <div class="ct-readout" id="ctReadout">ชี้บนภาพเพื่ออ่านชื่ออวัยวะ &amp; ค่า HU</div>
+        <span class="ct-ori top" id="oriTop">A (หน้า)</span>
+        <span class="ct-ori bot" id="oriBot">P (หลัง)</span>
+        <span class="ct-ori lft" id="oriLft">R (ขวาผู้ป่วย)</span>
+        <span class="ct-ori rgt" id="oriRgt">L (ซ้ายผู้ป่วย)</span>
+      </div>
+
+      <div style="margin-top:11px">
+        <div class="clip-row"><span>เลื่อนชั้นภาพ (Slice)</span><b id="ctSliceNum">112 / 160</b></div>
+        <input type="range" id="ctSliceSlider" min="1" max="160" value="112" style="width:100%; accent-color:#2563eb" />
+      </div>
+
+      <div class="c-box" style="margin-top:10px; margin-bottom:0" id="ctPearlBox">
+        <h5>ข้อสังเกตการอ่านภาพทางกายวิภาค</h5>
+        <p id="ctPearlTxt">ตามมาตรฐานรังสีวิทยา ด้านซ้ายของภาพ Axial/Coronal คือซีกขวาของตัวผู้ป่วย (เหมือนมองจากปลายเท้าขึ้นไปด้านบน)</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Right White Reading Drawer (Structure Details OR Connected Learning Studio) -->
+<aside class="right-drawer" id="rightDrawer" aria-label="แผงรายละเอียดและการเรียนรู้">
+  <div class="rd-head">
+    <div class="rd-title-wrap">
+      <div class="rd-crumb" id="rdCrumb">โครงสร้างกายวิภาค</div>
+      <h2 class="rd-title" id="rdTitle">—</h2>
+      <div class="rd-sub" id="rdSub"></div>
+    </div>
+    <div class="rd-head-btns">
+      <button class="rd-icon-btn" id="rdWide" title="ขยายแผงกว้าง / ปกติ">⤢</button>
+      <button class="rd-icon-btn" id="rdClose" title="ปิดแผง">✕</button>
+    </div>
+  </div>
+  <div class="rd-tabs" id="rdTabs"></div>
+  <div class="rd-body" id="rdBody"></div>
+  <div class="rd-foot" id="rdFoot"></div>
+</aside>
+
+<!-- Search Structure Modal -->
+<div class="modal-bg" id="searchModal" role="dialog" aria-modal="true" aria-label="ค้นหาโครงสร้างร่างกาย">
+  <div class="modal-card">
+    <div class="search-head">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" id="searchInput" placeholder="พิมพ์ชื่อ ไทย / English / Latin / FMA หรือการเคลื่อนไหว (เช่น หัวใจ, Aorta, abduction, หายใจ)..." />
+      <button class="rd-icon-btn" id="searchClose">✕</button>
+    </div>
+    <div class="search-res" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal-bg" id="aboutModal" role="dialog" aria-modal="true" aria-label="เกี่ยวกับ Human Atlas 3D">
+  <div class="modal-card" style="padding:18px 20px; overflow-y:auto">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+      <h3 style="margin:0; font-size:17px">เกี่ยวกับ Human Atlas 3D · รัฐไทยก้าวหน้า</h3>
+      <button class="rd-icon-btn" id="aboutClose">✕</button>
+    </div>
+    <p style="font-size:13.5px; color:#334155; line-height:1.65; margin:0 0 10px">
+      แพลตฟอร์มการเรียนรู้ <b>กายวิภาคศาสตร์และสรีรวิทยามนุษย์แบบ 3 มิติ (Interactive 3D Human Anatomy &amp; Physiology)</b>
+      พัฒนาขึ้นใหม่ด้วย WebGL (Three.js) เพื่อให้นักเรียน นักศึกษา และประชาชนทั่วไปเข้าใจโครงสร้างอวัยวะ กลไกการทำงานของร่างกาย
+      ภาพตัดขวางทางการแพทย์ และความเชื่อมโยงกับโรคไม่ติดต่อเรื้อรัง (NCDs) ในประเทศไทย
+    </p>
+    <div class="c-box">
+      <h5>ความสามารถหลัก</h5>
+      <p>• โมเดลกายวิภาค 3 มิติ 12 ระบบ 53 โครงสร้าง พร้อมแยกชิ้น (Explode), ผ่าตัดขวางจริง (Cross-section) และสลับสัดส่วนชาย/หญิง<br>
+         • ค้นหาชื่ออวัยวะ 3 ภาษา (ไทย / อังกฤษ / ละติน) พร้อมรหัสมาตรฐานสากล FMA และรากศัพท์<br>
+         • โหมดภาพตัดขวาง CT (Hounsfield Units + Windowing) และ MRI (T1/T2) พร้อมเทียบคู่ 3D แบบเรียลไทม์<br>
+         • ห้องทดลองสรีรวิทยาสด: คลื่นหัวใจ ECG + Cardiac Output, กราฟการหายใจ Spirogram + SpO₂ และอัตราการกรองไต eGFR<br>
+         • เส้นทางการเรียนรู้ 6 เส้นทาง และแบบทดสอบทบทวนความรู้พร้อมระบบทบทวนเว้นระยะ (Spaced Repetition)</p>
+    </div>
+    <div class="c-box" style="background:#fef2f2; border-color:#fecaca">
+      <h5 style="color:#991b1b">ข้อจำกัดความรับผิดชอบทางการแพทย์</h5>
+      <p style="color:#7f1d1d">แบบจำลอง 3 มิติ ภาพตัดขวางสังเคราะห์ และข้อมูลในหน้านี้จัดทำขึ้นเพื่อการศึกษาและสร้างความเข้าใจเบื้องต้นเท่านั้น <b>ไม่ใช่</b>เครื่องมือทางการแพทย์ และไม่สามารถใช้ทดแทนการตรวจวินิจฉัยหรือคำแนะนำจากแพทย์ผู้เชี่ยวชาญได้</p>
+    </div>
+    <p style="font-size:11.5px; color:#64748b; margin:6px 0 0">
+      มาตรฐานคำศัพท์อ้างอิง: Terminologia Anatomica · Foundational Model of Anatomy (FMA) · OpenStax Anatomy and Physiology 2e · ข้อมูลสาธารณสุขไทย (กระทรวงสาธารณสุข)
+    </p>
+  </div>
+</div>
+
+<script type="module">
+import {
+  STUDY_LENSES, HUMAN_REGIONS, HUMAN_SYSTEMS, HUMAN_STRUCTURES,
+  HUMAN_JOURNEYS, CT_LANDMARKS
+} from "./human-atlas-data.js";
+import { HumanAtlasScene } from "./human-atlas-scene.js";
+import {
+  CT_WINDOWS, renderVolumetricSlice, mapCanvasToWorld, sampleAnatomyPoint, getOrientationLabels
+} from "./human-atlas-ct.js";
+
+/* ================= HELPERS & LOOKUPS ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const STRUCT_MAP = new Map(HUMAN_STRUCTURES.map((s) => [s.id, s]));
+const SYS_MAP = new Map(HUMAN_SYSTEMS.map((s) => [s.id, s]));
+
+const state = {
+  lang: "th",          // 'th' | 'en'
+  mode: "3d",          // '3d' | 'ct' | 'mri' | 'compare'
+  sex: "male",
+  drawerMode: null,    // null | 'structure' | 'learn'
+  drawerTab: "overview",
+  selectedId: null,
+  history: [],
+  lens: "all",
+  activeJourney: null,
+  journeyStep: 0,
+  // Physiology live values
+  physioTab: "cardio",
+  hr: 72, sv: 70, svr: 16,
+  rr: 14, tv: 500, fio2: 21,
+  mapRenal: 90, hydration: 100,
+  // CT/MRI state
+  ctMod: "ct",
+  ctPlane: "axial",
+  ctSlice: 112,
+  ctWin: "soft",
+  ctW: 400,
+  ctL: 40,
+  ctZoom: 1,
+  // Quiz state
+  quiz: {
+    active: false,
+    scope: "visible",
+    coreOnly: true,
+    pool: [],
+    current: null,
+    options: [],
+    answered: false,
+    score: 0, misses: 0, streak: 0
+  }
+};
+
+function labelOf(item) {
+  if (!item) return "";
+  return state.lang === "en" ? item.en : item.th;
+}
+
+function showToast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove("show"), 2300);
+}
+
+/* ================= INITIALIZE 3D SCENE ================= */
+const atlas = new HumanAtlasScene($("#glCanvas"), {
+  onHover(id, cx, cy) {
+    const tip = $("#hoverTip");
+    if (!id || state.quiz.active) {
+      tip.style.display = "none";
+      return;
+    }
+    const st = STRUCT_MAP.get(id);
+    if (!st) { tip.style.display = "none"; return; }
+    tip.querySelector("b").textContent = `${st.th} · ${st.en}`;
+    tip.querySelector("small").textContent = `${st.la} (${st.fma})`;
+    tip.style.left = Math.min(window.innerWidth - 220, cx) + "px";
+    tip.style.top = Math.max(70, cy) + "px";
+    tip.style.display = "block";
+  },
+  onSelect(id, isDouble) {
+    if (state.quiz.active) return;
+    openStructure(id, isDouble);
+  }
+});
+
+// Apply default systems
+const defaultSysObj = {};
+HUMAN_SYSTEMS.forEach((s) => { defaultSysObj[s.id] = s.defaultOn; });
+atlas.setAllSystems(defaultSysObj);
+
+window.addEventListener("resize", () => atlas.resize());
+
+/* ================= LEFT SYSTEMS DRAWER ================= */
+function buildSystemsDrawer() {
+  const host = $("#sysList");
+  host.innerHTML = "";
+  let onCount = 0;
+  HUMAN_SYSTEMS.forEach((sys) => {
+    const on = atlas.systemState.get(sys.id) !== false;
+    if (on) onCount++;
+    const count = HUMAN_STRUCTURES.filter((st) => st.system === sys.id).length;
+    const row = document.createElement("div");
+    row.className = "sys-row";
+    row.innerHTML = `
+      <span class="sys-dot" style="background:${sys.color}; color:${sys.color}"></span>
+      <button class="sys-lbl" data-iso="${sys.id}" title="คลิกเพื่อแสดงเฉพาะระบบนี้">${labelOf(sys)}</button>
+      <span class="sys-num">${count}</span>
+      <label class="sw" title="เปิด/ปิด ${sys.th}">
+        <input type="checkbox" data-sys="${sys.id}" ${on ? "checked" : ""} />
+        <span class="sw-track"></span>
+      </label>
+    `;
+    host.appendChild(row);
+  });
+
+  $("#sysActiveTxt").textContent = `${onCount} / ${HUMAN_SYSTEMS.length} ระบบ`;
+  $("#btnSysToggleAll").textContent = onCount > 0 ? "ซ่อนทั้งหมด" : "เปิดทั้งหมด";
+
+  $$("input[data-sys]", host).forEach((inp) => {
+    inp.addEventListener("change", () => {
+      atlas.setSystemVisibility(inp.dataset.sys, inp.checked);
+      updateSysFooter();
+    });
+  });
+
+  $$("button[data-iso]", host).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetSys = btn.dataset.iso;
+      const obj = {};
+      HUMAN_SYSTEMS.forEach((s) => { obj[s.id] = s.id === targetSys; });
+      atlas.setAllSystems(obj);
+      buildSystemsDrawer();
+      const sys = SYS_MAP.get(targetSys);
+      if (sys && sys.featuredStructure) openStructure(sys.featuredStructure, true);
+      showToast(`แยกแสดงเฉพาะ: ${sys.th}`);
+    });
+  });
+}
+
+function updateSysFooter() {
+  let onCount = 0;
+  HUMAN_SYSTEMS.forEach((s) => { if (atlas.systemState.get(s.id) !== false) onCount++; });
+  $("#sysActiveTxt").textContent = `${onCount} / ${HUMAN_SYSTEMS.length} ระบบ`;
+  $("#btnSysToggleAll").textContent = onCount > 0 ? "ซ่อนทั้งหมด" : "เปิดทั้งหมด";
+}
+
+buildSystemsDrawer();
+
+if (window.innerWidth <= 760) {
+  $("#sysDrawer").classList.add("collapsed");
+  document.body.classList.add("sys-collapsed");
+}
+
+$("#btnSysCollapse").addEventListener("click", () => {
+  $("#sysDrawer").classList.add("collapsed");
+  document.body.classList.add("sys-collapsed");
+});
+$("#sysOpenBtn").addEventListener("click", () => {
+  $("#sysDrawer").classList.remove("collapsed");
+  document.body.classList.remove("sys-collapsed");
+});
+
+$("#btnSysToggleAll").addEventListener("click", () => {
+  let anyOn = false;
+  HUMAN_SYSTEMS.forEach((s) => { if (atlas.systemState.get(s.id)) anyOn = true; });
+  const obj = {};
+  HUMAN_SYSTEMS.forEach((s) => { obj[s.id] = !anyOn; });
+  atlas.setAllSystems(obj);
+  buildSystemsDrawer();
+});
+
+$$(".sex-btn").forEach((b) => {
+  b.addEventListener("click", () => {
+    $$(".sex-btn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    state.sex = b.dataset.sex;
+    atlas.setSex(state.sex);
+    showToast(state.sex === "female" ? "ปรับสัดส่วนโครงสร้าง: เพศหญิง (เชิงกรานผายขึ้น)" : "ปรับสัดส่วนโครงสร้าง: เพศชาย");
+  });
+});
+
+$$(".qpill").forEach((b) => {
+  b.addEventListener("click", () => {
+    const p = b.dataset.preset;
+    const obj = {};
+    HUMAN_SYSTEMS.forEach((s) => {
+      if (p === "all") obj[s.id] = true;
+      else if (p === "skeleton") obj[s.id] = s.id === "skeletal" || s.id === "surface";
+      else if (p === "organs") obj[s.id] = ["heart", "respiratory", "digestive", "urinary", "arteries", "veins", "surface"].includes(s.id);
+    });
+    atlas.clearModifiers();
+    atlas.setAllSystems(obj);
+    buildSystemsDrawer();
+  });
+});
+
+/* ================= MODE SWITCHING (3D / CT / MRI / COMPARE) ================= */
+function setMode(mode) {
+  state.mode = mode;
+  document.body.classList.remove("mode-3d", "mode-ct", "mode-mri", "mode-compare");
+  document.body.classList.add("mode-" + mode);
+  $$(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === mode));
+
+  if (mode === "ct") {
+    state.ctMod = "ct";
+    closeDrawer();
+  } else if (mode === "mri") {
+    if (state.ctMod === "ct") state.ctMod = "mri_t2";
+    closeDrawer();
+  } else if (mode === "compare") {
+    closeDrawer();
+  }
+
+  $("#ctFocus3D").style.display = mode === "compare" ? "inline-flex" : "none";
+  atlas.setSyncSliceIndicator(mode === "compare", state.ctPlane, (state.ctSlice - 1) / 159);
+  setTimeout(() => atlas.resize(), 300);
+
+  if (mode !== "3d") {
+    syncCtUI();
+    redrawCT();
+  }
+  updateHash();
+}
+
+$$(".mode-tab").forEach((t) => t.addEventListener("click", () => setMode(t.dataset.mode)));
+
+$("#btnHome").addEventListener("click", () => {
+  endQuizSilent();
+  atlas.clearModifiers();
+  atlas.setAllSystems(defaultSysObj);
+  atlas.setExplode(0);
+  $("#explodeRange").value = 0;
+  $("#explodeVal").textContent = "0%";
+  atlas.setCrossSection("off");
+  syncClipUI();
+  atlas.selectStructure(null);
+  atlas.setViewPreset("3d");
+  state.selectedId = null;
+  buildSystemsDrawer();
+  closeDrawer();
+  setMode("3d");
+  showToast("รีเซ็ตมุมมองและระบบร่างกายเริ่มต้นแล้ว");
+});
+
+$("#btnBack").addEventListener("click", () => {
+  if (state.history.length < 2) return;
+  state.history.pop();
+  const prev = state.history[state.history.length - 1];
+  $("#btnBack").disabled = state.history.length < 2;
+  if (prev) openStructure(prev, true, true);
+});
+
+/* ================= STRUCTURE DETAIL DRAWER ================= */
+function openStructure(id, focusCam = false, skipHistory = false) {
+  const st = STRUCT_MAP.get(id);
+  if (!st) return;
+  endQuizSilent();
+
+  if (!skipHistory && state.selectedId !== id) {
+    state.history.push(id);
+    if (state.history.length > 20) state.history.shift();
+    $("#btnBack").disabled = state.history.length < 2;
+  }
+
+  state.selectedId = id;
+  state.drawerMode = "structure";
+  if (!["overview", "physio", "connections", "roots"].includes(state.drawerTab)) {
+    state.drawerTab = "overview";
+  }
+
+  // Ensure system is visible
+  if (!atlas.systemState.get(st.system)) {
+    atlas.setSystemVisibility(st.system, true);
+    buildSystemsDrawer();
+  }
+  atlas.selectStructure(id, focusCam, st.focus);
+
+  document.body.classList.add("drawer-open");
+  renderStructureDrawer();
+  updateHash();
+  if (state.mode === "compare") redrawCT();
+}
+
+function renderStructureDrawer() {
+  const st = STRUCT_MAP.get(state.selectedId);
+  if (!st) return;
+  const sys = SYS_MAP.get(st.system);
+
+  $("#rdCrumb").innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${sys.color};display:inline-block"></span> ${labelOf(sys)}`;
+  $("#rdTitle").textContent = state.lang === "en" ? st.en : st.th;
+  $("#rdSub").textContent = `${state.lang === "en" ? st.th : st.en} · ${st.la} · ${st.fma}`;
+
+  const tabs = [
+    { id: "overview",    lbl: "ภาพรวม" },
+    { id: "physio",      lbl: "สรีรวิทยา" },
+    { id: "connections", lbl: "เชื่อมโยง" },
+    { id: "roots",       lbl: "รากศัพท์" }
+  ];
+  $("#rdTabs").innerHTML = tabs.map((t) =>
+    `<button class="rd-tab ${state.drawerTab === t.id ? "active" : ""}" data-tab="${t.id}">${t.lbl}</button>`
+  ).join("");
+  $$(".rd-tab", $("#rdTabs")).forEach((b) => b.addEventListener("click", () => {
+    state.drawerTab = b.dataset.tab;
+    renderStructureDrawer();
+  }));
+
+  const body = $("#rdBody");
+  if (state.drawerTab === "overview") {
+    const neighChips = (st.neighbors || []).map((nid) => {
+      const n = STRUCT_MAP.get(nid);
+      return n ? `<button class="nchip" data-jump="${nid}">${n.th}</button>` : "";
+    }).join("");
+
+    body.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px; flex-wrap:wrap">
+        <span class="badge-fma">${st.fma}</span>
+        <button class="act-btn" id="btnPronounce" style="padding:4px 9px">🔊 อ่านออกเสียงชื่อ</button>
+      </div>
+      <div class="c-box">
+        <h5>โครงสร้างและตำแหน่งทางกายวิภาค</h5>
+        <p>${st.summary}</p>
+      </div>
+      <div class="c-box">
+        <h5>ความสัมพันธ์กับโครงสร้างข้างเคียง</h5>
+        <p>${st.relations}</p>
+        ${neighChips ? `<div class="chip-row">${neighChips}</div>` : ""}
+      </div>
+      <div class="c-box" style="background:#f0f9ff; border-color:#bae6fd">
+        <h5 style="color:#0369a1">ความเชื่อมโยงทางคลินิก &amp; บริบทสุขภาพไทย</h5>
+        <p>${st.clinical}</p>
+      </div>
+      ${st.vignette ? `
+        <details class="vig">
+          <summary>💡 กรณีศึกษาชวนคิด (คลิกเพื่อดูเฉลย)</summary>
+          <p style="margin:7px 0 0; font-size:13px; color:#78350f"><b>โจทย์:</b> ${st.vignette.question}</p>
+          <div class="vig-ans">
+            <b>แนวคำตอบ:</b> ${st.vignette.answer}<br>
+            <span style="display:block; margin-top:5px; color:#0f766e">✓ <b>ข้อคิดสำคัญ:</b> ${st.vignette.takeaway}</span>
+          </div>
+        </details>
+      ` : ""}
+    `;
+    $("#btnPronounce")?.addEventListener("click", () => {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(`${st.en}. ${st.la}`);
+        u.lang = "en-US"; u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      } catch (e) { showToast("เบราว์เซอร์ไม่รองรับเสียงสังเคราะห์"); }
+    });
+    $$("[data-jump]", body).forEach((b) => b.addEventListener("click", () => openStructure(b.dataset.jump, true)));
+  } else if (state.drawerTab === "physio") {
+    body.innerHTML = `
+      <div class="c-box">
+        <h5>กลไกการทำงานทางสรีรวิทยา</h5>
+        <p>${st.physiology}</p>
+      </div>
+      <div class="c-box">
+        <h5>ภาพรวมระบบ: ${sys.th}</h5>
+        <p>${sys.howItWorks}</p>
+        <p style="margin-top:7px; font-family:var(--mono); font-size:11.8px; color:#1d4ed8">${sys.keyMetrics}</p>
+      </div>
+      <button class="act-btn primary" id="btnOpenPhysioStudio" style="width:100%; justify-content:center; padding:9px">
+        เปิดห้องทดลองสรีรวิทยา (ECG · ปอด · ไต) →
+      </button>
+    `;
+    $("#btnOpenPhysioStudio").addEventListener("click", () => openLearnDrawer("physiology", sys.simTab));
+  } else if (state.drawerTab === "connections") {
+    const relatedJourneys = HUMAN_JOURNEYS.filter((j) =>
+      j.steps.some((step) => step.structureId === st.id) || j.systems.includes(st.system)
+    );
+    body.innerHTML = `
+      <p style="margin:0 0 10px; font-size:12.8px; color:#475569">
+        เส้นทางการเรียนรู้แบบเป็นขั้นตอนที่เชื่อมโยง <b>${st.th}</b> เข้ากับอวัยวะและระบบอื่น ๆ ในร่างกาย:
+      </p>
+      ${relatedJourneys.map((j) => `
+        <div class="j-card" data-start-journey="${j.id}">
+          <div class="j-num">${j.num}</div>
+          <div>
+            <b>${j.th}</b>
+            <small>${j.summary} (${j.steps.length} ขั้นตอน)</small>
+          </div>
+        </div>
+      `).join("")}
+    `;
+    $$("[data-start-journey]", body).forEach((el) => {
+      el.addEventListener("click", () => startJourney(el.dataset.startJourney));
+    });
+  } else if (state.drawerTab === "roots") {
+    const roots = st.roots || [];
+    body.innerHTML = `
+      <div class="c-box">
+        <h5>ที่มาและรากศัพท์ทางการแพทย์</h5>
+        <p style="margin-bottom:8px">ชื่อละตินมาตรฐาน (Terminologia Anatomica): <b style="font-family:var(--mono)">${st.la}</b></p>
+        ${roots.length ? roots.map((r) => `
+          <div style="padding:8px 10px; border-radius:9px; background:#fff; border:1px solid #e2e8f0; margin-bottom:6px">
+            <b style="color:#1d4ed8">${r.term}</b> <span style="font-size:11.5px; color:#64748b">(${r.origin})</span>
+            <div style="font-size:12.8px; color:#334155; margin-top:2px">หมายถึง: ${r.meaning}</div>
+          </div>
+        `).join("") : `<p style="color:#64748b">ยังไม่มีข้อมูลรากศัพท์เพิ่มเติมสำหรับโครงสร้างนี้</p>`}
+      </div>
+    `;
+  }
+
+  // Bottom structure action bar
+  const isFaded = atlas.fadedIds.has(st.id);
+  const isPinned = atlas.pinnedIds.has(st.id);
+  $("#rdFoot").innerHTML = `
+    <button class="act-btn primary" id="actCompare">เทียบ CT/MRI</button>
+    <button class="act-btn" id="actFocus">โฟกัส</button>
+    <button class="act-btn" id="actIsolate">แยกดูชิ้นเดียว</button>
+    <button class="act-btn ${atlas.dimOthers ? "active" : ""}" id="actDim">หรี่ส่วนอื่น</button>
+    <button class="act-btn ${isFaded ? "active" : ""}" id="actFade">โปร่งแสง</button>
+    <button class="act-btn ${isPinned ? "active" : ""}" id="actPin">ปักหมุด</button>
+    <button class="act-btn" id="actHide">ซ่อน</button>
+    <button class="act-btn" id="actClear">ล้างทั้งหมด</button>
+  `;
+  $("#actCompare").addEventListener("click", () => {
+    if (st.ctTarget) {
+      state.ctPlane = st.ctTarget.plane;
+      state.ctSlice = Math.max(1, Math.min(160, Math.round(st.ctTarget.slice * 159 + 1)));
+      state.ctWin = st.ctTarget.window;
+      const win = CT_WINDOWS[state.ctWin] || CT_WINDOWS.soft;
+      state.ctW = win.w; state.ctL = win.l;
+    }
+    setMode("compare");
+    atlas.focusOn(st.focus.pos, st.focus.dist * 1.1);
+  });
+  $("#actFocus").addEventListener("click", () => atlas.focusOn(st.focus.pos, st.focus.dist));
+  $("#actIsolate").addEventListener("click", () => { atlas.isolateStructure(st.id); atlas.focusOn(st.focus.pos, st.focus.dist); });
+  $("#actDim").addEventListener("click", () => { atlas.toggleDimOthers(); renderStructureDrawer(); });
+  $("#actFade").addEventListener("click", () => { atlas.toggleFade(st.id); renderStructureDrawer(); });
+  $("#actPin").addEventListener("click", () => { atlas.togglePin(st.id); renderStructureDrawer(); });
+  $("#actHide").addEventListener("click", () => { atlas.hideStructure(st.id); closeDrawer(); showToast(`ซ่อน ${st.th} แล้ว (กด "เริ่มต้น" เพื่อแสดงคืน)`); });
+  $("#actClear").addEventListener("click", () => { atlas.clearModifiers(); renderStructureDrawer(); showToast("ล้างการซ่อนและโปร่งแสงทั้งหมดแล้ว"); });
+}
+
+/* ================= CONNECTED LEARNING DRAWER (JOURNEYS / PHYSIOLOGY / QUIZ) ================= */
+function openLearnDrawer(tab = "journeys", simTab = null) {
+  state.drawerMode = "learn";
+  state.drawerTab = tab;
+  if (simTab) state.physioTab = simTab;
+  if (state.mode !== "3d") setMode("3d");
+  document.body.classList.add("drawer-open");
+  renderLearnDrawer();
+  updateHash();
+}
+
+function getCompletedJourneys() {
+  try { return JSON.parse(localStorage.getItem("rk_ha_journeys") || "[]"); } catch { return []; }
+}
+function markJourneyDone(jid) {
+  const arr = getCompletedJourneys();
+  if (!arr.includes(jid)) {
+    arr.push(jid);
+    try { localStorage.setItem("rk_ha_journeys", JSON.stringify(arr)); } catch {}
+  }
+}
+
+function startJourney(jid, stepIdx = 0) {
+  const j = HUMAN_JOURNEYS.find((x) => x.id === jid);
+  if (!j) return;
+  endQuizSilent();
+  state.activeJourney = j;
+  state.journeyStep = Math.max(0, Math.min(j.steps.length - 1, stepIdx));
+  state.drawerMode = "learn";
+  state.drawerTab = "journeys";
+  document.body.classList.add("drawer-open");
+
+  const step = j.steps[state.journeyStep];
+  const st = STRUCT_MAP.get(step.structureId);
+  if (st) {
+    const obj = {};
+    HUMAN_SYSTEMS.forEach((s) => { obj[s.id] = j.systems.includes(s.id) || s.id === "surface" || s.id === st.system; });
+    atlas.clearModifiers();
+    atlas.setAllSystems(obj);
+    buildSystemsDrawer();
+    atlas.dimOthers = true;
+    atlas.selectStructure(st.id, true, st.focus);
+  }
+  if (state.journeyStep === j.steps.length - 1) markJourneyDone(j.id);
+  renderLearnDrawer();
+  updateHash();
+}
+
+let physioAnimId = null;
+function stopPhysioCanvasLoop() {
+  if (physioAnimId) { cancelAnimationFrame(physioAnimId); physioAnimId = null; }
+}
+
+function renderLearnDrawer() {
+  stopPhysioCanvasLoop();
+  const lensObj = STUDY_LENSES.find((l) => l.id === state.lens) || STUDY_LENSES[0];
+
+  $("#rdCrumb").textContent = "ศูนย์การเรียนรู้เชื่อมโยง · Connected Learning";
+  $("#rdTitle").textContent = state.drawerTab === "physiology" ? "ห้องทดลองสรีรวิทยา (Physiology Studio)"
+    : state.drawerTab === "quiz" ? "แบบทดสอบกายวิภาคศาสตร์ 3 มิติ"
+    : "เส้นทางการเรียนรู้และสรีรวิทยา";
+  $("#rdSub").textContent = `มุมมอง: ${lensObj.th}`;
+
+  const tabs = [
+    { id: "journeys",   lbl: "เส้นทาง (6)" },
+    { id: "physiology", lbl: "สรีรวิทยาสด" },
+    { id: "quiz",       lbl: "แบบทดสอบ Quiz" }
+  ];
+  $("#rdTabs").innerHTML = tabs.map((t) =>
+    `<button class="rd-tab ${state.drawerTab === t.id ? "active" : ""}" data-ltab="${t.id}">${t.lbl}</button>`
+  ).join("");
+  $$("[data-ltab]", $("#rdTabs")).forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.ltab !== "quiz") endQuizSilent();
+    state.activeJourney = null;
+    state.drawerTab = b.dataset.ltab;
+    renderLearnDrawer();
+  }));
+
+  const body = $("#rdBody");
+  $("#rdFoot").innerHTML = "";
+
+  if (state.drawerTab === "journeys") {
+    if (state.activeJourney) {
+      const j = state.activeJourney;
+      const step = j.steps[state.journeyStep];
+      const st = STRUCT_MAP.get(step.structureId);
+      body.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px">
+          <button class="act-btn" id="jBackList">← กลับรายการเส้นทาง</button>
+          <span class="badge-fma">ขั้นตอน ${state.journeyStep + 1} / ${j.steps.length}</span>
+        </div>
+        <div style="font-size:12px; color:#64748b; font-weight:700">${j.num} · ${j.th}</div>
+        <h3 style="margin:2px 0 8px; font-size:16px; color:#0f172a">${step.title}</h3>
+        <div class="c-box">
+          <h5>โครงสร้าง: ${st ? st.th : ""} (${st ? st.en : ""})</h5>
+          <p>${step.structureNote}</p>
+        </div>
+        <div class="c-box">
+          <h5>หน้าที่การทำงาน</h5>
+          <p>${step.functionNote}</p>
+        </div>
+        <details class="vig" open>
+          <summary>🔗 เหตุใดขั้นตอนเหล่านี้จึงเชื่อมโยงกัน?</summary>
+          <div class="vig-ans">${step.whyConnects}</div>
+        </details>
+        <div class="c-box" style="background:#eff6ff; border-color:#bfdbfe">
+          <h5 style="color:#1e40af">คำถามชวนคิดต่อ</h5>
+          <p>${step.thinkPrompt}</p>
+        </div>
+        <div style="display:flex; gap:7px; flex-wrap:wrap">
+          <button class="act-btn" id="jToggleSurr">${atlas.dimOthers ? "แสดงอวัยวะรอบข้างชัดขึ้น" : "เน้นเฉพาะอวัยวะนี้"}</button>
+          <button class="act-btn" id="jInspect">เปิดอ่านรายละเอียดอวัยวะนี้</button>
+        </div>
+      `;
+      $("#rdFoot").innerHTML = `
+        <button class="act-btn" id="jPrev" ${state.journeyStep === 0 ? "disabled" : ""}>← ก่อนหน้า</button>
+        <button class="act-btn primary" id="jNext" style="margin-left:auto">${state.journeyStep < j.steps.length - 1 ? "ขั้นตอนถัดไป →" : "จบเส้นทาง ✓"}</button>
+      `;
+      $("#jBackList").addEventListener("click", () => { state.activeJourney = null; atlas.dimOthers = false; atlas._refreshAllVisuals(); renderLearnDrawer(); });
+      $("#jToggleSurr").addEventListener("click", () => { atlas.toggleDimOthers(); renderLearnDrawer(); });
+      $("#jInspect").addEventListener("click", () => { if (st) openStructure(st.id, true); });
+      $("#jPrev").addEventListener("click", () => startJourney(j.id, state.journeyStep - 1));
+      $("#jNext").addEventListener("click", () => {
+        if (state.journeyStep < j.steps.length - 1) startJourney(j.id, state.journeyStep + 1);
+        else { state.activeJourney = null; atlas.dimOthers = false; atlas._refreshAllVisuals(); showToast(`เรียนจบเส้นทาง "${j.th}" แล้ว!`); renderLearnDrawer(); }
+      });
+    } else {
+      const done = getCompletedJourneys();
+      body.innerHTML = `
+        <div class="c-box">
+          <h5>เลือกมุมมองการเรียน (Study Lens)</h5>
+          <select id="lensSelect" style="width:100%; padding:7px 9px; border-radius:8px; border:1px solid #cbd5e1; font-size:12.8px; margin-bottom:6px">
+            ${STUDY_LENSES.map((l) => `<option value="${l.id}" ${l.id === state.lens ? "selected" : ""}>${l.th}</option>`).join("")}
+          </select>
+          <p style="font-size:12px; color:#475569">${lensObj.tip}</p>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px">
+          <b style="font-size:13.5px">เส้นทางเชื่อมโยงกายวิภาค → สรีรวิทยา</b>
+          <span class="badge-fma">เรียนแล้ว ${done.length} / ${HUMAN_JOURNEYS.length}</span>
+        </div>
+        ${HUMAN_JOURNEYS.map((j) => `
+          <div class="j-card" data-jid="${j.id}">
+            <div class="j-num">${done.includes(j.id) ? "✓" : j.num}</div>
+            <div>
+              <b>${j.th}</b>
+              <small>${j.summary} · ${j.steps.length} ขั้นตอน</small>
+            </div>
+          </div>
+        `).join("")}
+      `;
+      $("#lensSelect").addEventListener("change", (e) => { state.lens = e.target.value; renderLearnDrawer(); });
+      $$("[data-jid]", body).forEach((el) => el.addEventListener("click", () => startJourney(el.dataset.jid, 0)));
+    }
+  } else if (state.drawerTab === "physiology") {
+    renderPhysiologyStudio(body);
+  } else if (state.drawerTab === "quiz") {
+    renderQuizPanel(body);
+  }
+}
+
+/* ================= PHYSIOLOGY STUDIO + LIVE ECG / SPIROGRAM / eGFR ================= */
+function renderPhysiologyStudio(body) {
+  body.innerHTML = `
+    <div class="sim-panel">
+      <div class="sim-tabs">
+        <button class="sim-tab ${state.physioTab === "cardio" ? "active" : ""}" data-stab="cardio">❤️ หัวใจ &amp; ECG</button>
+        <button class="sim-tab ${state.physioTab === "resp" ? "active" : ""}" data-stab="resp">🫁 ปอด &amp; หายใจ</button>
+        <button class="sim-tab ${state.physioTab === "renal" ? "active" : ""}" data-stab="renal">🫘 ไต &amp; eGFR</button>
+      </div>
+      <canvas class="sim-canvas" id="simCanvas" width="380" height="112"></canvas>
+      <div class="sim-kpis" id="simKpis"></div>
+      <div id="simControls"></div>
+    </div>
+
+    <div style="font-size:13px; font-weight:800; color:#0f172a; margin:12px 0 8px">บทเรียนสรีรวิทยา 12 ระบบ (พร้อมบริบทสุขภาพไทย)</div>
+    ${HUMAN_SYSTEMS.map((sys) => `
+      <div class="c-box">
+        <h5>
+          <span style="display:flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${sys.color};display:inline-block"></i> ${sys.th}</span>
+          <button class="nchip" data-see3d="${sys.featuredStructure}" style="padding:2px 8px; font-size:11px">ดูใน 3D →</button>
+        </h5>
+        <p><b>กลไก:</b> ${sys.howItWorks}</p>
+        <p style="margin-top:5px; color:#0f766e"><b>บริบทไทย:</b> ${sys.thailandContext}</p>
+        <p style="margin-top:4px; font-family:var(--mono); font-size:11px; color:#1d4ed8">${sys.keyMetrics}</p>
+      </div>
+    `).join("")}
+  `;
+
+  $$("[data-stab]", body).forEach((b) => b.addEventListener("click", () => {
+    state.physioTab = b.dataset.stab;
+    renderPhysiologyStudio(body);
+  }));
+  $$("[data-see3d]", body).forEach((b) => b.addEventListener("click", () => openStructure(b.dataset.see3d, true)));
+
+  setupPhysioSimControls();
+  startPhysioCanvasLoop();
+}
+
+function setupPhysioSimControls() {
+  const host = $("#simControls");
+  const kpis = $("#simKpis");
+
+  function updateKPIs() {
+    if (state.physioTab === "cardio") {
+      const co = (state.hr * state.sv) / 1000; // L/min
+      const map = Math.round(co * state.svr);
+      const sbp = Math.round(map + 0.45 * state.sv);
+      const dbp = Math.round(map - 0.22 * state.sv);
+      kpis.innerHTML = `
+        <div class="sim-kpi"><small>Cardiac Output</small><b>${co.toFixed(1)} L/m</b></div>
+        <div class="sim-kpi"><small>ความดัน (BP)</small><b>${sbp}/${dbp}</b></div>
+        <div class="sim-kpi"><small>MAP เฉลี่ย</small><b>${map} mmHg</b></div>
+      `;
+      atlas.setPhysiology({ heartRate: state.hr });
+    } else if (state.physioTab === "resp") {
+      const mv = (state.rr * state.tv) / 1000; // L/min
+      const alv = Math.max(0, (state.rr * Math.max(0, state.tv - 150)) / 1000);
+      const spo2 = Math.min(100, Math.max(76, Math.round(88 + (alv / 4.2) * 8 + (state.fio2 - 21) * 0.25)));
+      kpis.innerHTML = `
+        <div class="sim-kpi"><small>Minute Vent.</small><b>${mv.toFixed(1)} L/m</b></div>
+        <div class="sim-kpi"><small>Alveolar Vent.</small><b>${alv.toFixed(1)} L/m</b></div>
+        <div class="sim-kpi"><small>ค่าประมาณ SpO₂</small><b style="color:${spo2 < 94 ? "#f87171" : "#34d399"}">${spo2}%</b></div>
+      `;
+      atlas.setPhysiology({ respRate: state.rr, tidalVolume: state.tv });
+    } else {
+      // Renal autoregulation model: GFR stable for MAP 80–160, drops below 75
+      const autoFactor = state.mapRenal < 80 ? Math.max(0.15, (state.mapRenal - 45) / 35) : (state.mapRenal > 160 ? 1 + (state.mapRenal - 160) * 0.004 : 1.0);
+      const egfr = Math.round(108 * autoFactor * (0.55 + 0.45 * (state.hydration / 100)));
+      const uo = Math.max(10, Math.round(62 * (egfr / 105) * (state.hydration / 100)));
+      const stage = egfr >= 90 ? "G1 ปกติ" : egfr >= 60 ? "G2 ลดเล็กน้อย" : egfr >= 30 ? "G3 เสื่อมปานกลาง" : "G4–5 รุนแรง";
+      kpis.innerHTML = `
+        <div class="sim-kpi"><small>eGFR จำลอง</small><b style="color:${egfr < 60 ? "#f87171" : "#38bdf8"}">${egfr}</b></div>
+        <div class="sim-kpi"><small>ปัสสาวะ/ชม.</small><b>${uo} mL/h</b></div>
+        <div class="sim-kpi"><small>ระดับการทำงาน</small><b style="font-size:12px">${stage}</b></div>
+      `;
+    }
+  }
+
+  if (state.physioTab === "cardio") {
+    host.innerHTML = `
+      <div class="sim-ctrl"><label><span>อัตราการเต้นหัวใจ (HR · ซิงก์โมเดล 3D)</span><b id="vHR">${state.hr} bpm</b></label>
+        <input type="range" id="rHR" min="40" max="170" value="${state.hr}" /></div>
+      <div class="sim-ctrl"><label><span>ปริมาตรบีบต่อครั้ง (Stroke Volume)</span><b id="vSV">${state.sv} mL</b></label>
+        <input type="range" id="rSV" min="35" max="115" value="${state.sv}" /></div>
+      <div class="sim-ctrl"><label><span>แรงต้านหลอดเลือด (SVR)</span><b id="vSVR">${state.svr} WU</b></label>
+        <input type="range" id="rSVR" min="10" max="28" value="${state.svr}" /></div>
+    `;
+    $("#rHR").oninput = (e) => { state.hr = +e.target.value; $("#vHR").textContent = state.hr + " bpm"; updateKPIs(); };
+    $("#rSV").oninput = (e) => { state.sv = +e.target.value; $("#vSV").textContent = state.sv + " mL"; updateKPIs(); };
+    $("#rSVR").oninput = (e) => { state.svr = +e.target.value; $("#vSVR").textContent = state.svr + " WU"; updateKPIs(); };
+  } else if (state.physioTab === "resp") {
+    host.innerHTML = `
+      <div class="sim-ctrl"><label><span>อัตราการหายใจ (RR · ซิงก์ปอด/กะบังลม 3D)</span><b id="vRR">${state.rr} /นาที</b></label>
+        <input type="range" id="rRR" min="8" max="34" value="${state.rr}" /></div>
+      <div class="sim-ctrl"><label><span>ปริมาตรลมหายใจ (Tidal Volume)</span><b id="vTV">${state.tv} mL</b></label>
+        <input type="range" id="rTV" min="220" max="900" step="10" value="${state.tv}" /></div>
+      <div class="sim-ctrl"><label><span>ออกซิเจนอากาศเข้า (FiO₂)</span><b id="vFi">${state.fio2}%</b></label>
+        <input type="range" id="rFi" min="21" max="60" value="${state.fio2}" /></div>
+    `;
+    $("#rRR").oninput = (e) => { state.rr = +e.target.value; $("#vRR").textContent = state.rr + " /นาที"; updateKPIs(); };
+    $("#rTV").oninput = (e) => { state.tv = +e.target.value; $("#vTV").textContent = state.tv + " mL"; updateKPIs(); };
+    $("#rFi").oninput = (e) => { state.fio2 = +e.target.value; $("#vFi").textContent = state.fio2 + "%"; updateKPIs(); };
+  } else {
+    host.innerHTML = `
+      <div class="sim-ctrl"><label><span>ความดันเลือดเฉลี่ยเข้าไต (MAP)</span><b id="vMAP">${state.mapRenal} mmHg</b></label>
+        <input type="range" id="rMAP" min="50" max="180" value="${state.mapRenal}" /></div>
+      <div class="sim-ctrl"><label><span>ระดับน้ำในร่างกาย (Hydration)</span><b id="vHyd">${state.hydration}%</b></label>
+        <input type="range" id="rHyd" min="45" max="125" value="${state.hydration}" /></div>
+    `;
+    $("#rMAP").oninput = (e) => { state.mapRenal = +e.target.value; $("#vMAP").textContent = state.mapRenal + " mmHg"; updateKPIs(); };
+    $("#rHyd").oninput = (e) => { state.hydration = +e.target.value; $("#vHyd").textContent = state.hydration + "%"; updateKPIs(); };
+  }
+  updateKPIs();
+}
+
+function ecgWave(phase) {
+  // Realistic Lead II P-QRS-T synthetic waveform for phase in [0, 1)
+  const g = (c, w, a) => a * Math.exp(-Math.pow((phase - c) / w, 2));
+  return g(0.16, 0.032, 0.14) - g(0.28, 0.012, 0.15) + g(0.31, 0.014, 1.0) - g(0.34, 0.013, 0.28) + g(0.54, 0.055, 0.28);
+}
+
+function startPhysioCanvasLoop() {
+  const cv = $("#simCanvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const startT = performance.now();
+
+  function draw() {
+    if (!document.body.contains(cv)) { stopPhysioCanvasLoop(); return; }
+    const t = (performance.now() - startT) / 1000;
+    const W = cv.width, H = cv.height;
+    ctx.fillStyle = "#030a16";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle ECG grid
+    ctx.strokeStyle = "rgba(56,189,248,0.09)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    if (state.physioTab === "cardio") {
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const beatsPerSec = state.hr / 60;
+      for (let x = 0; x < W; x++) {
+        const sec = t - (W - x) * 0.008;
+        const ph = ((sec * beatsPerSec) % 1 + 1) % 1;
+        const y = H * 0.68 - ecgWave(ph) * (H * 0.52);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "#6ee7b7";
+      ctx.font = "600 10px JetBrains Mono, monospace";
+      ctx.fillText(`LEAD II · ${state.hr} BPM · P-QRS-T`, 8, 15);
+    } else if (state.physioTab === "resp") {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const freq = state.rr / 60;
+      const amp = Math.min(36, (state.tv / 500) * 22);
+      for (let x = 0; x < W; x++) {
+        const sec = t - (W - x) * 0.025;
+        const y = H * 0.56 - Math.sin(sec * freq * Math.PI * 2) * amp;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = "600 10px JetBrains Mono, monospace";
+      ctx.fillText(`SPIROGRAM · RR ${state.rr}/min · TV ${state.tv} mL`, 8, 15);
+    } else {
+      // Renal Autoregulation Curve (MAP vs GFR)
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let x = 24; x < W - 16; x++) {
+        const mapVal = 40 + ((x - 24) / (W - 40)) * 150;
+        const af = mapVal < 80 ? Math.max(0.1, (mapVal - 45) / 35) : (mapVal > 160 ? 1 + (mapVal - 160) * 0.004 : 1);
+        const gfr = 108 * af * (0.55 + 0.45 * (state.hydration / 100));
+        const y = H - 16 - Math.min(130, gfr) * 0.65;
+        if (x === 24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      // Current operating dot
+      const cx = 24 + ((state.mapRenal - 40) / 150) * (W - 40);
+      const afCur = state.mapRenal < 80 ? Math.max(0.1, (state.mapRenal - 45) / 35) : (state.mapRenal > 160 ? 1 + (state.mapRenal - 160) * 0.004 : 1);
+      const cy = H - 16 - Math.min(130, 108 * afCur * (0.55 + 0.45 * (state.hydration / 100))) * 0.65;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fde047";
+      ctx.font = "600 10px JetBrains Mono, monospace";
+      ctx.fillText(`RENAL AUTOREGULATION (MAP 80–160 mmHg)`, 8, 15);
+    }
+    physioAnimId = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ================= QUIZ + SPACED REPETITION ================= */
+function getDueReviews() {
+  try {
+    const map = JSON.parse(localStorage.getItem("rk_ha_sr") || "{}");
+    const now = Date.now();
+    return Object.entries(map).filter(([, rec]) => rec.due <= now).map(([id]) => id);
+  } catch { return []; }
+}
+function recordSpacedRep(id, correct) {
+  try {
+    const map = JSON.parse(localStorage.getItem("rk_ha_sr") || "{}");
+    const intervals = [1, 3, 7, 14, 30];
+    const prev = map[id] || { step: 0 };
+    const nextStep = correct ? Math.min(intervals.length - 1, prev.step + 1) : 0;
+    const days = correct ? intervals[nextStep] : 1;
+    map[id] = { step: nextStep, due: Date.now() + days * 86400000 };
+    localStorage.setItem("rk_ha_sr", JSON.stringify(map));
+  } catch {}
+}
+
+function endQuizSilent() {
+  if (!state.quiz.active) return;
+  state.quiz.active = false;
+  document.body.classList.remove("quiz-active");
+  atlas.setQuizTarget(null);
+}
+
+function startQuizRound() {
+  const q = state.quiz;
+  let pool = HUMAN_STRUCTURES.filter((s) => s.id !== "skin_envelope");
+  if (q.scope === "visible") {
+    pool = pool.filter((s) => atlas.systemState.get(s.system) !== false);
+  } else if (q.scope.startsWith("sys:")) {
+    const sid = q.scope.slice(4);
+    pool = pool.filter((s) => s.system === sid);
+  } else if (q.scope.startsWith("reg:")) {
+    const rid = q.scope.slice(4);
+    pool = pool.filter((s) => s.region === rid);
+  }
+  if (q.coreOnly) {
+    const core = pool.filter((s) => s.core);
+    if (core.length >= 4) pool = core;
+  }
+  if (pool.length < 4) pool = HUMAN_STRUCTURES.filter((s) => s.core);
+
+  q.pool = pool;
+  q.active = true;
+  q.score = 0; q.misses = 0; q.streak = 0;
+  document.body.classList.add("quiz-active");
+  nextQuizQuestion();
+}
+
+function nextQuizQuestion() {
+  const q = state.quiz;
+  const pick = q.pool[Math.floor(Math.random() * q.pool.length)];
+  const distractors = HUMAN_STRUCTURES
+    .filter((s) => s.id !== pick.id && s.id !== "skin_envelope")
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  q.current = pick;
+  q.options = [pick, ...distractors].sort(() => Math.random() - 0.5);
+  q.answered = false;
+  atlas.setQuizTarget(pick.id, pick.focus);
+  renderLearnDrawer();
+}
+
+function renderQuizPanel(body) {
+  const q = state.quiz;
+  const due = getDueReviews();
+
+  if (!q.active) {
+    body.innerHTML = `
+      <div class="c-box">
+        <h5>ตั้งค่าแบบทดสอบกายวิภาค 3 มิติ</h5>
+        <label style="display:block; font-size:12px; font-weight:700; margin:6px 0 4px">ขอบเขตอวัยวะที่ต้องการทดสอบ</label>
+        <select id="qScope" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:9px; font-size:12.8px">
+          <option value="visible">ระบบที่เปิดอยู่ทั้งหมดใน 3D</option>
+          <optgroup label="แยกตามระบบร่างกาย">
+            ${HUMAN_SYSTEMS.filter((s) => s.id !== "surface").map((s) => `<option value="sys:${s.id}">${s.th}</option>`).join("")}
+          </optgroup>
+          <optgroup label="แยกตามบริเวณร่างกาย">
+            ${HUMAN_REGIONS.map((r) => `<option value="reg:${r.id}">${r.th} (${r.en})</option>`).join("")}
+          </optgroup>
+        </select>
+        <label style="display:flex; align-items:center; gap:7px; font-size:12.8px; cursor:pointer; margin-bottom:10px">
+          <input type="checkbox" id="qCore" ${q.coreOnly ? "checked" : ""} /> เฉพาะโครงสร้างหลัก (Core Structures)
+        </label>
+        <button class="act-btn primary" id="btnStartQuiz" style="width:100%; justify-content:center; padding:10px; font-size:13.5px">
+          เริ่มทำแบบทดสอบในโมเดล 3D →
+        </button>
+      </div>
+      <div class="c-box" style="background:#f0fdf4; border-color:#bbf7d0">
+        <h5 style="color:#166534">ระบบทบทวนเว้นระยะ (Spaced Repetition)</h5>
+        <p>ข้อที่ตอบผิดจะถูกจดจำไว้ในเครื่องเพื่อเตือนทบทวนซ้ำใน 1, 3, 7, 14 และ 30 วัน<br>
+        ขณะนี้มีรายการรอทบทวน: <b>${due.length} โครงสร้าง</b></p>
+      </div>
+    `;
+    $("#qScope").value = q.scope;
+    $("#qScope").onchange = (e) => { q.scope = e.target.value; };
+    $("#qCore").onchange = (e) => { q.coreOnly = e.target.checked; };
+    $("#btnStartQuiz").addEventListener("click", startQuizRound);
+    return;
+  }
+
+  const cur = q.current;
+  body.innerHTML = `
+    <div class="quiz-scorebar">
+      <div class="qstat"><small>คะแนน</small><b style="color:#10b981">${q.score}</b></div>
+      <div class="qstat"><small>ตอบผิด</small><b style="color:#ef4444">${q.misses}</b></div>
+      <div class="qstat"><small>ต่อเนื่อง (Streak)</small><b style="color:#2563eb">${q.streak}</b></div>
+    </div>
+    <div class="c-box" style="background:#eff6ff; border-color:#bfdbfe">
+      <h5 style="color:#1e40af">โครงสร้างที่เรืองแสงสีฟ้าในโมเดล 3 มิติ คืออะไร?</h5>
+      <p style="font-size:12px">หมุนหรือซูมดูตำแหน่งเทียบกับอวัยวะข้างเคียงที่หรี่แสงไว้ได้เลย</p>
+      <div style="display:flex; gap:6px; margin-top:7px">
+        <button class="act-btn" id="qRefocus">โฟกัสเป้าหมาย</button>
+        <button class="act-btn" id="qHint">ใบ้ระบบร่างกาย</button>
+      </div>
+    </div>
+    <div id="qOpts">
+      ${q.options.map((o) => `
+        <button class="quiz-opt" data-oid="${o.id}" ${q.answered ? "disabled" : ""}>
+          <span>${o.th} · ${o.en}</span>
+          <small>${o.la}</small>
+        </button>
+      `).join("")}
+    </div>
+    <div id="qFeedback"></div>
+  `;
+
+  $("#rdFoot").innerHTML = `
+    <button class="act-btn" id="qSkip">ข้ามข้อนี้</button>
+    <button class="act-btn" id="qEnd">จบแบบทดสอบ</button>
+    <button class="act-btn primary" id="qNext" style="margin-left:auto; display:none">ข้อถัดไป →</button>
+  `;
+
+  $("#qRefocus").addEventListener("click", () => atlas.focusOn(cur.focus.pos, Math.max(cur.focus.dist, 0.55)));
+  $("#qHint").addEventListener("click", () => showToast(`คำใบ้: อยู่ใน ${SYS_MAP.get(cur.system).th}`));
+  $("#qSkip").addEventListener("click", nextQuizQuestion);
+  $("#qEnd").addEventListener("click", () => { endQuizSilent(); renderLearnDrawer(); });
+  $("#qNext").addEventListener("click", nextQuizQuestion);
+
+  $$(".quiz-opt", body).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (q.answered) return;
+      q.answered = true;
+      const chosen = btn.dataset.oid;
+      const ok = chosen === cur.id;
+      recordSpacedRep(cur.id, ok);
+      if (ok) { q.score++; q.streak++; } else { q.misses++; q.streak = 0; }
+      $$(".quiz-opt", body).forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.oid === cur.id) b.classList.add("correct");
+        else if (b.dataset.oid === chosen && !ok) b.classList.add("wrong");
+      });
+      $("#qFeedback").innerHTML = `
+        <div class="c-box" style="margin-top:8px; background:${ok ? "#ecfdf5" : "#fef2f2"}; border-color:${ok ? "#a7f3d0" : "#fecaca"}">
+          <h5 style="color:${ok ? "#065f46" : "#991b1b"}">${ok ? "✓ ถูกต้อง!" : "✗ ยังไม่ตรง — คำตอบคือ " + cur.th}</h5>
+          <p>${cur.summary}</p>
+        </div>
+      `;
+      $("#qNext").style.display = "inline-flex";
+    });
+  });
+}
+
+function closeDrawer() {
+  stopPhysioCanvasLoop();
+  endQuizSilent();
+  state.drawerMode = null;
+  document.body.classList.remove("drawer-open", "drawer-wide");
+}
+
+$("#rdClose").addEventListener("click", closeDrawer);
+$("#rdWide").addEventListener("click", () => document.body.classList.toggle("drawer-wide"));
+$("#btnLearn").addEventListener("click", () => openLearnDrawer("journeys"));
+$("#btnPhysio").addEventListener("click", () => openLearnDrawer("physiology"));
+
+/* ================= CAMERA RAIL, CROSS-SECTION & EXPLODE ================= */
+$("#camZoomIn").addEventListener("click", () => atlas.zoomStep(0.82));
+$("#camZoomOut").addEventListener("click", () => atlas.zoomStep(1.22));
+$("#camFit").addEventListener("click", () => atlas.setViewPreset("3d"));
+$("#camFull").addEventListener("click", () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.();
+});
+
+$$("[data-view]").forEach((b) => {
+  b.addEventListener("click", () => {
+    $$("[data-view]").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    atlas.setViewPreset(b.dataset.view);
+  });
+});
+
+$("#camSpin").addEventListener("click", (e) => {
+  const on = atlas.toggleAutoRotate();
+  e.currentTarget.classList.toggle("active", on);
+});
+
+$("#camShot").addEventListener("click", () => {
+  const url = atlas.capturePNG();
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `human-atlas-3d-${state.selectedId || "overview"}.png`;
+  a.click();
+  showToast("บันทึกภาพหน้าจอ PNG เรียบร้อย");
+});
+
+$("#camCopyLink").addEventListener("click", async () => {
+  updateHash();
+  try {
+    await navigator.clipboard.writeText(location.href);
+    showToast("คัดลอกลิงก์มุมมองนี้ลงคลิปบอร์ดแล้ว");
+  } catch {
+    showToast("อัปเดตลิงก์ในแถบ URL เรียบร้อย");
+  }
+});
+
+// Cross-section popover
+function syncClipUI() {
+  $$("[data-cplane]").forEach((b) => b.classList.toggle("active", b.dataset.cplane === atlas.clipMode));
+  $("#clipSlider").value = Math.round(atlas.clipLevel * 100);
+  $("#clipPct").textContent = Math.round(atlas.clipLevel * 100) + "%";
+  $("#clipFlip").checked = atlas.clipFlip;
+  $("#camClip").classList.toggle("active", atlas.clipMode !== "off");
+}
+$("#camClip").addEventListener("click", () => $("#clipPop").classList.toggle("open"));
+$("#clipClose").addEventListener("click", () => $("#clipPop").classList.remove("open"));
+$$("[data-cplane]").forEach((b) => b.addEventListener("click", () => {
+  atlas.setCrossSection(b.dataset.cplane, atlas.clipLevel, atlas.clipFlip);
+  syncClipUI();
+}));
+$("#clipSlider").addEventListener("input", (e) => {
+  const lv = (+e.target.value) / 100;
+  if (atlas.clipMode === "off") atlas.clipMode = "axial";
+  atlas.setCrossSection(atlas.clipMode, lv, atlas.clipFlip);
+  syncClipUI();
+});
+$("#clipFlip").addEventListener("change", (e) => {
+  atlas.setCrossSection(atlas.clipMode, atlas.clipLevel, e.target.checked);
+  syncClipUI();
+});
+$("#clipReset").addEventListener("click", () => {
+  atlas.setCrossSection("off", 0.68, false);
+  syncClipUI();
+});
+
+// Explode slider
+$("#explodeRange").addEventListener("input", (e) => {
+  const v = +e.target.value;
+  $("#explodeVal").textContent = v + "%";
+  atlas.setExplode(v / 100);
+});
+$("#btnExplodeReset").addEventListener("click", () => {
+  $("#explodeRange").value = 0;
+  $("#explodeVal").textContent = "0%";
+  atlas.setExplode(0);
+});
+$("#btnDockMove").addEventListener("click", () => $("#explodeBar").classList.toggle("dock-left"));
+
+/* ================= CT / MRI / COMPARE ENGINE ================= */
+function buildCtLandmarks() {
+  const host = $("#ctLandmarkList");
+  host.innerHTML = CT_LANDMARKS.map((lm) => `
+    <button class="ct-lm" data-lm="${lm.id}">
+      <b>${lm.th}</b>
+      <small>${lm.plane.toUpperCase()} · ${lm.modality.toUpperCase()}</small>
+    </button>
+  `).join("");
+  $$("[data-lm]", host).forEach((b) => {
+    b.addEventListener("click", () => {
+      const lm = CT_LANDMARKS.find((x) => x.id === b.dataset.lm);
+      if (!lm) return;
+      state.ctMod = lm.modality;
+      state.ctPlane = lm.plane;
+      state.ctSlice = Math.max(1, Math.min(160, Math.round(lm.slice * 159 + 1)));
+      state.ctWin = lm.window;
+      const wObj = CT_WINDOWS[lm.window] || CT_WINDOWS.soft;
+      state.ctW = wObj.w; state.ctL = wObj.l;
+      state.selectedId = lm.structureId;
+      $("#ctPearlTxt").textContent = lm.note;
+      $$("[data-lm]", host).forEach((x) => x.classList.toggle("active", x === b));
+      syncCtUI();
+      redrawCT();
+      if (state.mode === "compare") {
+        const st = STRUCT_MAP.get(lm.structureId);
+        if (st) atlas.selectStructure(st.id, true, st.focus);
+      }
+    });
+  });
+}
+buildCtLandmarks();
+
+function syncCtUI() {
+  $$("#ctModBtns .ct-btn").forEach((b) => b.classList.toggle("active", b.dataset.mod === state.ctMod));
+  $$("#ctPlaneBtns .ct-btn").forEach((b) => b.classList.toggle("active", b.dataset.plane === state.ctPlane));
+  $$("#ctWinBtns .ct-btn").forEach((b) => b.classList.toggle("active", b.dataset.win === state.ctWin));
+  $("#ctWinGroup").style.display = state.ctMod === "ct" ? "block" : "none";
+  $("#ctLvl").value = state.ctL; $("#ctLvlVal").textContent = state.ctL + " HU";
+  $("#ctWid").value = state.ctW; $("#ctWidVal").textContent = state.ctW + " HU";
+  $("#ctSliceSlider").value = state.ctSlice;
+  $("#ctSliceNum").textContent = `${state.ctSlice} / 160`;
+  $("#ctSliceHeader").textContent = `${state.ctMod.toUpperCase().replace("_", " ")} · ${state.ctPlane.toUpperCase()} · Slice ${state.ctSlice} / 160`;
+
+  const ori = getOrientationLabels(state.ctPlane);
+  $("#oriTop").textContent = ori.top;
+  $("#oriBot").textContent = ori.bottom;
+  $("#oriLft").textContent = ori.left;
+  $("#oriRgt").textContent = ori.right;
+}
+
+function redrawCT() {
+  const sliceNorm = (state.ctSlice - 1) / 159;
+  renderVolumetricSlice($("#ctCanvas"), {
+    modality: state.ctMod,
+    plane: state.ctPlane,
+    slice: sliceNorm,
+    windowWidth: state.ctW,
+    windowLevel: state.ctL,
+    highlightId: state.selectedId
+  });
+  $("#ctCanvas").style.transform = `scale(${state.ctZoom})`;
+  if (state.mode === "compare") {
+    atlas.setSyncSliceIndicator(true, state.ctPlane, sliceNorm);
+  }
+}
+
+$$("#ctModBtns .ct-btn").forEach((b) => b.addEventListener("click", () => { state.ctMod = b.dataset.mod; syncCtUI(); redrawCT(); }));
+$$("#ctPlaneBtns .ct-btn").forEach((b) => b.addEventListener("click", () => { state.ctPlane = b.dataset.plane; syncCtUI(); redrawCT(); }));
+$$("#ctWinBtns .ct-btn").forEach((b) => b.addEventListener("click", () => {
+  state.ctWin = b.dataset.win;
+  const w = CT_WINDOWS[state.ctWin];
+  state.ctW = w.w; state.ctL = w.l;
+  syncCtUI(); redrawCT();
+}));
+$("#ctLvl").addEventListener("input", (e) => { state.ctL = +e.target.value; $("#ctLvlVal").textContent = state.ctL + " HU"; redrawCT(); });
+$("#ctWid").addEventListener("input", (e) => { state.ctW = +e.target.value; $("#ctWidVal").textContent = state.ctW + " HU"; redrawCT(); });
+$("#ctSliceSlider").addEventListener("input", (e) => { state.ctSlice = +e.target.value; syncCtUI(); redrawCT(); });
+$("#ctZoomIn").addEventListener("click", () => { state.ctZoom = Math.min(2.6, state.ctZoom + 0.25); redrawCT(); });
+$("#ctZoomOut").addEventListener("click", () => { state.ctZoom = Math.max(1, state.ctZoom - 0.25); redrawCT(); });
+$("#ctZoomReset").addEventListener("click", () => { state.ctZoom = 1; redrawCT(); });
+$("#ctFocus3D").addEventListener("click", () => {
+  const st = STRUCT_MAP.get(state.selectedId || "heart");
+  if (st) atlas.selectStructure(st.id, true, st.focus);
+});
+
+$("#ctCanvas").addEventListener("pointermove", (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const u = (e.clientX - rect.left) / rect.width;
+  const v = (e.clientY - rect.top) / rect.height;
+  const [x, y, z] = mapCanvasToWorld(u, v, state.ctPlane, (state.ctSlice - 1) / 159);
+  const sample = sampleAnatomyPoint(x, y, z);
+  const st = sample.id ? STRUCT_MAP.get(sample.id) : null;
+  const valTxt = state.ctMod === "ct"
+    ? `${Math.round(sample.hu)} HU`
+    : `Signal ${Math.round((state.ctMod === "mri_t1" ? sample.t1 : sample.t2) * 100)}%`;
+  $("#ctReadout").innerHTML = st
+    ? `<b>${st.th}</b> (${st.en}) · ${valTxt}`
+    : `อากาศ / นอกร่างกาย · ${valTxt}`;
+});
+
+$("#ctCanvas").addEventListener("click", (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const u = (e.clientX - rect.left) / rect.width;
+  const v = (e.clientY - rect.top) / rect.height;
+  const [x, y, z] = mapCanvasToWorld(u, v, state.ctPlane, (state.ctSlice - 1) / 159);
+  const sample = sampleAnatomyPoint(x, y, z);
+  if (sample.id && STRUCT_MAP.has(sample.id)) {
+    state.selectedId = sample.id;
+    redrawCT();
+    if (state.mode === "compare") {
+      const st = STRUCT_MAP.get(sample.id);
+      atlas.selectStructure(st.id, true, st.focus);
+    }
+    showToast(`เลือกโครงสร้าง: ${STRUCT_MAP.get(sample.id).th}`);
+  }
+});
+
+/* ================= SEARCH MODAL (TH / EN / LATIN / FMA / ACTION) ================= */
+function openSearch() {
+  $("#searchModal").classList.add("open");
+  $("#searchInput").value = "";
+  renderSearchResults("");
+  setTimeout(() => $("#searchInput").focus(), 40);
+}
+function closeSearch() { $("#searchModal").classList.remove("open"); }
+
+function renderSearchResults(query) {
+  const q = query.trim().toLowerCase();
+  let list;
+  if (!q) {
+    // Quick suggested core organs
+    const featured = ["heart", "cerebrum", "right_lung", "liver", "stomach", "left_kidney", "aorta", "spine", "diaphragm", "pancreas"];
+    list = featured.map((id) => STRUCT_MAP.get(id)).filter(Boolean);
+  } else {
+    list = HUMAN_STRUCTURES.filter((s) =>
+      s.th.toLowerCase().includes(q) ||
+      s.en.toLowerCase().includes(q) ||
+      s.la.toLowerCase().includes(q) ||
+      s.fma.toLowerCase().includes(q) ||
+      (s.actionTags || []).some((t) => t.toLowerCase().includes(q)) ||
+      (SYS_MAP.get(s.system)?.th.toLowerCase().includes(q))
+    );
+  }
+  const host = $("#searchResults");
+  if (!list.length) {
+    host.innerHTML = `<p style="padding:18px; text-align:center; color:#64748b; font-size:13px">ไม่พบโครงสร้างที่ตรงกับ "${query}" — ลองพิมพ์คำเช่น หัวใจ, ปอด, ตับ, Brain, Aorta, FMA7088 หรือ abduction</p>`;
+    return;
+  }
+  host.innerHTML = (!q ? `<div style="font-size:11.5px; font-weight:700; color:#64748b; padding:4px 10px 6px">โครงสร้างแนะนำ (หรือพิมพ์ค้นหา ไทย / อังกฤษ / ละติน / การเคลื่อนไหว)</div>` : "") +
+    list.map((s) => {
+      const sys = SYS_MAP.get(s.system);
+      return `
+        <button class="s-item" data-sid="${s.id}">
+          <div>
+            <b>${s.th} · ${s.en}</b>
+            <small>${s.la} · ${s.fma}</small>
+          </div>
+          <span class="s-tag" style="border-left:3px solid ${sys.color}">${sys.th}</span>
+        </button>
+      `;
+    }).join("");
+  $$("[data-sid]", host).forEach((b) => {
+    b.addEventListener("click", () => {
+      closeSearch();
+      if (state.mode !== "3d" && state.mode !== "compare") setMode("3d");
+      openStructure(b.dataset.sid, true);
+    });
+  });
+}
+
+$("#btnSearch").addEventListener("click", openSearch);
+$("#searchClose").addEventListener("click", closeSearch);
+$("#searchModal").addEventListener("click", (e) => { if (e.target === $("#searchModal")) closeSearch(); });
+$("#searchInput").addEventListener("input", (e) => renderSearchResults(e.target.value));
+
+$("#btnAbout").addEventListener("click", () => $("#aboutModal").classList.add("open"));
+$("#aboutClose").addEventListener("click", () => $("#aboutModal").classList.remove("open"));
+$("#aboutModal").addEventListener("click", (e) => { if (e.target === $("#aboutModal")) $("#aboutModal").classList.remove("open"); });
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    openSearch();
+  } else if (e.key === "Escape") {
+    closeSearch();
+    $("#aboutModal").classList.remove("open");
+    $("#clipPop").classList.remove("open");
+  }
+});
+
+/* ================= LANGUAGE TOGGLE ================= */
+$("#btnLang").addEventListener("click", () => {
+  state.lang = state.lang === "th" ? "en" : "th";
+  $("#btnLang").textContent = state.lang.toUpperCase();
+  buildSystemsDrawer();
+  if (state.drawerMode === "structure") renderStructureDrawer();
+  showToast(state.lang === "en" ? "Switched labels to English (with Thai subtitles)" : "สลับชื่อแสดงผลเป็นภาษาไทย");
+});
+
+/* ================= CONNECT TO WEBSITE AI ASSISTANT (window.MDAI) ================= */
+const EMBEDDED = window.self !== window.top;
+if (!EMBEDDED) {
+  const aiJs = document.createElement("script");
+  aiJs.src = "../js/ai-chat.js";
+  document.body.appendChild(aiJs);
+}
+function findAI() {
+  if (window.MDAI) return { api: window.MDAI, doc: document };
+  try {
+    if (EMBEDDED && window.parent.MDAI) return { api: window.parent.MDAI, doc: window.parent.document };
+  } catch {}
+  return null;
+}
+$("#btnAskAI").addEventListener("click", () => {
+  const ai = findAI();
+  const st = STRUCT_MAP.get(state.selectedId);
+  const ctx = st
+    ? `[หน้า Human Atlas 3D · กำลังดู «${st.th} (${st.en})»]`
+    : `[หน้า Human Atlas 3D · โหมด ${state.mode.toUpperCase()}]`;
+  const prompt = st
+    ? `${ctx} ช่วยอธิบายหน้าที่สำคัญของ ${st.th} และวิธีดูแลสุขภาพให้ห่างไกลโรคที่เกี่ยวข้องแบบเข้าใจง่าย`
+    : `${ctx} ช่วยแนะนำวิธีสำรวจระบบร่างกายมนุษย์และความเชื่อมโยงกับโรค NCDs ที่คนไทยพบบ่อย`;
+
+  if (!ai) {
+    showToast("ผู้ช่วย AI กำลังเชื่อมต่อ ลองกดอีกครั้งในสักครู่ครับ");
+    return;
+  }
+  const sendBtn = ai.doc.getElementById("mdai-send");
+  if (sendBtn && sendBtn.disabled) {
+    ai.api.prefill(prompt);
+    showToast("ใส่คำถามไว้ในช่องแชตผู้ช่วย AI แล้วครับ");
+  } else {
+    ai.api.ask(prompt);
+    if (EMBEDDED) showToast("ส่งคำถามไปยังแผงผู้ช่วย AI ของหน้าหลักแล้วครับ");
+  }
+});
+
+/* ================= DEEP-LINK HASH STATE ================= */
+function updateHash() {
+  const p = new URLSearchParams();
+  if (state.mode !== "3d") p.set("view", state.mode);
+  if (state.selectedId) p.set("structure", state.selectedId);
+  if (state.drawerMode === "learn") p.set("panel", state.drawerTab);
+  const str = p.toString();
+  try { history.replaceState(null, "", str ? "#" + str : location.pathname); } catch {}
+}
+
+function applyInitialHash() {
+  const raw = (location.hash || "").replace(/^#/, "");
+  if (!raw) return;
+  const p = new URLSearchParams(raw);
+  const view = p.get("view");
+  const st = p.get("structure");
+  const panel = p.get("panel");
+  const journey = p.get("journey");
+  if (view && ["3d", "ct", "mri", "compare"].includes(view)) setMode(view);
+  if (journey) startJourney(journey, +(p.get("step") || 0));
+  else if (panel && ["journeys", "physiology", "quiz"].includes(panel)) openLearnDrawer(panel);
+  else if (st && STRUCT_MAP.has(st)) openStructure(st, true);
+}
+applyInitialHash();
+</script>
+</body>
+</html>

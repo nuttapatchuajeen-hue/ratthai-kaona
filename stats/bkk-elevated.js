@@ -796,6 +796,16 @@
       var m2 = $("#btnMode2D");
       if (m2) m2.addEventListener("click", closeCard);      // โหมดแผนที่สี 50 เขต: การ์ดข้อมูลเขตอยู่มุมเดียวกัน
     }
+    if (menu && !$("#btnTollwayExplorer")) {
+      var tLink = document.createElement("a");
+      tLink.className = "menu-btn";
+      tLink.id = "btnTollwayExplorer";
+      tLink.href = "bkk-tollway.html";
+      tLink.title = "เปิดแผนที่ทางด่วน ป้ายทางแยก และคำนวณค่าผ่านทาง 15 สาย";
+      tLink.innerHTML = '<span>' + ico("map") + '</span><span class="label-text"> ป้ายทางด่วน 15 สาย</span>';
+      tLink.style.textDecoration = "none";
+      menu.appendChild(tLink);
+    }
     if (!$("#elvCard")) {
       var card = document.createElement("div");
       card.id = "elvCard";
@@ -869,7 +879,8 @@
         (ramp ? '<div class="elv-row"><b>ทางลาด</b><span>ช่วงนี้ไต่ระดับระหว่าง ' + fmt(R.hmin) + ' กับ ' + fmt(R.hmax) + ' ม.</span></div>' : '') +
         '<div class="elv-actions">' +
           '<button type="button" class="elv-btn primary" data-act="fly">' + ico("map-pin") + ' บินไปดู</button>' +
-          '<a class="elv-btn" href="https://www.openstreetmap.org/way/' + rec.i + '" target="_blank" rel="noopener">' + ico("map") + ' ดูใน OSM</a>' +
+          '<a class="elv-btn" href="bkk-tollway.html">' + ico("compass") + ' ป้ายทางแยก &amp; ค่าผ่านทาง</a>' +
+          '<a class="elv-btn" href="https://www.openstreetmap.org/way/' + rec.i + '" target="_blank" rel="noopener">' + ico("map") + ' OSM</a>' +
         '</div>' +
         '<p class="elv-note">ความสูงเป็นค่าประมาณจากลำดับชั้น (layer) ใน OpenStreetMap และความชันทางลาด 5–6.5% ไม่ใช่ค่าที่วัดจริง · ข้อมูลเส้นทาง © OpenStreetMap contributors ' + esc(D.date) + '</p>' +
       '</div>';

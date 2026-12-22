@@ -312,6 +312,8 @@ function siteBase(origin) {
 
 // ชื่อหน้าที่โมเดลพูดถึง (ตามรายการ "หน้าในเว็บนี้" ใน SYSTEM_PROMPT) → path จริง · ตัวแรกที่ตรงชนะ
 const SITE_PAGES = [
+  [/human\s*atlas|กายวิภาค|สรีรวิทยา|ร่างกายมนุษย์/i, "stats/human-atlas.html", "แผนที่ร่างกายมนุษย์ 3 มิติ (Human Atlas)"],
+  [/ทางด่วน|ป้ายทางแยก|มอเตอร์เวย์|โทลล์เวย์|tollway/i, "stats/bkk-tollway.html", "แผนที่ทางด่วนและป้ายทางแยก"],
   [/ศูนย์ข้อมูลโลก|explore/i, "stats/explore.html", "ศูนย์ข้อมูลโลก"],
   [/สถิติ|\bstats\b/i, "stats/", "สถิติข้อมูลรัฐ"],
   [/ทำเนียบ|คณะรัฐมนตรี|ครม\.|cabinet/i, "cabinet/", "ทำเนียบคณะรัฐมนตรี"],
@@ -330,9 +332,9 @@ const SITE_PATHS = new Set([
   "", "hub", "hub/about", "hub/survey", "hub/video", "structure", "cabinet",
   "election", "election/parliament", "election/partylist", "election/standings",
   "election/bangkok", "election/timeline", "election/referendum", "election/committees",
-  "election/sso", "election/credits", "stats", "stats/explore", "stats/bkk-city",
+  "election/sso", "election/credits", "stats", "stats/explore", "stats/bkk-city", "stats/bkk-tollway",
   "stats/tax-simulator", "stats/tactical-explorer", "stats/ai-future-explorer",
-  "stats/design-building", "stats/design-house", "stats/eng-bim-mep", "solar-atlas",
+  "stats/design-building", "stats/design-house", "stats/eng-bim-mep", "stats/human-atlas", "solar-atlas",
 ]);
 
 // แหล่งข้อมูลที่เว็บอ้างอยู่แล้ว (ผู้ใช้เลือกให้เก็บไว้) — นอกนั้นตัดทิ้งทั้งหมด

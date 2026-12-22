@@ -43,6 +43,7 @@
     ["move", "btnBusSearch", "sub"],
     ["move", "btnElevatedToggle"],
     ["move", "btnElevatedLines", "sub"],
+    ["move", "btnTollwayExplorer", "sub"],
     ["move", "btnTrafficToggle"],
     ["move", "btnAirport3DToggle"],
     ["move", "btnAirportLive", "sub"],

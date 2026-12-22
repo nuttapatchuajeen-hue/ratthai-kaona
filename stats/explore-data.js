@@ -1477,6 +1477,7 @@ var NAV = [
       { id:"bkk", domain:"thai", ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"กรุงเทพ", subs:[
           { pane:"bkk-map",     ico:"<svg class='mdico'><use href='#i-map'></use></svg>", label:"แผนที่รายเขต", existing:true },
           { pane:"bkk-city",    ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"แผนที่เมือง 3 มิติ", existing:true },
+          { pane:"bkk-tollway", ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"ทางด่วน & ป้ายทางแยก", existing:true },
           { pane:"bkk-traffic", ico:"<svg class='mdico'><use href='#i-car'></use></svg>", label:"การจราจร", existing:true },
           { pane:"bkk-env",     ico:"<svg class='mdico'><use href='#i-sprout'></use></svg>", label:"สิ่งแวดล้อม", existing:true },
           { pane:"bkk-social",  ico:"<svg class='mdico'><use href='#i-users'></use></svg>", label:"สังคม", existing:true },
@@ -1619,6 +1620,10 @@ var NAV = [
           { pane:"eng-mechanical",  ico:"<svg class='mdico'><use href='#i-settings'></use></svg>",   label:"เครื่องกล: เครื่องยนต์ vs EV & เกียร์", existing:true },
           { pane:"eng-electrical",  ico:"<svg class='mdico'><use href='#i-zap'></use></svg>",        label:"ไฟฟ้ากำลัง: สายส่ง 500kV & คลื่น 3 เฟส", existing:true },
           { pane:"eng-disciplines", ico:"<svg class='mdico'><use href='#i-layers'></use></svg>",     label:"6 สายวิศวกร · AI ประสานแบบ & กว. ไทย", existing:true }
+      ]},
+      { id:"human", domain:"sci", ico:"<svg class='mdico'><use href='#i-heart'></use></svg>", label:"ร่างกายมนุษย์ 3 มิติ (Human Atlas)", subs:[
+          { pane:"human-atlas",   ico:"<svg class='mdico'><use href='#i-heart'></use></svg>",       label:"แผนที่กายวิภาคศาสตร์ 3D & CT/MRI (Interactive)", existing:true },
+          { pane:"human-systems", ico:"<svg class='mdico'><use href='#i-stethoscope'></use></svg>", label:"12 ระบบร่างกาย สรีรวิทยา & โรค NCDs ไทย", existing:true }
       ]}
     ];
 
