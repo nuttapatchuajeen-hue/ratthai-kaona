@@ -28,6 +28,8 @@
   var LS_KEY = "bkk-rail3d-on";
   var LS_TRAIN = "bkk-rail3d-trains";
   var PIER_ZOOM = 12.6, STATION_ZOOM = 13.2, TRAIN_ZOOM = 13, WALK_ZOOM = 14.6;
+  var BAND_FADE = [16.4, 17.3];        // แถบสีสายบนทางวิ่งค่อย ๆ หายไปช่วงนี้
+  var BAND_EDGE = { dark: "#e8eef7", light: "#ffffff", sunset: "#fff1e4" };
   var DETAIL_ZOOM = 15;         // บันได ลิฟต์ ประตูกั้นชานชาลา — แสดงเมื่อซูมใกล้เท่านั้น
   var CHUNK_M = 3900;
   var GAUGE = 1.435;            // ความกว้างราง (ม.)
@@ -2300,6 +2302,16 @@
       stations: stations, stGroup: stGroup, stDetail: stDetail,
       walkGroup: walkGroup, walkCount: walkCount,
       trains: trains, trainMeshes: trainMeshes, fleet: fleet, ocs: ocs, twinRuns: twinRuns.length, twinCount: twinCount, t0: performance.now() };
+    // ——— แถบสีสายบนทางวิ่ง: ซูมไกล-กลางเห็นว่าเป็นสายไหน (คานจริงเป็นคอนกรีตเทาเหมือนกันหมด) · ซูมใกล้จางเหลือคาน/รางจริง
+    var ids = Object.keys(D.lines);
+    model.band = H.ribbon(tracks.filter(function (R) { return !R.yard; }).map(function (R) {
+      return { p: R.pts, w: R.mono ? 0.9 : 2.2, c: Math.max(0, ids.indexOf(R.line)) };
+    }).concat(undergroundLines(ids, tracks)), {
+      colors: ids.map(function (id) { return D.lines[id].color; }), edge: BAND_EDGE[H.theme()] || BAND_EDGE.dark, lift: 0.25, casing: 1,
+      width: function (z) { var w = Math.max(2.2, Math.min(5, 2.2 + (z - 11) * 0.7)); return [w, w * 0.7]; },
+      fade: function (z) { return Math.max(0, Math.min(1, (BAND_FADE[1] - z) / (BAND_FADE[1] - BAND_FADE[0]))); }
+    });
+    group.add(model.band.group);
     setTrainsVisible(trainsOn);
     H.ready();
     H.repaint();
@@ -2478,6 +2490,27 @@
       var M = model.trainMeshes[key];
       for (var l = 0; l < 2; l++) M.m[l].visible = on && M.used[l] > 0;
     });
+  }
+
+  /* ช่วงใต้ดินไม่มีราง 3 มิติ แต่เส้น 2 มิติของหน้าเว็บถูกซ่อนทั้งสายตอนชั้นนี้เปิด สายจึงขาดเหลือแต่จุดสถานี
+     → ลากเส้นจากสถานีถึงสถานีบนพื้นแทน เฉพาะช่วงที่ปลายข้างใดข้างหนึ่งไม่มีทางวิ่งผ่าน (เส้นบางกว่าทางยกระดับ) */
+  function undergroundLines(ids, tracks) {
+    var out = [];
+    ((window.BKK_TRANSIT || {}).rawLines || []).forEach(function (L) {
+      var c = ids.indexOf(L.id), mine = tracks.filter(function (R) { return R.line === L.id; }), run = null, prev = null;
+      if (c < 0) return;
+      L.stations.forEach(function (st) {
+        var q = H.toLocal(st.coords[0], st.coords[1]);
+        q.h = 0; q.k = H.kAt(st.coords[1]);
+        q.under = !mine.some(function (R) { return R.pts.some(function (p) { return Math.hypot(p.x - q.x, p.y - q.y) < 150 * q.k; }); });
+        if (prev && (prev.under || q.under)) {
+          if (!run) out.push(run = { p: [prev], w: 2.2, c: c, thin: true });
+          run.p.push(q);
+        } else run = null;
+        prev = q;
+      });
+    });
+    return out;
   }
 
   /* ------------------------------------------------- ซ่อนชั้น 2D ที่ซ้ำกัน */
@@ -2849,7 +2882,8 @@
     }
     updateBaseVis();
     if (!visible) return;
-    var go = function () { ensureLoaded().then(function () { H.show(MOD_ID, true); }); };
+    // โหลดเสร็จแล้วซ่อนเส้น/กล่องสถานี 2 มิติทันที — เดิมรอจนเลื่อนแผนที่ครั้งแรก ระหว่างนั้นเห็นเส้นสองชุดซ้อนกัน
+    var go = function () { ensureLoaded().then(function () { H.show(MOD_ID, true); updateBaseVis(); }); };
     if (loading) go();
     else if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3500 });
     else setTimeout(go, 1200);
@@ -2897,6 +2931,7 @@
       clear: closeCard,
       frame: function (z) {
         if (!model) return;
+        model.band.frame(z);
         var showP = z >= PIER_ZOOM;
         if (showP !== model.pierShown) {
           model.pierShown = showP;
@@ -2932,6 +2967,7 @@
         hoverMat.color.set(pal.glow);
         selMat.color.set(pal.glow);
         if (matGirder) matGirder.color.set(pal.concrete);
+        model.band.colors(Object.keys(D.lines).map(function (id) { return D.lines[id].color; }), BAND_EDGE[name] || BAND_EDGE.dark);
         themeStationMaterials(name);
         if (model.fleet) model.fleet.setTheme(name);
         if (matWire) matWire.color.set(WIRE_COLOR[name] || WIRE_COLOR.dark);

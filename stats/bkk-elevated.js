@@ -7,11 +7,13 @@
  * - รูปทรง: พื้นทาง (ยางมะตอย + เส้นจราจร) · กำแพงกันตก · คานใต้พื้น · ตอม่อรูปตัว T ทุก ~30 ม.
  *   ช่วงที่ต่ำกว่า 3.2 ม. วาดเป็นทางลาดทึบแบบกำแพงกันดิน
  * - ความสูงเป็นค่าประมาณจากแท็ก layer ของ OSM — ดูหมายเหตุในไฟล์ข้อมูล
+ * - ทางด่วน/มอเตอร์เวย์ลงสีตามสาย + ทางขึ้น-ลง + ป้ายชื่อ: bkk-elevated-lines.js (LN) · โหลดไม่ได้ = ชั้นนี้ยังทำงานแบบเดิม สีคอนกรีตล้วน
  */
 (function () {
   "use strict";
 
   var DATA_URL = "bkk-elevated-data.js";
+  var LINES_URL = "bkk-elevated-lines.js", RAMPS_URL = "bkk-ramps-data.js";   // สีสาย ทางขึ้น-ลง ป้ายชื่อ
   var MOD_ID = "elevated";
   var LS_KEY = "bkk-elevated-on";
   var PIER_ZOOM = 12.6;        // ตอม่อเริ่มเห็นตั้งแต่ระดับนี้
@@ -44,6 +46,7 @@
   var visible = false, loading = null, failed = false;
   var group = null, model = null, topMats = {}, hoverMat = null, selMat = null, cableMat = null;
   var ucMat = null, ucTopMat = null;
+  var LN = null, paraMats = {};  // BKK_ELV_LINES · วัสดุกำแพงกันตกแยกตามสาย
   var hoverIdx = -1, selIdx = -1, hoverMesh = null, selMesh = null;
   var uiBuilt = false;
 
@@ -75,12 +78,19 @@
     setChipState("loading");
     loading = Promise.all([
       H.ensure(),
-      window.BKK_ELEVATED ? Promise.resolve() : loadScript(DATA_URL)
+      window.BKK_ELEVATED ? Promise.resolve() : loadScript(DATA_URL),
+      Promise.all([window.BKK_ELV_LINES || loadScript(LINES_URL), window.BKK_RAMPS || loadScript(RAMPS_URL)]).catch(function (e) { console.warn("elevated lines:", e); })
     ]).then(function () {
       T = H.THREE(); D = window.BKK_ELEVATED;
       if (!T || !D) throw new Error("THREE/BKK_ELEVATED missing");
+      if (window.BKK_ELV_LINES && window.BKK_RAMPS) {
+        LN = window.BKK_ELV_LINES;
+        LN.init({ id: MOD_ID, H: H, T: T, map: map, esc: esc, ico: ico, card: function () { return $("#elvCard"); }, closeCard: closeCard,
+          select: function (R) { setSelected(R); }, selectWays: selectWays, repaintDecks: repaintDecks });
+      }
       buildModel();
       setChipState("ready");
+      syncButtons();
     }).catch(function (e) {
       failed = true;
       console.warn("elevated 3D:", e);
@@ -132,10 +142,27 @@
     if (topMats[key]) return topMats[key];
     var p = key.split("|");
     topMats[key] = new T.MeshPhongMaterial({
-      map: laneTexture(+p[0], p[1] === "1", ROAD_PAL[H.theme()]),
+      map: laneTexture(+p[0], p[1] === "1", deckPal(p)),
       flatShading: true, shininess: 0, specular: 0x000000, side: T.DoubleSide
     });
     return topMats[key];
+  }
+  // สีพื้นทาง: key = "เลน|ทางเดียว" (ถนนทั่วไป) หรือ "เลน|ทางเดียว|สาย|ทางเชื่อม" (ทางด่วน) · ดูเฉพาะสายอยู่ = สายอื่นกลับเป็นสียางมะตอย
+  function deckPal(p) { return p.length > 2 && LN.shown(+p[2]) ? LN.paint(+p[2], p[3] === "1") : ROAD_PAL[H.theme()]; }
+  function paraColor(li) { return LN.shown(li) ? LN.parapet(li) : H.palette().concrete; }
+  function paraMat(li) {
+    return paraMats[li] || (paraMats[li] = new T.MeshPhongMaterial({ color: paraColor(li), flatShading: true, shininess: 0, specular: 0x000000, side: T.DoubleSide }));
+  }
+  function repaintDecks() {
+    Object.keys(topMats).forEach(function (k) {
+      var m = topMats[k], p = k.split("|");
+      if (p.length < 3 && m._theme === H.theme()) return;
+      if (m.map) m.map.dispose();
+      m.map = laneTexture(+p[0], p[1] === "1", deckPal(p));
+      m._theme = H.theme();
+      m.needsUpdate = true;
+    });
+    Object.keys(paraMats).forEach(function (li) { paraMats[li].color.set(paraColor(+li)); });
   }
 
   /* ------------------------------------------------------------ สร้างรูปทรง */
@@ -178,23 +205,39 @@
     return {
       idx: idx, rec: rec, pts: out, len: s, hmax: hmax, hmin: hmin, cls: cls,
       width: rec.w, lanes: Math.max(1, Math.min(8, rec.l || 1)), oneway: !!rec.o,
+      tl: LN ? LN.lineOf(rec) : -1, link: /_link$/.test(cls) ? 1 : 0,      // สายทางด่วน (-1 = ถนนทั่วไป)
       thick: /^motorway/.test(cls) ? 2.2 : /_link$/.test(cls) ? 1.6 : /^(trunk|primary)$/.test(cls) ? 1.8 : 1.5,
       bias: (idx % 4) * 0.06     // กันพื้นทางคู่ขนานที่ซ้อนกันกะพริบ (z-fighting)
     };
   }
 
-  function Builder() { this.cp = []; this.ci = []; this.tp = []; this.tu = []; this.tg = {}; }
+  function Builder() { this.cp = []; this.ci = []; this.tp = []; this.tu = []; this.tg = {}; this.pg = {}; }   // pg = กำแพงกันตกที่ลงสีสาย (ใช้จุดชุดเดียวกับ cp)
   Builder.prototype.v = function (x, y, z) { this.cp.push(x, y, z); return this.cp.length / 3 - 1; };
   Builder.prototype.q = function (a, b, c, d) { this.ci.push(a, b, c, a, c, d); };
   Builder.prototype.tv = function (x, y, z, u, v) { this.tp.push(x, y, z); this.tu.push(u, v); return this.tp.length / 3 - 1; };
 
+  function deckKey(R) { return R.lanes + "|" + (R.oneway ? 1 : 0) + (R.tl >= 0 ? "|" + R.tl + "|" + R.link : ""); }
+  // ช่วงที่ทางด่วนวิ่งบนดิน: แถบพื้นทางสีเดียวกับบนสะพาน วางบนพื้น (ไม่มีโครงสร้าง คลิกไม่ได้)
+  function emitFlat(B, F) {
+    var P = F.pts, n = P.length, key = deckKey({ lanes: F.lanes, oneway: true, tl: F.line, link: F.link }), tI = B.tg[key] || (B.tg[key] = []), prev = -1;
+    for (var i = 0; i < n; i++) {
+      var d = dirOf(P, i), hw = F.width / 2 * P[i].k, z = (F.link ? 0.2 : 0.26) * P[i].k;
+      var v = B.tv(P[i].x - d[1] * hw, P[i].y + d[0] * hw, z, 0, P[i].s / DASH);
+      B.tv(P[i].x + d[1] * hw, P[i].y - d[0] * hw, z, 1, P[i].s / DASH);
+      if (i) tI.push(prev, v, v + 1, prev, v + 1, prev + 1);
+      prev = v;
+    }
+  }
+
   // วาดถนน 1 เส้นลง builder · คืนช่วง index ที่ใช้ (สำหรับคลิกเลือก)
   function emitRoad(B, R, inflate) {
-    var P = R.pts, n = P.length, halfW = R.width / 2 + (inflate || 0), key = R.lanes + "|" + (R.oneway ? 1 : 0);
+    var P = R.pts, n = P.length, halfW = R.width / 2 + (inflate || 0), key = deckKey(R);
     var lift = inflate ? 0.12 : 0;
     var c0 = B.ci.length;
     if (!B.tg[key]) B.tg[key] = [];
-    var tIdx = B.tg[key], t0 = tIdx.length;
+    var tIdx = B.tg[key], t0 = tIdx.length, tl = R.tl >= 0;
+    var pI = tl ? B.pg[R.tl] || (B.pg[R.tl] = []) : B.ci;
+    function para(a, b, c, d) { pI.push(a, b, c, a, c, d); }
     var solid = [];
     for (var i = 0; i < n - 1; i++) solid[i] = P[i].h <= SOLID_H + 1e-6 && P[i + 1].h <= SOLID_H + 1e-6;
     var st = [];
@@ -218,7 +261,7 @@
       B.v(Lx, Ly, zPar); B.v(lx, ly, zPar); B.v(lx, ly, zTop);
       B.v(rx, ry, zTop); B.v(rx, ry, zPar); B.v(Rx, Ry, zPar); B.v(Rx, Ry, zBot);
       if ((i > 0 && solid[i - 1]) || (i < n - 1 && solid[i])) { r.g = B.v(Lx, Ly, 0); B.v(Rx, Ry, 0); }
-      if (i === 0 || i === n - 1) { r.e = B.v(Lx, Ly, zTop); B.v(Rx, Ry, zTop); }
+      if (tl || i === 0 || i === n - 1) { r.e = B.v(Lx, Ly, zTop); B.v(Rx, Ry, zTop); }
       r.t = B.tv(lx, ly, zTop, 0, p.s / DASH);
       B.tv(rx, ry, zTop, 1, p.s / DASH);
       st.push(r);
@@ -226,12 +269,17 @@
     for (i = 0; i < n - 1; i++) {
       var a = st[i], b = st[i + 1], o = a.o, O = b.o, sd = solid[i];
       var aL = sd ? a.g : o, bL = sd ? b.g : O, aR = sd ? a.g + 1 : o + 7, bR = sd ? b.g + 1 : O + 7;
-      B.q(aL, bL, O + 1, o + 1);          // ผนังนอกซ้าย
-      B.q(o + 1, O + 1, O + 2, o + 2);    // สันกำแพงกันตกซ้าย
-      B.q(o + 2, O + 2, O + 3, o + 3);    // ผนังในซ้าย
-      B.q(o + 4, O + 4, O + 5, o + 5);    // ผนังในขวา
-      B.q(o + 5, O + 5, O + 6, o + 6);    // สันขวา
-      B.q(o + 6, O + 6, bR, aR);          // ผนังนอกขวา
+      if (tl) {                           // ทางด่วน: ผนังนอกแบ่งที่ระดับพื้นทาง — ใต้พื้นเป็นคอนกรีต เหนือพื้นเป็นสีสาย
+        B.q(aL, bL, b.e, a.e);
+        B.q(a.e + 1, b.e + 1, bR, aR);
+        aL = a.e; bL = b.e; aR = a.e + 1; bR = b.e + 1;
+      }
+      para(aL, bL, O + 1, o + 1);         // ผนังนอกซ้าย
+      para(o + 1, O + 1, O + 2, o + 2);   // สันกำแพงกันตกซ้าย
+      para(o + 2, O + 2, O + 3, o + 3);   // ผนังในซ้าย
+      para(o + 4, O + 4, O + 5, o + 5);   // ผนังในขวา
+      para(o + 5, O + 5, O + 6, o + 6);   // สันขวา
+      para(o + 6, O + 6, bR, aR);         // ผนังนอกขวา
       if (!sd) B.q(o + 7, O + 7, O, o);   // ท้องคาน
       tIdx.push(a.t, b.t, b.t + 1, a.t, b.t + 1, a.t + 1);
       if (i > 0 && solid[i] !== solid[i - 1]) B.q(a.g, a.g + 1, o + 7, o);   // หน้าตัดตรงที่ทางลาดทึบจบ
@@ -424,7 +472,34 @@
       collectPiers(R, grid, piers);
     });
 
-    var list = [];
+    // รวมสามเหลี่ยมหลายวัสดุเป็นชิ้นเดียว (กลุ่มละวัสดุ) → คืนตำแหน่งเริ่มของแต่ละกลุ่มใน index
+    function addGrouped(geo, groups, matOf) {
+      var idx = [], mlist = [], offs = {};
+      Object.keys(groups).sort().forEach(function (k, mi) {
+        var src = groups[k];
+        offs[k] = idx.length;
+        geo.addGroup(idx.length, src.length, mi);
+        for (var i = 0; i < src.length; i++) idx.push(src[i]);
+        mlist.push(matOf(k));
+      });
+      geo.setIndex(new T.BufferAttribute(new Uint32Array(idx), 1));
+      geo.computeBoundingSphere();
+      var m = new T.Mesh(geo, mlist);
+      m.matrixAutoUpdate = false;
+      group.add(m);
+      return offs;
+    }
+    var list = [], flats = LN ? LN.flats() : [], flatB = {};
+    flats.forEach(function (F) {
+      var mid = F.pts[F.pts.length >> 1], ck = Math.floor(mid.x / CHUNK_M) + ":" + Math.floor(mid.y / CHUNK_M);
+      emitFlat(flatB[ck] || (flatB[ck] = new Builder()), F);
+    });
+    Object.keys(flatB).forEach(function (ck) {
+      var fg = new T.BufferGeometry();
+      fg.setAttribute("position", new T.Float32BufferAttribute(flatB[ck].tp, 3));
+      fg.setAttribute("uv", new T.Float32BufferAttribute(flatB[ck].tu, 2));
+      addGrouped(fg, flatB[ck].tg, topMat);
+    });
     Object.keys(chunks).forEach(function (ck) {
       var ch = chunks[ck], B = ch.B;
       var g = new T.BufferGeometry();
@@ -435,22 +510,15 @@
       mesh.matrixAutoUpdate = false;
       group.add(mesh);
 
-      var keys = Object.keys(B.tg).sort(), idx = [], mlist = [], offs = {};
       var tg = new T.BufferGeometry();
       tg.setAttribute("position", new T.Float32BufferAttribute(B.tp, 3));
       tg.setAttribute("uv", new T.Float32BufferAttribute(B.tu, 2));
-      keys.forEach(function (k, mi) {
-        var src = B.tg[k];
-        offs[k] = idx.length;
-        tg.addGroup(idx.length, src.length, mi);
-        for (var i = 0; i < src.length; i++) idx.push(src[i]);
-        mlist.push(ch.uc ? ucTopMat : topMat(k));
-      });
-      tg.setIndex(new T.BufferAttribute(new Uint32Array(idx), 1));
-      tg.computeBoundingSphere();
-      var tmesh = new T.Mesh(tg, mlist);
-      tmesh.matrixAutoUpdate = false;
-      group.add(tmesh);
+      var offs = addGrouped(tg, B.tg, function (k) { return ch.uc ? ucTopMat : topMat(k); });
+      if (Object.keys(B.pg).length) {
+        var pg = new T.BufferGeometry();
+        pg.setAttribute("position", g.attributes.position);
+        addGrouped(pg, B.pg, function (li) { return paraMat(+li); });
+      }
 
       if (ch.SH.i.length) {
         var sg = new T.BufferGeometry();
@@ -548,6 +616,7 @@
       group.add(cl);
     }
 
+    if (LN) LN.build(group, roads, flats);
     model = { chunks: list, roads: roads, piers: pierMeshes, pierCount: piers.length, cableBridges: csCount };
     H.ready();
     H.repaint();
@@ -557,6 +626,8 @@
   var _a, _b, _c, _hit;
   function pick(ray) {
     if (!model) return null;
+    var mk = LN && LN.pick(ray);
+    if (mk) return { dist: 0, hit: mk };          // หมุดทางขึ้น-ลงวาดทับทุกอย่าง จึงได้คลิกก่อน
     if (!_a) { _a = new T.Vector3(); _b = new T.Vector3(); _c = new T.Vector3(); _hit = new T.Vector3(); }
     var best = null, bestD = Infinity;
     function test(pos, idx, i0, i1, R) {
@@ -590,6 +661,7 @@
     var idx = B.ci.slice(), base = B.cp.length / 3;
     var pos = B.cp.concat(B.tp);
     Object.keys(B.tg).forEach(function (k) { B.tg[k].forEach(function (v) { idx.push(v + base); }); });
+    Object.keys(B.pg).forEach(function (k) { B.pg[k].forEach(function (v) { idx.push(v); }); });
     var g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
@@ -606,9 +678,20 @@
     if (R && i !== selIdx) { hoverMesh = highlightMesh(R, hoverMat); group.add(hoverMesh); }
     H.repaint();
   }
+  // ไฮไลต์ทั้งเส้นทางขึ้น-ลง (หลาย way ต่อกัน)
+  function selectWays(ids) {
+    if (!model) return;
+    setSelected(null);
+    model.roads.forEach(function (R) {
+      if (!R || ids.indexOf(R.rec.i) < 0) return;
+      var m = highlightMesh(R, selMat);
+      if (selMesh) selMesh.add(m); else { selMesh = m; group.add(m); }
+    });
+    H.repaint();
+  }
   function setSelected(R) {
     selIdx = R ? R.idx : -1;
-    if (selMesh) { group.remove(selMesh); selMesh.geometry.dispose(); selMesh = null; }
+    if (selMesh) { group.remove(selMesh); selMesh.traverse(function (m) { m.geometry.dispose(); }); selMesh = null; }
     if (hoverMesh && R && hoverIdx === R.idx) { group.remove(hoverMesh); hoverMesh.geometry.dispose(); hoverMesh = null; }
     if (R) { selMesh = highlightMesh(R, selMat); group.add(selMesh); }
     H.repaint();
@@ -665,16 +748,21 @@
     var chip = $("#chipElevated"), btn = $("#btnElevatedToggle");
     if (chip) chip.classList.toggle("active", visible);
     if (btn) btn.classList.toggle("active", visible);
+    var lb = $("#btnElevatedLines");
+    if (lb) lb.style.display = visible && (LN || !model) ? "" : "none";      // ข้อมูลสายโหลดไม่ได้ = ไม่มีอะไรให้เปิด
   }
   function setVisible(v) {
     visible = v;
     lsSet(v ? "1" : "0");
     syncButtons();
     if (group) group.visible = v;
+    if (LN) LN.show(v);
     if (!v) { H.show(MOD_ID, false); closeCard(); setHover(null); return; }
     if (failed) { failed = false; loading = null; }
     ensureLoaded().then(function () {
+      if (!visible) return;                       // ปิดไปก่อนโหลดเสร็จ
       H.show(MOD_ID, true);
+      if (LN) { LN.show(true); if (window.innerWidth > 768) LN.openHome(); }   // มือถือ: แผ่นล่างบังจออยู่ ให้เปิดจากปุ่ม "สายทางด่วน" เอง
       if (map.getZoom() < H.minZoom) map.easeTo({ zoom: 13.6, pitch: Math.max(map.getPitch(), 50), duration: 900 });
     });
   }
@@ -693,6 +781,20 @@
       btn.innerHTML = '<span>' + ico("car") + '</span><span class="label-text"> ทางยกระดับ</span>';
       btn.addEventListener("click", function () { setVisible(!visible); });
       menu.appendChild(btn);
+      var lb = document.createElement("button");
+      lb.type = "button";
+      lb.className = "menu-btn";
+      lb.id = "btnElevatedLines";
+      lb.title = "รายชื่อสายทางด่วน ทางขึ้น-ลง และชื่อบนป้าย";
+      lb.innerHTML = '<span>' + ico("arrow-right-left") + '</span><span class="label-text"> สายทางด่วน & ทางขึ้น-ลง</span>';
+      lb.addEventListener("click", function () {
+        var close = $("#btnCollapseBars");
+        if (window.innerWidth <= 768 && close) close.click();      // มือถือ: แผ่นชั้นข้อมูลบังการ์ด
+        ensureLoaded().then(function () { if (LN && visible) LN.openHome(); });
+      });
+      menu.appendChild(lb);
+      var m2 = $("#btnMode2D");
+      if (m2) m2.addEventListener("click", closeCard);      // โหมดแผนที่สี 50 เขต: การ์ดข้อมูลเขตอยู่มุมเดียวกัน
     }
     if (menu && !$("#btnTollwayExplorer")) {
       var tLink = document.createElement("a");
@@ -782,6 +884,7 @@
         '</div>' +
         '<p class="elv-note">ความสูงเป็นค่าประมาณจากลำดับชั้น (layer) ใน OpenStreetMap และความชันทางลาด 5–6.5% ไม่ใช่ค่าที่วัดจริง · ข้อมูลเส้นทาง © OpenStreetMap contributors ' + esc(D.date) + '</p>' +
       '</div>';
+    if (LN) LN.decorate(card, R.tl);
     card.classList.add("open");
     card.querySelector(".elv-x").addEventListener("click", closeCard);
     card.querySelector('[data-act="fly"]').addEventListener("click", function () { flyToRoad(R); });
@@ -789,7 +892,8 @@
   function closeCard() {
     var card = $("#elvCard");
     if (card) card.classList.remove("open");
-    if (selIdx >= 0 && group) setSelected(null);
+    if ((selIdx >= 0 || selMesh) && group) setSelected(null);
+    if (LN) LN.closed();
   }
   function flyToRoad(R) {
     var sw = H.toLngLat(R.box.min.x, R.box.min.y), ne = H.toLngLat(R.box.max.x, R.box.max.y);
@@ -812,7 +916,7 @@
     buildUI();
     if (!visible) return;
     var go = function () {
-      ensureLoaded().then(function () { H.show(MOD_ID, true); });
+      ensureLoaded().then(function () { H.show(MOD_ID, true); if (LN) LN.show(true); });
     };
     // โหลดครั้งแรก (three.js + ข้อมูล) รอให้ไทล์แผนที่โหลดเสร็จก่อน จะได้ไม่แย่งแบนด์วิดท์ตอนเปิดหน้า
     if (loading) go();
@@ -831,6 +935,7 @@
         verts: model ? model.chunks.reduce(function (s, c) { return s + c.cPos.length / 3 + c.tPos.length / 3; }, 0) : 0
       };
     },
+    lines: function () { return LN; },
     select: function (idx) { var R = model && model.roads[idx]; if (R) { setSelected(R); showCard(R); } return !!R; },
     internals: function () { return { model: model, group: group }; }
   };
@@ -843,11 +948,16 @@
       id: MOD_ID,
       get group() { return group; },
       pick: pick,
-      click: function (R) { setSelected(R); showCard(R); },
-      hover: function (R) { if (group) setHover(R); },
-      clear: closeCard,
+      click: function (R) { if (R.ramp) LN.openRamp(R.ramp); else { setSelected(R); showCard(R); } },
+      hover: function (R) {
+        if (!group) return;
+        if (LN) LN.hover(R && R.ramp || null);
+        setHover(R && !R.ramp ? R : null);
+      },
+      clear: function (other) { if (!LN || !LN.keepOpen(other)) closeCard(); },
       frame: function (z) {
         if (!model) return;
+        if (LN) LN.frame(z);
         var show = z >= PIER_ZOOM;
         if (show !== model.pierShown) {
           model.pierShown = show;
@@ -862,12 +972,8 @@
         var ucp = UC_PAL[name] || UC_PAL.dark;
         ucMat.color.set(ucp.body);
         ucTopMat.color.set(ucp.top);
-        Object.keys(topMats).forEach(function (k) {
-          var m = topMats[k], p = k.split("|");
-          if (m.map) m.map.dispose();
-          m.map = laneTexture(+p[0], p[1] === "1", ROAD_PAL[name]);
-          m.needsUpdate = true;
-        });
+        repaintDecks();
+        if (LN) LN.theme();
       }
     });
   })();

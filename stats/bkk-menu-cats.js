@@ -42,6 +42,7 @@
     ["move", "btnBusToggle"],
     ["move", "btnBusSearch", "sub"],
     ["move", "btnElevatedToggle"],
+    ["move", "btnElevatedLines", "sub"],
     ["move", "btnTollwayExplorer", "sub"],
     ["move", "btnTrafficToggle"],
     ["move", "btnAirport3DToggle"],
@@ -118,7 +119,7 @@
     var kids = menu.children, firstTool = null;
     for (var i = 0; i < kids.length; i++) {
       var el = kids[i];
-      if (el === tabsEl || el.classList.contains("lmc-break")) continue;
+      if (el === tabsEl || el.classList.contains("lmc-break") || el.classList.contains("lyp-ui")) continue;
       var k = keyOf(el), ti = TOOLS.indexOf(k);
       if (ti >= 0) {
         /* ลำดับของเครื่องมือมาจากคลาส (จอแคบย้ายไปท้ายแถวสอง) จึงไม่ตั้ง order แบบ inline — ลำดับในกลุ่มใช้ลำดับใน DOM */
@@ -210,7 +211,7 @@
     new MutationObserver(refresh).observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
 
-  window.BKK_MENU_CATS = { select: select, current: function () { return cur; } };
+  window.BKK_MENU_CATS = { select: select, current: function () { return cur; }, cats: CATS, info: INFO };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

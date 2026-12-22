@@ -182,7 +182,7 @@
       var got = pickModeActive() ? null : pickAll(e.clientX - rect.left, e.clientY - rect.top);
       if (got) {
         e.stopPropagation();
-        mods.forEach(function (m) { if (m !== got.mod && m.clear) m.clear(); });
+        mods.forEach(function (m) { if (m !== got.mod && m.clear) m.clear(got.mod.id); });
         if (got.mod.click) got.mod.click(got.hit);
       } else {
         mods.forEach(function (m) { if (m.clear) m.clear(); });
@@ -305,8 +305,103 @@
     return shadowMats[kind] || shadowMats.rect;
   }
 
+  /* แถบสีตามแนวเส้นทาง (ทางด่วน/รถไฟฟ้า) — กว้างอย่างน้อยเท่าที่กำหนดเป็นพิกเซล จึงเห็นสีสายได้แม้ซูมไกลจนโครงสร้างจริงเล็กกว่าเส้นผม
+     แล้วจางหายตอนซูมใกล้ให้เห็นโครงสร้างจริง
+       lines: [{ p: [{ x, y, h, k, w? }], w: ครึ่งความกว้างจริง (ม.), c: ลำดับสี, thin: ทางเชื่อม (เส้นเล็ก), oneway: ขยายออกทางซ้ายของทิศรถ }]
+       o: { colors, edge, width(z) → [px เส้นหลัก, px ทางเชื่อม], fade(z) → 0..1, casing: px, lift: ม. }
+     วาดสองรอบ (ขอบก่อน แล้วไส้ที่สูงกว่า 0.6 ม.) เส้นที่ซ้อนกันในระดับเดียวกันจึงรวมเป็นผืนเดียว แต่เส้นที่อยู่คนละชั้นยังบังกันถูกต้อง */
+  var RIBBON_VS = [
+    "attribute vec2 nrm; attribute vec4 att;",       // att = ข้าง (+1 ซ้าย / -1 ขวา), ครึ่งความกว้างจริง, สี, 1 ทางเชื่อม + 2 ทางเดียว
+    "uniform vec3 col[NC]; uniform vec3 edge; uniform vec2 vp, px; uniform float refW, cas, lift, core, only;",
+    "varying vec4 vC; varying float vN;",
+    "void main() {",
+    "  vec3 q = vec3(position.xy, position.z + lift);",
+    "  vec4 a = projectionMatrix * vec4(q, 1.0);",
+    "  float thin = mod(att.w, 2.0), one = step(1.5, att.w), hw = att.y, hf = hw, m = 0.0;",
+    "  if (a.w > 1.0e-6) {",
+    "    vec4 b = projectionMatrix * vec4(q.xy + normalize(nrm), q.z, 1.0);",
+    "    float ppm = max(length((b.xy / b.w - a.xy / a.w) * vp * 0.5), 1.0e-5);",     // พิกเซลต่อเมตร วัดขวางแนวเส้น ณ จุดนี้
+    "    hf = max(hw, 0.5 * mix(px.x, px.y, thin) * clamp(refW / a.w, 0.4, 1.1) / ppm);",
+    "    m = min(cas, 0.35 * mix(px.x, px.y, thin)) / ppm;",
+    "  }",
+    "  float l = mix(hf, 2.0 * hf - hw, one), r = mix(hf, hw - min(0.5 * m, 0.4 * hw), one);",
+    "  float n = core < 0.5 ? m / (l + r) : 0.0;",        // vN: 0..1 = ในเนื้อแถบ · นอกช่วงนั้น = ขอบ
+    "  if (core < 0.5) { l += m; r += m; }",
+    "  vN = att.x > 0.0 ? 1.0 + n : -n;",
+    "  q.xy += nrm * (att.x > 0.0 ? l : -r);",
+    "  gl_Position = projectionMatrix * vec4(q, 1.0);",
+    "  int i = int(att.z + 0.5);",
+    "  float dim = only < -0.5 || abs(only - att.z) < 0.5 ? 1.0 : 0.16;",
+    "  vC = vec4(core > 0.5 ? col[i] : edge, dim);",
+    "}"].join("\n");
+  // ตอนกำลังจาง: ขอบไม่วาดใต้เนื้อแถบ ไม่งั้นสีขอบเข้มทะลุขึ้นมาทำให้ทั้งแถบหม่น
+  var RIBBON_FS = "uniform float alpha, core; varying vec4 vC; varying float vN; void main() { float a = vC.a * alpha;" +
+    " if (a < 0.02 || (core < 0.5 && a < 0.99 && vN > 0.0 && vN < 1.0)) discard; gl_FragColor = vec4(vC.rgb, a); }";
+  function ribbon(lines, o) {
+    var pos = [], nrm = [], att = [], idx = [];
+    lines.forEach(function (ln) {
+      var P = ln.p, n = P.length, base = pos.length / 3, fl = (ln.thin ? 1 : 0) + (ln.oneway ? 2 : 0);
+      if (n < 2) return;
+      for (var i = 0; i < n; i++) {
+        var p = P[i], a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
+        var ax = p.x - a.x, ay = p.y - a.y, bx = b.x - p.x, by = b.y - p.y, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        if (la < 1e-6) { ax = bx; ay = by; la = lb; }
+        if (lb < 1e-6) { bx = ax; by = ay; lb = la; }
+        ax /= la; ay /= la; bx /= lb; by /= lb;
+        var tx = ax + bx, ty = ay + by, lt = Math.hypot(tx, ty);
+        if (lt < 1e-3) { tx = bx; ty = by; lt = 1; }
+        tx /= lt; ty /= lt;
+        var mit = 1 / Math.max(0.5, tx * bx + ty * by), hw = (p.w || ln.w) * p.k, z = p.h * p.k;
+        pos.push(p.x, p.y, z, p.x, p.y, z);
+        nrm.push(-ty * mit, tx * mit, -ty * mit, tx * mit);
+        att.push(1, hw, ln.c, fl, -1, hw, ln.c, fl);
+        if (i) { var v = base + i * 2; idx.push(v - 2, v, v + 1, v - 2, v + 1, v - 1); }
+      }
+    });
+    var g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("nrm", new T.Float32BufferAttribute(nrm, 2));
+    g.setAttribute("att", new T.Float32BufferAttribute(att, 4));
+    g.setIndex(new T.BufferAttribute(new Uint32Array(idx), 1));
+    var shared = { vp: { value: new T.Vector2(1, 1) }, px: { value: new T.Vector2(1, 1) }, refW: { value: 1 }, cas: { value: 1 }, alpha: { value: 1 }, only: { value: -1 },
+      col: { value: o.colors.map(function (c) { return new T.Color(c); }) }, edge: { value: new T.Color(o.edge) } };
+    var grp = new T.Group();
+    [0, 1].forEach(function (core) {
+      var u = { core: { value: core }, lift: { value: (o.lift || 0.3) + core * 0.6 } };
+      Object.keys(shared).forEach(function (k) { u[k] = shared[k]; });
+      var m = new T.Mesh(g, new T.ShaderMaterial({ defines: { NC: o.colors.length }, uniforms: u, vertexShader: RIBBON_VS, fragmentShader: RIBBON_FS,
+        transparent: true, side: T.DoubleSide }));
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+      m.renderOrder = 1 + core;
+      grp.add(m);
+    });
+    return {
+      group: grp, uniforms: shared,
+      colors: function (list, edge) { list.forEach(function (c, i) { shared.col.value[i].set(c); }); shared.edge.value.set(edge); },
+      frame: function (z) {
+        var a = o.fade(z);
+        grp.visible = a > 0.02;
+        if (!grp.visible) return;
+        var w = o.width(z), s = screenInfo();
+        shared.alpha.value = a;
+        shared.vp.value.set(s.w, s.h);
+        shared.refW.value = s.ref;
+        shared.px.value.set(w[0], w[1]);
+        shared.cas.value = o.casing || 1;
+      }
+    };
+  }
+  /* ขนาดจอ (px ของ CSS) และระยะลึกของกลางจอ — ของที่กำหนดขนาดเป็นพิกเซลใช้เทียบว่าจุดไหนอยู่ไกลกว่ากลางจอเท่าไร */
+  function screenInfo() {
+    var cv = map.getCanvas(), c = map.getCenter(), q = window.BKK_3D.toLocal(c.lng, c.lat), P = project(q.x, q.y, 0);
+    return { w: cv.clientWidth, h: cv.clientHeight, ref: P ? P.d : 1 };
+  }
+
   window.BKK_3D = {
     ensure: ensure,
+    ribbon: ribbon,
+    screen: screenInfo,
     headGeometry: headGeometry,
     shadowMaterial: shadowMaterial,
     /* เงาของจุดที่สูง h ม. เลื่อนไปทางไหน (ม. ตะวันออก, ม. เหนือ) — ตามทิศแดด */
@@ -342,6 +437,8 @@
       applyExclusions();
     },
     repaint: function () { if (map) map.triggerRepaint(); },
+    /* โมดูลกำลังจะเปิดการ์ดของตัวเองโดยไม่ได้มาจากการคลิกแผนที่ → ให้โมดูลอื่นปิดการ์ด (อยู่มุมเดียวกัน) */
+    clearOthers: function (id) { mods.forEach(function (m) { if (m.id !== id && m.clear) m.clear(id); }); },
     theme: function () { return theme; },
     palette: function () { return PALETTE[theme]; },
     /* หน้าเรียกทุกครั้งที่ style โหลด (สลับธีม) — ย้ายชั้นให้ถูกที่และแจ้งธีมใหม่ให้ทุกโมดูล */
