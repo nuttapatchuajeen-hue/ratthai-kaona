@@ -302,6 +302,8 @@
 
   /* ---------------------------------------------------------------- ป้ายชื่อบนแผนที่ */
   function clearTags() { Object.keys(tags).forEach(function (id) { tags[id].el.remove(); }); tags = {}; laidAt = 0; }
+  // ชื่อทางแยกอยู่เหนือจุด · ชื่อสายอยู่ใต้แนวทาง จะได้ไม่บังตัวทางกับหมุดขึ้น-ลงที่ปักอยู่ด้านบน
+  function tagDy(a) { return a.line < 0 ? -24 : 26; }
   function layTags(z) {
     var s = H.screen(), small = s.w < 769, room = small ? [3, 3] : [7, 9], boxes = others(), perLine = {}, keep = {};
     var cand = [];
@@ -316,7 +318,7 @@
     cand.forEach(function (c) {
       var a = c.a, k = c.j ? 1 : 0;
       if (!room[k] || (!c.j && (perLine[a.line] || 0) >= 2)) return;
-      var hw = Math.max(pickName(a.name).length, en() ? 0 : (a.name[1] || "").length * 0.8) * 3.3 + 14, hh = en() ? 11 : 17, y = c.P.y - (c.j ? 24 : 0);
+      var hw = Math.max(pickName(a.name).length, en() ? 0 : (a.name[1] || "").length * 0.8) * 3.3 + 14, hh = en() ? 11 : 17, y = c.P.y + tagDy(a);
       if (boxes.some(function (b) { return Math.abs(b.x - c.P.x) < b.w + hw + 6 && Math.abs(b.y - y) < b.h + hh + 4; })) return;
       if (!c.j && cand.some(function (o) { return keep[o.a.id] && o.a.line === a.line && Math.hypot(o.P.x - c.P.x, o.P.y - c.P.y) < 420; })) return;
       boxes.push({ x: c.P.x, y: y, w: hw, h: hh });
@@ -345,7 +347,7 @@
   }
   function moveTags() {
     Object.keys(tags).forEach(function (id) {
-      var t = tags[id], P = H.project(t.a.x, t.a.y, t.a.z), v = P ? "translate(-50%,-50%) translate(" + P.x.toFixed(1) + "px," + (P.y - (t.a.line < 0 ? 24 : 0)).toFixed(1) + "px)" : "scale(0)";
+      var t = tags[id], P = H.project(t.a.x, t.a.y, t.a.z), v = P ? "translate(-50%,-50%) translate(" + P.x.toFixed(1) + "px," + (P.y + tagDy(t.a)).toFixed(1) + "px)" : "scale(0)";
       if (t.v !== v) t.el.style.transform = t.v = v;
     });
     if (hov && tip) {
