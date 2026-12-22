@@ -708,7 +708,7 @@
     ".maplibregl-popup.pw-popup-m,#map .maplibregl-popup.pw-popup-m{z-index:30}",
     // มือถือ: bkk-city.html ตั้ง bottom:116px !important ให้แผงทุกชั้น → สูงได้ถึงใต้ปุ่มบนแถบเครื่องมือ (--pw-top)
     // หักที่ให้แผงประปาที่ซ้อนอยู่ด้านบน (--pw-room ตั้งใน bkk-water.js)
-    "@media (max-width:760px){#pwrPanel{bottom:86px;right:14px;left:14px;width:auto;max-height:min(40vh,max(120px,calc(100% - 116px - var(--pw-top,80px) - var(--pw-room,0px))))}.pw-sum b{font-size:14px}}"
+    "@media (max-width:760px){#pwrPanel{bottom:86px;right:14px;left:14px;width:auto;max-height:min(40vh,max(min(120px,calc(100% - 124px)),calc(100% - 116px - var(--pw-top,80px) - var(--pw-room,0px))))}.pw-sum b{font-size:14px}}"
   ].join("");
 
   function listHTML() {
