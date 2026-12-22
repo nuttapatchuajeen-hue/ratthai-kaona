@@ -35,14 +35,14 @@
         is_new_session: isNewSession
       });
       var url = API_ORIGIN + '/api/analytics';
-      if (navigator.sendBeacon) {
-        var blob = new Blob([payload], { type: 'application/json' });
-        navigator.sendBeacon(url, blob);
-      } else if (window.fetch) {
+      // ห้ามใช้ sendBeacon: มันส่งแบบแนบคุกกี้เสมอ (credentials: include) เบราว์เซอร์จึงบล็อกด้วย CORS
+      // fetch + keepalive ส่งต่อจนจบแม้ผู้ใช้ออกจากหน้าเหมือนกัน และไม่แนบคุกกี้
+      if (window.fetch) {
         fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: payload,
+          credentials: 'omit',
           keepalive: true
         }).catch(function () {});
       }
