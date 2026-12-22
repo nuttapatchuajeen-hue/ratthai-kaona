@@ -11,6 +11,9 @@
  * ⚠ Vercel รับคำขอได้ไม่เกิน 4.5 MB → ai-chat.js ย่อรูปแนบให้ไม่เกิน IMAGE_CHARS ต่อรูป
  */
 
+const { getSql, cleanStr } = require('./_db');
+const { buildDynamicSystemPrompt } = require('./ai-knowledge');
+
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 
 // id ที่หน้าเว็บส่งมา → รุ่นจริงของ Google (ชุดเดียวกับ MODEL_CONFIGS ของ proxy เฉพาะค่าย Gemini)
@@ -30,6 +33,7 @@ const ALLOWED_ORIGINS = [
   'https://ratthai-kaona.vercel.app',
   'https://thaigovernmentdata.netlify.app',
   'https://ratthai-kaona.netlify.app',
+  'https://benevolent-meringue-dadd46.netlify.app',
   'http://localhost:3333',
   'http://localhost:5599',
   'http://localhost:8123',
@@ -54,6 +58,45 @@ const SYSTEM_PROMPT = `คุณคือ "ผู้ช่วย AI ข้อม
 ■ สภาผู้แทนราษฎร (เลือกตั้ง 2569): ส.ส. 500 คน = แบ่งเขต 400 + บัญชีรายชื่อ 100 จาก 22 พรรค — ภูมิใจไทย 193 (เขต 174+บัญชี 19), ประชาชน 118 (87+31), เพื่อไทย 74 (58+16), กล้าธรรม 58 (56+2), ประชาธิปัตย์ 22 (10+12), ไทรวมพลัง 6, ประชาชาติ 5, พลังประชารัฐ 5, เศรษฐกิจ 3, ไทยสร้างไทย 2, รวมไทยสร้างชาติ 2, เพื่อชาติไทย 2 และอีก 10 พรรคได้พรรคละ 1 ที่นั่ง
 ■ รัฐสภา: ส.ส. 500 + สมาชิกวุฒิสภา (สว.) 200 = ประชุมร่วมกัน 700 คน · ประธานสภาผู้แทนราษฎร (= ประธานรัฐสภา): โสภณ ซารัมย์ (ภูมิใจไทย) · รองประธานสภาฯ คนที่ 1: มัลลิกา จิระพันธุ์วาณิช · คนที่ 2: เลิศศักดิ์ พัฒนชัยกุล · ประธานวุฒิสภา (= รองประธานรัฐสภา): มงคล สุระสัจจะ
 ■ หน้าในเว็บนี้: หน้าหลัก + เกี่ยวกับเรา · โครงสร้างรัฐไทย (แผนผังกระทรวง-กรม) · เลือกตั้ง (รายเขต, บัญชีรายชื่อ, คะแนนพรรค + เพลงประจำพรรค, ผังที่นั่งรัฐสภา) · ทำเนียบคณะรัฐมนตรี · สถิติข้อมูลรัฐ (จาก data.go.th และ World Bank) · ศูนย์ข้อมูลโลก · แบบประเมินความพึงพอใจเว็บไซต์ (หน้า "แบบประเมิน" — เชิญผู้ใช้ร่วมตอบได้) · ผู้จัดทำเว็บ: ณัฐภัทร ช่วยจีน (Master Nook)`;
+
+// ดึง SYSTEM_PROMPT สดจาก Neon Postgres (แคช 5 นาที) — หากฐานข้อมูลไม่พร้อมใช้ค่า static สำรองทันที
+async function getSystemPrompt() {
+  if (!process.env.DATABASE_URL) return SYSTEM_PROMPT;
+  try {
+    const dyn = await Promise.race([
+      buildDynamicSystemPrompt(false),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('prompt timeout')), 2500)),
+    ]);
+    return dyn || SYSTEM_PROMPT;
+  } catch (e) {
+    console.warn('[api/chat] dynamic prompt fallback:', e.message);
+    return SYSTEM_PROMPT;
+  }
+}
+
+// บันทึกสถิติคำถาม AI (ไม่เก็บข้อมูลระบุตัวตน และไม่ทำให้คำตอบล้มเหลวหาก DB ขัดข้อง)
+async function logAiChat(entry) {
+  if (!process.env.DATABASE_URL) return;
+  try {
+    const sql = getSql();
+    await Promise.race([
+      sql`
+        INSERT INTO ai_chat_logs (model, question_preview, page_path, response_ms, status_code, is_error)
+        VALUES (
+          ${cleanStr(entry.model, 80)},
+          ${cleanStr(entry.question, 220)},
+          ${cleanStr(entry.pagePath, 200)},
+          ${Math.max(0, Math.round(entry.responseMs || 0))},
+          ${Number(entry.statusCode) || 200},
+          ${!!entry.isError}
+        )
+      `,
+      new Promise((resolve) => setTimeout(resolve, 1200)),
+    ]);
+  } catch (e) {
+    console.warn('[api/chat] logAiChat skipped:', e.message);
+  }
+}
 
 module.exports = async (req, res) => {
   const origin = String(req.headers.origin || '');
@@ -99,6 +142,11 @@ module.exports = async (req, res) => {
   const civil = lastUserAt >= 0 ? civilRoleQuestion(textOf(history[lastUserAt].content)) : null;
   if (civil) history[lastUserAt] = withHint(history[lastUserAt], OFFICIAL_HINT);
 
+  const t0 = Date.now();
+  const rawQuestion = lastUserAt >= 0 ? textOf(history[lastUserAt].content) : '';
+  const pagePath = cleanStr(body.page_path || '', 200);
+  const activeSystemPrompt = await getSystemPrompt();
+
   let upstream, text;
   try {
     upstream = await fetch(GEMINI_URL, {
@@ -106,7 +154,7 @@ module.exports = async (req, res) => {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify({
         model: target,
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...history],
+        messages: [{ role: 'system', content: activeSystemPrompt }, ...history],
         max_tokens: Math.min(maxTokens + 3072, 8192),
         temperature,
         reasoning_effort: 'low', // คิดสั้นลง ตอบเร็วขึ้น
@@ -115,7 +163,9 @@ module.exports = async (req, res) => {
     });
     text = await upstream.text();
   } catch (e) {
-    if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+    const isTimeout = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    await logAiChat({ model: target, question: rawQuestion, pagePath, responseMs: Date.now() - t0, statusCode: isTimeout ? 504 : 502, isError: true });
+    if (isTimeout) {
       return send(res, 504, { error: 'Gemini ตอบช้าเกินไป ลองส่งอีกครั้ง หรือถามให้สั้นลงครับ' });
     }
     return send(res, 502, { error: 'เชื่อมต่อกับ Gemini ไม่สำเร็จ' });
@@ -125,6 +175,7 @@ module.exports = async (req, res) => {
     let msg = '';
     try { const d = JSON.parse(text); msg = (d && d.error && (d.error.message || d.error)) || ''; } catch (e) {}
     msg = String(msg || text || 'HTTP ' + upstream.status).slice(0, 300);
+    await logAiChat({ model: target, question: rawQuestion, pagePath, responseMs: Date.now() - t0, statusCode: upstream.status, isError: true });
     // 502–504 ส่งต่อตรง ๆ → ai-chat.js ลองใหม่ให้เอง
     return send(res, upstream.status, { error: 'เรียกโมเดล Gemini ไม่สำเร็จ: ' + msg });
   }
@@ -137,6 +188,8 @@ module.exports = async (req, res) => {
     msg.content = cleanReply(msg.content, civil, base);
     if (typeof msg.reasoning_content === 'string') msg.reasoning_content = fixLinks(msg.reasoning_content, base);
   }
+
+  await logAiChat({ model: target, question: rawQuestion, pagePath, responseMs: Date.now() - t0, statusCode: 200, isError: false });
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
