@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="th" data-theme="cyber">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Bio-Atlas 3D · คลังโรคและพยาธิสภาพ 3 มิติ (Pathology Atlas)</title>
+  <link rel="icon" type="image/png" href="images/bio-atlas-icon.png" />
+  <link rel="apple-touch-icon" href="images/bio-atlas-icon.png" />
+  <meta name="description" content="คลังพยาธิสภาพ 3 มิติเปรียบเทียบอวัยวะปกติกับอวัยวะเป็นโรคบนแบบจำลองกายวิภาคจริง Z-Anatomy ครบ 8 โรคสำคัญ ปรับระยะความรุนแรง 0–100% พร้อมจำลองการรักษา 3 มิติ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="style.css?v=20261222_v12" />
+  <link rel="stylesheet" href="../css/hover-preview.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- ══ 1. TOP ARCHITECTURAL HEADER + BIO-ATLAS MODULE SWITCHER ══════════ -->
+  <header class="topbar" id="topbar">
+    <div class="tb-left">
+      <a class="hub-back" href="../hub/index.html" title="กลับหน้าหลัก รัฐไทยก้าวหน้า"
+         data-preview-img="../hub/images/showcase/structure.jpg" data-preview-accent="cyan"
+         data-preview-tag="พอร์ทัลกลาง · รัฐไทยก้าวหน้า" data-preview-title="กลับหน้าหลัก รัฐไทยก้าวหน้า"
+         data-preview-sub="ศูนย์รวมคลังข้อมูล แผนที่ 3 มิติ และชุดวิเคราะห์สาธารณะทั้งหมดของเว็บ">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+        <span>รัฐไทยก้าวหน้า</span>
+      </a>
+      <span class="tb-divider" aria-hidden="true"></span>
+      <a class="brand" href="index.html" title="Bio-Atlas 3D">
+        <img class="brand-logo" src="images/bio-atlas-icon.png" alt="Bio-Atlas Logo" width="32" height="32" />
+        <div class="brand-text">
+          <strong>Bio-Atlas 3D</strong>
+          <small>คลังโรคและพยาธิสภาพ 3 มิติ (Pathology Atlas)</small>
+        </div>
+      </a>
+    </div>
+
+    <!-- Bio-Atlas Multi-Scale Module Switcher -->
+    <nav class="mod-nav" aria-label="โมดูลใน Bio-Atlas">
+      <a class="mod-pill" href="index.html" data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-accent="cyan" data-preview-tag="15 ระบบ · 2,827 ชิ้น 3D" data-preview-title="กายวิภาคและสรีรวิทยามนุษย์ 3D" data-preview-sub="โมเดล Z-Anatomy ครบ 15 ระบบ ชาย–หญิง พร้อมคลื่นหัวใจ ECG และสแกน CT/MRI">ร่างกาย 3D</a>
+      <a class="mod-pill" href="molecules.html" data-preview-img="../hub/images/showcase/bio-molecules.jpg" data-preview-accent="violet" data-preview-tag="RCSB PDB · 220,000+ โครงสร้าง" data-preview-title="ห้องปฏิบัติการไวรัส &amp; DNA ระดับอะตอม" data-preview-sub="หมุนดูไวรัส โรคติดเชื้อ โปรตีน และเกลียวคู่ DNA จริงด้วย 3Dmol WebGL">ไวรัส &amp; DNA</a>
+      <a class="mod-pill" href="histology.html" data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-accent="emerald" data-preview-tag="7 เนื้อเยื่อ · 67 โครงสร้างจุลภาค" data-preview-title="สตูดิโอเนื้อเยื่อจุลภาค 3D (Histology)" data-preview-sub="ผ่าดูชั้นผิวหนัง หน่วยไต ถุงลมปอด ไซแนปส์ เซลล์ และผนังลำไส้แบบตัดขวาง PBR">เนื้อเยื่อจุลภาค</a>
+      <a class="mod-pill on" href="pathology.html" aria-current="page">คลังโรค 3D</a>
+      <a class="mod-pill" href="life.html" data-preview-img="../hub/images/showcase/bio-life.jpg" data-preview-accent="gold" data-preview-tag="Smithsonian 3D CC0 · 9 ตัวอย่าง" data-preview-title="โลกแห่งสิ่งมีชีวิต 3D (พืช · สัตว์ · ฟอสซิล)" data-preview-sub="ผ่าดูใบพืช เซลล์พืช และสแกนฟอสซิลจริง 3 มิติ เช่น ไทรเซอราทอปส์และแมมมอธ">พืช &amp; สัตว์</a>
+    </nav>
+
+    <div class="tb-right">
+      <button class="icon-btn" id="btnTheme" type="button" title="สลับธีม Folio สว่าง / Obsidian มืด" aria-label="สลับธีม">
+        <svg class="ico-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v2.2M10 15.6v2.2M2.2 10h2.2M15.6 10h2.2M4.5 4.5l1.6 1.6M13.9 13.9l1.6 1.6M15.5 4.5l-1.6 1.6M6.1 13.9l-1.6 1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 20 20"><path d="M15.6 12.6A6.5 6.5 0 0 1 7.4 4.4a6.6 6.6 0 1 0 8.2 8.2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" type="button" title="เต็มจอ">
+        <svg viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ 2. MAIN WORKSPACE ════════════════════════════════════════════════ -->
+  <div class="workspace" id="workspace">
+
+    <!-- Left Clinical Pathology Catalog Drawer -->
+    <aside class="drawer" id="pathDrawer" style="width:318px" aria-label="คลังโรค 3 มิติ">
+      <div class="drawer-head">
+        <div>
+          <span class="drawer-kicker">PATHOLOGY 3D · Z-ANATOMY REAL MESHES</span>
+          <h2 class="drawer-title">คลังโรค 3 มิติ (8 โรคหลัก)</h2>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="pathCatalogBody">
+        <div class="mol-search-wrap">
+          <input id="pathFilterInput" type="search" placeholder="ค้นหาชื่อโรค อวัยวะ หรือรหัส ICD-10…" autocomplete="off" />
+        </div>
+        <div class="chip-grid" id="pathCatChips"></div>
+        <div id="pathCardList"></div>
+      </div>
+    </aside>
+
+    <!-- Central 3D Pathology Comparison Stage -->
+    <main class="stage-wrap">
+      <section class="viewport" id="pathViewport">
+        <canvas id="pathCanvas" aria-label="แบบจำลองพยาธิสภาพ 3 มิติ"></canvas>
+
+        <!-- Loading Overlay -->
+        <div class="model-loader" id="pathLoader">
+          <div class="ml-card">
+            <img class="ml-logo" src="images/bio-atlas-logo.jpg" alt="Bio-Atlas" />
+            <strong id="plTitle">กำลังโหลดอวัยวะ 3 มิติจริง…</strong>
+            <small id="plSub">ดึงเมชกายวิภาคจาก Z-Anatomy (Draco GLB)</small>
+            <div class="ml-bar"><i id="plBar" style="width:30%"></i></div>
+          </div>
+        </div>
+
+        <!-- Top-Left Specimen Telemetry Badge -->
+        <div class="stage-meta">
+          <span class="meta-pill"><i class="dot-live"></i><span id="pathMetaBadge">CAD / STEMI · Z-Anatomy 3D</span></span>
+          <span class="meta-pill meta-sub" id="pathStagePill">ระยะรุนแรง (85%)</span>
+        </div>
+
+        <!-- Split Comparison Floating Column Headers (Visible in Split Compare Mode) -->
+        <div class="path-split-bar" id="pathSplitBar">
+          <span class="ps-tag healthy"><i></i>อวัยวะปกติ (Healthy)</span>
+          <span class="ps-tag disease" id="psDiseaseTag"><i></i>พยาธิสภาพ (Pathology)</span>
+        </div>
+
+        <!-- Hover Tooltip -->
+        <div class="hover-tip" id="pathHoverTip" hidden>
+          <span class="ht-dot" id="phtDot"></span>
+          <div>
+            <strong id="phtName"></strong>
+            <small id="phtSide"></small>
+          </div>
+        </div>
+
+        <!-- Bottom Pathology Comparison & Progression Dock -->
+        <div class="stage-bottom-stack">
+          <div class="dock" id="pathDock">
+            <div class="dock-group" title="โหมดเปรียบเทียบ 3 มิติ">
+              <button class="dock-btn on" id="btnModeSplit" type="button">เทียบเคียงคู่</button>
+              <button class="dock-btn" id="btnModeSingle" type="button">เดี่ยว (Morph)</button>
+            </div>
+            <span class="dock-sep"></span>
+            <label class="dock-slider" title="ปรับระดับความรุนแรงของโรคตั้งแต่ 0% ปกติ จนถึง 100% รุนแรง">
+              <span>ระยะโรค</span>
+              <input id="pathSeverity" type="range" min="0" max="100" value="85" />
+              <b id="pathSevVal">85%</b>
+            </label>
+            <button class="dock-btn" id="btnTreatSim" type="button" title="จำลองผลของการรักษาทางการแพทย์ในแบบจำลอง 3 มิติ">จำลองการรักษา</button>
+            <span class="dock-sep"></span>
+            <div class="dock-group" title="มุมกล้อง">
+              <button class="dock-btn on" data-pcam="front" type="button">หน้า</button>
+              <button class="dock-btn" data-pcam="back" type="button">หลัง</button>
+              <button class="dock-btn" data-pcam="side" type="button">ข้าง</button>
+              <button class="dock-btn" data-pcam="fit" type="button">พอดีจอ</button>
+            </div>
+            <span class="dock-sep"></span>
+            <div class="dock-group">
+              <select class="dock-select" id="pathClipAxis" aria-label="ตัดระนาบ 3 มิติ">
+                <option value="off">ตัดระนาบ: ปิด</option>
+                <option value="y">ตัดแนวนอน</option>
+                <option value="x">ตัดซ้าย-ขวา</option>
+                <option value="z">ตัดหน้า-หลัง</option>
+              </select>
+              <input class="dock-mini-range" id="pathClipPos" type="range" min="-150" max="150" value="0" hidden title="เลื่อนระนาบตัด" />
+            </div>
+            <span class="dock-sep"></span>
+            <div class="dock-group">
+              <button class="dock-btn" id="btnPathXray" type="button">X-Ray</button>
+              <button class="dock-btn" id="btnPathSpin" type="button">หมุน</button>
+              <button class="dock-btn" id="btnPathPng" type="button">PNG</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Pathology Clinical Dossier -->
+    <aside class="dossier" id="pathDossier" style="width:374px" aria-label="แฟ้มข้อมูลโรคและพยาธิสภาพ">
+      <div class="dos-head">
+        <div class="dos-badges">
+          <span class="sys-pill" id="pdCatPill">หัวใจและหลอดเลือด</span>
+          <span class="fma-pill" id="pdIcdPill">ICD-10: I21.0</span>
+        </div>
+        <div class="dos-actions">
+          <button class="icon-mini" id="btnPathExpand" type="button" title="ขยายอ่านกว้าง">⤢</button>
+        </div>
+      </div>
+
+      <div class="dos-title-block">
+        <div class="subpart-banner" id="pdOrganBanner">หัวใจและหลอดเลือดหัวใจ LAD (Z-Anatomy 3D จริง)</div>
+        <h2 id="pdTh">โรคหลอดเลือดหัวใจตีบและกล้ามเนื้อหัวใจตาย (CAD / STEMI)</h2>
+        <div class="dos-en" id="pdEn">Coronary Atherosclerosis &amp; Acute Anterior Myocardial Infarction</div>
+      </div>
+
+      <div class="dos-tabs" id="pdTabs" role="tablist">
+        <button class="on" data-ptab="path" role="tab" type="button">พยาธิสภาพ</button>
+        <button data-ptab="symp" role="tab" type="button">อาการ &amp; ตรวจ</button>
+        <button data-ptab="treat" role="tab" type="button">รักษา &amp; ป้องกัน</button>
+        <button data-ptab="quiz" role="tab" type="button">ทดสอบ</button>
+      </div>
+
+      <div class="dos-body" id="pdBody"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/data-pathology.js?v=20261222_v1"></script>
+  <script type="module" src="js/pathology-app.js?v=20261222_v3"></script>
+  <script src="../js/hover-preview.js" defer></script>
+</body>
+</html>

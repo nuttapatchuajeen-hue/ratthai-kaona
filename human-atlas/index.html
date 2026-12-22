@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="th" data-theme="cyber" data-bio-st="live">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Bio-Atlas 3D · แผนที่กายวิภาคและสรีรวิทยามนุษย์ 15 ระบบ</title>
+  <link rel="icon" type="image/png" href="images/bio-atlas-icon.png" />
+  <link rel="apple-touch-icon" href="images/bio-atlas-icon.png" />
+  <meta name="description" content="แผนที่กายวิภาคและสรีรวิทยามนุษย์ 3 มิติเชิงโต้ตอบ ครบ 15 ระบบร่างกาย 114 โครงสร้าง พร้อมโหมดชาย-หญิง บทเรียนเชื่อมโยง 12 ชุด ห้องจำลองสรีรวิทยาเรียลไทม์ ภาพตัดขวาง CT/MRI และแบบทดสอบเตรียมสอบ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="style.css?v=20261222_v13" />
+  <link rel="stylesheet" href="../css/hover-preview.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- ══ 1. TOP ARCHITECTURAL COMMAND HEADER ══════════════════════════════ -->
+  <header class="topbar" id="topbar">
+    <div class="tb-left">
+      <a class="hub-back" href="../hub/index.html" title="กลับหน้าหลัก รัฐไทยก้าวหน้า"
+         data-preview-img="../hub/images/showcase/structure.jpg" data-preview-accent="cyan"
+         data-preview-tag="พอร์ทัลกลาง · รัฐไทยก้าวหน้า" data-preview-title="กลับหน้าหลัก รัฐไทยก้าวหน้า"
+         data-preview-sub="ศูนย์รวมคลังข้อมูล แผนที่ 3 มิติ และชุดวิเคราะห์สาธารณะทั้งหมดของเว็บ">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+        <span data-i18n="hubBack">รัฐไทยก้าวหน้า</span>
+      </a>
+      <span class="tb-divider" aria-hidden="true"></span>
+      <div class="brand" id="brandReset" title="รีเซ็ตมุมมองเริ่มต้น">
+        <img class="brand-logo" src="images/bio-atlas-icon.png" alt="Bio-Atlas Logo" width="32" height="32" />
+        <div class="brand-text">
+          <strong data-i18n="appTitle">Bio-Atlas 3D</strong>
+          <small data-i18n="appSub">กายวิภาคและสรีรวิทยามนุษย์ · 15 ระบบ</small>
+        </div>
+      </div>
+      <nav class="mod-nav mod-nav-compact" aria-label="สลับโมดูล Bio-Atlas">
+        <a class="mod-pill on" href="index.html" aria-current="page"
+           data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-accent="cyan"
+           data-preview-tag="15 ระบบ · 2,827 ชิ้น 3D" data-preview-title="กายวิภาคและสรีรวิทยามนุษย์ 3D"
+           data-preview-sub="โมเดล Z-Anatomy ครบ 15 ระบบ ชาย–หญิง พร้อมคลื่นหัวใจ ECG และสแกน CT/MRI">ร่างกาย 3D</a>
+        <a class="mod-pill" href="molecules.html"
+           data-preview-img="../hub/images/showcase/bio-molecules.jpg" data-preview-accent="violet"
+           data-preview-tag="RCSB PDB · 220,000+ โครงสร้าง" data-preview-title="ห้องปฏิบัติการไวรัส &amp; DNA ระดับอะตอม"
+           data-preview-sub="หมุนดูไวรัส โรคติดเชื้อ โปรตีน และเกลียวคู่ DNA จริงด้วย 3Dmol WebGL">ไวรัส &amp; DNA</a>
+        <a class="mod-pill" href="histology.html"
+           data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-accent="emerald"
+           data-preview-tag="7 เนื้อเยื่อ · 67 โครงสร้างจุลภาค" data-preview-title="สตูดิโอเนื้อเยื่อจุลภาค 3D (Histology)"
+           data-preview-sub="ผ่าดูชั้นผิวหนัง หน่วยไต ถุงลมปอด ไซแนปส์ เซลล์ วิลไล และโครงข่ายหลอดเลือดฝอยเม็ดเลือดแดงไหลสด">เนื้อเยื่อจุลภาค</a>
+        <a class="mod-pill" href="pathology.html"
+           data-preview-img="../hub/images/showcase/bio-pathology.jpg" data-preview-accent="orange"
+           data-preview-tag="เทียบสด ปกติ ↔ โรค · 8 โรคสำคัญ" data-preview-title="คลังพยาธิสภาพโรค 3D (Pathology Atlas)"
+           data-preview-sub="เปรียบเทียบอวัยวะจริง Z-Anatomy ระหว่างปกติกับพยาธิสภาพ พร้อมจำลองหลังรักษา">คลังโรค 3D</a>
+        <a class="mod-pill" href="life.html"
+           data-preview-img="../hub/images/showcase/bio-life.jpg" data-preview-accent="gold"
+           data-preview-tag="Smithsonian 3D CC0 · 9 ตัวอย่าง" data-preview-title="โลกแห่งสิ่งมีชีวิต 3D (พืช · สัตว์ · ฟอสซิล)"
+           data-preview-sub="ผ่าดูใบพืช เซลล์พืช และสแกนฟอสซิลจริง 3 มิติ เช่น ไทรเซอราทอปส์และแมมมอธ">พืช &amp; สัตว์</a>
+      </nav>
+    </div>
+
+    <!-- Center Omnibox Search -->
+    <div class="tb-search" id="searchBox">
+      <svg class="search-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 17 17"/></svg>
+      <input id="searchInput" type="search" autocomplete="off" placeholder="ค้นหาอวัยวะ ไทย · อังกฤษ · ละติน · FMA · ท่ากล้ามเนื้อ (กด /)" aria-label="ค้นหาโครงสร้างกายวิภาค" />
+      <kbd class="search-kbd">/</kbd>
+      <div class="search-pop" id="searchPop" hidden></div>
+    </div>
+
+    <!-- Right Segmented Controls -->
+    <div class="tb-right">
+      <div class="seg" role="group" aria-label="โหมดการใช้งาน">
+        <button class="seg-btn on" id="modeAcademic" type="button" data-i18n="modeAcademic">วิชาการ</button>
+        <button class="seg-btn" id="modeCitizen" type="button" data-i18n="modeCitizen">ประชาชน</button>
+      </div>
+      <div class="seg" role="group" aria-label="เพศแบบจำลอง">
+        <button class="seg-btn on" id="sexMale" type="button">♂ ชาย</button>
+        <button class="seg-btn" id="sexFemale" type="button">♀ หญิง</button>
+      </div>
+      <button class="icon-btn" id="btnCompareSplit" type="button" title="เปิด/ปิดหน้าจอคู่ 3D + สแกน CT/MRI">
+        <svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/></svg>
+        <span class="btn-lbl" data-i18n="btnCompare">เทียบสแกน</span>
+      </button>
+      <button class="icon-btn" id="btnLang" type="button" title="สลับภาษา TH / EN">TH</button>
+      <button class="icon-btn" id="btnTheme" type="button" title="สลับธีม Cyber-Biotech มืด / Aurora สว่างใส" aria-label="สลับธีม">
+        <svg class="ico-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v2.2M10 15.6v2.2M2.2 10h2.2M15.6 10h2.2M4.5 4.5l1.6 1.6M13.9 13.9l1.6 1.6M15.5 4.5l-1.6 1.6M6.1 13.9l-1.6 1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 20 20"><path d="M15.6 12.6A6.5 6.5 0 0 1 7.4 4.4a6.6 6.6 0 1 0 8.2 8.2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" type="button" title="เต็มจอ (F)">
+        <svg viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ 2. MAIN WORKSPACE GRID ═══════════════════════════════════════════ -->
+  <div class="workspace drawer-closed" id="workspace">
+
+    <!-- 2A. LEFT DOCKED ACTIVITY RAIL -->
+    <nav class="rail" id="activityRail" aria-label="พื้นที่ทำงานหลัก">
+      <button class="rail-btn on" data-panel="systems" type="button" title="ระบบร่างกายทั้ง 15 ระบบ (1)">
+        <svg viewBox="0 0 22 22"><path d="M11 3 3 7.4 11 11.8 19 7.4 11 3z"/><path d="M3 11.2 11 15.6 19 11.2"/><path d="M3 15 11 19.4 19 15"/></svg>
+        <span>ระบบ 15</span>
+      </button>
+      <button class="rail-btn" data-panel="lessons" type="button" title="บทเรียนเชื่อมโยง 12 ชุด (2)">
+        <svg viewBox="0 0 22 22"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5z"/><path d="M4 18h14"/><path d="M8 7.5h6M8 11h5"/></svg>
+        <span>บทเรียน</span>
+      </button>
+      <button class="rail-btn" data-panel="physiology" type="button" title="ห้องทดลองสรีรวิทยาเรียลไทม์ (3)">
+        <svg viewBox="0 0 22 22"><path d="M2.5 12h3.8l2.2-6.2 3.2 11 2.4-6.8 1.8 2h3.6"/></svg>
+        <span>สรีรวิทยา</span>
+      </button>
+      <button class="rail-btn" data-panel="imaging" type="button" title="สแกนตัดขวาง CT / MRI (4)">
+        <svg viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16" rx="2"/><circle cx="11" cy="11" r="4.5"/><path d="M11 3v3.5M11 15.5V19M3 11h3.5M15.5 11H19"/></svg>
+        <span>CT/MRI</span>
+      </button>
+      <button class="rail-btn" data-panel="quiz" type="button" title="แบบทดสอบ 3D และโจทย์คลินิก (5)">
+        <svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.3.9-1.3 1.8v.5"/><circle cx="11" cy="15.8" r=".9" fill="currentColor" stroke="none"/></svg>
+        <span>ทดสอบ</span>
+      </button>
+      <button class="rail-btn" data-panel="reference" type="button" title="พื้นฐานกายวิภาค รากศัพท์ และข้อมูลอ้างอิง (6)">
+        <svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M11 10v5.2M11 7v.2"/></svg>
+        <span>อ้างอิง</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn rail-collapse" id="btnToggleDrawer" type="button" title="ย่อ/ขยายแผงซ้าย">
+        <svg viewBox="0 0 22 22"><path d="M14 5.5 8.5 11 14 16.5"/></svg>
+        <span>พับแผง</span>
+      </button>
+    </nav>
+
+    <!-- 2B. LEFT COLLAPSIBLE STRUCTURED DRAWER -->
+    <aside class="drawer" id="leftDrawer" aria-label="แผงควบคุมเนื้อหา">
+      <div class="glass-spot" aria-hidden="true"></div>
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <span class="drawer-kicker" id="drawerKicker">ANATOMY LAYERS</span>
+          <h2 class="drawer-title" id="drawerTitle">ระบบร่างกาย 15 ระบบ</h2>
+        </div>
+        <button class="icon-mini" id="btnCloseDrawerMobile" type="button" title="ปิดแผง" aria-label="ปิดแผง">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <!-- 2C. CENTRAL STAGE (3D VIEWPORT + OPTIONAL SPLIT CT/MRI STUDIO) -->
+    <main class="stage-wrap" id="stageWrap">
+      <section class="viewport" id="viewport3d">
+        <canvas id="glCanvas" role="application" aria-label="แบบจำลองกายวิภาคมนุษย์ 3 มิติสมจริง"></canvas>
+        <div id="pinLayer" class="pin-layer" aria-hidden="false"></div>
+
+        <!-- Realistic High-Res Model Loading Overlay -->
+        <div class="model-loader" id="modelLoader">
+          <div class="ml-card">
+            <img class="ml-logo" src="images/bio-atlas-logo.jpg" alt="Bio-Atlas" />
+            <strong>Bio-Atlas 3D · แบบจำลองกายวิภาคสมจริง</strong>
+            <small id="mlText">กำลังโหลดโมเดลความละเอียดสูง Z-Anatomy (2,827 โครงสร้าง)…</small>
+            <div class="ml-bar"><i id="mlFill" style="width:8%"></i></div>
+          </div>
+        </div>
+
+        <!-- Subtle Educational Status Badge (Top-Left of Viewport) -->
+        <div class="stage-meta" id="stageMeta">
+          <span class="meta-pill"><i class="dot-live"></i><span id="metaStats">15 ระบบ · 118 โครงสร้าง</span></span>
+          <span class="meta-pill meta-sub" id="metaSliceBadge" hidden>AXIAL · 132 cm</span>
+        </div>
+
+        <!-- DUAL RADIAL ORBITAL SYSTEM ARCS (Flanking 3D Body — 9 Core Organ Systems) -->
+        <div class="radial-hud" id="radialHud" aria-label="วงแหวนระบบร่างกายด่วน">
+          <!-- Left Orbital Arc: 4 Structural & Control Systems -->
+          <div class="radial-side radial-left">
+            <svg class="radial-arc-svg" viewBox="0 0 240 480" preserveAspectRatio="none" aria-hidden="true">
+              <path class="radial-arc-glow" d="M224 18 Q 140 240 224 462"/>
+              <path class="radial-arc-track" d="M224 18 Q 140 240 224 462"/>
+              <path class="radial-arc-dash" d="M212 28 Q 130 240 212 452"/>
+            </svg>
+            <div class="radial-nodes">
+              <button class="r-node" type="button" data-rad-sys="nervous,senses" style="--ny:15%;--nx:14.2%;--nc:#a78bfa" title="เปิด/ปิด ระบบประสาทและรับสัมผัส"
+                      data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-color="#a78bfa" data-preview-side="right"
+                      data-preview-tag="580+ ชิ้น 3D · CNS &amp; PNS" data-preview-title="ระบบประสาทและอวัยวะรับสัมผัส"
+                      data-preview-sub="สมอง 4 พู ซีรีเบลลัม ก้านสมอง ไขสันหลัง เส้นประสาทสมอง ดวงตา และหูชั้นใน">
+                <span class="r-node-lbl"><b>ประสาท</b><small>Nervous</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M9.5 4.5a3.5 3.5 0 0 0-3.3 4.6A3.4 3.4 0 0 0 4.5 12a3.4 3.4 0 0 0 1.9 3.1 3.2 3.2 0 0 0 5.6 1.9V5.6a2.6 2.6 0 0 0-2.5-1.1Z"/><path d="M14.5 4.5a3.5 3.5 0 0 1 3.3 4.6A3.4 3.4 0 0 1 19.5 12a3.4 3.4 0 0 1-1.9 3.1A3.2 3.2 0 0 1 12 17V5.6a2.6 2.6 0 0 1 2.5-1.1Z"/><path d="M12 17v2.5"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="muscular" style="--ny:38.5%;--nx:23.1%;--nc:#fb7185" title="เปิด/ปิด ระบบกล้ามเนื้อ (669 ชิ้น 3D)"
+                      data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-color="#fb7185" data-preview-side="right"
+                      data-preview-tag="669 ชิ้น 3D · Skeletomuscular" data-preview-title="ระบบกล้ามเนื้อลายทั่วร่างกาย"
+                      data-preview-sub="กล้ามเนื้อหน้าอก แผ่นหลัง กะบังลม แขน ขา และกล้ามเนื้อช่วยหายใจ คลิกเพื่อโหลดและสลับแสดงผล">
+                <span class="r-node-lbl"><b>กล้ามเนื้อ</b><small>Muscular</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M5 18c2-1 4-2.5 5.5-5.5S14 7 19 6"/><path d="M5 18c4-1 7-2.5 9.5-5.5S17.5 8 19 6"/><path d="M8.5 15.2c1.2-2.2 3.2-4.4 6.2-6"/><path d="M10.5 16.2c1.6-1.8 3.6-3.8 5.5-5.8"/><path d="M4 19l2-2M18 7l2-2"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="skeletal" style="--ny:62%;--nx:23.0%;--nc:#2dd4bf" title="เปิด/ปิด ระบบโครงกระดูก (278 ชิ้น 3D)"
+                      data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-color="#2dd4bf" data-preview-side="right"
+                      data-preview-tag="278 ชิ้น 3D · 206 กระดูก &amp; ฟัน" data-preview-title="ระบบโครงกระดูกและฟันแท้"
+                      data-preview-sub="กะโหลกศีรษะ กระดูกสันหลัง ซี่โครง เชิงกราน แขน ขา และโครงสร้างฟันแท้จาก Z-Anatomy">
+                <span class="r-node-lbl"><b>โครงกระดูก</b><small>Skeletal</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M7.2 7.5c1.6-1.2 8-1.2 9.6 0"/><path d="M6.4 11c2-1.2 9.2-1.2 11.2 0"/><path d="M7 14.5c1.8-1 8.2-1 10 0"/><path d="M8.6 18c1.3-.7 5.5-.7 6.8 0"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="integumentary" style="--ny:85%;--nx:14.2%;--nc:#f472b6" title="เปิด/ปิด ระบบห่อหุ้มร่างกายและผิวหนัง"
+                      data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-color="#f472b6" data-preview-side="right"
+                      data-preview-tag="ผิวหนัง · ผม · เล็บ (ชาย/หญิง)" data-preview-title="ระบบห่อหุ้มร่างกายและผิวหนัง"
+                      data-preview-sub="โครงร่างผิวหนังโปร่งแสงเต็มตัวครบแขนขา มือ เท้า เล็บ และหนังศีรษะ แปรเปลี่ยนตามเพศ">
+                <span class="r-node-lbl"><b>ผิวหนัง</b><small>Skin</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M4 10c2.5-1.2 5.5 1.2 8 0s5.5-1.2 8 0"/><path d="M4 14.5c2.5-1 5.5 1 8 0s5.5-1 8 0"/><path d="M4 18.5h16"/><path d="M10 10V5.5M14.5 10c0-2 .8-3.6 2-4.8"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Orbital Arc: 5 Visceral & Metabolic Systems -->
+          <div class="radial-side radial-right">
+            <svg class="radial-arc-svg" viewBox="0 0 240 480" preserveAspectRatio="none" aria-hidden="true">
+              <path class="radial-arc-glow" d="M16 18 Q 100 240 16 462"/>
+              <path class="radial-arc-track" d="M16 18 Q 100 240 16 462"/>
+              <path class="radial-arc-dash" d="M28 28 Q 110 240 28 452"/>
+            </svg>
+            <div class="radial-nodes">
+              <button class="r-node" type="button" data-rad-sys="heart,arteries,veins" style="--ny:12%;--nx:12.3%;--nc:#f43f5e" title="เปิด/ปิด หัวใจและหลอดเลือดแดง-ดำ"
+                      data-preview-img="../hub/images/showcase/bio-pathology.jpg" data-preview-color="#f43f5e" data-preview-side="left"
+                      data-preview-tag="676 ชิ้น 3D · เต้นตามชีพจรจริง" data-preview-title="หัวใจและระบบหลอดเลือดแดง–ดำ"
+                      data-preview-sub="หัวใจ 4 ห้อง ลิ้นหัวใจ หลอดเลือดโคโรนารี เอออร์ตา และโครงข่ายหลอดเลือดทั่วร่าง">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M12 20.4s-7-4.5-7-10a4.2 4.2 0 0 1 7-3.1 4.2 4.2 0 0 1 7 3.1c0 5.5-7 10-7 10Z"/><path d="M8.5 12h2l1.1-2.6 1.5 5.2 1.1-2.6h1.6"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>หัวใจ/เลือด</b><small>Cardio</small></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="respiratory" style="--ny:31%;--nx:21.2%;--nc:#38bdf8" title="เปิด/ปิด ระบบทางเดินหายใจและปอด"
+                      data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-color="#38bdf8" data-preview-side="left"
+                      data-preview-tag="ปอด 2 ข้าง · หลอดลม · ขยายตามลมหายใจ" data-preview-title="ระบบทางเดินหายใจและปอด"
+                      data-preview-sub="กล่องเสียง หลอดลมใหญ่ ขั้วปอด และเนื้อปอดซ้าย–ขวาที่พองยุบตามอัตราลมหายใจจริง">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M12 4v8"/><path d="M12 10.5 8.5 13"/><path d="M12 10.5 15.5 13"/><path d="M9.5 8.2C6.4 8.5 4.5 11.4 4.5 15.4c0 2.4 1.4 3.6 3.2 3.6 1.4 0 2.3-.9 2.3-2.5v-5.8"/><path d="M14.5 8.2c3.1.3 5 3.2 5 7.2 0 2.4-1.4 3.6-3.2 3.6-1.4 0-2.3-.9-2.3-2.5v-5.8"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>หายใจ</b><small>Lungs</small></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="digestive" style="--ny:50%;--nx:24.2%;--nc:#fb923c" title="เปิด/ปิด ระบบทางเดินอาหาร ตับ ถุงน้ำดี"
+                      data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-color="#fb923c" data-preview-side="left"
+                      data-preview-tag="ตับ · ถุงน้ำดี · กระเพาะ · ลำไส้" data-preview-title="ระบบทางเดินอาหารและต่อมย่อย"
+                      data-preview-sub="หลอดอาหาร กระเพาะอาหาร ตับ ถุงน้ำดี ตับอ่อน ลำไส้เล็ก ลำไส้ใหญ่ ไส้ติ่ง และทวารหนัก">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M10.5 4.5v3.2c0 1.4-1.6 2-2.6 3.1-2 2.1-1.9 6.2.6 7.7 2.2 1.3 5.4.9 7.3-.9 1.9-1.8 2.4-5.1 1-7.4-.9-1.5-2.6-2-3.5-1.2-.8.7-.6 2.1-1.5 2.4-.9.3-1.4-.4-1.4-1.3"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>ย่อยอาหาร</b><small>Digestive</small></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="urinary" style="--ny:69%;--nx:21.2%;--nc:#facc15" title="เปิด/ปิด ระบบขับถ่ายปัสสาวะและไต"
+                      data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-color="#facc15" data-preview-side="left"
+                      data-preview-tag="ไต 2 ข้าง · ท่อไต · กระเพาะปัสสาวะ" data-preview-title="ระบบขับถ่ายปัสสาวะและกรองของเสีย"
+                      data-preview-sub="ไตซ้าย–ขวา ท่อไต กระเพาะปัสสาวะ เชื่อมกับห้องจำลองอัตราการกรองไต (GFR)">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M9.6 7.2c-2.5-1.4-5.1.8-5.1 4.2s2.2 5.6 4.7 4.7c1.1-.4 1.3-1.7.7-2.6-.5-.7-.5-1.9 0-2.6.6-.9.7-3.1-.3-3.7Z"/><path d="M14.4 7.2c2.5-1.4 5.1.8 5.1 4.2s-2.2 5.6-4.7 4.7c-1.1-.4-1.3-1.7-.7-2.6.5-.7.5-1.9 0-2.6-.6-.9-.7-3.1.3-3.7Z"/><path d="M10.2 14.5v4.5M13.8 14.5v4.5"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>ปัสสาวะ</b><small>Urinary</small></span>
+              </button>
+
+              <button class="r-node" type="button" data-rad-sys="endocrine" style="--ny:88%;--nx:12.3%;--nc:#c084fc" title="เปิด/ปิด ระบบต่อมไร้ท่อ ไทรอยด์ หมวกไต"
+                      data-preview-img="../hub/images/showcase/bio-molecules.jpg" data-preview-color="#c084fc" data-preview-side="left"
+                      data-preview-tag="ไทรอยด์ · ต่อมใต้สมอง · หมวกไต" data-preview-title="ระบบต่อมไร้ท่อและฮอร์โมน"
+                      data-preview-sub="ต่อมใต้สมอง ต่อมไพเนียล ไทรอยด์ พาราไทรอยด์ ต่อมหมวกไต และเกาะแลงเกอร์ฮานส์">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M12 4.5v15"/><path d="M12 10.5c-1.2-2.8-5.5-3.4-6.4.2-.8 3.2 1.1 7 3.8 6.4 1.4-.3 2.1-1.5 2.6-3.1"/><path d="M12 10.5c1.2-2.8 5.5-3.4 6.4.2.8 3.2-1.1 7-3.8 6.4-1.4-.3-2.1-1.5-2.6-3.1"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>ต่อมไร้ท่อ</b><small>Endocrine</small></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT-EDGE VERTICAL CURVED FLOATING GLASS RAIL (Solar-Atlas Signature HUD) -->
+        <div id="bioRightRail" aria-label="เครื่องมือควบคุมมุมมองด่วน">
+          <div class="rrail-items" id="bioRrailItems">
+            <button id="rrRadial" class="on" type="button" title="แสดง/ซ่อน วงแหวนระบบร่างกาย 9 ปุ่ม">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" stroke-dasharray="3 2.2"/><circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button id="rrZoomIn" type="button" title="ซูมเข้า (+)">
+              <svg viewBox="0 0 20 20"><path d="M10 5.5v9M5.5 10h9"/></svg>
+            </button>
+            <button id="rrZoomOut" type="button" title="ซูมออก (-)">
+              <svg viewBox="0 0 20 20"><path d="M5.5 10h9"/></svg>
+            </button>
+            <button id="rrFit" type="button" title="จัดร่างกายพอดีจอ (R)">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button id="rrXray" type="button" title="สลับโหมด X-Ray โปร่งแสง">
+              <svg viewBox="0 0 20 20"><path d="M2.5 10s3-5.2 7.5-5.2S17.5 10 17.5 10s-3 5.2-7.5 5.2S2.5 10 2.5 10Z"/><circle cx="10" cy="10" r="2.2"/></svg>
+            </button>
+            <button id="rrSlice" type="button" title="เปิด/ปิด ระนาบตัดขวาง Axial 3D">
+              <svg viewBox="0 0 20 20"><path d="M3 10h14"/><path d="M6 6.2 10 3.5l4 2.7M6 13.8 10 16.5l4-2.7"/></svg>
+            </button>
+            <button id="rrSpin" type="button" title="หมุนโมเดลอัตโนมัติ 360°">
+              <svg viewBox="0 0 20 20"><path d="M16.2 10a6.2 6.2 0 1 1-1.8-4.4"/><path d="M16.5 3.6v3.2h-3.2"/></svg>
+            </button>
+            <button id="rrPng" type="button" title="บันทึกภาพหน้าจอ PNG">
+              <svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="11" rx="2"/><circle cx="10" cy="10.5" r="2.6"/><path d="M7.2 5 8.4 3.5h3.2L12.8 5"/></svg>
+            </button>
+          </div>
+          <button id="bioRrailToggle" type="button" aria-expanded="true" title="ย่อ/ขยายแถบเครื่องมือขวา" aria-label="ย่อ/ขยายแถบเครื่องมือขวา">
+            <svg viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/><circle cx="7" cy="6" r="1.7" fill="currentColor"/><circle cx="13" cy="10" r="1.7" fill="currentColor"/><circle cx="8.5" cy="14" r="1.7" fill="currentColor"/></svg>
+          </button>
+          <svg class="hud-glow" id="bioRrailGlow" aria-hidden="true">
+            <defs>
+              <filter id="bioHudBloom" x="-60%" y="-20%" width="220%" height="140%">
+                <feGaussianBlur stdDeviation="4"/>
+              </filter>
+              <linearGradient id="bioRrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-10" y2="356">
+                <stop class="g0" offset="0"/><stop class="g1" offset=".2"/><stop class="g1" offset=".8"/><stop class="g0" offset="1"/>
+              </linearGradient>
+            </defs>
+            <path class="hud-halo" stroke="url(#bioRrGrad)" d="M42 -10A1060 1060 0 0 0 42 356"/>
+            <path class="hud-line" stroke="url(#bioRrGrad)" d="M42 -10A1060 1060 0 0 0 42 356"/>
+          </svg>
+          <i class="hud-comet" id="bioRrailComet" aria-hidden="true"></i>
+        </div>
+
+        <!-- Active Guided Lesson Floating Step Banner -->
+        <div class="lesson-hud" id="lessonHud" hidden>
+          <div class="lh-top">
+            <span class="lh-tag" id="lhTag">บทเรียน 01 · ขั้น 1/6</span>
+            <button class="icon-mini" id="lhClose" type="button" title="ออกจากบทเรียน">✕</button>
+          </div>
+          <h3 class="lh-title" id="lhTitle"></h3>
+          <p class="lh-body" id="lhBody"></p>
+          <div class="lh-clinical" id="lhClinical"></div>
+          <div class="lh-prompt" id="lhPrompt"></div>
+          <div class="lh-nav">
+            <button class="btn-sm" id="lhPrev" type="button">← ก่อนหน้า</button>
+            <span class="lh-dots" id="lhDots"></span>
+            <button class="btn-sm primary" id="lhNext" type="button">ถัดไป →</button>
+          </div>
+        </div>
+
+        <!-- Anthropometric Height Gauge (Right edge of 3D stage, 0–175 cm) -->
+        <div class="height-gauge" id="heightGauge" aria-hidden="true">
+          <span>175</span>
+          <div class="hg-track">
+            <div class="hg-marker" id="hgMarker" title="ระดับความสูงอวัยวะ/ระนาบตัด"></div>
+          </div>
+          <span>0 cm</span>
+        </div>
+
+        <!-- Hover Clinical Tooltip -->
+        <div class="hover-tip" id="hoverTip" hidden>
+          <i class="ht-dot" id="htDot"></i>
+          <div>
+            <strong id="htTh"></strong>
+            <small id="htEn"></small>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Stack: Context Bar + Glowing Curved Arc Console (Solar-Atlas Signature Dome!) -->
+        <div class="stage-bottom-stack">
+          <div class="ctx-bar" id="ctxBar" hidden>
+            <span class="ctx-name" id="ctxName"></span>
+            <button type="button" data-ctx="focus" title="ซูมโฟกัส">โฟกัส</button>
+            <button type="button" data-ctx="isolate" title="แสดงเฉพาะอวัยวะนี้">แยกเดี่ยว</button>
+            <button type="button" data-ctx="dim" title="หรี่โครงสร้างอื่น">หรี่ส่วนอื่น</button>
+            <button type="button" data-ctx="fade" title="ทำให้โปร่งแสง">จาง</button>
+            <button type="button" data-ctx="hide" title="ซ่อนชั่วคราว">ซ่อน</button>
+            <button type="button" data-ctx="pin" title="ปักหมุดชื่อบน 3D">ปักหมุด</button>
+            <button type="button" data-ctx="scan" title="เทียบภาพตัดขวาง CT/MRI">เทียบ CT/MRI</button>
+            <button type="button" data-ctx="clear" class="ctx-x" title="ยกเลิกการเลือก">✕</button>
+          </div>
+
+          <div id="bioArcConsole" class="is-live" aria-label="คอนโซลโดมชีพจรและการหายใจเรียลไทม์ 3 มิติ">
+            <!-- Floating Quick Camera Bar (reveals on hover or when open) -->
+            <div class="bc-transport" role="group" aria-label="มุมกล้องมาตรฐาน">
+              <button type="button" data-cam="front">หน้า</button>
+              <button type="button" data-cam="back">หลัง</button>
+              <button type="button" data-cam="side">ข้าง</button>
+              <button type="button" data-cam="top">บน</button>
+              <button type="button" data-cam="fit" title="จัดพอดีจอ (R)">พอดีจอ</button>
+            </div>
+
+            <!-- Glowing Curved Semicircular SVG Pulse Dome -->
+            <div class="tc-dome" id="bioDome">
+              <div class="tc-arc" id="bioArcBox">
+                <svg id="bcSvg" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="bcGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+                      <stop offset="0" stop-color="#e8f8ff" stop-opacity=".82"/>
+                      <stop offset=".52" stop-color="#9ad8ff" stop-opacity=".34"/>
+                      <stop offset="1" stop-color="#9ad8ff" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="bcHaloGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+                      <stop class="h0" offset="0"/>
+                      <stop class="h1" offset=".55"/>
+                      <stop class="h2" offset="1"/>
+                    </linearGradient>
+                    <filter id="bcBloom" x="-25%" y="-50%" width="150%" height="200%">
+                      <feGaussianBlur stdDeviation="4.5"/>
+                    </filter>
+                    <filter id="bcGlow" x="-20%" y="-40%" width="140%" height="180%">
+                      <feGaussianBlur stdDeviation="2.2" result="b"/>
+                      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <path class="tc-base-arch"/>
+                  <path class="tc-halo"/>
+                  <path class="tc-track"/>
+                  <g class="tc-ticks"></g>
+                  <path class="tc-fill" pathLength="1000"/>
+                  <path class="tc-hit"><title>ลากลูกแก้วซ้าย = ชีพจรช้า (35 BPM) · กลาง = ปกติ (72 BPM) · ขวา = ชีพจรเร็ว (180 BPM)</title></path>
+                </svg>
+                <i class="tc-comet" aria-hidden="true"></i>
+                <input id="pulseRange" type="range" min="35" max="180" value="72" aria-label="อัตราการเต้นของหัวใจ 35 ถึง 180 ครั้งต่อนาที" />
+                <span class="tc-knob" id="bcKnob" aria-hidden="true"><i class="tc-flare"></i><i class="tc-ripple"></i><i class="tc-ripple"></i></span>
+              </div>
+
+              <div class="tc-head">
+                <button class="tc-date" id="bcLeftStat" type="button" title="เปิดห้องจำลองคลื่นไฟฟ้าหัวใจ ECG">CO 5.0 ล./นาที</button>
+                <button class="tc-rate" id="bcCenterBtn" type="button" title="คลิกเพื่อหยุด / เริ่มการเต้นหัวใจและหายใจ (Space)">
+                  <b id="bcMainVal">72 BPM</b>
+                  <span id="bcMainSub">ชีพจรปกติ · หายใจ 14 ครั้ง/นาที</span>
+                </button>
+                <button class="tc-time" id="bcRightStat" type="button" title="เปิดห้องจำลองการหายใจ">หายใจ 14/นาที</button>
+              </div>
+
+              <div class="tc-foot">
+                <button class="live-dot on" id="bcPulseDot" type="button" title="กลับสู่ชีพจรปกติ 72 BPM"><i></i><span>ปกติ 72</span></button>
+                <div class="tc-foot-mid">
+                  <button id="bioArcToggle" type="button" aria-expanded="false" aria-controls="bottomDock">
+                    <span>ควบคุมชีพจร &amp; ผ่าตัด</span>
+                    <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
+                  </button>
+                  <button id="bioArcMin" type="button" title="ย่อคอนโซลชีพจร" aria-label="ย่อคอนโซลชีพจร">
+                    <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                </div>
+                <button class="tz-tag" id="bcModeTag" type="button" title="คลิกสลับโหมดแสดงผล (สมจริง / X-Ray / โครงเส้น)">สมจริง</button>
+              </div>
+            </div>
+
+            <!-- Expandable Pulse Presets & Surgical Instrument Drawer -->
+            <div class="tc-drawer" id="bottomDock">
+              <div class="dock-group" title="ระดับชีพจรจำลองด่วน">
+                <button class="dock-btn" data-hr-preset="48" type="button">หลับลึก 48</button>
+                <button class="dock-btn on" data-hr-preset="72" type="button">ปกติ 72</button>
+                <button class="dock-btn" data-hr-preset="125" type="button">วิ่ง 125</button>
+                <button class="dock-btn" data-hr-preset="165" type="button">เต้นเร็ว 165</button>
+              </div>
+
+              <span class="dock-sep"></span>
+
+              <div class="dock-slider" title="แยกชั้นอวัยวะเพื่อผ่าศึกษา">
+                <label for="explodeRange">แยกชั้น <b id="explodeVal">0%</b></label>
+                <input id="explodeRange" type="range" min="0" max="100" value="0" />
+              </div>
+
+              <span class="dock-sep"></span>
+
+              <div class="dock-group" title="ตัดภาคตัดขวาง 3 มิติจริง">
+                <select id="sliceAxisSel" class="dock-select" aria-label="ระนาบตัดขวาง 3 มิติ">
+                  <option value="none">ไม่ตัดระนาบ</option>
+                  <option value="axial">ตัด Axial</option>
+                  <option value="sagittal">ตัด Sagittal</option>
+                  <option value="coronal">ตัด Coronal</option>
+                </select>
+                <input id="slicePosRange" class="dock-mini-range" type="range" min="5" max="98" value="76" hidden aria-label="ตำแหน่งระนาบตัด" />
+                <button class="dock-btn" id="btnSliceFlip" type="button" hidden title="กลับด้านการตัด">⇄</button>
+              </div>
+
+              <span class="dock-sep"></span>
+
+              <div class="dock-group" title="รูปแบบการแสดงผล 3 มิติ">
+                <button class="dock-btn on" data-render="anatomical" type="button">สมจริง</button>
+                <button class="dock-btn" data-render="xray" type="button">X-Ray</button>
+                <button class="dock-btn" data-render="wireframe" type="button">โครงเส้น</button>
+              </div>
+
+              <span class="dock-sep"></span>
+
+              <div class="dock-group">
+                <button class="dock-btn on" id="btnAnimPulse" type="button" title="เปิด/ปิดหัวใจเต้นและการหายใจ">
+                  <span class="pulse-dot"></span>ชีพจร
+                </button>
+                <button class="dock-btn on" id="btnCapillaries" type="button" title="เปิด/ปิด ข่ายหลอดเลือดแดงฝอย 6 เขตสำคัญ (สมอง หัวใจ ปอด ตับ ไต ปลายนิ้ว)">ฝอยเลือด</button>
+                <button class="dock-btn" id="btnAutoSpin" type="button" title="หมุนอัตโนมัติ">หมุน</button>
+                <button class="dock-btn" id="btnUnhideAll" type="button" hidden title="คืนอวัยวะที่ซ่อนไว้">คืนที่ซ่อน</button>
+                <button class="dock-btn" id="btnSnapshot" type="button" title="บันทึกภาพ PNG">PNG</button>
+                <button class="dock-btn" id="btnShareLink" type="button" title="คัดลอกลิงก์มุมมองนี้">ลิงก์</button>
+              </div>
+            </div>
+
+            <!-- Minimized Floating Pulse Capsule -->
+            <div class="tc-mini" id="bcMini">
+              <button class="live-dot on" id="bcMiniPulse" type="button" title="หยุด / เริ่มชีพจร"><i></i><span>ชีพจร</span></button>
+              <span class="tc-mini-sep" aria-hidden="true">·</span>
+              <span class="tc-mini-txt" id="bcMiniTxt">72 BPM · ปกติ</span>
+              <button id="bioArcExpand" type="button" title="ขยายคอนโซลชีพจร">
+                <span>โดมชีพจร</span>
+                <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SPLIT-SCREEN SYNCHRONIZED CT/MRI COMPARE VIEWPORT -->
+      <section class="compare-pane" id="comparePane" hidden aria-label="หน้าจอภาพตัดขวาง CT และ MRI">
+        <div class="cp-head">
+          <div class="cp-title">
+            <span class="cp-badge" id="cpModBadge">CT</span>
+            <div>
+              <strong>ภาพตัดขวางเชิงกายวิภาค (ซิงก์ 3D เรียลไทม์)</strong>
+              <small id="cpWindowDesc">Soft Tissue · WL 40 / WW 400</small>
+            </div>
+          </div>
+          <button class="icon-mini" id="btnCloseCompare" type="button" title="ปิดหน้าจอเทียบสแกน">✕</button>
+        </div>
+
+        <div class="cp-toolbar">
+          <div class="seg-sm">
+            <button class="on" data-mod="ct" type="button">CT</button>
+            <button data-mod="mri" type="button">MRI</button>
+          </div>
+          <select id="cpWindowSel" class="cp-select" aria-label="หน้าต่างภาพสแกน"></select>
+          <div class="seg-sm">
+            <button class="on" data-plane="axial" type="button">Axial</button>
+            <button data-plane="sagittal" type="button">Sagittal</button>
+            <button data-plane="coronal" type="button">Coronal</button>
+          </div>
+          <label class="cp-chk"><input type="checkbox" id="cpLabelsChk" checked /> ป้ายชื่อ</label>
+        </div>
+
+        <div class="cp-canvas-wrap">
+          <canvas id="scanCanvas" width="420" height="420"></canvas>
+        </div>
+
+        <div class="cp-slider-row">
+          <span>ระดับตัด</span>
+          <input id="cpLevelRange" type="range" min="0" max="100" value="76" />
+          <b id="cpLevelVal">134 cm</b>
+        </div>
+        <div class="cp-presets">
+          <button type="button" data-preset-lvl="95">สมอง</button>
+          <button type="button" data-preset-lvl="87">คอ</button>
+          <button type="button" data-preset-lvl="75">หัวใจ/ปอด</button>
+          <button type="button" data-preset-lvl="64">ตับ/ไต</button>
+          <button type="button" data-preset-lvl="50">อุ้งเชิงกราน</button>
+          <button type="button" data-preset-lvl="22">ข้อเข่า</button>
+        </div>
+        <p class="cp-note">คลิกที่จุดสีเขียวมิ้นต์บนภาพสแกนเพื่อเลือกและซูมโครงสร้างในโมเดล 3 มิติทันที · ภาพจำลองเชิงกายวิภาคเพื่อการศึกษาเท่านั้น ไม่ใช่ภาพวินิจฉัยผู้ป่วยจริง</p>
+      </section>
+    </main>
+
+    <!-- 2D. RIGHT COLLAPSIBLE CLINICAL DOSSIER -->
+    <aside class="dossier" id="rightDossier" hidden aria-label="แฟ้มข้อมูลโครงสร้างกายวิภาค">
+      <div class="glass-spot" aria-hidden="true"></div>
+      <div class="dos-head">
+        <div class="dos-badges">
+          <span class="sys-pill" id="dosSysPill">หัวใจ</span>
+          <span class="fma-pill" id="dosFma">FMA:7101</span>
+          <span class="reg-pill" id="dosRegion">ทรวงอก</span>
+        </div>
+        <div class="dos-actions">
+          <button class="icon-mini" id="btnSpeak" type="button" title="ฟังเสียงอ่านชื่ออวัยวะ">🔊</button>
+          <button class="icon-mini" id="btnExpandDossier" type="button" title="ขยายอ่านกว้าง">⤢</button>
+          <button class="icon-mini" id="btnCloseDossier" type="button" title="ปิดแผงข้อมูล">✕</button>
+        </div>
+      </div>
+
+      <div class="dos-title-block">
+        <div class="subpart-banner" id="dosSubpart" hidden></div>
+        <h2 id="dosTh">หัวใจห้องล่างซ้าย</h2>
+        <div class="dos-en" id="dosEn">Left Ventricle</div>
+        <div class="dos-la" id="dosLa">Ventriculus sinister</div>
+      </div>
+
+      <div class="dos-tabs" id="dosTabs" role="tablist">
+        <button class="on" data-dtab="overview" role="tab" type="button">ภาพรวม</button>
+        <button data-dtab="vascular" role="tab" type="button">หลอดเลือด</button>
+        <button data-dtab="physio" role="tab" type="button">สรีรวิทยา</button>
+        <button data-dtab="clinical" role="tab" type="button">คลินิก/NL</button>
+        <button data-dtab="etym" role="tab" type="button">รากศัพท์</button>
+      </div>
+
+      <div class="dos-body" id="dosBody"></div>
+    </aside>
+
+  </div>
+
+  <!-- Toast feedback -->
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- Realistic Z-Anatomy PBR GLB + Draco Engine (ES Modules) -->
+  <script src="js/data-structures.js?v=20261222_v4"></script>
+  <script src="js/data-learning.js?v=20261222_v2"></script>
+  <script src="js/imaging-sim.js?v=20261222_v2"></script>
+  <script type="module" src="js/app.js?v=20261222_v10"></script>
+  <script src="../js/hover-preview.js" defer></script>
+</body>
+</html>

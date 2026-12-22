@@ -1395,6 +1395,13 @@ var NAV = [
           { pane:"solar-belts",    ico:"<svg class='mdico'><use href='#i-compass'></use></svg>", label:"แถบดาวเคราะห์น้อย & ไคเปอร์", existing:true },
           { pane:"solar-scale",    ico:"<svg class='mdico'><use href='#i-chart-column'></use></svg>", label:"มาตราส่วน & ระยะทาง (AU)", existing:true }
       ]},
+      { id:"bioatlas", domain:"world", ico:"<svg class='mdico'><use href='#i-microscope'></use></svg>", label:"Bio-Atlas 3D · กายวิภาค & ชีววิทยา", subs:[
+          { pane:"bio-anatomy",   ico:"<svg class='mdico'><use href='#i-hospital'></use></svg>",      label:"ร่างกายมนุษย์ 3 มิติ (15 ระบบ · Z-Anatomy)", existing:true },
+          { pane:"bio-molecules", ico:"<svg class='mdico'><use href='#i-flask-conical'></use></svg>", label:"ไวรัส จุลชีพ & ชีวโมเลกุล (RCSB PDB)", existing:true },
+          { pane:"bio-histology", ico:"<svg class='mdico'><use href='#i-layers'></use></svg>",        label:"เนื้อเยื่อจุลภาคและเซลล์ 3 มิติ (Micro-Histology)", existing:true },
+          { pane:"bio-pathology", ico:"<svg class='mdico'><use href='#i-shield-alert'></use></svg>",  label:"คลังโรค 3 มิติ (เทียบปกติ vs พยาธิสภาพ)", existing:true },
+          { pane:"bio-life",      ico:"<svg class='mdico'><use href='#i-trees'></use></svg>",         label:"พืช สัตว์ & วิวัฒนาการ 3 มิติ (Smithsonian CC0)", existing:true }
+      ]},
       { id:"geo", domain:"world", ico:"<svg class='mdico'><use href='#i-globe'></use></svg>", label:"ภูมิรัฐศาสตร์โลก", subs:[
           { pane:"geo-territory", ico:"<svg class='mdico'><use href='#i-map-pin'></use></svg>", label:"ที่ตั้งและอาณาเขต", existing:true },
           { pane:"geo-resource",  ico:"<svg class='mdico'><use href='#i-pickaxe'></use></svg>", label:"ทรัพยากรธรรมชาติ", existing:true },

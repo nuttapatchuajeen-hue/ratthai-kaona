@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="th" data-theme="cyber">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Bio-Atlas 3D · สิ่งมีชีวิตบนโลก พฤกษศาสตร์ สัตววิทยา และวิวัฒนาการ</title>
+  <link rel="icon" type="image/png" href="images/bio-atlas-icon.png" />
+  <link rel="apple-touch-icon" href="images/bio-atlas-icon.png" />
+  <meta name="description" content="พิพิธภัณฑ์สิ่งมีชีวิตบนโลก 3 มิติ ครบทั้งพฤกษศาสตร์ (ใบไม้สังเคราะห์แสง เซลล์พืช กล้วยไม้จริง), สัตววิทยา (ปะการัง ปูม้า ฉลาม) และวิวัฒนาการ 400 ล้านปี (ไทรโลไบต์ ไทรเซอราทอปส์ ช้างแมมมอธ) จาก Smithsonian 3D CC0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="style.css?v=20261222_v12" />
+  <link rel="stylesheet" href="../css/hover-preview.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- ══ 1. TOP ARCHITECTURAL HEADER + FULL 5-MODULE BIO-ATLAS SWITCHER ═══ -->
+  <header class="topbar" id="topbar">
+    <div class="tb-left">
+      <a class="hub-back" href="../hub/index.html" title="กลับหน้าหลัก รัฐไทยก้าวหน้า"
+         data-preview-img="../hub/images/showcase/structure.jpg" data-preview-accent="cyan"
+         data-preview-tag="พอร์ทัลกลาง · รัฐไทยก้าวหน้า" data-preview-title="กลับหน้าหลัก รัฐไทยก้าวหน้า"
+         data-preview-sub="ศูนย์รวมคลังข้อมูล แผนที่ 3 มิติ และชุดวิเคราะห์สาธารณะทั้งหมดของเว็บ">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+        <span>รัฐไทยก้าวหน้า</span>
+      </a>
+      <span class="tb-divider" aria-hidden="true"></span>
+      <a class="brand" href="index.html" title="Bio-Atlas 3D">
+        <img class="brand-logo" src="images/bio-atlas-icon.png" alt="Bio-Atlas Logo" width="32" height="32" />
+        <div class="brand-text">
+          <strong>Bio-Atlas 3D</strong>
+          <small>สิ่งมีชีวิตบนโลก · พืช · สัตว์ · วิวัฒนาการ</small>
+        </div>
+      </a>
+    </div>
+
+    <!-- Full 5-Module Bio-Atlas Multi-Scale Switcher (ALL 5 LIVE!) -->
+    <nav class="mod-nav" aria-label="โมดูลใน Bio-Atlas">
+      <a class="mod-pill" href="index.html" data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-accent="cyan" data-preview-tag="15 ระบบ · 2,827 ชิ้น 3D" data-preview-title="กายวิภาคและสรีรวิทยามนุษย์ 3D" data-preview-sub="โมเดล Z-Anatomy ครบ 15 ระบบ ชาย–หญิง พร้อมคลื่นหัวใจ ECG และสแกน CT/MRI">ร่างกาย 3D</a>
+      <a class="mod-pill" href="molecules.html" data-preview-img="../hub/images/showcase/bio-molecules.jpg" data-preview-accent="violet" data-preview-tag="RCSB PDB · 220,000+ โครงสร้าง" data-preview-title="ห้องปฏิบัติการไวรัส &amp; DNA ระดับอะตอม" data-preview-sub="หมุนดูไวรัส โรคติดเชื้อ โปรตีน และเกลียวคู่ DNA จริงด้วย 3Dmol WebGL">ไวรัส &amp; DNA</a>
+      <a class="mod-pill" href="histology.html" data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-accent="emerald" data-preview-tag="7 เนื้อเยื่อ · 67 โครงสร้างจุลภาค" data-preview-title="สตูดิโอเนื้อเยื่อจุลภาค 3D (Histology)" data-preview-sub="ผ่าดูชั้นผิวหนัง หน่วยไต ถุงลมปอด ไซแนปส์ เซลล์ และผนังลำไส้แบบตัดขวาง PBR">เนื้อเยื่อจุลภาค</a>
+      <a class="mod-pill" href="pathology.html" data-preview-img="../hub/images/showcase/bio-pathology.jpg" data-preview-accent="orange" data-preview-tag="เทียบสด ปกติ ↔ โรค · 8 โรคสำคัญ" data-preview-title="คลังพยาธิสภาพโรค 3D (Pathology Atlas)" data-preview-sub="เปรียบเทียบอวัยวะจริง Z-Anatomy ระหว่างปกติกับพยาธิสภาพ พร้อมจำลองหลังรักษา">คลังโรค 3D</a>
+      <a class="mod-pill on" href="life.html" aria-current="page">พืช &amp; สัตว์</a>
+    </nav>
+
+    <div class="tb-right">
+      <button class="icon-btn" id="btnTheme" type="button" title="สลับธีม Folio สว่าง / Obsidian มืด" aria-label="สลับธีม">
+        <svg class="ico-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v2.2M10 15.6v2.2M2.2 10h2.2M15.6 10h2.2M4.5 4.5l1.6 1.6M13.9 13.9l1.6 1.6M15.5 4.5l-1.6 1.6M6.1 13.9l-1.6 1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 20 20"><path d="M15.6 12.6A6.5 6.5 0 0 1 7.4 4.4a6.6 6.6 0 1 0 8.2 8.2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" type="button" title="เต็มจอ">
+        <svg viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ 2. MAIN WORKSPACE ════════════════════════════════════════════════ -->
+  <div class="workspace" id="workspace">
+
+    <!-- Left Natural History & Botany Catalog Drawer -->
+    <aside class="drawer" id="lifeDrawer" style="width:318px" aria-label="คลังสิ่งมีชีวิตบนโลก 3 มิติ">
+      <div class="drawer-head">
+        <div>
+          <span class="drawer-kicker">LIFE ON EARTH 3D · SMITHSONIAN CC0</span>
+          <h2 class="drawer-title">พืช สัตว์ และวิวัฒนาการ</h2>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="lifeCatalogBody">
+        <div class="mol-search-wrap">
+          <input id="lifeFilterInput" type="search" placeholder="ค้นหาพืช สัตว์ ไดโนเสาร์ ฟอสซิล…" autocomplete="off" />
+        </div>
+        <div class="chip-grid" id="lifeCatChips"></div>
+        <div id="lifeSpecList"></div>
+
+        <!-- Dynamic Sub-Parts section (shown for Cutaway Leaf & Plant Cell!) -->
+        <div id="lifePartsSection" hidden>
+          <div class="sec-lbl" id="lifePartsHeading">โครงสร้างย่อยในสเปซิเมนนี้</div>
+          <div id="lifePartList"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Central 3D Natural History Stage -->
+    <main class="stage-wrap">
+      <section class="viewport" id="lifeViewport">
+        <canvas id="lifeCanvas" aria-label="แบบจำลองสิ่งมีชีวิต 3 มิติ"></canvas>
+
+        <!-- Loading Overlay (for Smithsonian 3D GLB museum scans) -->
+        <div class="model-loader" id="lifeLoader" hidden>
+          <div class="ml-card">
+            <img class="ml-logo" src="images/bio-atlas-logo.jpg" alt="Bio-Atlas" />
+            <strong id="llTitle">กำลังโหลดสแกนพิพิธภัณฑ์ 3 มิติ…</strong>
+            <small id="llSub">Smithsonian Institution Open Access (CC0)</small>
+            <div class="ml-bar"><i id="llBar" style="width:35%"></i></div>
+          </div>
+        </div>
+
+        <!-- 3D Projected Callout Pin Layer (for cutaway botany dioramas) -->
+        <div class="pin-layer" id="lifePinLayer"></div>
+
+        <!-- Top-Left Specimen Telemetry Badge -->
+        <div class="stage-meta">
+          <span class="meta-pill"><i class="dot-live"></i><span id="lifeMetaBadge">ภาคตัดขวางใบไม้ · 10 โครงสร้าง</span></span>
+          <span class="meta-pill meta-sub" id="lifeSubBadge">Bio-Atlas PBR 3D Cutaway</span>
+        </div>
+
+        <!-- Hover Tooltip -->
+        <div class="hover-tip" id="lifeHoverTip" hidden>
+          <span class="ht-dot" id="lhtDot"></span>
+          <div>
+            <strong id="lhtTh"></strong>
+            <small id="lhtEn"></small>
+          </div>
+        </div>
+
+        <!-- Bottom Context Bar + Instrument Dock -->
+        <div class="stage-bottom-stack">
+          <div class="ctx-bar" id="lifeCtxBar" hidden>
+            <span class="ctx-name" id="lCtxName"></span>
+            <button id="lCtxFocus" type="button">โฟกัส</button>
+            <button id="lCtxIsolate" type="button">แยกเดี่ยว</button>
+            <button id="lCtxDim" type="button">หรี่ส่วนอื่น</button>
+            <button id="lCtxShowAll" type="button">แสดงครบ</button>
+            <button class="ctx-x" id="lCtxClear" type="button" title="ยกเลิกการเลือก">✕</button>
+          </div>
+
+          <div class="dock" id="lifeDock">
+            <div class="dock-group" title="มุมกล้องสเปซิเมน">
+              <button class="dock-btn on" data-lcam="iso" type="button">3/4</button>
+              <button class="dock-btn" data-lcam="front" type="button">หน้า</button>
+              <button class="dock-btn" data-lcam="side" type="button">ข้าง</button>
+              <button class="dock-btn" data-lcam="top" type="button">บน</button>
+              <button class="dock-btn" data-lcam="fit" type="button">พอดีจอ</button>
+            </div>
+            <span class="dock-sep" id="lifeExplodeSep"></span>
+            <label class="dock-slider" id="lifeExplodeWrap" title="แยกชั้นเนื้อเยื่อ/ออร์แกเนลล์">
+              <span>แยกชั้น</span>
+              <input id="lifeExplode" type="range" min="0" max="100" value="0" />
+              <b id="lifeExplodeVal">0%</b>
+            </label>
+            <span class="dock-sep"></span>
+            <div class="dock-group" title="ตัดระนาบดูด้านใน 3 มิติ">
+              <select class="dock-select" id="lifeClipAxis" aria-label="ระนาบตัด 3 มิติ">
+                <option value="off">ตัดระนาบ: ปิด</option>
+                <option value="y">ตัดแนวนอน (Axial)</option>
+                <option value="x">ตัดซ้าย-ขวา (Sagittal)</option>
+                <option value="z">ตัดหน้า-หลัง (Coronal)</option>
+              </select>
+              <input class="dock-mini-range" id="lifeClipPos" type="range" min="-160" max="160" value="0" hidden title="เลื่อนระนาบตัด" />
+            </div>
+            <span class="dock-sep"></span>
+            <div class="dock-group">
+              <button class="dock-btn on" id="btnLifePins" type="button" title="แสดง/ซ่อนป้ายชี้โครงสร้าง 3 มิติ">ป้ายชื่อ 3D</button>
+              <button class="dock-btn" id="btnLifeWire" type="button" title="โครงสร้าง Mesh 3D">โครงเส้น</button>
+              <button class="dock-btn on" id="btnLifeAnim" type="button" title="แอนิเมชันชีวภาพ"><span class="pulse-dot"></span>ชีวภาพ</button>
+              <button class="dock-btn" id="btnLifeSpin" type="button" title="หมุนแท่นจัดแสดงพิพิธภัณฑ์">หมุน</button>
+              <button class="dock-btn" id="btnLifePng" type="button" title="บันทึกภาพ PNG">PNG</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Natural History & Evolution Dossier -->
+    <aside class="dossier" id="lifeDossier" style="width:374px" aria-label="แฟ้มข้อมูลชีววิทยาและวิวัฒนาการ">
+      <div class="dos-head">
+        <div class="dos-badges">
+          <span class="sys-pill" id="ldCatPill">พฤกษศาสตร์</span>
+          <span class="reg-pill" id="ldSourcePill">PBR 3D</span>
+        </div>
+        <div class="dos-actions">
+          <button class="icon-mini" id="btnLifeExpand" type="button" title="ขยายอ่านกว้าง">⤢</button>
+        </div>
+      </div>
+
+      <div class="dos-title-block">
+        <div class="subpart-banner" id="ldEraBanner">Plantae · Mesophytic Dicot Leaf</div>
+        <h2 id="ldTh">ภาคตัดขวางใบไม้และการสังเคราะห์ด้วยแสง</h2>
+        <div class="dos-en" id="ldEn">Leaf Cross-Section &amp; Photosynthesis 3D Block</div>
+      </div>
+
+      <div class="dos-tabs" id="ldTabs" role="tablist">
+        <button class="on" data-ltab="bio" role="tab" type="button">ชีววิทยา</button>
+        <button data-ltab="evo" role="tab" type="button">วิวัฒนาการ &amp; นิเวศ</button>
+        <button data-ltab="quiz" role="tab" type="button">ทดสอบ</button>
+      </div>
+
+      <div class="dos-body" id="ldBody"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/data-life.js?v=20261222_v2"></script>
+  <script type="module" src="js/life-app.js?v=20261222_v4"></script>
+  <script src="../js/hover-preview.js" defer></script>
+</body>
+</html>

@@ -13,6 +13,12 @@
     { title: "แผนที่ทางด่วนและป้ายทางแยกกรุงเทพฯ (15 สาย · คำนวณค่าผ่านทาง)", category: "แผนที่คมนาคม", url: "stats/bkk-tollway.html" },
     { title: "กรุงเทพฯ ทะลุมิติ — แผนที่เมือง 3 มิติ 50 เขต กทม.", category: "แผนที่ 3 มิติ", url: "stats/bkk-city.html" },
     { title: "Human Atlas 3D — แผนที่ร่างกายมนุษย์ 3 มิติ กายวิภาคศาสตร์ สรีรวิทยา & CT/MRI", category: "วิทย์ & การแพทย์ 3D", url: "stats/human-atlas.html" },
+    { title: "Bio-Atlas 3D — แผนที่กายวิภาคและสรีรวิทยามนุษย์ 15 ระบบ (Z-Anatomy)", category: "วิทยาศาสตร์การแพทย์", url: "human-atlas/index.html" },
+    { title: "Bio-Atlas 3D — ไวรัส จุลชีพ และชีวโมเลกุลระดับอะตอม (RCSB PDB)", category: "ชีวโมเลกุล", url: "human-atlas/molecules.html" },
+    { title: "Bio-Atlas 3D — เนื้อเยื่อจุลภาคและเซลล์ 3 มิติ (Micro-Histology)", category: "จุลกายวิภาค", url: "human-atlas/histology.html" },
+    { title: "Bio-Atlas 3D — คลังโรคและพยาธิสภาพ 3 มิติ (Pathology Atlas)", category: "พยาธิวิทยา", url: "human-atlas/pathology.html" },
+    { title: "Bio-Atlas 3D — สิ่งมีชีวิตบนโลก พืช สัตว์ และวิวัฒนาการ (Smithsonian 3D)", category: "ชีววิทยาโลก", url: "human-atlas/life.html" },
+    { title: "แผนที่ระบบสุริยะ 3 มิติ (Solar Atlas)", category: "ดาราศาสตร์", url: "solar-atlas/index.html" },
     { title: "เกี่ยวกับโครงการและวิสัยทัศน์", category: "เกี่ยวกับเรา", url: "hub/about.html" },
     { title: "แบบประเมินความพึงพอใจ", category: "ประเมิน", url: "hub/survey.html" },
 
