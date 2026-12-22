@@ -11,8 +11,15 @@
  * ⚠ Vercel รับคำขอได้ไม่เกิน 4.5 MB → ai-chat.js ย่อรูปแนบให้ไม่เกิน IMAGE_CHARS ต่อรูป
  */
 
-const { getSql, cleanStr } = require('./_db');
-const { buildDynamicSystemPrompt } = require('./ai-knowledge');
+let getSql = null;
+let cleanStr = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
+let buildDynamicSystemPrompt = null;
+try {
+  ({ getSql, cleanStr } = require('./_db'));
+  ({ buildDynamicSystemPrompt } = require('./ai-knowledge'));
+} catch (e) {
+  // โมดูลฐานข้อมูล Neon เป็นทางเลือก — ถ้ายังไม่ได้ deploy ให้ใช้ SYSTEM_PROMPT เดิมได้โดยไม่แครช
+}
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 
@@ -61,7 +68,7 @@ const SYSTEM_PROMPT = `คุณคือ "ผู้ช่วย AI ข้อม
 
 // ดึง SYSTEM_PROMPT สดจาก Neon Postgres (แคช 5 นาที) — หากฐานข้อมูลไม่พร้อมใช้ค่า static สำรองทันที
 async function getSystemPrompt() {
-  if (!process.env.DATABASE_URL) return SYSTEM_PROMPT;
+  if (!process.env.DATABASE_URL || !buildDynamicSystemPrompt) return SYSTEM_PROMPT;
   try {
     const dyn = await Promise.race([
       buildDynamicSystemPrompt(false),
@@ -76,7 +83,7 @@ async function getSystemPrompt() {
 
 // บันทึกสถิติคำถาม AI (ไม่เก็บข้อมูลระบุตัวตน และไม่ทำให้คำตอบล้มเหลวหาก DB ขัดข้อง)
 async function logAiChat(entry) {
-  if (!process.env.DATABASE_URL) return;
+  if (!process.env.DATABASE_URL || !getSql) return;
   try {
     const sql = getSql();
     await Promise.race([
