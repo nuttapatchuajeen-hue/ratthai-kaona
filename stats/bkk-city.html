@@ -3815,7 +3815,9 @@
     STATE.map.on("style.load", onStyleLoaded);
     STATE.map.on("load", onStyleLoaded);
     STATE.map.on("move", updateCameraInfo);
-    STATE.map.on("zoomend", applyAutoTilt);
+    // zoomend ยิงจากข้างในคำสั่งกล้องของชั้นอื่นได้ (flyTo ใหม่สั่งหยุดการบินเก่าก่อน) ถ้าสั่งกล้องซ้อนตรงนั้น
+    // แผนที่จะค้างทั้งแผ่นเมื่อผู้ใช้ลากระหว่างบิน → รอให้คำสั่งนั้นเริ่มก่อน แล้ว applyAutoTilt จะข้ามไปเองเพราะกล้องยังเคลื่อนอยู่
+    STATE.map.on("zoomend", function () { setTimeout(applyAutoTilt, 0); });
     STATE.map.on("render", function() {
       updatePins();
       updatePOIs();
@@ -5883,8 +5885,11 @@
 
     // ถ้ากล้องกำลังบินเปลี่ยนโหมดอยู่ ห้าม stop() ทับ ไม่งั้นการบินจะค้างกลางทาง
     // แล้วแผนที่ไปจอดผิดที่ — รอให้นิ่งก่อนค่อยปรับมุม
-    if (camBusy(map)) map.once("moveend", applyColumnPitch);
-    else applyColumnPitch();
+    // (moveend ยิงจากข้างในคำสั่งบินครั้งใหม่ได้ด้วย จึงรอหนึ่งจังหวะแล้วเช็กซ้ำว่านิ่งจริง — เหตุผลเดียวกับ zoomend ใน initMap)
+    (function whenStill() {
+      if (camBusy(map)) map.once("moveend", function () { setTimeout(whenStill, 0); });
+      else applyColumnPitch();
+    })();
   }
 
   /* ประกอบตัวกรองสองแกน (แบรนด์ + ระยะเดินถึงสถานี) จาก STATE ไว้ที่เดียว
