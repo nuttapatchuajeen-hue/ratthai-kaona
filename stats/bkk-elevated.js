@@ -90,6 +90,7 @@
       }
       buildModel();
       setChipState("ready");
+      syncButtons();
     }).catch(function (e) {
       failed = true;
       console.warn("elevated 3D:", e);
@@ -748,7 +749,7 @@
     if (chip) chip.classList.toggle("active", visible);
     if (btn) btn.classList.toggle("active", visible);
     var lb = $("#btnElevatedLines");
-    if (lb) lb.style.display = visible ? "" : "none";
+    if (lb) lb.style.display = visible && (LN || !model) ? "" : "none";      // ข้อมูลสายโหลดไม่ได้ = ไม่มีอะไรให้เปิด
   }
   function setVisible(v) {
     visible = v;
