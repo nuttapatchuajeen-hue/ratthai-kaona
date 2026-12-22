@@ -5,6 +5,10 @@
    URL เดิมใช้ได้ทุกตัว · req.url ยังเป็น /api/<ชื่อ>?… เหมือนเดิม ตัวจัดการอ่านพารามิเตอร์จาก URL เอง */
 const H = {
   air: () => require('./_lib/air.js'),
+  'ai-knowledge': () => require('./_lib/ai-knowledge.js'),
+  analytics: () => require('./_lib/analytics.js'),
+  auth: () => require('./_lib/auth.js'),
+  cabinet: () => require('./_lib/cabinet.js'),
   chat: () => require('./_lib/chat.js'),
   dam: () => require('./_lib/dam.js'),
   flights: () => require('./_lib/flights.js'),
@@ -12,12 +16,15 @@ const H = {
   fuel: () => require('./_lib/fuel.js'),
   opendata: () => require('./_lib/opendata.js'),
   quake: () => require('./_lib/quake.js'),
+  reports: () => require('./_lib/reports.js'),
   ships: () => require('./_lib/ships.js'),
   slide: () => require('./_lib/slide.js'),
   sso: () => require('./_lib/sso.js'),
+  survey: () => require('./_lib/survey.js'),
   thaiwater: () => require('./_lib/thaiwater.js'),
   tle: () => require('./_lib/tle.js'),
   traffic: () => require('./_lib/traffic.js'),
+  voices: () => require('./_lib/voices.js'),
   warn: () => require('./_lib/warn.js'),
   'yt-search': () => require('./_lib/yt-search.js'),
 };

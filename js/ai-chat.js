@@ -15,7 +15,9 @@
   var PROXY_URL = "https://md-ai-proxy-nook.netlify.app/api/chat";
   // Gemini ใช้ 20–30 วินาทีต่อคำตอบ เกินเพดาน 30 วินาทีของ Netlify → ส่งไปฟังก์ชันบน Vercel แทน (api/_lib/chat.js, เพดาน 60 วิ)
   // บน ratthai-kaona.vercel.app เรียก /api/chat ของตัวเอง · ที่อื่น (github.io, Netlify, localhost) เรียกข้ามโดเมน
-  var GEMINI_URL = location.hostname === "ratthai-kaona.vercel.app" ? "/api/chat" : "https://ratthai-kaona.vercel.app/api/chat";
+  var IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  var GEMINI_URL = (IS_LOCAL || location.hostname === "ratthai-kaona.vercel.app") ? "/api/chat" : "https://ratthai-kaona.vercel.app/api/chat";
+  var ANALYTICS_URL = (IS_LOCAL ? "" : "https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech") + "/api/analytics";
 
   // คำสั่งระบบ (บุคลิก/ขอบเขตของผู้ช่วย)
   var SYSTEM_PROMPT =
@@ -1611,8 +1613,39 @@
 
   // Gemini ตอบ 503 "คนใช้เยอะ" เป็นช่วง ๆ (วัด 12 ธ.ค. 69: ราวครึ่งหนึ่งของคำขอ) ส่วนรุ่น "ล่าสุด" มักค้างจนหมดเวลา
   // → ลองใหม่ให้เองด้วย FILE_MODEL ไม่เกิน 2 ครั้ง และไม่เริ่มรอบใหม่ถ้ารอมาเกิน 35 วินาทีแล้ว
+  function logExternalAi(modelName, body, ms, statusCode, isErr) {
+    try {
+      if (location.protocol === "file:") return;
+      var q = "";
+      var msgs = Array.isArray(body.messages) ? body.messages : [];
+      for (var i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i] && msgs[i].role === "user") {
+          q = typeof msgs[i].content === "string" ? msgs[i].content : "";
+          break;
+        }
+      }
+      fetch(ANALYTICS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          type: "ai",
+          model: modelName,
+          question: q.slice(0, 220),
+          page_path: location.pathname || "/",
+          response_ms: ms,
+          status_code: statusCode,
+          is_error: !!isErr
+        })
+      }).catch(function () {});
+    } catch (_) {}
+  }
+
   function callProxy(body, tries) {
-    return fetch(/^gemini/.test(body.model) ? GEMINI_URL : PROXY_URL, {
+    var isGemini = /^gemini/.test(body.model);
+    var t0 = Date.now();
+    body.page_path = location.pathname || "/";
+    return fetch(isGemini ? GEMINI_URL : PROXY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -1620,6 +1653,7 @@
       return r.text().then(function (raw) {
         var data = null;
         try { data = JSON.parse(raw); } catch (err) {} // หมดเวลาที่ Netlify จะได้หน้า HTML ไม่ใช่ JSON
+        if (!isGemini) logExternalAi(body.model, body, Date.now() - t0, r.status, !(r.ok && data));
         if (r.ok && data) return data;
         if (r.status < 502 || r.status > 504 || !readsFiles(body.model)) {
           throw new Error((data && data.error) || "HTTP " + r.status);

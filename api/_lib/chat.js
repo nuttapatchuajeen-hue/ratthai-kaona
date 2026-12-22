@@ -66,42 +66,83 @@ const SYSTEM_PROMPT = `คุณคือ "ผู้ช่วย AI ข้อม
 ■ รัฐสภา: ส.ส. 500 + สมาชิกวุฒิสภา (สว.) 200 = ประชุมร่วมกัน 700 คน · ประธานสภาผู้แทนราษฎร (= ประธานรัฐสภา): โสภณ ซารัมย์ (ภูมิใจไทย) · รองประธานสภาฯ คนที่ 1: มัลลิกา จิระพันธุ์วาณิช · คนที่ 2: เลิศศักดิ์ พัฒนชัยกุล · ประธานวุฒิสภา (= รองประธานรัฐสภา): มงคล สุระสัจจะ
 ■ หน้าในเว็บนี้: หน้าหลัก + เกี่ยวกับเรา · โครงสร้างรัฐไทย (แผนผังกระทรวง-กรม) · เลือกตั้ง (รายเขต, บัญชีรายชื่อ, คะแนนพรรค + เพลงประจำพรรค, ผังที่นั่งรัฐสภา) · ทำเนียบคณะรัฐมนตรี · สถิติข้อมูลรัฐ (จาก data.go.th และ World Bank) · ศูนย์ข้อมูลโลก · แบบประเมินความพึงพอใจเว็บไซต์ (หน้า "แบบประเมิน" — เชิญผู้ใช้ร่วมตอบได้) · ผู้จัดทำเว็บ: ณัฐภัทร ช่วยจีน (Master Nook)`;
 
-// ดึง SYSTEM_PROMPT สดจาก Neon Postgres (แคช 5 นาที) — หากฐานข้อมูลไม่พร้อมใช้ค่า static สำรองทันที
+const NEON_API_BASE = (process.env.NEON_API_BASE || 'https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech').replace(/\/+$/, '');
+let remotePromptCache = null;
+
+// ดึง SYSTEM_PROMPT สดจาก Neon Postgres (ตรงผ่าน DATABASE_URL หรือผ่าน Neon Function หากยังไม่ได้ตั้ง env บน Vercel)
 async function getSystemPrompt() {
-  if (!process.env.DATABASE_URL || !buildDynamicSystemPrompt) return SYSTEM_PROMPT;
-  try {
-    const dyn = await Promise.race([
-      buildDynamicSystemPrompt(false),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('prompt timeout')), 2500)),
-    ]);
-    return dyn || SYSTEM_PROMPT;
-  } catch (e) {
-    console.warn('[api/chat] dynamic prompt fallback:', e.message);
-    return SYSTEM_PROMPT;
+  if (process.env.DATABASE_URL && buildDynamicSystemPrompt) {
+    try {
+      const dyn = await Promise.race([
+        buildDynamicSystemPrompt(false),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('prompt timeout')), 2500)),
+      ]);
+      if (dyn) return dyn;
+    } catch (e) {
+      console.warn('[api/chat] dynamic prompt fallback:', e.message);
+    }
   }
+  if (remotePromptCache && Date.now() - remotePromptCache.at < 5 * 60 * 1000) {
+    return remotePromptCache.text;
+  }
+  try {
+    const r = await fetch(NEON_API_BASE + '/api/ai-knowledge?public=1', {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.prompt) {
+        remotePromptCache = { at: Date.now(), text: d.prompt };
+        return d.prompt;
+      }
+    }
+  } catch (e) {
+    console.warn('[api/chat] remote prompt fallback:', e.message);
+  }
+  return SYSTEM_PROMPT;
 }
 
 // บันทึกสถิติคำถาม AI (ไม่เก็บข้อมูลระบุตัวตน และไม่ทำให้คำตอบล้มเหลวหาก DB ขัดข้อง)
 async function logAiChat(entry) {
-  if (!process.env.DATABASE_URL || !getSql) return;
+  if (process.env.DATABASE_URL && getSql) {
+    try {
+      const sql = getSql();
+      await Promise.race([
+        sql`
+          INSERT INTO ai_chat_logs (model, question_preview, page_path, response_ms, status_code, is_error)
+          VALUES (
+            ${cleanStr(entry.model, 80)},
+            ${cleanStr(entry.question, 220)},
+            ${cleanStr(entry.pagePath, 200)},
+            ${Math.max(0, Math.round(entry.responseMs || 0))},
+            ${Number(entry.statusCode) || 200},
+            ${!!entry.isError}
+          )
+        `,
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
+      return;
+    } catch (e) {
+      console.warn('[api/chat] logAiChat db skipped:', e.message);
+    }
+  }
   try {
-    const sql = getSql();
-    await Promise.race([
-      sql`
-        INSERT INTO ai_chat_logs (model, question_preview, page_path, response_ms, status_code, is_error)
-        VALUES (
-          ${cleanStr(entry.model, 80)},
-          ${cleanStr(entry.question, 220)},
-          ${cleanStr(entry.pagePath, 200)},
-          ${Math.max(0, Math.round(entry.responseMs || 0))},
-          ${Number(entry.statusCode) || 200},
-          ${!!entry.isError}
-        )
-      `,
-      new Promise((resolve) => setTimeout(resolve, 1200)),
-    ]);
+    await fetch(NEON_API_BASE + '/api/analytics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'ai',
+        model: cleanStr(entry.model, 80),
+        question: cleanStr(entry.question, 220),
+        page_path: cleanStr(entry.pagePath, 200),
+        response_ms: Math.max(0, Math.round(entry.responseMs || 0)),
+        status_code: Number(entry.statusCode) || 200,
+        is_error: !!entry.isError,
+      }),
+      signal: AbortSignal.timeout(1500),
+    });
   } catch (e) {
-    console.warn('[api/chat] logAiChat skipped:', e.message);
+    console.warn('[api/chat] logAiChat remote skipped:', e.message);
   }
 }
 

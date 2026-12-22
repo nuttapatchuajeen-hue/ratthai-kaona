@@ -151,7 +151,8 @@
             '</div>';
         }).join('') +
         (cfg.more ? '<a class="mddn-all" href="' + esc(cfg.more.href) + '">' + esc(cfg.more.label) + ' →</a>' : '') +
-        '<button type="button" class="mddn-close">ปิด</button>' +
+        '<button type="button" class="mddn-close mddn-report" style="margin-top:12px;border-color:var(--dn-ac)">แจ้งข้อมูลคลาดเคลื่อน / เสนอแก้ไข</button>' +
+        '<button type="button" class="mddn-close mddn-dismiss">ปิด</button>' +
       '</div>';
     document.body.appendChild(modal);
 
@@ -167,7 +168,13 @@
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
-    modal.querySelector('.mddn-close').addEventListener('click', close);
+    modal.querySelector('.mddn-dismiss').addEventListener('click', close);
+    modal.querySelector('.mddn-report').addEventListener('click', function () {
+      close();
+      if (window.MDReportModal && window.MDReportModal.open) {
+        window.MDReportModal.open(cfg.asof || document.title);
+      }
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' || e.key === 'Esc') close();
     });

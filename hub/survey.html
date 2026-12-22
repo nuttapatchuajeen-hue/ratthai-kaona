@@ -382,6 +382,7 @@
         <button class="tab-btn active" id="tab-form" type="button"><svg class="mdico"><use href="#i-pencil"></use></svg> ทำแบบประเมิน</button>
         <button class="tab-btn" id="tab-report" type="button"><svg class="mdico"><use href="#i-clipboard-list"></use></svg> ผลการประเมิน (รายงาน)</button>
         <button class="tab-btn" id="tab-results" type="button"><svg class="mdico"><use href="#i-chart-column"></use></svg> ผลการประเมิน (รวม)</button>
+        <a class="tab-btn" href="survey-admin.html" style="text-decoration:none">ศูนย์จัดการหลังบ้าน ↗</a>
         <button class="tab-btn admin-lock-btn" id="btn-admin-lock" type="button" title="ซ่อนผลการประเมินกลับเป็นโหมดผู้ใช้ทั่วไป">ล็อกโหมดแอดมิน</button>
       </div>
     </section>
@@ -675,8 +676,13 @@
 
   <script>
   // ── config ──
-  // override ตอนทดสอบในเครื่องได้ด้วย ?api=http://localhost:8888
-  const API = (new URLSearchParams(location.search).get('api') || 'https://md-ai-proxy-nook.netlify.app') + '/api/survey';
+  // override ตอนทดสอบในเครื่องได้ด้วย ?api=http://localhost:3333
+  const API_ORIGIN = new URLSearchParams(location.search).get('api')
+    || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+      ? ''
+      : 'https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech');
+  const API = API_ORIGIN + '/api/survey';
+  const AUTH_API = API_ORIGIN + '/api/auth';
 
   // ตัวเลือก + ข้อคำถาม (ต้องตรงกับ survey.mjs ฝั่ง server)
   const DEMO_QUESTIONS = [
@@ -821,65 +827,15 @@
   const adminPassErr = document.getElementById('admin-pass-err');
   const btnAdminCancel = document.getElementById('btn-admin-cancel');
 
-  // SHA-256 ของรหัสผ่านแอดมิน (ค่าเริ่มต้น: "admin2026")
-  const ADMIN_PASS_HASH = '6051fc84a7a0d74c225fb18a496b09952da5642e60723ecae543298edd7d82d6';
-  const ADMIN_SESSION_KEY = 'md-survey-admin-unlocked';
+  // ระบบยืนยันตัวตนผู้ดูแลระบบฝั่งเซิร์ฟเวอร์ (Neon Postgres — ไม่มีรหัสผ่านฝังในโค้ดหน้าเว็บ)
+  const ADMIN_TOKEN_KEY = 'md-admin-token';
 
-  // SHA-256 fallback สำหรับกรณีเปิดผ่าน HTTP / file:// ที่ไม่มี crypto.subtle
-  function sha256Fallback(str) {
-    const bytes = new TextEncoder().encode(str);
-    const K = [
-      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-    ];
-    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    const len = bytes.length, bitLen = len * 8;
-    const padLen = ((len + 9 + 63) >> 6) << 6;
-    const msg = new Uint8Array(padLen);
-    msg.set(bytes); msg[len] = 0x80;
-    const dv = new DataView(msg.buffer);
-    dv.setUint32(padLen - 4, bitLen >>> 0, false);
-    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
-    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
-    const W = new Uint32Array(64);
-    for (let o = 0; o < padLen; o += 64) {
-      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4, false);
-      for (let i = 16; i < 64; i++) {
-        const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
-        const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
-        W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
-      }
-      let [a,b,c,d,e,f,g,h] = H;
-      for (let i = 0; i < 64; i++) {
-        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-        const ch = (e & f) ^ ((~e) & g);
-        const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
-        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-        const maj = (a & b) ^ (a & c) ^ (b & c);
-        const t2 = (S0 + maj) >>> 0;
-        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-      }
-      H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
-    }
-    return H.map(x => x.toString(16).padStart(8, '0')).join('');
-  }
-
-  async function hashPass(text) {
-    if (window.crypto && window.crypto.subtle) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    return sha256Fallback(text);
+  function getAdminToken() {
+    try { return sessionStorage.getItem(ADMIN_TOKEN_KEY) || ''; } catch (_) { return ''; }
   }
 
   function isAdminUnlocked() {
-    return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+    return !!getAdminToken();
   }
 
   function applyAdminUI(unlocked) {
@@ -927,16 +883,26 @@
     e.preventDefault();
     const entered = adminPassInput.value.trim();
     if (!entered) return;
-    const hashed = await hashPass(entered);
-    if (hashed === ADMIN_PASS_HASH) {
-      sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+    adminPassErr.textContent = 'กำลังตรวจสอบสิทธิ์…';
+    try {
+      const res = await fetch(AUTH_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', username: 'admin', password: entered }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.token) {
+        adminPassErr.textContent = d.error || 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
+        adminPassInput.select();
+        return;
+      }
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, d.token);
       closeAdminModal();
       applyAdminUI(true);
       resultsLoadedOnce = false;
       showView('results');
-    } else {
-      adminPassErr.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
-      adminPassInput.select();
+    } catch (err) {
+      adminPassErr.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ยืนยันตัวตนไม่สำเร็จ (' + err.message + ')';
     }
   });
 
@@ -967,8 +933,16 @@
     });
   }
 
-  btnAdminLock.addEventListener('click', () => {
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  btnAdminLock.addEventListener('click', async () => {
+    const token = getAdminToken();
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    if (token) {
+      fetch(AUTH_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'logout' }),
+      }).catch(() => {});
+    }
     applyAdminUI(false);
     // ลบ ?admin=1 / #admin ออกจาก URL เพื่อไม่ให้รีเฟรชแล้วเด้งถามซ้ำ
     const u = new URL(location.href);
@@ -977,16 +951,30 @@
     history.replaceState(null, '', u.toString());
   });
 
-  // ตรวจสถานะแอดมินตอนเปิดหน้า + ทางเข้าลับผ่าน URL (?admin=1 หรือ #admin)
+  // ตรวจสถานะ session จริงกับเซิร์ฟเวอร์ตอนเปิดหน้า + ทางเข้าลับผ่าน URL (?admin=1 หรือ #admin)
   const urlParams = new URLSearchParams(location.search);
   const wantAdmin = urlParams.has('admin') || location.hash === '#admin';
-  if (isAdminUnlocked()) {
-    applyAdminUI(true);
-    if (wantAdmin) showView('results');
-  } else {
-    applyAdminUI(false);
-    if (wantAdmin) openAdminModal();
-  }
+  (async function verifyAdminSession() {
+    const token = getAdminToken();
+    if (!token) {
+      applyAdminUI(false);
+      if (wantAdmin) openAdminModal();
+      return;
+    }
+    try {
+      const r = await fetch(AUTH_API, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+      if (r.ok) {
+        applyAdminUI(true);
+        if (wantAdmin) showView('results');
+      } else {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        applyAdminUI(false);
+        if (wantAdmin) openAdminModal();
+      }
+    } catch (_) {
+      applyAdminUI(false);
+    }
+  })();
 
   // ── submit ──
   const form = document.getElementById('survey-form');
@@ -1088,7 +1076,25 @@
 
   // ── results ──
   const csvLink = document.getElementById('csv-link');
-  csvLink.href = API + '?format=csv';
+  csvLink.href = '#';
+  csvLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const token = getAdminToken();
+    if (!token) { openAdminModal(); return; }
+    try {
+      const r = await fetch(API + '?format=csv', { headers: { Authorization: 'Bearer ' + token } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ratthai-survey-responses.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert('ดาวน์โหลด CSV ไม่สำเร็จ: ' + err.message);
+    }
+  });
   document.getElementById('btn-refresh').addEventListener('click', loadResults);
 
   // ── ผลตามเล่มรายงาน บทที่ 4 (n = 30) — นำไปรวมกับคำตอบออนไลน์ ──

@@ -805,7 +805,7 @@ mdSyncToggle();
    role: pm | pmo | minister | deputy
    orgs = จำนวนหน่วยงานในกำกับของกระทรวง
    ============================================================ */
-const MINISTRIES = [
+let MINISTRIES = [
   {id:"01",name:"สำนักนายกรัฐมนตรี",short:"สำนักนายกฯ",desc:"ศูนย์กลางการบริหารราชการแผ่นดินและการสื่อสารภาครัฐ",orgs:28,
     ministers:[["อนุทิน ชาญวีรกูล","pm"],["ทรงศักดิ์ ทองศรี","dpm"],["ปกรณ์ นิลประพันธ์","dpm"],["ศุภมาส อิศรภักดี","pmo"],["นภินทร ศรีสรรพางค์","pmo"],["ภราดร ปริศนานันทกุล","pmo"],["สุขสมรวย วันทนียกุล","pmo"]]},
   {id:"02",name:"กระทรวงกลาโหม",short:"กลาโหม",desc:"ความมั่นคงและการป้องกันประเทศ",orgs:6,
@@ -916,7 +916,8 @@ function portrait(name){
 /* รองนายกรัฐมนตรี 7 ท่านของ ครม.66 (2 ท่านหลังคุมเฉพาะรองนายกฯ ไม่มีกระทรวง) */
 const DEPUTY_PM = new Set(["พิพัฒน์ รัชกิจประการ","ทรงศักดิ์ ทองศรี","เอกนิติ นิติทัณฑ์ประภาศ","สีหศักดิ์ พวงเกตุแก้ว","ศุภจี สุธรรมพันธุ์","ปกรณ์ นิลประพันธ์","ยศชนัน วงศ์สวัสดิ์"]);
 function roleLabel(role, m, name){
-  if(role==="pm") return name==="อนุทิน ชาญวีรกูล" ? "นายกรัฐมนตรี และรัฐมนตรีว่าการกระทรวงมหาดไทย" : "นายกรัฐมนตรี";
+  const b = (typeof BIO !== "undefined" && BIO[name]) || {};
+  if(role==="pm") return b.extra ? "นายกรัฐมนตรี และ" + b.extra : (name==="อนุทิน ชาญวีรกูล" ? "นายกรัฐมนตรี และรัฐมนตรีว่าการกระทรวงมหาดไทย" : "นายกรัฐมนตรี");
   if(role==="dpm") return "รองนายกรัฐมนตรี";
   let base;
   if(role==="pmo") base="รัฐมนตรีประจำสำนักนายกรัฐมนตรี";
@@ -925,25 +926,35 @@ function roleLabel(role, m, name){
   return DEPUTY_PM.has(name) ? "รองนายกรัฐมนตรี และ"+base : base;
 }
 function roleShort(role, name){
-  if(role==="pm") return name==="อนุทิน ชาญวีรกูล" ? "นายกรัฐมนตรี · รมว.มหาดไทย" : "นายกรัฐมนตรี";
+  const b = (typeof BIO !== "undefined" && BIO[name]) || {};
+  if(role==="pm") return b.extra ? "นายกรัฐมนตรี · " + b.extra.replace(/^รัฐมนตรีว่าการกระทรวง/, "รมว.") : (name==="อนุทิน ชาญวีรกูล" ? "นายกรัฐมนตรี · รมว.มหาดไทย" : "นายกรัฐมนตรี");
   if(role==="dpm") return "รองนายกรัฐมนตรี";
   const base = role==="pmo" ? "รมต.ประจำสำนักนายกฯ" : role==="deputy" ? "รัฐมนตรีช่วยว่าการ" : "รัฐมนตรีว่าการ";
   return DEPUTY_PM.has(name) ? "รองนายกฯ · "+base : base;
 }
 
 /* ---------- flatten roster ---------- */
-const ROSTER = [];
-MINISTRIES.forEach(m=>{
-  m.ministers.forEach(([name,role])=>{
-    ROSTER.push({name,role,mid:m.id,mname:m.name,mshort:m.short,full:roleLabel(role,m,name)});
+let ROSTER = [];
+let TOTAL_MIN = 0;
+let TOTAL_ORG = 0;
+function rebuildRoster(){
+  ROSTER = [];
+  MINISTRIES.forEach(m=>{
+    m.ministers.forEach(([name,role])=>{
+      ROSTER.push({name,role,mid:m.id,mname:m.name,mshort:m.short,full:roleLabel(role,m,name)});
+    });
   });
-});
-const TOTAL_MIN = ROSTER.length;
-const TOTAL_ORG = MINISTRIES.reduce((s,m)=>s+m.orgs,0);
+  TOTAL_MIN = ROSTER.length;
+  TOTAL_ORG = MINISTRIES.reduce((s,m)=>s+m.orgs,0);
+}
+rebuildRoster();
 
 /* ---------- PM card ---------- */
-(function(){
-  const pm = ROSTER.find(r=>r.role==="pm");
+function renderPmCard(){
+  const pm = ROSTER.find(r=>r.role==="pm") || ROSTER[0];
+  if(!pm) return;
+  const b = (typeof BIO !== "undefined" && BIO[pm.name]) || {};
+  const pmPos = b.extra ? "หัวหน้าคณะรัฐมนตรี และ" + b.extra : "หัวหน้าคณะรัฐมนตรี และรัฐมนตรีว่าการกระทรวงมหาดไทย";
   document.getElementById("pm-card").innerHTML = `
     <div class="pm-tag"><span class="dot"></span> ประมุขฝ่ายบริหาร</div>
     <div class="pm-body">
@@ -951,18 +962,24 @@ const TOTAL_ORG = MINISTRIES.reduce((s,m)=>s+m.orgs,0);
       <div class="pm-meta">
         <div class="role">นายกรัฐมนตรี · คนที่ ๓๒ · สมัยที่ ๒</div>
         <div class="name">${pm.name}</div>
-        <div class="pos">หัวหน้าคณะรัฐมนตรี และรัฐมนตรีว่าการกระทรวงมหาดไทย</div>
+        <div class="pos">${pmPos}</div>
         <div class="pm-foot">
           <span class="pill">สำนักนายกรัฐมนตรี</span>
           <span class="mc-more">ดูประวัติ <span class="ar" aria-hidden="true">›</span></span>
         </div>
       </div>
     </div>`;
-})();
+}
+renderPmCard();
 
 /* ---------- stats counts ---------- */
-document.getElementById("stat-min").dataset.count = TOTAL_MIN;
-document.getElementById("stat-org").dataset.count = TOTAL_ORG;
+function updateStatCounts(liveUpdate){
+  const elMin = document.getElementById("stat-min");
+  const elOrg = document.getElementById("stat-org");
+  if(elMin){ elMin.dataset.count = TOTAL_MIN; if(liveUpdate) elMin.textContent = TOTAL_MIN.toLocaleString("th-TH"); }
+  if(elOrg){ elOrg.dataset.count = TOTAL_ORG; if(liveUpdate) elOrg.textContent = TOTAL_ORG.toLocaleString("th-TH"); }
+}
+updateStatCounts(false);
 
 /* ---------- filter chips ---------- */
 const MIN_EMBLEM = {
@@ -1209,36 +1226,39 @@ const POL_LINK = {
 
 /* ---------- ministry directory ---------- */
 const minsEl = document.getElementById("mins");
-minsEl.innerHTML = MINISTRIES.map(m=>{
-  const lead = m.ministers[0] && m.ministers[0][0];
-  const leadRole = m.ministers[0] && m.ministers[0][1];
-  const photo = lead && PHOTOS[lead];
-  const pAttrs = photo
-    ? ` data-preview-img="photos/${photo}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${m.short}" data-preview-title="${lead}" data-preview-sub="${roleShort(leadRole, lead)} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
-    : "";
-  return `
-  <div class="minrow" data-f="${m.id}"${pAttrs}>
-    <div class="mid">${m.id}</div>
-    <div>
-      <div class="mtitle">${m.name}</div>
-      <div class="mdesc">${m.desc}</div>
-    </div>
-    <div class="mstat">
-      <div class="a">${m.ministers.length}</div>
-      <div class="b">รัฐมนตรี · ${m.orgs} หน่วยงาน</div>
-    </div>
-  </div>`;
-}).join("");
-minsEl.querySelectorAll(".minrow").forEach(row=>{
-  row.addEventListener("click",()=>{
-    const id = row.dataset.f;
-    activeFilter = id;
-    chipsEl.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x.dataset.f===id));
-    searchEl.value = "";
-    renderRoster();
-    document.getElementById("roster").scrollIntoView({behavior:"smooth"});
+function renderMinistryDirectory(){
+  minsEl.innerHTML = MINISTRIES.map(m=>{
+    const lead = m.ministers[0] && m.ministers[0][0];
+    const leadRole = m.ministers[0] && m.ministers[0][1];
+    const photo = lead && PHOTOS[lead];
+    const pAttrs = photo
+      ? ` data-preview-img="photos/${photo}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${m.short}" data-preview-title="${lead}" data-preview-sub="${roleShort(leadRole, lead)} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
+      : "";
+    return `
+    <div class="minrow" data-f="${m.id}"${pAttrs}>
+      <div class="mid">${m.id}</div>
+      <div>
+        <div class="mtitle">${m.name}</div>
+        <div class="mdesc">${m.desc}</div>
+      </div>
+      <div class="mstat">
+        <div class="a">${m.ministers.length}</div>
+        <div class="b">รัฐมนตรี · ${m.orgs} หน่วยงาน</div>
+      </div>
+    </div>`;
+  }).join("");
+  minsEl.querySelectorAll(".minrow").forEach(row=>{
+    row.addEventListener("click",()=>{
+      const id = row.dataset.f;
+      activeFilter = id;
+      chipsEl.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x.dataset.f===id));
+      searchEl.value = "";
+      renderRoster();
+      document.getElementById("roster").scrollIntoView({behavior:"smooth"});
+    });
   });
-});
+}
+renderMinistryDirectory();
 
 /* ---------- count-up ---------- */
 function countUp(el){
@@ -1464,6 +1484,55 @@ const BIO = {
 /* ---------- init ---------- */
 buildChips();
 renderRoster();
+
+/* ---------- ดึงข้อมูล ครม. สดจาก Neon Postgres (/api/cabinet) — คงข้อมูลข้างบนเป็น fallback กรณีออฟไลน์ ---------- */
+(function hydrateCabinetFromDB(){
+  if (!window.fetch || location.protocol === "file:") return;
+  const apiOrigin = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
+    ? ""
+    : "https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech";
+  fetch(apiOrigin + "/api/cabinet", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d || !Array.isArray(d.ministries) || !d.ministries.length || !Array.isArray(d.ministers) || !d.ministers.length) return;
+      const byMin = new Map();
+      d.ministries.forEach(m => byMin.set(m.id, []));
+      DEPUTY_PM.clear();
+      Object.keys(BIO).forEach(k => delete BIO[k]);
+      d.ministers.forEach(p => {
+        if (!byMin.has(p.ministry_id)) byMin.set(p.ministry_id, []);
+        byMin.get(p.ministry_id).push([p.full_name, p.role_code]);
+        if (p.is_deputy_pm) DEPUTY_PM.add(p.full_name);
+        if (p.photo_file) PHOTOS[p.full_name] = p.photo_file;
+        BIO[p.full_name] = {
+          rank: p.rank_title || "",
+          party: p.party || "",
+          birth: p.birth_date_text || "",
+          age: p.age_text || "",
+          province: p.province || "",
+          edu: p.education || "",
+          exp: p.experience || "",
+          src: p.source_url || "",
+          extra: p.extra_title || ""
+        };
+      });
+      MINISTRIES = d.ministries.map(m => ({
+        id: m.id,
+        name: m.name,
+        short: m.short_name,
+        desc: m.description || "",
+        orgs: Number(m.org_count) || 0,
+        ministers: byMin.get(m.id) || []
+      }));
+      rebuildRoster();
+      renderPmCard();
+      updateStatCounts(true);
+      buildChips();
+      renderMinistryDirectory();
+      renderRoster();
+    })
+    .catch(() => { /* คงข้อมูล static fallback ไว้โดยไม่รบกวนผู้ใช้ */ });
+})();
 </script>
 <!-- แถบ ⓘ "ข้อมูล ณ …" + กล่องที่มาข้อมูล (ไฟล์กลาง js/data-notice.js · ต้นแบบจาก structure.html) -->
 <script>

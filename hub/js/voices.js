@@ -1,9 +1,13 @@
 /* เสียงผู้ใช้ (#voices) — ข้อเสนอแนะจากแบบประเมินความพึงพอใจ
    ค่าตั้งต้น = ผลจริงจากบทที่ 4 ผลการวิจัย (n = 30)
-   รองรับการแก้ไข/ซ่อนการ์ดและความคิดเห็นจากหน้าแอดมิน (hub/survey-admin.html)
-   ผ่านไฟล์ hub/data/voices-config.json และพรีวิวผ่าน localStorage */
+   ดึงการ์ดและข้อเสนอแนะสดจากฐานข้อมูล Neon Postgres (/api/voices และ /api/survey)
+   และคง fallback ไฟล์ hub/data/voices-config.json กรณีออฟไลน์ */
 (function () {
-  var API = 'https://md-ai-proxy-nook.netlify.app/api/survey';
+  var API_ORIGIN = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    ? ''
+    : 'https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech';
+  var SURVEY_API = API_ORIGIN + '/api/survey';
+  var VOICES_API = API_ORIGIN + '/api/voices';
   var CONFIG_URL = 'data/voices-config.json';
   var PREVIEW_KEY = 'md-voices-config-preview';
 
@@ -213,14 +217,36 @@
     if (!window.fetch) {
       return Promise.resolve({ findings: DEFAULT_FINDINGS, hiddenComments: [], editedComments: {} });
     }
-    return fetch(CONFIG_URL, { cache: 'no-store' })
+    // ดึงการ์ดสดจากฐานข้อมูล Neon Postgres ก่อน ถ้าไม่ได้ค่อย fallback ไป voices-config.json
+    return fetch(VOICES_API, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (cfg) {
-        if (cfg && Array.isArray(cfg.findings)) return cfg;
-        return { findings: DEFAULT_FINDINGS, hiddenComments: [], editedComments: {} };
+      .then(function (dbData) {
+        if (dbData && Array.isArray(dbData.cards) && dbData.cards.length) {
+          return {
+            findings: dbData.cards.map(function (c) {
+              return { id: c.slug || ('c_' + c.id), badge: c.badge, name: c.name, role: c.role, text: c.text, hidden: false };
+            }),
+            hiddenComments: [],
+            editedComments: {}
+          };
+        }
+        return fetch(CONFIG_URL, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (cfg) {
+            if (cfg && Array.isArray(cfg.findings)) return cfg;
+            return { findings: DEFAULT_FINDINGS, hiddenComments: [], editedComments: {} };
+          });
       })
       .catch(function () {
-        return { findings: DEFAULT_FINDINGS, hiddenComments: [], editedComments: {} };
+        return fetch(CONFIG_URL, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (cfg) {
+            if (cfg && Array.isArray(cfg.findings)) return cfg;
+            return { findings: DEFAULT_FINDINGS, hiddenComments: [], editedComments: {} };
+          })
+          .catch(function () {
+            return { findings: DEFAULT_FINDINGS, hiddenComments: [], editedComments: {} };
+          });
       });
   }
 
@@ -248,7 +274,7 @@
   function loadLive() {
     var cfgPromise = loadConfig();
     var apiPromise = window.fetch
-      ? fetch(API, { cache: 'no-store' })
+      ? fetch(SURVEY_API, { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; })
       : Promise.resolve(null);

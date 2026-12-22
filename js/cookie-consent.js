@@ -9,6 +9,16 @@
   if (window.__cyberCookieConsentMounted) return;
   window.__cyberCookieConsentMounted = true;
 
+  // โหลดวิดเจ็ตฐานข้อมูล (ตัวนับยอดเข้าชมแบบ PDPA + ปุ่มแจ้งข้อมูลผิด) อัตโนมัติบนทุกหน้าที่มีสคริปต์นี้
+  try {
+    if (!window.__mdSiteDbWidgetsMounted && document.currentScript && document.currentScript.src) {
+      var dbScript = document.createElement('script');
+      dbScript.src = document.currentScript.src.replace(/cookie-consent\.js(\?.*)?$/i, 'site-db-widgets.js');
+      dbScript.defer = true;
+      (document.head || document.documentElement).appendChild(dbScript);
+    }
+  } catch (_) {}
+
   var STORAGE_KEY = 'ratthai-privacy-consent';
   var CONSENT_VERSION = 'v1';
 
