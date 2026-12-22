@@ -12,8 +12,9 @@
   "use strict";
 
   var LS_OPEN = "bkk-layer-panel-open";
-  /* ปุ่มที่เปิดเครื่องมือ/แผง ไม่ใช่สวิตช์เปิด-ปิดชั้น → แสดงลูกศรแทนสวิตช์ */
-  var ACTIONS = ["btnBusSearch", "btnPortGo", "btnRoutePlannerToggle", "btnIntelSidebarToggle"];
+  /* ปุ่มที่พาไปที่อื่นหรือเปิดเครื่องมือ ไม่ใช่สวิตช์เปิด-ปิดชั้น → แสดงลูกศรแทนสวิตช์ และไม่นับเป็นชั้น
+     (btnDistrictsToggle = สลับไปโหมดแผนที่สี 50 เขต ไม่เคยได้คลาส .active) */
+  var ACTIONS = ["btnDistrictsToggle", "btnBusSearch", "btnPortGo", "btnRoutePlannerToggle", "btnIntelSidebarToggle"];
 
   var P = "#leftMenu.lyp-on";
   var CSS = [
@@ -80,22 +81,22 @@
     ".lyp-foot button:disabled{opacity:.45;cursor:default}",
     ".lyp-badge{padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}",
 
-    /* โหมดแผนที่สี 50 เขต: หน้าเว็บซ่อน #leftMenu (ติด data-prev-display) แต่ปุ่มพวกนี้ยังทับแถบตัวชี้วัด — ซ่อนโดยคงที่ว่างไว้ ปุ่มซูมจะได้ไม่เลื่อนขึ้นไปทับ */
-    P + "[data-prev-display]~.floating-intel-pill," + P + "[data-prev-display]~.brand-bar-mini{visibility:hidden}",
+    /* โหมดแผนที่สี 50 เขต (.lyp-2d): หน้าเว็บซ่อน #leftMenu แต่ปุ่มพวกนี้ยังทับแถบตัวชี้วัด — ซ่อนโดยคงที่ว่างไว้ ปุ่มซูมจะได้ไม่เลื่อนขึ้นไปทับ */
+    "#toolbarStack.lyp-2d>.floating-intel-pill,#toolbarStack.lyp-2d>.brand-bar-mini{visibility:hidden}",
 
     /* ── จอคอม: แผง = คอลัมน์ซ้าย, ที่เหลือ = คอลัมน์ขวา ── */
     "@media (min-width:769px){",
     "  #toolbarStack.lyp-stack:not(.collapsed){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:repeat(5,auto) minmax(0,1fr);",
-    "    justify-items:start;align-items:start;row-gap:0;bottom:var(--lyp-bottom,76px)}",
+    "    justify-items:start;align-items:start;gap:0;bottom:var(--lyp-bottom,76px)}",
     "  #toolbarStack.lyp-stack:not(.collapsed)>*{grid-column:2;margin-bottom:8px}",
-    "  #toolbarStack.lyp-stack:not(.collapsed)>#leftMenu{grid-column:1;grid-row:1/span 6;width:296px;max-width:none;max-height:var(--lyp-h,100%);margin:0 10px 0 0}",
+    "  #toolbarStack.lyp-stack:not(.collapsed)>#leftMenu{grid-column:1;grid-row:1/span 6;width:296px;max-width:none;max-height:var(--lyp-h,100%);margin:0 14px 0 0}",
     "}",
     /* จอเตี้ย (มือถือแนวนอน): ที่ไม่พอหลบปุ่มเพลง → แผงสูงเต็มแผนที่และอยู่เหนือปุ่มเพลงแทน */
-    "@media (min-width:769px) and (max-height:500px){#toolbarStack.lyp-stack:not(.collapsed){z-index:100000;top:8px}}",
+    "@media (min-width:769px) and (max-height:500px){#toolbarStack.lyp-stack:not(.collapsed):not(.lyp-2d){z-index:100000;top:8px}}",
 
     /* ── มือถือ: แผ่นล่างจอ (อยู่เหนือปุ่มเพลง/ปุ่ม AI ที่เป็น fixed z≈99999) ── */
     "@media (max-width:768px){",
-    "  #toolbarStack.lyp-stack:not(.collapsed){z-index:100000}",
+    "  #toolbarStack.lyp-stack:not(.collapsed):not(.lyp-2d){z-index:100000}",
     "  #toolbarStack.lyp-stack>#leftMenu{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;width:100%;max-width:none;max-height:min(56vh,460px);max-height:min(56dvh,460px);",
     "    border-radius:16px 16px 0 0;border-width:1px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35)}",
     P + ">.menu-btn," + P + " #btnZoneMenu{min-height:44px;font-size:14px}",
@@ -125,10 +126,10 @@
   /* ⚠ เทียบกับค่าที่เขียนล่าสุด ไม่ใช่ textContent — โหมด EN i18n.js เปลี่ยนข้อความบนจอเป็นอังกฤษ ถ้าเทียบกับจอจะเขียนทับกันวนจนหน้าค้าง */
   function text(el, v) { v = String(v); if (el._lypText !== v) { el._lypText = v; el.textContent = v; } }
 
-  /* ปุ่มชั้นหลัก (ไม่นับปุ่มย่อย) ที่โมดูลเติมเข้ามาแล้ว */
+  /* ปุ่มชั้นหลัก (ไม่นับปุ่มย่อยและปุ่มลูกศร) ที่โมดูลเติมเข้ามาแล้ว */
   function mainLayers() {
     var info = window.BKK_MENU_CATS.info;
-    return Object.keys(info).filter(function (id) { return !info[id].sub; })
+    return Object.keys(info).filter(function (id) { return !info[id].sub && ACTIONS.indexOf(id) < 0; })
       .map(function (id) { return document.getElementById(id); })
       .filter(function (b) { return b && b.parentNode === menu; });
   }
@@ -251,6 +252,10 @@
     window.addEventListener("load", function () { setTimeout(fit, 500); });   // ปุ่มเพลงโผล่ทีหลัง
 
     new MutationObserver(refresh).observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    /* setAppMode() ในหน้าเว็บติด data-prev-display ให้ #leftMenu ตอนซ่อนเพื่อเข้าโหมด 2D */
+    new MutationObserver(function () {
+      stack.classList.toggle("lyp-2d", menu.hasAttribute("data-prev-display"));
+    }).observe(menu, { attributes: true, attributeFilter: ["data-prev-display"] });
     /* จำว่าเปิดแผงค้างไว้ไหม เฉพาะจอคอม — มือถือแผ่นล่างบังแผนที่ จึงเริ่มแบบปิดเสมอ */
     new MutationObserver(function () {
       if (window.innerWidth > 768) lsSet(LS_OPEN, isOpen() ? "1" : "0");
