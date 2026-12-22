@@ -135,7 +135,10 @@
     card.classList.toggle("open", open);
     pill.setAttribute("aria-expanded", String(open));
     lsSet(LS_OPEN, open ? "1" : "0");
-    if (open) { place(); render(); }
+    if (!open) return;
+    var x = $("#transitDrawer.open #closeDrawer");
+    if (x) x.click();                             // แผงการเดินทางใช้ที่เดียวกัน
+    place(); render();
   }
 
   function build() {

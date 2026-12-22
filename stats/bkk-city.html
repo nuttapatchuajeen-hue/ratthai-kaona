@@ -1682,11 +1682,11 @@
     bottom: 70px;
     width: 290px;
     max-height: 380px;
-    overflow-y: auto;
-    padding: 14px 16px;
+    padding: 14px 16px 0;
     display: none;
   }
-  .transit-drawer.open { display: block; animation: slideUp 0.2s ease-out; }
+  .transit-drawer.open { display: flex; flex-direction: column; animation: slideUp 0.2s ease-out; }
+  #transitList { overflow-y: auto; min-height: 0; margin-right: -16px; padding: 0 16px 14px 0; }   /* เลื่อนเฉพาะรายชื่อสาย ปุ่ม × อยู่กับที่ */
   @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
   .drawer-title {
@@ -2122,10 +2122,13 @@
   @media (max-width: 768px) {
     #btnGettingAround { bottom: 70px; left: 12px; }
     .transit-drawer { bottom: 114px; left: 12px; max-width: calc(100% - 24px); }
+    .transit-drawer.front { z-index: 45 !important; }   /* เหนือการ์ดและแผงอื่น (≤ 44) ใต้แผงโครงการ (46) */
     /* จุดแตะ ≥ 32 px โดยไม่ทำให้หัวเว็บสูงขึ้น: ขยายพื้นที่กดด้วย ::after โปร่งใส (แถวชิปที่เลื่อนแนวนอนตัดของล้น → ใช้ min-height แทน) */
     .view-mode-btn, .header .chip, #md-data-notice .mddn-more, #md-data-notice .mddn-x { position: relative; }
     .view-mode-btn::after, .header .chip::after, #md-data-notice .mddn-more::after, #md-data-notice .mddn-x::after { content: ""; position: absolute; inset: -4px -2px; }
     #bgmBtnMin::after { content: ""; position: absolute; inset: -6px; }
+    #closeDrawer { position: relative; }
+    #closeDrawer::after { content: ""; position: absolute; inset: -8px; }
     .cat-chip { min-height: 32px; }
   }
   @media (max-width: 760px) {
@@ -6664,15 +6667,43 @@
       if (p) p.querySelector('[data-a="min"]').click();
     });
 
-    $("#btnGettingAround").addEventListener("click", function() {
-      var dr = $("#transitDrawer");
-      var isOpen = dr.classList.toggle("open");
-      $("#btnGettingAround").classList.toggle("active", isOpen);
-    });
-    $("#closeDrawer").addEventListener("click", function() {
-      $("#transitDrawer").classList.remove("open");
-      $("#btnGettingAround").classList.remove("active");
-    });
+    // ที่ปกติของแผงการเดินทาง = เหนือปุ่มของมัน (CSS) ถ้าตรงนั้นชนปุ่มซูม/แผงชั้นข้อมูล หรือสูงจนหัวแผงมุดใต้หัวเว็บ
+    // → ไปอยู่ขวาคอลัมน์ปุ่มซูม · ที่เหลือเตี้ยไป: จอแนวนอน = มุมขวาล่างที่ว่าง, แนวตั้ง = พาดเต็มกว้างเหนือปุ่ม
+    function placeTransit() {
+      var dr = $("#transitDrawer"), ts = $("#toolbarStack"), zc = $(".map-zoom-controls"), w = window.innerWidth;
+      dr.style.cssText = "";
+      if (!dr.offsetHeight) return;
+      var top = ts.offsetTop + zc.offsetTop, room = dr.offsetTop + dr.offsetHeight - top;
+      if (w > 768 && ts.classList.contains("collapsed") && dr.offsetTop >= top + zc.offsetHeight + 8) return;
+      dr.style.cssText =
+        room >= 200 ? "left:" + (ts.offsetLeft + zc.offsetLeft + zc.offsetWidth + 8) + "px;max-height:" + Math.min(380, room) + "px" +
+          (w > 768 ? "" : ";right:14px;width:auto;max-width:350px") :
+        w > window.innerHeight ? "left:auto;right:14px;bottom:12px;max-height:calc(100% - 24px)" :
+        "left:14px;right:14px;width:auto;max-height:calc(100% - 126px);z-index:23";
+    }
+    function setTransit(on) {
+      var legend = on && $("#bldgLegend.open .bl-x");
+      if (legend) legend.click();   // การ์ดสีตึกใช้ที่เดียวกัน
+      $("#transitDrawer").classList.toggle("open", on);
+      $("#transitDrawer").classList.toggle("front", on);
+      $("#btnGettingAround").classList.toggle("active", on);
+      // มือถือ: แผงชั้นข้อมูลที่กางอยู่บังที่เดียวกัน → พับไว้ก่อน กางคืนตอนปิด
+      Array.prototype.forEach.call(document.querySelectorAll(on ? '.stage > .open[id$="Panel"]:not(.min)' : "[data-tfold]"), function (p) {
+        if (on && (window.innerWidth > 760 || !p.querySelector('[data-a="min"]'))) return;
+        p.classList.toggle("min", on);
+        if (on) p.dataset.tfold = "1"; else delete p.dataset.tfold;
+      });
+      placeTransit();
+    }
+    $("#btnGettingAround").addEventListener("click", function() { setTransit(!$("#transitDrawer").classList.contains("open")); });
+    $("#closeDrawer").addEventListener("click", function() { setTransit(false); });
+    // มือถือ: เพิ่งเปิด/แตะแผงนี้ = อยู่หน้าสุด แตะที่อื่น = ถอยไปใต้การ์ดที่เปิดทีหลัง
+    document.addEventListener("pointerdown", function (e) { $("#transitDrawer").classList.toggle("front", !!e.target.closest("#transitDrawer")); }, true);
+    if (window.ResizeObserver) {
+      var transitRO = new ResizeObserver(placeTransit);
+      transitRO.observe($(".stage"));
+      transitRO.observe($("#toolbarStack"));
+    }
 
     // 50 Districts Mode Toggle
     if ($("#chipDistricts")) {
@@ -6991,6 +7022,7 @@
       $("#btnExpandBars").addEventListener("click", function() {
         $("#toolbarStack").classList.remove("collapsed");
         $("#btnExpandBars").style.display = "none";
+        if (window.innerWidth <= 768 && $("#transitDrawer").classList.contains("open")) setTransit(false);   // มือถือ: ชั้นที่จะเปิดใช้ที่เดียวกัน
       });
     }
 
