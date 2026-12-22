@@ -2134,8 +2134,13 @@
   @media (max-width: 760px) {
     #airPanel, #emerPanel, #evPanel, #fuelPanel, #floodPanel, #damPanel, #warnPanel, #quakePanel, #slidePanel, #fsPanel,
     #shadowPanel, #toxPanel, #pwrPanel, #watPanel, #busPill { bottom: 116px !important; }
-    #pw3Card { top: auto !important; bottom: 116px !important; max-height: 46vh !important; }
-    #cctvPanel { bottom: 116px !important; max-height: calc(100% - 140px) !important; }
+    #pw3Card { top: auto !important; bottom: 116px !important; max-height: min(46vh, calc(100% - 124px)) !important; }
+    #cctvPanel { bottom: 116px !important; }
+    /* แผงที่กาง สูงไม่เกินแผนที่ → หัวแผง (ปุ่มย่อ/ปิด) ไม่มุดใต้หัวเว็บบนจอเตี้ย
+       --cap = เพดานเดิมในโมดูลของแผงนั้น · แผงไฟฟ้า/ประปาคุมความสูงเองในโมดูล */
+    .stage > :is(#airPanel, #emerPanel, #evPanel, #fuelPanel, #floodPanel, #damPanel, #warnPanel, #quakePanel, #slidePanel, #fsPanel, #shadowPanel, #toxPanel, #trafficPanel, #cctvPanel) { max-height: min(var(--cap, 42vh), calc(100% - 124px)) !important; overflow-y: auto; }
+    #floodPanel { --cap: 38vh; } #damPanel { --cap: 40vh; } #fsPanel { --cap: 46vh; } #cctvPanel { --cap: 62vh; } #shadowPanel, #trafficPanel { --cap: 100vh; }
+    #busPanel { max-height: min(60vh, calc(100% - 88px)) !important; }
     /* แผงที่ย่ออยู่ = ปุ่มเล็กชิดขวา ไม่พาดเต็มจอทับแผนที่ (ฝั่งซ้ายเป็นของปุ่มชั้นข้อมูล/ซูม/การเดินทาง) — แตะตรงไหนก็กาง
        z 19 = เหนือหมุดบนแผนที่ (12) แต่ใต้การ์ดและแผงที่กางอยู่ (20 ขึ้นไป) ไม่บังปุ่มในนั้น
        :not(#map) = เพิ่มน้ำหนักให้ชนะกฎ #id ในแต่ละโมดูล */

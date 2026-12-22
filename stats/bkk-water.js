@@ -610,7 +610,7 @@
     ".maplibregl-popup.wt-popup-m,#map .maplibregl-popup.wt-popup-m{z-index:30}",
     // มือถือ: bkk-city.html ตั้ง bottom:116px !important ให้แผงทุกชั้น → สูงได้ถึงใต้ปุ่มบนแถบเครื่องมือ (--wt-top)
     // เปิดคู่กับแผงไฟฟ้า → ซ้อนอยู่เหนือแผงไฟฟ้า (margin-bottom + --wt-lift ตั้งใน stackMobile)
-    "@media (max-width:760px){#watPanel,#pwrPanel.open~#watPanel{bottom:86px;right:14px;left:14px;width:auto;max-height:min(40vh,max(120px,calc(100% - 116px - var(--wt-top,80px) - var(--wt-lift,0px))))}.wt-sum b{font-size:14px}}"
+    "@media (max-width:760px){#watPanel,#pwrPanel.open~#watPanel{bottom:86px;right:14px;left:14px;width:auto;max-height:min(40vh,max(min(120px,calc(100% - 124px)),calc(100% - 116px - var(--wt-top,80px) - var(--wt-lift,0px))))}.wt-sum b{font-size:14px}}"
   ].join("");
 
   function listHTML() {
