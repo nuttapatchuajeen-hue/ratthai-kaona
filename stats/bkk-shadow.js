@@ -304,7 +304,7 @@
     ".sh-info{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:11.5px;color:var(--text-muted)}.sh-info b{color:var(--text-main);font-weight:700}",
     ".sh-note{margin:5px 0 0;font-size:10.5px;opacity:.65}",
     ".sh-zoom{margin-top:6px;font-size:11.5px;color:#f59e0b}",
-    "@media (max-width:760px){#shadowPanel{bottom:74px;padding:8px 10px}.sh-time{font-size:16px}}"
+    "@media (max-width:760px){#shadowPanel{bottom:74px;padding:8px 10px}.sh-time{font-size:16px}#shadowPanel.min .sh-date,#shadowPanel.min .sh-chip{display:none}}"
   ].join("");
 
   function updateReadout(sun) {

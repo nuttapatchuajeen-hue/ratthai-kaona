@@ -778,7 +778,9 @@
     // แผงที่ย่ออยู่สูงคงที่ (หัวแผง) → วัดแผงประปา หักให้แผงไฟฟ้า, วัดแผงไฟฟ้า ยกแผงประปา, แล้ววัดแผงประปาซ้ำ (ถ้าแผงประปาเป็นแผงที่กาง ความสูงเพิ่งเปลี่ยนตาม --wt-lift)
     var room = function () { if (pw) pw.style.setProperty("--pw-room", both ? Math.round(p.getBoundingClientRect().height) + 6 + "px" : "0px"); };
     room();
-    var lift = both ? Math.round(pw.getBoundingClientRect().height) + 6 : 0;
+    // ย่อทั้งคู่ = ปุ่มเล็กชิดขวา CSS ของหน้าเรียงให้แล้ว ไม่ต้องยก
+    var pills = both && p.classList.contains("min") && pw.classList.contains("min");
+    var lift = both && !pills ? Math.round(pw.getBoundingClientRect().height) + 6 : 0;
     p.style.marginBottom = lift ? lift + "px" : "";
     p.style.setProperty("--wt-lift", lift + "px");
     if (both) room();
