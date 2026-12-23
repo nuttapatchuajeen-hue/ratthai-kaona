@@ -5,7 +5,7 @@
    CT/MRI ซิงก์ 3 มิติ · แบบทดสอบ SRS 3D/NL · โหมดวิชาการและประชาชน
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRealisticStudio } from './realistic-engine.js?v=20261223_v23';
+import { createRealisticStudio } from './realistic-engine.js?v=20261223_v24';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -414,6 +414,62 @@ async function boot() {
     return           { st: 'tachy',    th: 'ชีพจรเร็วมาก (Tachycardia)', short: 'เร็วมาก' };
   }
 
+  /* The BPM readout and ECG wave glide to a new rate instead of jumping */
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const bpm = { shown: state.simValues.cardiac.hr, target: state.simValues.cardiac.hr, raf: 0 };
+  function glideBpm(hr) {
+    const snap = calm.matches || document.hidden || !state.animatePulse || $('#bioArcConsole')?.classList.contains('tc-drag');
+    if (!snap && hr === bpm.target) return;
+    cancelAnimationFrame(bpm.raf);
+    bpm.raf = 0;
+    bpm.target = hr;
+    if (snap || Math.abs(hr - bpm.shown) < 2) { bpm.shown = hr; return; }
+    const from = bpm.shown, t0 = performance.now();
+    const step = now => {
+      const k = Math.max(0, Math.min(1, (now - t0) / 650));
+      bpm.shown = k < 1 ? from + (hr - from) * (1 - Math.pow(1 - k, 3)) : hr;
+      bpm.raf = k < 1 ? requestAnimationFrame(step) : 0;
+      if (state.animatePulse) $('#bcMainVal').textContent = `${Math.round(bpm.shown)} BPM`;
+    };
+    bpm.raf = requestAnimationFrame(step);
+  }
+
+  let ringKey = '';
+  function syncPulseTint(bioSt) {
+    const key = `${bioSt}|${state.theme}|${calm.matches}`;
+    if (key === ringKey) return;
+    ringKey = key;
+    const rgb = getComputedStyle(document.documentElement).getPropertyValue('--hud-rgb').trim();
+    engine.setPulseTint(bioSt === 'live' ? null : `rgb(${rgb})`, bioSt === 'pause' || !state.animatePulse || calm.matches);
+  }
+
+  function syncSegThumbs() {
+    $$('.seg-slide').forEach(seg => {
+      const thumb = seg.querySelector('.seg-thumb'), on = seg.querySelector('.dock-btn.on');
+      if (!on || !on.offsetWidth) { thumb.style.opacity = '0'; return; }
+      thumb.style.width = on.offsetWidth + 'px';
+      thumb.style.height = on.offsetHeight + 'px';
+      thumb.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+      thumb.style.opacity = '1';
+      if (!thumb.classList.contains('ready')) requestAnimationFrame(() => thumb.classList.add('ready'));
+    });
+  }
+
+  function syncExplodeUi() {
+    const pct = Math.round(state.explode * 100);
+    $('#explodeRange').value = String(pct);
+    $('#explodeVal').textContent = $('#exBubble').textContent = pct + '%';
+    $('.ex-track').style.setProperty('--ex', String(state.explode));
+  }
+
+  function applyDockLang() {
+    $$('#bioArcConsole [data-en]').forEach(el => {
+      if (el.dataset.th === undefined) el.dataset.th = el.textContent;
+      el.textContent = state.lang === 'en' ? el.dataset.en : el.dataset.th;
+    });
+    syncSegThumbs();
+  }
+
   function setPulseHr(hr, syncRr = true) {
     const clamped = Math.max(35, Math.min(180, Math.round(hr)));
     state.simValues.cardiac.hr = clamped;
@@ -448,14 +504,14 @@ async function boot() {
                 : state.sliceAxis !== 'none' ? 'slice'
                 : zone.st;
     document.documentElement.setAttribute('data-bio-st', bioSt);
+    syncPulseTint(bioSt);
+    glideBpm(hr);
 
     const con = $('#bioArcConsole');
     if (con) {
       con.classList.toggle('is-live', state.animatePulse);
       con.classList.toggle('st-pause', !state.animatePulse);
-      con.classList.toggle('st-brady', state.animatePulse && hr < 60);
       con.style.setProperty('--beat-dur', (60 / hr).toFixed(2) + 's');
-      con.style.setProperty('--tc-spd', Math.max(2.0, Math.min(9.0, 460 / hr)).toFixed(2) + 's');
     }
 
     const mainVal = $('#bcMainVal');
@@ -473,9 +529,11 @@ async function boot() {
     if (mainVal && mainSub) {
       if (!state.animatePulse) {
         mainVal.textContent = 'พักชีพจร';
+        mainVal.style.transform = '';
+        $('#tcBeat').style.opacity = '0';
         mainSub.textContent = `${hr} BPM · คลิกเพื่อเริ่มเต้นต่อ`;
       } else {
-        mainVal.textContent = `${hr} BPM`;
+        mainVal.textContent = `${Math.round(bpm.shown)} BPM`;
         mainSub.textContent = `${zone.th} · หายใจ ${rr}/นาที`;
       }
     }
@@ -508,7 +566,7 @@ async function boot() {
     $('#rrRadial')?.classList.toggle('on', state.radialOpen);
     $('#radialHud')?.classList.toggle('hidden-hud', !state.radialOpen);
     $$('[data-hr-preset]').forEach(b => b.classList.toggle('on', Math.abs(Number(b.dataset.hrPreset) - hr) <= 2));
-    updateEcgDomeWave();
+    syncSegThumbs();
   }
 
   function syncRadialHud() {
@@ -520,102 +578,78 @@ async function boot() {
     });
   }
 
-  /* Sharp ECG Heartbeat Waveform modulated radially along the Curved Dome! */
-  function ecgWave(phase) {
-    // Sharp piecewise-linear QRS heartbeat monitor waveform matching reference Image 3
-    const p = ((phase % 1) + 1) % 1;
-    const pts = [
-      [0.00,  0.00],
-      [0.14,  0.00],
-      [0.17, -0.15],
-      [0.21,  0.27],
-      [0.25,  0.00],
-      [0.31,  0.00],
-      [0.35, -0.38],   // Q dip
-      [0.41,  1.00],   // Sharp R spike apex!
-      [0.46, -0.54],   // Deep S dip
-      [0.51,  0.34],   // T-wave peak
-      [0.56,  0.00],
-      [0.62,  0.00],
-      [0.66, -0.22],   // Secondary cardiac ripple (matching ref Image 3)
-      [0.70,  0.32],
-      [0.74, -0.24],
-      [0.78,  0.18],
-      [0.83,  0.00],
-      [1.00,  0.00]
-    ];
-    for (let i = 1; i < pts.length; i++) {
-      if (p <= pts[i][0]) {
-        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-        return y0 + ((p - x0) / ((x1 - x0) || 1)) * (y1 - y0);
-      }
-    }
-    return 0;
+  /* Pulse line: one smooth arc, and every heartbeat sends a single P-QRS-T wave along it from left to right */
+  const BEAT_SHAPE = [[-33, 0.13, 6], [-7, -0.12, 2.4], [0, 1, 3], [7.5, -0.28, 2.8], [41, 0.25, 10]]; // P Q R S T: [px from R, height, width]
+  const beat = { pos: 0, amp: 0, u: 0, key: '' }; // pos 0 = R peak on the crest, ±0.5 = halfway between two beats
+  function beatHeight(x) {
+    let y = 0;
+    for (const [c, h, w] of BEAT_SHAPE) y += h * Math.exp(-((x - c) ** 2) / (2 * w * w));
+    return y;
   }
-
-  function bcEcgPath(s0, s1, hr, paused) {
-    const S = BC.P[BC.P.length - 1].s;
-    // Dynamic beat frequency along the dome arc: 48 BPM -> ~2.6 complexes, 72 BPM -> ~3.6, 165 BPM -> ~6.6!
-    const beats = Math.max(2.2, Math.min(7.2, 1.35 + (hr / 32)));
-    const maxAmp = paused ? 3.5 : Math.min(22, Math.max(15, BC.b * 0.28));
-    const samples = 260;
-    let d = '';
-    for (let j = 0; j <= samples; j++) {
-      const f = j / samples;
-      const s = s0 + f * (s1 - s0);
-      const tFull = s / (S || 1);
-      // Taper cleanly to 0 at both dome legs so the ends meet smoothly
-      const env = Math.pow(Math.max(0, Math.sin(Math.PI * tFull)), 1.15);
-      // Slight natural beat-to-beat height variation (organic ECG feel!)
-      const beatIdx = Math.floor(tFull * beats);
-      const vScale = 0.86 + 0.14 * Math.sin(beatIdx * 2.1 + 0.8);
-      const phase = (tFull * beats) % 1;
-      // Note: bcAt normal (nx, ny) points OUTWARD/UPWARD from the dome; negate if ny > 0 at crest!
-      const p = bcAt(s);
-      const dir = BC.outSign || -1;
-      const disp = ecgWave(phase) * maxAmp * env * vScale * dir;
-      const px = p.x + p.nx * disp;
-      const py = p.y + p.ny * disp;
-      d += (j === 0 ? 'M' : 'L') + px.toFixed(1) + ' ' + py.toFixed(1);
-    }
+  // 0 on both legs, 1 over the crest: waves rise out of the line and melt back into it
+  function beatFade(s) {
+    const ease = v => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+    const t = s / BC.S;
+    return ease((t - 0.07) / 0.23) * ease((0.93 - t) / 0.23);
+  }
+  // The arc from s0 to s1 with its waves. Sampled every 2px counted from the R peak, so a moving wave keeps its shape
+  function pulsePath(s0, s1, R, gap) {
+    const at = s => {
+      const p = bcAt(s), x = s - R - gap * Math.round((s - R) / gap);
+      const h = beat.amp && beat.amp * BC.amp * beatFade(s) * beatHeight(x / BC.unit);
+      return [p.x + p.nx * h, p.y + p.ny * h];
+    };
+    let a = at(s0), d = `M${a[0].toFixed(2)} ${a[1].toFixed(2)}`;
+    const to = (b, end) => { // the points steer the curve and the midpoints lie on it, so there are no corners
+      const e = end ? b : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      d += `Q${a[0].toFixed(2)} ${a[1].toFixed(2)} ${e[0].toFixed(2)} ${e[1].toFixed(2)}`;
+      a = b;
+    };
+    for (let s = R + (Math.floor((s0 - R) / 2) + 1) * 2; s < s1; s += 2) to(at(s));
+    to(at(s1), true);
     return d;
   }
-
-  let lastEcgKey = '';
-  function updateEcgDomeWave() {
-    if (!BC.P) return;
-    const hr = state.simValues.cardiac.hr;
-    const paused = !state.animatePulse;
-    const key = `${BC.w}x${BC.h}|${Math.round(hr / 3)}|${paused ? 1 : 0}`;
-    if (key === lastEcgKey) return;
-    lastEcgKey = key;
-
-    const S = BC.P[BC.P.length - 1].s;
-    const mid = S / 2;
-    const ecgFull = bcEcgPath(0, S, hr, paused);
-    const ecgRange = bcEcgPath(mid - BC.sr, mid + BC.sr, hr, paused);
-    const svg = $('#bcSvg');
-    if (!svg) return;
-    svg.querySelector('.tc-halo')?.setAttribute('d', ecgFull);
-    svg.querySelector('.tc-track')?.setAttribute('d', ecgFull);
-    svg.querySelector('.tc-fill')?.setAttribute('d', ecgRange);
-    svg.querySelectorAll('.tc-trail').forEach(p => p.setAttribute('d', ecgFull));
-    if (BC_OFFSET) {
-      const comet = $('#bioArcBox .tc-comet');
-      if (comet) comet.style.offsetPath = `path('${ecgFull}')`;
-    }
+  function drawPulseLine() {
+    const mid = BC.S / 2, gap = BC.speed * 60 / bpm.shown, off = beat.pos - Math.round(beat.pos), R = mid + off * gap;
+    const svg = $('#bcSvg'), d = pulsePath(0, BC.S, R, gap);
+    svg.querySelector('.tc-track').setAttribute('d', d);
+    // crest → orb, only while the rate is away from 72
+    const ends = [mid, mid + beat.u * BC.sr].sort((p, q) => p - q);
+    svg.querySelector('.tc-fill').setAttribute('d', Math.abs(beat.u) > 0.01 ? pulsePath(...ends, R, gap) : '');
+    // light on the wave nearest the crest
+    const lit = svg.querySelector('.tc-lit'), level = beat.amp * beatFade(R) * Math.min(1, (0.5 - Math.abs(off)) / 0.12);
+    lit.style.opacity = level.toFixed(3);
+    if (level < 0.004) return;
+    const c = bcAt(R), g = $('#bcLitGrad');
+    g.setAttribute('cx', c.x.toFixed(1));
+    g.setAttribute('cy', c.y.toFixed(1));
+    for (const p of lit.children) p.setAttribute('d', d);
+  }
+  function stepPulseLine(dt) {
+    if (!BC.w) return;
+    const on = state.animatePulse && !calm.matches;
+    const u = hrToNorm(state.simValues.cardiac.hr), near = r => 1 - Math.exp(-dt * r);
+    beat.pos = (beat.pos + dt * bpm.shown / 60) % 1;
+    beat.amp += ((on ? 1 : 0) - beat.amp) * near(8);
+    beat.u += (u - beat.u) * ($('#bioArcConsole').classList.contains('tc-drag') ? 1 : near(16));
+    if (!on && beat.amp < 0.01) beat.amp = 0;
+    if (Math.abs(u - beat.u) < 0.002) beat.u = u;
+    const key = beat.amp ? '' : `${BC.w}|${BC.h}|${beat.u}`; // at rest, redraw only when the size or the orb changes
+    if (key && key === beat.key) return;
+    beat.key = key;
+    drawPulseLine();
   }
 
-  /* Glowing Curved SVG Pulse Dome Math (exact Solar-Atlas super-ellipse n=2.3) */
+  /* Curved pulse dome (exact Solar-Atlas super-ellipse n=2.3) */
   const BC_OFFSET = !!(window.CSS && CSS.supports && CSS.supports('offset-path', 'path("M0 0L1 1")'));
-  const BC = { w: 0, h: 0, k: 0, P: null, cx: 0, fy: 0, a: 0, b: 0, s0: 0, sr: 0, angMin: -1, angMax: 1, outSign: -1 };
-  function bcAt(s) {
+  const BC = { w: 0, h: 0, k: 0, P: null, S: 0, cx: 0, fy: 0, a: 0, b: 0, s0: 0, sr: 0, angMin: -1, angMax: 1, unit: 1, amp: 0, speed: 0 };
+  function bcAt(s) { // point on the arc at length s + the normal, which points out of the dome
     const P = BC.P;
     let lo = 0, hi = P.length - 1;
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].s < s) lo = m; else hi = m; }
     const A = P[lo], B = P[hi], f = Math.max(0, Math.min(1, (s - A.s) / ((B.s - A.s) || 1)));
-    const tx = B.x - A.x, ty = B.y - A.y, l = Math.hypot(tx, ty) || 1;
-    return { x: A.x + tx * f, y: A.y + ty * f, nx: ty / l, ny: -tx / l };
+    const nx = A.nx + (B.nx - A.nx) * f, ny = A.ny + (B.ny - A.ny) * f, l = Math.hypot(nx, ny) || 1;
+    return { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f, nx: nx / l, ny: ny / l };
   }
   function bcPath(s0, s1) {
     const f = p => p.x.toFixed(1) + ' ' + p.y.toFixed(1);
@@ -643,11 +677,14 @@ async function boot() {
       if (i) s += Math.hypot(x - P[i - 1].x, y - P[i - 1].y);
       P.push({ x, y, s });
     }
-    BC.P = P;
+    P.forEach((p, i) => {
+      const q = P[Math.max(0, i - 1)], r = P[Math.min(N, i + 1)], l = Math.hypot(r.x - q.x, r.y - q.y) || 1;
+      p.nx = (r.y - q.y) / l;
+      p.ny = (q.x - r.x) / l;
+    });
     const S = P[N].s, mid = S / 2;
-    // Detect outward normal direction at dome crest (want positive R-spikes pointing UP, i.e., negative Y!)
-    const crestN = bcAt(mid);
-    BC.outSign = crestN.ny < 0 ? 1 : -1;
+    const unit = Math.max(0.6, Math.min(1, S / 390)); // smaller waves on a narrow dome
+    Object.assign(BC, { P, S, unit, amp: 21 * unit, speed: S / 0.95 });
 
     const yLim = head.offsetTop + parseFloat(hs.paddingTop) + 6;
     let i = 0;
@@ -658,11 +695,11 @@ async function boot() {
     BC.angMin = Math.atan2((pLeft.x - cx) / a, (fy - pLeft.y) / b);
     BC.angMax = Math.atan2((pRight.x - cx) / a, (fy - pRight.y) / b);
 
-    const full = bcPath(0, S), range = bcPath(mid - sr, mid + sr);
+    const range = bcPath(mid - sr, mid + sr);
     const svg = $('#bcSvg');
-    svg.querySelector('.tc-base-arch')?.setAttribute('d', full);
     svg.querySelector('.tc-hit')?.setAttribute('d', bcPath(Math.max(0, mid - sr - 16), Math.min(S, mid + sr + 16)));
-    for (const g of svg.querySelectorAll('linearGradient')) { g.setAttribute('y1', (top - 22).toFixed(1)); g.setAttribute('y2', fy.toFixed(1)); }
+    const glow = { bcGrad: { cx, cy: top, r: Math.hypot(a, b) }, bcLitGrad: { r: 60 * unit } };
+    for (const [id, at] of Object.entries(glow)) for (const [k2, v] of Object.entries(at)) $('#' + id).setAttribute(k2, v.toFixed(1));
 
     let ticks = '';
     for (let step = -10; step <= 10; step++) {
@@ -676,8 +713,7 @@ async function boot() {
     if (BC_OFFSET) {
       knob.style.offsetPath = `path('${range}')`;
     }
-    lastEcgKey = '';
-    updateEcgDomeWave();
+    drawPulseLine();
     placeBioKnob();
   }
   function placeBioKnob() {
@@ -688,13 +724,6 @@ async function boot() {
     else {
       const p = bcAt(BC.s0 + f * 2 * BC.sr);
       knob.style.transform = `translate(${(p.x - BC.k / 2).toFixed(1)}px,${(p.y - BC.k / 2).toFixed(1)}px)`;
-    }
-    const fill = $('#bcSvg .tc-fill');
-    if (fill) {
-      const L = Math.abs(u) * 500; // pathLength=1000, center=500
-      fill.style.strokeDasharray = `${L.toFixed(1)} 99999`;
-      fill.style.strokeDashoffset = String(-(u < 0 ? 500 - L : 500));
-      fill.style.opacity = Math.abs(u) > 0.01 ? '1' : '0';
     }
     const ticksEl = $('#bcSvg .tc-ticks');
     if (ticksEl) {
@@ -1823,8 +1852,7 @@ async function boot() {
     await Promise.all(loads);
 
     state.explode = step.explode || 0;
-    $('#explodeRange').value = String(Math.round(state.explode * 100));
-    if ($('#explodeVal')) $('#explodeVal').textContent = Math.round(state.explode * 100) + '%';
+    syncExplodeUi();
     engine.setExplode(state.explode);
 
     state.isolateId = null;
@@ -2326,6 +2354,7 @@ async function boot() {
   $('#btnLang').onclick = () => {
     state.lang = state.lang === 'th' ? 'en' : 'th';
     $('#btnLang').textContent = state.lang.toUpperCase();
+    applyDockLang();
     try { localStorage.setItem('md-lang', state.lang); } catch (_) {}
     renderDrawer();
     if (state.selectedId) renderDossier();
@@ -2366,10 +2395,57 @@ async function boot() {
       if (nextOn) loads.push(engine.ensureSystemLoaded(id));
     });
     if (loads.length) await Promise.all(loads);
+    if (beamNode === btn) spotlightSystem(btn);
     refreshBodyVisuals();
     if (!$('#workspace').classList.contains('drawer-closed') && state.activePanel === 'systems') renderDrawer();
     const lbl = btn.querySelector('.r-node-lbl b')?.textContent || '';
     toast(`${nextOn ? 'เปิด' : 'ซ่อน'}ระบบ${lbl}`);
+  });
+
+  // Hovering a system button spotlights that system and sends a beam to it
+  let beamNode = null, hoverTimer = 0;
+  const BEAM_AT = { nervous: [0, 1.63, 0.04], muscular: [0.10, 0.72, 0.03], skeletal: [-0.09, 0.62, 0.02], integumentary: [-0.10, 0.36, 0.02],
+    heart: [0.01, 1.33, 0.05], respiratory: [0.07, 1.36, 0.03], digestive: [0.03, 1.10, 0.06], urinary: [0.06, 1.12, -0.02], endocrine: [0.01, 1.46, 0.04] };
+  const beamVec = camera.position.clone();
+  function placeSysBeam() {
+    if (!beamNode) return;
+    const box = $('#viewport3d').getBoundingClientRect(), dot = beamNode.querySelector('.r-node-dot').getBoundingClientRect();
+    beamVec.set(...BEAM_AT[beamNode.dataset.radSys.split(',')[0].trim()]).project(camera);
+    const x0 = dot.left + dot.width / 2 - box.left, y0 = dot.top + dot.height / 2 - box.top;
+    const x1 = (beamVec.x + 1) / 2 * box.width, y1 = (1 - beamVec.y) / 2 * box.height;
+    const inView = beamVec.z < 1 && x1 > 0 && x1 < box.width && y1 > 0 && y1 < box.height;
+    const svg = $('#sysBeam');
+    svg.classList.toggle('on', inView);
+    if (!inView) return;
+    const mx = x0 + (x1 - x0) * 0.55;
+    const d = `M${x0.toFixed(1)} ${y0.toFixed(1)}C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    svg.querySelectorAll('path').forEach(p => p.setAttribute('d', d));
+    svg.querySelectorAll('circle').forEach(c => { c.setAttribute('cx', x1.toFixed(1)); c.setAttribute('cy', y1.toFixed(1)); });
+  }
+  function spotlightSystem(btn) {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => {
+      beamNode = btn;
+      const svg = $('#sysBeam');
+      if (btn) {
+        const nc = btn.style.getPropertyValue('--nc').trim();
+        const ids = btn.dataset.radSys.split(',').map(x => x.trim()).filter(id => engine.systemGroups[id]?.visible);
+        svg.style.setProperty('--nc', nc);
+        svg.classList.toggle('off-sys', !ids.length);
+        engine.setSystemFocus(ids, nc);
+        placeSysBeam();
+      } else {
+        svg.classList.remove('on', 'off-sys');
+        engine.setSystemFocus(null);
+      }
+      refreshBodyVisuals();
+    }, btn ? 110 : 60);
+  }
+  $$('#radialHud .r-node[data-rad-sys]').forEach(btn => {
+    btn.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') spotlightSystem(btn); });
+    btn.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') spotlightSystem(null); });
+    btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) spotlightSystem(btn); });
+    btn.addEventListener('blur', () => { if (beamNode === btn) spotlightSystem(null); });
   });
 
   // Right-Edge Curved Circular Glass Rail (#bioRightRail)
@@ -2422,12 +2498,48 @@ async function boot() {
   }
 
   $$('[data-cam]').forEach(b => b.onclick = () => applyStandardView(b.dataset.cam));
-  $('#explodeRange').oninput = e => {
-    state.explode = Number(e.target.value) / 100;
-    if ($('#explodeVal')) $('#explodeVal').textContent = e.target.value + '%';
-    engine.setExplode(state.explode);
+  let explodeRaf = 0, bubbleTimer = 0;
+  function setExplodeValue(v) {
+    state.explode = v;
+    syncExplodeUi();
+    engine.setExplode(v);
     requestRender();
-  };
+    $('.ex-track').classList.add('live');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => $('.ex-track').classList.remove('live'), 900);
+  }
+  function resetExplode() {
+    cancelAnimationFrame(explodeRaf);
+    const from = state.explode, t0 = performance.now();
+    if (!from) return;
+    if (calm.matches) { setExplodeValue(0); return; }
+    const step = now => {
+      const k = Math.max(0, Math.min(1, (now - t0) / 420));
+      setExplodeValue(k < 1 ? from * Math.pow(1 - k, 3) : 0);
+      if (k < 1) explodeRaf = requestAnimationFrame(step);
+    };
+    explodeRaf = requestAnimationFrame(step);
+  }
+  $('#explodeRange').oninput = e => { cancelAnimationFrame(explodeRaf); setExplodeValue(Number(e.target.value) / 100); };
+  $('#explodeRange').ondblclick = resetExplode;
+  $('#explodeVal').onclick = resetExplode;
+
+  const dockTabs = $$('.tcg-tabs [data-tcg]');
+  function setDockTab(btn) {
+    $('#bottomDock').dataset.tab = btn.dataset.tcg;
+    dockTabs.forEach(b => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+    syncSegThumbs();
+  }
+  dockTabs.forEach((b, i) => {
+    b.tabIndex = i ? -1 : 0;
+    b.onclick = () => setDockTab(b);
+    b.onkeydown = e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const next = dockTabs[(i + d + dockTabs.length) % dockTabs.length];
+      setDockTab(next); next.focus();
+    };
+  });
   $('#pulseRange')?.addEventListener('input', e => {
     if (!state.animatePulse) state.animatePulse = true;
     setPulseHr(Number(e.target.value), true);
@@ -2729,8 +2841,9 @@ async function boot() {
     new ResizeObserver(() => onResize()).observe($('#viewport3d'));
     if ($('#bioArcBox')) new ResizeObserver(() => { BC.w = 0; layoutBioArc(); }).observe($('#bioArcBox'));
   }
+  new ResizeObserver(syncSegThumbs).observe($('#bottomDock'));
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { BC.w = 0; layoutBioArc(); });
+    document.fonts.ready.then(() => { BC.w = 0; layoutBioArc(); syncSegThumbs(); });
   }
 
   let lastTs = performance.now();
@@ -2773,11 +2886,19 @@ async function boot() {
         spreadProgress: state.spreadOn ? state.spreadProgress : 0
       });
       if (phys) stepStethoscopeAudio(phys.beatPhase, phys.breath, state.simValues.cardiac.hr);
+      if (phys && !calm.matches) {
+        $('#tcBeat').style.opacity = phys.systole.toFixed(2);
+        $('#bcMainVal').style.transform = `scale(${(1 + phys.systole * 0.045).toFixed(3)})`;
+        // The line runs at screen rate and leans on the 25fps heart: R reaches the crest as S1 sounds (phase 0.02)
+        const lag = phys.beatPhase - 0.02 - beat.pos;
+        beat.pos += (lag - Math.round(lag)) * 0.1;
+      }
       lastAnimRender = now;
       needsRender = true;
     } else if (!state.animatePulse && state.stethoOn) {
       stepStethoscopeAudio(0, 0, state.simValues.cardiac.hr);
     }
+    stepPulseLine(dt);
 
     if (needsRender) {
       needsRender = false;
@@ -2791,6 +2912,7 @@ async function boot() {
       engine.updateCameraLights();
       renderer.render(scene, camera);
       updatePinnedLabels();
+      if (beamNode && camMoving) placeSysBeam();
     }
 
     // Live 2D Physiology Simulator Canvas (lightweight 2D canvas, runs smoothly whenever open!)
@@ -2801,6 +2923,7 @@ async function boot() {
   }
 
   applyTheme(state.theme);
+  applyDockLang();
   renderDrawer();
   refreshBodyVisuals();
   onResize();

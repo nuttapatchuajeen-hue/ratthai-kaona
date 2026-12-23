@@ -1173,6 +1173,30 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   const innerRing = new THREE.Mesh(innerRingGeom, innerRingMat);
   innerRing.position.y = 0.002;
   floorGroup.add(innerRing);
+  // Ripple that leaves the outer ring on every heartbeat, tinted by the pulse zone
+  const beatRingMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+  const beatRing = new THREE.Mesh(outerRingGeom, beatRingMat);
+  beatRing.position.y = 0.002;
+  floorGroup.add(beatRing);
+  const ringRest = { outer: new THREE.Color(0x00d4ff), opacity: 0.55 };
+  let ringTint = null; // null = the theme's own ring colour
+  let ringMotion = true;
+  function setPulseTint(css, still) {
+    ringTint = css ? new THREE.Color(css) : null;
+    ringMotion = !still;
+    if (!still) return;
+    outerRingMat.color.copy(ringTint || ringRest.outer);
+    outerRingMat.opacity = ringRest.opacity;
+    beatRingMat.opacity = 0;
+  }
+  function updateFloorPulse(dt, beatPhase, systole) {
+    if (!ringMotion) return;
+    outerRingMat.color.lerp(ringTint || ringRest.outer, 1 - Math.exp(-dt * 6));
+    outerRingMat.opacity = Math.min(1, ringRest.opacity + systole * 0.38);
+    beatRingMat.color.copy(outerRingMat.color);
+    beatRing.scale.setScalar(1 + beatPhase * 0.42);
+    beatRingMat.opacity = ringRest.opacity * 0.85 * Math.pow(1 - beatPhase, 2);
+  }
   scene.add(floorGroup);
 
   // 3D Cross-Section Laser Frame
@@ -1830,6 +1854,15 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     return m;
   }
 
+  // Temporary spotlight on some systems (hovering a system button): everything else becomes a shared faint ghost
+  let sysFocus = null;
+  let sysFocusHex = '#38f2c8';
+  const ghostMat = new THREE.MeshBasicMaterial({ color: 0x7fa6c9, transparent: true, opacity: 0.03, depthWrite: false });
+  function setSystemFocus(ids, hex) {
+    sysFocus = ids && ids.length ? new Set(ids) : null;
+    if (hex) sysFocusHex = hex;
+  }
+
   function getCustomMat(part, idx) {
     if (!part.overrideMat) {
       part.overrideMat = part.baseMats.map(m => cloneOrganicMaterial(m));
@@ -1839,6 +1872,8 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
 
   function applyVisuals(selectedCanonId, selectedZaName, hoveredZaName, highlightCanonIds, dimOthers, isolateCanonId, softFocusZoom = false, highlightHex = '#f59e0b') {
     const hlSet = new Set(highlightCanonIds || []);
+    ghostMat.clippingPlanes = clippingPlanes;
+    bloodFlowMesh.visible = showBloodFlow && (!sysFocus || sysFocus.has('arteries'));
 
     for (let i = 0; i < zaParts.length; i++) {
       const p = zaParts[i];
@@ -1852,13 +1887,17 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       p.group.visible = sexOk && !isHidden && !isoHide;
       if (!p.group.visible || !systemGroups[p.sys15].visible) continue;
 
+      if (sysFocus && !sysFocus.has(p.sys15)) {
+        for (let j = 0; j < p.meshes.length; j++) p.meshes[j].material = ghostMat;
+        continue;
+      }
       const isSelExact = !!(selectedZaName && p.zaName === selectedZaName);
       const isSelCanon = !!(selectedCanonId && p.canonId === selectedCanonId);
       const isActiveTarget = selectedZaName ? isSelExact : isSelCanon;
       const isHov = !!(hoveredZaName && p.zaName === hoveredZaName);
       const isHl = hlSet.has(p.canonId);
-      const isDimmed = (dimOthers && selectedCanonId && !isActiveTarget && !isHl) || (hlSet.size > 0 && !isHl && !isActiveTarget);
-      const isSoftDimmed = !isDimmed && softFocusZoom && !isActiveTarget && !isHl;
+      const isDimmed = !sysFocus && (dimOthers && selectedCanonId && !isActiveTarget && !isHl || hlSet.size > 0 && !isHl && !isActiveTarget);
+      const isSoftDimmed = !sysFocus && !isDimmed && softFocusZoom && !isActiveTarget && !isHl;
       const isFaded = p.faded || (cg && cg.faded);
       // Fat stays solid on its own, and turns to a faint shell while another structure is being studied
       const sysOp = p.fat ? (selectedCanonId && selectedCanonId !== p.canonId ? 0.16 : 1.0)
@@ -1871,7 +1910,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       }
 
       const isClipping = clippingPlanes && clippingPlanes.length > 0;
-      const needsCustom = isSelExact || isSelCanon || isHov || isHl || isDimmed || isSoftDimmed || isFaded || sysOp < 0.99 || currentMode === 'wireframe';
+      const needsCustom = isSelExact || isSelCanon || isHov || isHl || isDimmed || isSoftDimmed || isFaded || sysFocus || sysOp < 0.99 || currentMode === 'wireframe';
       for (let j = 0; j < p.meshes.length; j++) {
         if (!needsCustom) {
           p.meshes[j].material = p.baseMats[j];
@@ -1882,7 +1921,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         const m = getCustomMat(p, j);
         m.clippingPlanes = clippingPlanes;
         m.wireframe = currentMode === 'wireframe';
-        let op = sysOp;
+        let op = sysFocus && !p.fat && p.sys15 !== 'integumentary' ? Math.max(sysOp, 0.92) : sysOp;
         if (p.canonId === 'pericardium') op *= 0.38;
         if (p.baseOpacity < 1) op *= p.baseOpacity;
         if (isFaded) op *= 0.20;
@@ -1904,6 +1943,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
           else if (isSelCanon && selectedZaName) { ou.uHighlightColor.value.set('#0ea5e9'); ou.uHighlightStrength.value = 0.24; }
           else if (isHl) { ou.uHighlightColor.value.set(highlightHex); ou.uHighlightStrength.value = 0.85; }
           else if (isHov) { ou.uHighlightColor.value.set('#38f2c8'); ou.uHighlightStrength.value = 0.56; }
+          else if (sysFocus) { ou.uHighlightColor.value.set(sysFocusHex); ou.uHighlightStrength.value = 0.42; }
           else { ou.uHighlightStrength.value = 0.0; }
         } else {
           if (isSelExact) { m.emissive.set('#00e5ff'); m.emissiveIntensity = 0.42; }
@@ -1911,6 +1951,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
           else if (isSelCanon && selectedZaName) { m.emissive.set('#0e7490'); m.emissiveIntensity = 0.12; }
           else if (isHl) { m.emissive.set(highlightHex); m.emissiveIntensity = 0.44; }
           else if (isHov) { m.emissive.set('#38f2c8'); m.emissiveIntensity = 0.28; }
+          else if (sysFocus) { m.emissive.set(sysFocusHex); m.emissiveIntensity = 0.22; }
           else { m.emissive.set('#000000'); m.emissiveIntensity = 0; }
         }
         if (p.fat) m.emissiveIntensity *= 0.3; // pale and large: the full glow would wash it out
@@ -2047,6 +2088,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     sharedOrganicUniforms.uArterialPulse.value = systole;
     updateBloodFlow(dt, hr, systole);
     updateStethoRing(beatPhase);
+    updateFloorPulse(dt, beatPhase, systole);
     updateDiseaseSpread(dt, params.spreadProgress || 0, hr);
     const hs = 1.0 - systole * 0.052;
     const hsy = 1.0 - systole * 0.030;
@@ -2112,8 +2154,10 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     gridHelper.material.opacity = isDark ? 0.14 : 0.18;
     pedDiscMat.color.set(isDark ? 0x051c32 : 0xbae6fd);
     pedDiscMat.opacity = isDark ? 0.46 : 0.20;
-    outerRingMat.color.set(isDark ? 0x00d4ff : 0x0284c7);
-    outerRingMat.opacity = isDark ? 0.58 : 0.28;
+    ringRest.outer.set(isDark ? 0x00d4ff : 0x0284c7);
+    ringRest.opacity = isDark ? 0.58 : 0.28;
+    outerRingMat.color.copy(ringTint || ringRest.outer);
+    outerRingMat.opacity = ringRest.opacity;
     innerRingMat.color.set(isDark ? 0x38f2c8 : 0x0ea5e9);
     innerRingMat.opacity = isDark ? 0.36 : 0.20;
   }
@@ -2216,6 +2260,8 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     setSystemOpacity: (id, op) => { systemOpacity[id] = op; },
     ensureSystemLoaded,
     applyVisuals,
+    setSystemFocus,
+    setPulseTint,
     updateAnimation,
     setThemeLights,
     getStats,

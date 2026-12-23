@@ -1025,21 +1025,115 @@ a { color: var(--accent); text-decoration: none; }
 
 /* Expandable Surgical Instrument Drawer inside Bottom Dome */
 .tc-drawer {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 6px;
-  padding: 0 10px; margin-top: 0;
-  max-height: 0; overflow: hidden; opacity: 0; visibility: hidden;
-  border-radius: 12px;
+  --dw: min(940px, calc(100cqi - 130px));
+  display: grid; grid-template-rows: 0fr;
+  width: var(--dw); margin: 0 calc((100% - var(--dw)) / 2);
+  opacity: 0; visibility: hidden;
+  border-radius: 16px;
   background: var(--glass-strong);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border: 1px solid transparent;
-  transition: max-height .28s ease, opacity .2s ease, padding .28s ease, margin-top .28s ease, border-color .2s, visibility 0s linear .28s;
+  border: 1px solid rgba(var(--tc-rgb), 0.30);
+  box-shadow: var(--shadow-md);
+  transition: grid-template-rows .38s cubic-bezier(.2, .8, .2, 1), margin-top .38s cubic-bezier(.2, .8, .2, 1),
+    opacity .24s ease, visibility 0s linear .38s;
 }
 #bioArcConsole.open .tc-drawer {
-  max-height: 120px; padding: 7px 10px; margin-top: 6px;
-  opacity: 1; visibility: visible;
-  border-color: rgba(var(--tc-rgb), 0.30);
-  box-shadow: var(--shadow-md);
+  grid-template-rows: 1fr; margin-top: 6px;
+  opacity: 1; visibility: visible; pointer-events: auto;
   transition-delay: 0s;
+}
+#bioArcConsole.open .tz-tag { visibility: hidden; } /* the drawer already shows the render mode */
+.tcg-wrap {
+  min-height: 0; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+}
+.tcg { padding: 7px 12px 8px; min-width: 0; }
+.tcg:nth-of-type(even) { border-left: 1px solid var(--line); }
+.tcg:nth-of-type(n+3) { border-top: 1px solid var(--line); }
+.tcg h4 { margin: 0 0 4px; font-size: 10.5px; font-weight: 600; line-height: 1.4; color: var(--ink-3); }
+[data-theme="cyber"] .tcg h4 { color: var(--ink-2); }
+.tcg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; }
+.tcg .dock-btn[hidden], .tcg input[hidden] { display: none; }
+.dk-ic { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tcg-tabs { display: none; }
+
+/* Sliding selection shared by the pulse presets and render modes */
+.seg-slide {
+  position: relative; display: inline-flex; flex-wrap: wrap; gap: 2px;
+  border-radius: 999px; background: rgba(var(--tc-rgb), .07);
+}
+.seg-thumb {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none;
+  background: rgba(var(--tc-rgb), .22); border: 1px solid rgba(var(--tc-rgb), .54);
+  box-shadow: 0 0 12px rgba(var(--tc-rgb), .28); opacity: 0;
+}
+.seg-thumb.ready { transition: transform .34s cubic-bezier(.3, 1.3, .5, 1), width .34s cubic-bezier(.2, .8, .2, 1), opacity .2s, background .3s, border-color .3s; }
+[data-theme="aurora"] .seg-thumb { background: var(--accent); border-color: var(--accent); }
+.seg-slide .dock-btn { position: relative; }
+.seg-slide .dock-btn.on, [data-theme="aurora"] .seg-slide .dock-btn.on { background: transparent; border-color: transparent; box-shadow: none; }
+
+/* Explode slider: value bubble follows the thumb */
+.ex-track { position: relative; display: inline-flex; align-items: center; }
+.dock-slider.ex-slider .ex-track input { width: 96px; touch-action: manipulation; }
+.ex-bubble {
+  position: absolute; bottom: calc(100% + 1px); left: calc(8px + (100% - 16px) * var(--ex, 0)); z-index: 2;
+  transform: translateX(-50%) translateY(4px) scale(.85); opacity: 0; pointer-events: none;
+  padding: 1px 7px; border-radius: 999px; font: 600 10.5px/1.5 var(--font-mono);
+  color: var(--accent-ink); background: rgb(var(--hud-rgb));
+  transition: opacity .16s, transform .16s;
+}
+[data-theme="aurora"] .ex-bubble { color: #fff; }
+.ex-track.live .ex-bubble { opacity: 1; transform: translateX(-50%); }
+.ex-val {
+  min-width: 36px; padding: 2px 4px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  font: 600 11px/1.4 var(--font-mono); color: rgb(var(--hud-rgb));
+}
+.ex-val:hover { background: rgba(var(--hud-rgb), .14); }
+
+/* Glow behind the BPM readout; opacity is driven by the 3D heart's own beat */
+.tc-beat {
+  position: absolute; left: 50%; top: 22px; width: 250px; height: 78px; margin-left: -125px; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(var(--tc-rgb), .42), rgba(var(--tc-rgb), 0));
+}
+
+/* Beam from a hovered system button into the body */
+.sys-beam { --nc: #38f2c8; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.sys-beam.on { opacity: 1; }
+.sys-beam.off-sys { opacity: .35; }
+.sb-line { fill: none; stroke: var(--nc); stroke-width: 1.2; stroke-opacity: .45; }
+.sb-light { fill: none; stroke: color-mix(in srgb, var(--nc) 55%, #fff); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 14 100; stroke-dashoffset: 14; }
+[data-theme="aurora"] .sb-light { stroke: var(--nc); }
+.sb-end { fill: var(--nc); }
+.sb-ring { fill: none; stroke: var(--nc); stroke-width: 1.4; transform-box: fill-box; transform-origin: center; }
+.sys-beam.on .sb-light { animation: sbRun 1.1s cubic-bezier(.4, 0, .6, 1) infinite; }
+.sys-beam.on .sb-ring { animation: sbRing 1.1s ease-out infinite; }
+.sys-beam.off-sys .sb-light, .sys-beam.off-sys .sb-ring { animation: none; opacity: 0; }
+@keyframes sbRun { to { stroke-dashoffset: -100; } }
+@keyframes sbRing { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(2); opacity: 0; } }
+
+/* Narrow stage: one group at a time, switched by tabs */
+@container (max-width: 760px) {
+  .tc-drawer { --dw: calc(100cqi - 20px); }
+  .tcg-wrap { grid-template-columns: minmax(0, 1fr); }
+  .tcg-tabs { display: flex; gap: 2px; padding: 4px 6px 0; border-bottom: 1px solid var(--line); }
+  .tcg-tabs button {
+    flex: 1; min-height: 38px; padding: 4px 2px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+    color: var(--ink-2); font: 600 12px/1.3 var(--font-sans); cursor: pointer; transition: color .15s, border-color .2s;
+  }
+  .tcg-tabs button[aria-selected="true"] { color: rgb(var(--tc-rgb)); border-bottom-color: rgb(var(--tc-rgb)); }
+  .tcg, .tcg:nth-of-type(n) { display: none; border: 0; padding: 9px 10px 10px; }
+  .tcg h4 { display: none; }
+  .tc-drawer[data-tab="pulse"] [data-grp="pulse"], .tc-drawer[data-tab="view"] [data-grp="view"],
+  .tc-drawer[data-tab="surgery"] [data-grp="surgery"], .tc-drawer[data-tab="tissue"] [data-grp="tissue"] { display: block; animation: holoIn .22s both; }
+  .tcg-row { justify-content: center; gap: 6px; }
+  .tcg .dock-btn { min-height: 36px; padding: 4px 11px; font-size: 12px; }
+  .tcg .dock-select { height: 36px; font-size: 12px; }
+  .dock-slider.ex-slider { font-size: 12px; min-height: 36px; }
+  .dock-slider.ex-slider .ex-track input { width: 130px; }
+  .tcg .seg-slide { flex: 1 1 100%; flex-wrap: nowrap; }
+  .tcg .seg-slide .dock-btn { flex: 1 1 auto; justify-content: center; padding: 4px 5px; }
+  /* the open drawer holds the same tools, so the rail makes way for it */
+  #viewport3d:has(#bioArcConsole.open) #bioRightRail { opacity: 0; visibility: hidden; }
 }
 
 /* Minimized Floating Capsule (.minimized) */
@@ -1981,5 +2075,8 @@ a { color: var(--accent); text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tc-comet, .tc-trail, .hud-comet { display: none !important; }
-  .holo-in, #bioArcConsole.is-live .tc-flare, #bioArcConsole.is-live .tc-ripple { animation: none !important; }
+  .holo-in, #bioArcConsole.is-live .tc-flare, #bioArcConsole.is-live .tc-ripple,
+  .tcg, .sys-beam .sb-light, .sys-beam .sb-ring { animation: none !important; }
+  .sys-beam .sb-light { opacity: 0; }
+  .tc-drawer, .seg-thumb.ready, .ex-bubble, .sys-beam { transition: none !important; }
 }

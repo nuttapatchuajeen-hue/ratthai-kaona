@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261223_v16" />
+  <link rel="stylesheet" href="style.css?v=20261223_v18" />
   <link rel="stylesheet" href="radial-clear.css?v=20261223_v1" />
   <link rel="stylesheet" href="../css/hover-preview.css" />
   <script type="importmap">
@@ -292,6 +292,11 @@
           </div>
         </div>
 
+        <!-- Light beam from the hovered system button to that system in the body -->
+        <svg class="sys-beam" id="sysBeam" aria-hidden="true">
+          <path class="sb-line"/><path class="sb-light" pathLength="100"/><circle class="sb-end" r="4"/><circle class="sb-ring" r="9"/>
+        </svg>
+
         <!-- RIGHT-EDGE VERTICAL CURVED FLOATING GLASS RAIL (Solar-Atlas Signature HUD) -->
         <div id="bioRightRail" aria-label="เครื่องมือควบคุมมุมมองด่วน">
           <div class="rrail-items" id="bioRrailItems">
@@ -464,38 +469,33 @@
 
             <!-- Glowing Curved Semicircular SVG Pulse Dome -->
             <div class="tc-dome" id="bioDome">
+              <i class="tc-beat" id="tcBeat" aria-hidden="true"></i>
               <div class="tc-arc" id="bioArcBox">
                 <svg id="bcSvg" aria-hidden="true">
                   <defs>
-                    <linearGradient id="bcGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
-                      <stop offset="0" stop-color="#e8f8ff" stop-opacity=".82"/>
-                      <stop offset=".52" stop-color="#9ad8ff" stop-opacity=".34"/>
-                      <stop offset="1" stop-color="#9ad8ff" stop-opacity="0"/>
-                    </linearGradient>
-                    <linearGradient id="bcHaloGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
-                      <stop class="h0" offset="0"/>
-                      <stop class="h1" offset=".55"/>
-                      <stop class="h2" offset="1"/>
-                    </linearGradient>
-                    <filter id="bcBloom" x="-25%" y="-50%" width="150%" height="200%">
-                      <feGaussianBlur stdDeviation="4.5"/>
-                    </filter>
-                    <filter id="bcGlow" x="-20%" y="-40%" width="140%" height="180%">
-                      <feGaussianBlur stdDeviation="2.2" result="b"/>
-                      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    <!-- The line: brightest at the crest, gone at both legs -->
+                    <radialGradient id="bcGrad" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-opacity=".95"/>
+                      <stop offset=".5" stop-opacity=".62"/>
+                      <stop offset=".84" stop-opacity=".2"/>
+                      <stop offset="1" stop-opacity="0"/>
+                    </radialGradient>
+                    <!-- The light that travels with the heartbeat -->
+                    <radialGradient id="bcLitGrad" gradientUnits="userSpaceOnUse">
+                      <stop class="l0" offset="0"/>
+                      <stop class="l1" offset=".42"/>
+                      <stop class="l1" offset="1" stop-opacity="0"/>
+                    </radialGradient>
+                    <filter id="bcGlow" x="-10%" y="-40%" width="120%" height="180%">
+                      <feGaussianBlur stdDeviation="3"/>
                     </filter>
                   </defs>
-                  <path class="tc-base-arch"/>
-                  <path class="tc-halo"/>
-                  <path class="tc-track"/>
                   <g class="tc-ticks"></g>
-                  <path class="tc-fill" pathLength="1000"/>
-                  <path class="tc-trail t1" pathLength="1000"/>
-                  <path class="tc-trail t2" pathLength="1000"/>
-                  <path class="tc-trail t3" pathLength="1000"/>
+                  <path class="tc-track"/>
+                  <path class="tc-fill"/>
+                  <g class="tc-lit"><path class="glow"/><path/></g>
                   <path class="tc-hit"><title>ลากลูกแก้วซ้าย = ชีพจรช้า (35 BPM) · กลาง = ปกติ (72 BPM) · ขวา = ชีพจรเร็ว (180 BPM)</title></path>
                 </svg>
-                <i class="tc-comet" aria-hidden="true"></i>
                 <input id="pulseRange" type="range" min="35" max="180" value="72" aria-label="อัตราการเต้นของหัวใจ 35 ถึง 180 ครั้งต่อนาที" />
                 <span class="tc-knob" id="bcKnob" aria-hidden="true"><i class="tc-flare"></i><i class="tc-ripple"></i><i class="tc-ripple"></i></span>
               </div>
@@ -513,11 +513,11 @@
                 <button class="live-dot on" id="bcPulseDot" type="button" title="กลับสู่ชีพจรปกติ 72 BPM"><i></i><span>ปกติ 72</span></button>
                 <div class="tc-foot-mid">
                   <button id="bioArcToggle" type="button" aria-expanded="false" aria-controls="bottomDock">
-                    <span>ควบคุมชีพจร &amp; ผ่าตัด</span>
+                    <span data-en="Pulse &amp; surgery">ควบคุมชีพจร &amp; ผ่าตัด</span>
                     <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
                   </button>
                   <button id="bioArcMin" type="button" title="ย่อคอนโซลชีพจร" aria-label="ย่อคอนโซลชีพจร">
-                    <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+                    <svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg>
                   </button>
                 </div>
                 <button class="tz-tag" id="bcModeTag" type="button" title="คลิกสลับโหมดแสดงผล (สมจริง / X-Ray / โครงเส้น)">สมจริง</button>
@@ -525,61 +525,72 @@
             </div>
 
             <!-- Expandable Pulse Presets & Surgical Instrument Drawer -->
-            <div class="tc-drawer" id="bottomDock">
-              <div class="dock-group" title="ระดับชีพจรจำลองด่วน">
-                <button class="dock-btn" data-hr-preset="48" type="button">หลับลึก 48</button>
-                <button class="dock-btn on" data-hr-preset="72" type="button">ปกติ 72</button>
-                <button class="dock-btn" data-hr-preset="125" type="button">วิ่ง 125</button>
-                <button class="dock-btn" data-hr-preset="165" type="button">เต้นเร็ว 165</button>
-              </div>
-
-              <span class="dock-sep"></span>
-
-              <div class="dock-slider" title="แยกชั้นอวัยวะเพื่อผ่าศึกษา">
-                <label for="explodeRange">แยกชั้น <b id="explodeVal">0%</b></label>
-                <input id="explodeRange" type="range" min="0" max="100" value="0" />
-              </div>
-
-              <span class="dock-sep"></span>
-
-              <div class="dock-group" title="ตัดภาคตัดขวาง 3 มิติจริง">
-                <select id="sliceAxisSel" class="dock-select" aria-label="ระนาบตัดขวาง 3 มิติ">
-                  <option value="none">ไม่ตัดระนาบ</option>
-                  <option value="axial">ตัด Axial</option>
-                  <option value="sagittal">ตัด Sagittal</option>
-                  <option value="coronal">ตัด Coronal</option>
-                </select>
-                <input id="slicePosRange" class="dock-mini-range" type="range" min="5" max="98" value="76" hidden aria-label="ตำแหน่งระนาบตัด" />
-                <button class="dock-btn" id="btnSliceFlip" type="button" hidden title="กลับด้านการตัด">⇄</button>
-              </div>
-
-              <span class="dock-sep"></span>
-
-              <div class="dock-group" title="รูปแบบการแสดงผล 3 มิติ">
-                <button class="dock-btn on" data-render="anatomical" type="button">สมจริง</button>
-                <button class="dock-btn" data-render="xray" type="button">X-Ray</button>
-                <button class="dock-btn" data-render="wireframe" type="button">โครงเส้น</button>
-              </div>
-
-              <span class="dock-sep"></span>
-
-              <div class="dock-group">
-                <button class="dock-btn on" id="btnAnimPulse" type="button" title="เปิด/ปิดหัวใจเต้นและการหายใจ">
-                  <span class="pulse-dot"></span>ชีพจร
-                </button>
-                <button class="dock-btn on" id="btnBloodFlow" type="button" title="เปิด/ปิด อนุภาคเลือดแดง-ดำไหล 3 มิติตามชีพจร (B)">🩸 เลือดไหล</button>
-                <button class="dock-btn" id="btnStetho" type="button" title="เปิด/ปิด หูฟังแพทย์และเสียงหัวใจ Lub-Dub (S)">🩺 หูฟัง</button>
-                <button class="dock-btn" id="btnDissect" type="button" title="เปิด/ปิด โหมดมีดผ่าตัดลอกทีละชั้น (X)">✂️ ผ่าลอก</button>
-                <button class="dock-btn" id="btnSpread" type="button" title="เปิด/ปิด จำลองการแพร่กระจายโรค 3 มิติ (D)">🦠 แพร่โรค</button>
-                <button class="dock-btn on" id="btnCapillaries" type="button" title="เปิด/ปิด ข่ายหลอดเลือดแดงฝอย 6 เขตสำคัญ (สมอง หัวใจ ปอด ตับ ไต ปลายนิ้ว)">ฝอยเลือด</button>
-                <button class="dock-btn on" id="btnHeadlamp" type="button" title="เปิด/ปิด ไฟส่องผ่าตัดและประกายเนื้อเยื่อชุ่มชื้น (Endoscope Headlamp)">ไฟผ่าตัด</button>
-                <button class="dock-btn on" id="btnCapFine" type="button" title="เปิด/ปิด เลเยอร์เส้นเลือดฝอยทั่วตัว (แบบจำลอง ขยายใหญ่กว่าจริง)">ฝอยทั่วตัว</button>
-                <button class="dock-btn" id="btnFatSub" type="button" title="เปิด/ปิด ชั้นไขมันใต้ผิวหนังทั้งตัว (แบบจำลอง)">ไขมันใต้ผิว</button>
-                <button class="dock-btn on" id="btnFatOrgan" type="button" title="เปิด/ปิด ไขมันรอบไต หัวใจ และลำไส้ (แบบจำลอง)">ไขมันอวัยวะ</button>
-                <button class="dock-btn" id="btnAutoSpin" type="button" title="หมุนอัตโนมัติ">หมุน</button>
-                <button class="dock-btn" id="btnUnhideAll" type="button" hidden title="คืนอวัยวะที่ซ่อนไว้">คืนที่ซ่อน</button>
-                <button class="dock-btn" id="btnSnapshot" type="button" title="บันทึกภาพ PNG">PNG</button>
-                <button class="dock-btn" id="btnShareLink" type="button" title="คัดลอกลิงก์มุมมองนี้">ลิงก์</button>
+            <div class="tc-drawer" id="bottomDock" data-tab="pulse">
+              <div class="tcg-wrap">
+                <div class="tcg-tabs" role="tablist" aria-label="หมวดเครื่องมือ">
+                  <button type="button" role="tab" id="tcTab-pulse" data-tcg="pulse" aria-controls="tcGrp-pulse" aria-selected="true" data-en="Pulse">ชีพจร</button>
+                  <button type="button" role="tab" id="tcTab-view" data-tcg="view" aria-controls="tcGrp-view" aria-selected="false" data-en="View">มุมมอง</button>
+                  <button type="button" role="tab" id="tcTab-surgery" data-tcg="surgery" aria-controls="tcGrp-surgery" aria-selected="false" data-en="Surgery">ผ่าตัด</button>
+                  <button type="button" role="tab" id="tcTab-tissue" data-tcg="tissue" aria-controls="tcGrp-tissue" aria-selected="false" data-en="Tissue">ชั้นเนื้อเยื่อ</button>
+                </div>
+                <section class="tcg" id="tcGrp-pulse" data-grp="pulse" aria-label="ชีพจร">
+                  <h4 data-en="Pulse">ชีพจร</h4>
+                  <div class="tcg-row">
+                    <div class="seg-slide" role="group" aria-label="ระดับชีพจรจำลองด่วน"><i class="seg-thumb" aria-hidden="true"></i>
+                      <button class="dock-btn" data-hr-preset="48" type="button"><span data-en="Sleep 48">หลับลึก 48</span></button>
+                      <button class="dock-btn on" data-hr-preset="72" type="button"><span data-en="Rest 72">ปกติ 72</span></button>
+                      <button class="dock-btn" data-hr-preset="125" type="button"><span data-en="Run 125">วิ่ง 125</span></button>
+                      <button class="dock-btn" data-hr-preset="165" type="button"><span data-en="Fast 165">เต้นเร็ว 165</span></button>
+                    </div>
+                    <button class="dock-btn on" id="btnAnimPulse" type="button" title="เปิด/ปิดหัวใจเต้นและการหายใจ (Space)"><i class="pulse-dot"></i><span data-en="Beat">เต้น</span></button>
+                    <button class="dock-btn on" id="btnBloodFlow" type="button" title="เปิด/ปิด อนุภาคเลือดแดง-ดำไหล 3 มิติตามชีพจร (B)"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6C10 2.6 4.8 8.8 4.8 12.4a5.2 5.2 0 1 0 10.4 0C15.2 8.8 10 2.6 10 2.6Z"/></svg><span data-en="Blood flow">เลือดไหล</span></button>
+                    <button class="dock-btn" id="btnStetho" type="button" title="เปิด/ปิด หูฟังแพทย์และเสียงหัวใจ Lub-Dub (S)"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 3.5v4.8a4.2 4.2 0 0 0 8.4 0V3.5"/><path d="M8.7 12.5v1.6a3.4 3.4 0 0 0 6.8 0v-2.6"/><circle cx="15.5" cy="9.8" r="1.7"/></svg><span data-en="Stethoscope">หูฟัง</span></button>
+                  </div>
+                </section>
+                <section class="tcg" id="tcGrp-view" data-grp="view" aria-label="มุมมอง">
+                  <h4 data-en="View">มุมมอง</h4>
+                  <div class="tcg-row">
+                    <div class="seg-slide" role="group" aria-label="รูปแบบการแสดงผล 3 มิติ"><i class="seg-thumb" aria-hidden="true"></i>
+                      <button class="dock-btn on" data-render="anatomical" type="button"><span data-en="Realistic">สมจริง</span></button>
+                      <button class="dock-btn" data-render="xray" type="button">X-Ray</button>
+                      <button class="dock-btn" data-render="wireframe" type="button"><span data-en="Wireframe">โครงเส้น</span></button>
+                    </div>
+                    <button class="dock-btn" id="btnAutoSpin" type="button" title="หมุนอัตโนมัติ"><span data-en="Spin">หมุน</span></button>
+                    <button class="dock-btn" id="btnSnapshot" type="button" title="บันทึกภาพ PNG"><span data-en="PNG">PNG</span></button>
+                    <button class="dock-btn" id="btnShareLink" type="button" title="คัดลอกลิงก์มุมมองนี้"><span data-en="Link">ลิงก์</span></button>
+                  </div>
+                </section>
+                <section class="tcg" id="tcGrp-surgery" data-grp="surgery" aria-label="ผ่าตัด">
+                  <h4 data-en="Surgery">ผ่าตัด</h4>
+                  <div class="tcg-row">
+                    <div class="dock-slider ex-slider" title="แยกชั้นอวัยวะเพื่อผ่าศึกษา · ดับเบิลคลิกแถบเพื่อกลับเป็น 0%">
+                      <label for="explodeRange" data-en="Explode">แยกชั้น</label>
+                      <span class="ex-track"><input id="explodeRange" type="range" min="0" max="100" value="0" /><span class="ex-bubble" id="exBubble" aria-hidden="true">0%</span></span>
+                      <button class="ex-val" id="explodeVal" type="button" title="กลับเป็น 0%" aria-label="รีเซ็ตแยกชั้นเป็น 0%">0%</button>
+                    </div>
+                    <select id="sliceAxisSel" class="dock-select" aria-label="ระนาบตัดขวาง 3 มิติ">
+                      <option value="none" data-en="No slice">ไม่ตัดระนาบ</option>
+                      <option value="axial" data-en="Axial">ตัด Axial</option>
+                      <option value="sagittal" data-en="Sagittal">ตัด Sagittal</option>
+                      <option value="coronal" data-en="Coronal">ตัด Coronal</option>
+                    </select>
+                    <input id="slicePosRange" class="dock-mini-range" type="range" min="5" max="98" value="76" hidden aria-label="ตำแหน่งระนาบตัด" />
+                    <button class="dock-btn" id="btnSliceFlip" type="button" hidden title="กลับด้านการตัด" aria-label="กลับด้านการตัด">⇄</button>
+                    <button class="dock-btn" id="btnDissect" type="button" title="เปิด/ปิด โหมดมีดผ่าตัดลอกทีละชั้น (X)"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><path d="M7.8 7.4 16.5 15M7.8 12.6 16.5 5"/></svg><span data-en="Dissect">ผ่าลอก</span></button>
+                    <button class="dock-btn on" id="btnHeadlamp" type="button" title="เปิด/ปิด ไฟส่องผ่าตัดและประกายเนื้อเยื่อชุ่มชื้น (Endoscope Headlamp)"><span data-en="Headlamp">ไฟผ่าตัด</span></button>
+                    <button class="dock-btn" id="btnSpread" type="button" title="เปิด/ปิด จำลองการแพร่กระจายโรค 3 มิติ (D)"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4.2"/><path d="M10 2.5v3.3M10 14.2v3.3M2.5 10h3.3M14.2 10h3.3M4.7 4.7l2.3 2.3M13 13l2.3 2.3M15.3 4.7 13 7M7 13l-2.3 2.3"/></svg><span data-en="Disease spread">แพร่โรค</span></button>
+                    <button class="dock-btn" id="btnUnhideAll" type="button" hidden title="คืนอวัยวะที่ซ่อนไว้"><span data-en="Unhide all">คืนที่ซ่อน</span></button>
+                  </div>
+                </section>
+                <section class="tcg" id="tcGrp-tissue" data-grp="tissue" aria-label="ชั้นเนื้อเยื่อ">
+                  <h4 data-en="Tissue layers">ชั้นเนื้อเยื่อ</h4>
+                  <div class="tcg-row">
+                    <button class="dock-btn on" id="btnCapillaries" type="button" title="เปิด/ปิด ข่ายหลอดเลือดแดงฝอย 6 เขตสำคัญ (สมอง หัวใจ ปอด ตับ ไต ปลายนิ้ว)"><span data-en="Capillary beds">ฝอยเลือด</span></button>
+                    <button class="dock-btn on" id="btnCapFine" type="button" title="เปิด/ปิด เลเยอร์เส้นเลือดฝอยทั่วตัว (แบบจำลอง ขยายใหญ่กว่าจริง)"><span data-en="Body capillaries">ฝอยทั่วตัว</span></button>
+                    <button class="dock-btn" id="btnFatSub" type="button" title="เปิด/ปิด ชั้นไขมันใต้ผิวหนังทั้งตัว (แบบจำลอง)"><span data-en="Skin fat">ไขมันใต้ผิว</span></button>
+                    <button class="dock-btn on" id="btnFatOrgan" type="button" title="เปิด/ปิด ไขมันรอบไต หัวใจ และลำไส้ (แบบจำลอง)"><span data-en="Organ fat">ไขมันอวัยวะ</span></button>
+                  </div>
+                </section>
               </div>
             </div>
 
@@ -689,7 +700,7 @@
   <script src="js/data-structures.js?v=20261223_v6"></script>
   <script src="js/data-learning.js?v=20261223_v3"></script>
   <script src="js/imaging-sim.js?v=20261222_v2"></script>
-  <script type="module" src="js/app.js?v=20261223_v27"></script>
+  <script type="module" src="js/app.js?v=20261223_v28"></script>
   <script src="js/radial-clear.js?v=20261223_v1" defer></script>
   <script src="../js/hover-preview.js" defer></script>
 </body>
