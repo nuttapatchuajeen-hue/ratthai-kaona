@@ -485,3 +485,77 @@
 .bb8:hover .bb8__antenna:nth-child(2) { left: 50% !important; }
 .bb8:hover .bb8__antenna:nth-child(1) { right: 0.938em !important; }
 .bb8:hover .bb8__head::after { background-position: 0 0 !important; }
+
+/* ── ดวงอาทิตย์ / ดวงจันทร์ แทน BB-8 ─────────────────────────
+   กลางวัน = ดวงอาทิตย์โผล่พ้นเนินทรายด้านซ้าย (ศูนย์กลาง 2.813em 2.813em)
+   กลางคืน = ดวงจันทร์โผล่พ้นเนินทรายด้านขวา (ศูนย์กลาง 7.813em 2.813em)
+   ชิ้นส่วน BB-8 ยังอยู่ใน HTML แต่ซ่อนไว้ (ยังใช้ขนาดของมันจัดตำแหน่ง .bb8)
+   พระอาทิตย์คู่กับดวงจันทร์ดวงเล็กของเดิมเลิกใช้ */
+.tatto-1,
+.tatto-2,
+.gomrassen,
+.hermes,
+.chenini,
+.bb8__shadow { display: none; }
+.bb8__head-container,
+.bb8__body { visibility: hidden; }
+
+.bb8::before,
+.bb8::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: 0;
+  width: var(--bb8-diameter);
+  height: var(--bb8-diameter);
+  border-radius: 50%;
+  clip-path: inset(-3em -3em 1.063em -3em);   /* ส่วนล่างจมหลังเส้นขอบทราย */
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.bb8::after {   /* ดวงอาทิตย์ */
+  background: radial-gradient(circle at 50% 42%, #fffdf2 12%, #fff0b8 38%, #ffd263 68%, #ffb03b);
+  box-shadow: 0 0 0.35em #fff3c9, 0 0 1em #ffd277b3;
+}
+.bb8::before {  /* ดวงจันทร์ + หลุม */
+  opacity: 0;
+  background:
+    radial-gradient(circle at 1.25em 1.3em, #a9b8c6 0.4em, #dfe7ee 0.44em 0.48em, transparent 0.52em),
+    radial-gradient(circle at 2.75em 0.95em, #b3c1cd 0.22em, #e3eaf0 0.25em 0.28em, transparent 0.32em),
+    radial-gradient(circle at 2.95em 2.35em, #a3b3c2 0.52em, #dae3eb 0.56em 0.6em, transparent 0.64em),
+    radial-gradient(circle at 1.55em 2.65em, #aebdca 0.26em, #dfe7ee 0.29em 0.32em, transparent 0.36em),
+    radial-gradient(circle at 36% 30%, #fff 8%, #e6edf3 42%, #b9c8d6 74%, #8ea3b8);
+  box-shadow: 0 0 0.35em #eef5ff, 0 0 1em #a9c8f099;
+}
+
+/* วงแสงบนท้องฟ้า + แสงสะท้อนบนทราย (::after กลางวัน · .artificial__hidden::before กลางคืน) */
+.bb8-toggle__scenery::after,
+.artificial__hidden::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity var(--transition);
+}
+.bb8-toggle__scenery::after {
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 5.5em 1.7em at 2.813em 0, #ffe2a0b3, #ffc97059 45%, transparent) 0 100% / 100% 30% no-repeat,
+    radial-gradient(circle at 2.813em 2.813em, #ffe3a066 3.1em, #ffd98c3d 3.15em 4.2em, #ffd08026 4.25em 5.4em, transparent 7.5em) 0 0 / 100% 70% no-repeat;
+}
+.artificial__hidden::before {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 5em 1.7em at 7.813em 0, #dbe9ff73, #a9c4e633 50%, transparent) 0 100% / 100% 30% no-repeat,
+    linear-gradient(#0b16387a, #0b16387a) 0 100% / 100% 30% no-repeat,
+    radial-gradient(circle at 7.813em 2.813em, #b9d2ff33 3.1em, #a9c6fa21 3.15em 4.2em, #9dbdf514 4.25em 5.4em, transparent 7em) 0 0 / 100% 70% no-repeat;
+}
+
+.bb8-toggle__container { box-shadow: 0 0 1.4em #ffc97a47; }
+
+.bb8-toggle__checkbox:checked + .bb8-toggle__container { box-shadow: 0 0 1.4em #8fb4f033; }
+.bb8-toggle__checkbox:checked + .bb8-toggle__container .bb8-toggle__scenery::after,
+.bb8-toggle__checkbox:checked + .bb8-toggle__container .bb8::after { opacity: 0; }
+.bb8-toggle__checkbox:checked + .bb8-toggle__container .bb8::before,
+.bb8-toggle__checkbox:checked + .bb8-toggle__container .artificial__hidden::before { opacity: 1; }
