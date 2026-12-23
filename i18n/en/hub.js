@@ -599,5 +599,7 @@ MDI18N.add("hub",{"d":{
 "B-2 ซูมไม่รู้จบ":"B-2 Endless Zoom",
 "แอนิเมชันจากโค้ดล้วน":"An animation drawn entirely by code",
 "ORBITAL พ้นวงโคจร":"ORBITAL Beyond Our Orbit",
-"โครงการอวกาศสมมติ หมุนดาว 3 มิติได้":"A made-up space mission with 3D planets you can turn"
+"โครงการอวกาศสมมติ หมุนดาว 3 มิติได้":"A made-up space mission with 3D planets you can turn",
+"รถถังสไนเปอร์ 3 มิติ":"Tank Sniper 3D",
+"ยิงไกล 200–1,000 ม. กล้องซูมวัดระยะและวิถีกระสุนตก":"Long-range 200–1,000m tank combat with ballistic scope & bullet drop"
 }});
