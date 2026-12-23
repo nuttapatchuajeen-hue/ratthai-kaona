@@ -572,6 +572,11 @@
             </div>
           </div>
           <div id="sec-status" class="hint" style="margin-bottom:0.8rem"></div>
+          <div class="actions-row" id="sec-alert" style="margin-bottom:0.8rem" hidden>
+            <span class="hint" id="sec-alert-text"></span>
+            <button type="button" class="btn btn-sm" id="btn-alert-test">ส่งอีเมลทดสอบ</button>
+            <span class="hint" id="sec-alert-result" role="status"></span>
+          </div>
           <div style="overflow-x:auto">
             <table class="tbl">
               <thead><tr><th>เวลา</th><th>ผล</th><th>อุปกรณ์</th><th>เครือข่าย</th><th>บัญชี</th></tr></thead>
@@ -1434,18 +1439,27 @@
     function renderSecurity() {
       const badge = $('tab-sec-badge');
       const body = $('sec-rows');
+      $('sec-alert').hidden = true;
+      $('sec-alert-result').textContent = '';
       if (!state.security) {
         badge.hidden = true;
         $('sec-status').textContent = '';
         body.innerHTML = '<tr><td colspan="5" class="hint">โหลดประวัติไม่สำเร็จ — กด "⟳ โหลดล่าสุด" เพื่อลองใหม่</td></tr>';
         return;
       }
-      const { events, failed_24h: bad } = state.security;
+      const { events, failed_24h: bad, alerts } = state.security;
       badge.textContent = bad;
       badge.hidden = !bad;
       $('sec-status').textContent = bad
         ? `⚠ 24 ชม. ที่ผ่านมา มีการใส่รหัสผิดจากเครือข่ายอื่น ${bad.toLocaleString('th-TH')} ครั้ง`
         : '24 ชม. ที่ผ่านมา ไม่มีการใส่รหัสผิดจากเครือข่ายอื่น';
+      if (alerts) {
+        $('sec-alert').hidden = false;
+        $('btn-alert-test').hidden = !alerts.ready;
+        $('sec-alert-text').textContent = alerts.ready
+          ? `อีเมลเตือนเปิดอยู่ ส่งไปที่ ${alerts.to} เมื่อมีการเข้าจากเครือข่ายใหม่ เปลี่ยนรหัสผ่าน หรือใส่รหัสผิดจนถูกระงับ`
+          : 'อีเมลเตือนยังไม่เปิด — ยังไม่ได้ใส่คีย์ Resend';
+      }
 
       const isOk = (e) => e.event === 'success' || e.event === 'password_changed';
       const rows = events.filter((e) => state.securityFilter === 'all' || isOk(e) === (state.securityFilter === 'ok'));
@@ -1594,6 +1608,17 @@
         document.querySelectorAll('#sec-filter-btns button').forEach(x => x.classList.toggle('btn-primary', x === b));
         renderSecurity();
       });
+    });
+
+    $('btn-alert-test').addEventListener('click', async () => {
+      const btn = $('btn-alert-test'), out = $('sec-alert-result');
+      btn.disabled = true;
+      out.textContent = 'กำลังส่ง…';
+      try {
+        await apiFetch('/api/auth', { method: 'POST', body: JSON.stringify({ action: 'test-alert' }) });
+        out.textContent = 'ส่งแล้ว ดูในกล่องจดหมาย ถ้าไม่เจอให้ดูในสแปม';
+      } catch (err) { out.textContent = 'ส่งไม่สำเร็จ: ' + err.message; }
+      btn.disabled = false;
     });
 
     // Change Password Modal
