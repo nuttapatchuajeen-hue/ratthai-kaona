@@ -854,16 +854,27 @@ a { color: var(--accent); text-decoration: none; }
 #bioArcConsole.tc-drag .tc-hit { cursor: grabbing; }
 
 .tc-comet {
-  position: absolute; left: 0; top: 0; width: 56px; height: 3px; border-radius: 2px; pointer-events: none;
-  offset-anchor: 90% 50%; offset-rotate: auto; offset-distance: 0%; opacity: 0;
-  background: linear-gradient(90deg, rgba(var(--tc-rgb), 0), rgba(var(--tc-rgb), .48) 52%, rgba(255, 255, 255, .92) 88%, rgba(255, 255, 255, 0));
-  filter: drop-shadow(0 0 4px rgba(var(--tc-rgb), .95));
+  position: absolute; left: 0; top: 0; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
+  offset-anchor: 50% 50%; offset-rotate: 0deg; offset-distance: 0%; opacity: 0;
+  background: #fff; box-shadow: 0 0 5px 1px #fff, 0 0 12px 3px rgba(var(--tc-rgb), .9);
   animation: tcComet var(--tc-spd) linear infinite;
 }
-.tc-comet::after {
-  content: ""; position: absolute; right: 3px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
-  border-radius: 50%; background: #fff;
-  box-shadow: 0 0 5px 1px #fff, 0 0 12px 3px rgba(var(--tc-rgb), .9);
+/* Comet tail: dashes drawn on the ECG path itself, so it bends with every spike (path length normalised to 1000) */
+.tc-trail {
+  fill: none; pointer-events: none; opacity: 0; stroke: rgb(var(--tc-rgb)); stroke-linejoin: round;
+  stroke-dasharray: var(--len) 3000px;
+  animation: tcComet var(--tc-spd) linear infinite, tcTrail var(--tc-spd) linear infinite;
+}
+.tc-trail.t1 { --len: 90px; stroke-width: 2; stroke-opacity: .30; }
+.tc-trail.t2 { --len: 54px; stroke-width: 2.4; stroke-opacity: .50; }
+.tc-trail.t3 { --len: 22px; stroke-width: 2.4; stroke: #fff; stroke-opacity: .80; }
+@keyframes tcTrail {
+  0% { stroke-dashoffset: var(--len); }
+  58%, 100% { stroke-dashoffset: calc(var(--len) - 1000px); }
+}
+@keyframes tcTrailRev {
+  0% { stroke-dashoffset: 0px; }
+  58%, 100% { stroke-dashoffset: -1000px; }
 }
 @keyframes tcComet {
   0%   { offset-distance: 0%; opacity: 0; }
@@ -875,9 +886,10 @@ a { color: var(--accent); text-decoration: none; }
 
 #bioArcConsole.st-pause .tc-halo,
 #bioArcConsole.st-pause .tc-arc::before { opacity: .35; }
-#bioArcConsole.st-pause .tc-comet { animation-play-state: paused; visibility: hidden; }
+#bioArcConsole.st-pause :is(.tc-comet, .tc-trail) { animation-play-state: paused; visibility: hidden; }
 #bioArcConsole.st-pause .tc-flare { opacity: .26; transform: scaleX(.55); }
-#bioArcConsole.st-brady .tc-comet { animation-direction: reverse; offset-rotate: reverse; }
+#bioArcConsole.st-brady :is(.tc-comet, .tc-trail) { animation-direction: reverse; }
+#bioArcConsole.st-brady .tc-trail { animation-name: tcComet, tcTrailRev; }
 
 #pulseRange {
   position: absolute; left: 50%; top: 0; width: 1px; height: 1px; margin: 0; padding: 0;
@@ -1968,6 +1980,6 @@ a { color: var(--accent); text-decoration: none; }
   .dock { padding: 5px 8px; gap: 5px; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tc-comet, .hud-comet { display: none !important; }
+  .tc-comet, .tc-trail, .hud-comet { display: none !important; }
   .holo-in, #bioArcConsole.is-live .tc-flare, #bioArcConsole.is-live .tc-ripple { animation: none !important; }
 }

@@ -5,7 +5,7 @@
    CT/MRI ซิงก์ 3 มิติ · แบบทดสอบ SRS 3D/NL · โหมดวิชาการและประชาชน
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRealisticStudio } from './realistic-engine.js?v=20261223_v6';
+import { createRealisticStudio } from './realistic-engine.js?v=20261223_v23';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -47,6 +47,9 @@ const state = {
   spreadSavedHr: 72,
   showCapillaries: true,
   headlampOn: true,
+  showCapFine: true,
+  showFatSub: false,
+  showFatOrgan: true,
   radialOpen: true,
   renderMode: 'anatomical',
   animatePulse: true,
@@ -495,6 +498,9 @@ async function boot() {
     if ($('#stBpmLbl')) $('#stBpmLbl').textContent = `${hr} BPM`;
     $('#btnCapillaries')?.classList.toggle('on', state.showCapillaries);
     $('#btnHeadlamp')?.classList.toggle('on', state.headlampOn);
+    $('#btnCapFine')?.classList.toggle('on', state.showCapFine);
+    $('#btnFatSub')?.classList.toggle('on', state.showFatSub);
+    $('#btnFatOrgan')?.classList.toggle('on', state.showFatOrgan);
     $('#btnAutoSpin')?.classList.toggle('on', state.autoSpin);
     $('#rrSpin')?.classList.toggle('on', state.autoSpin);
     $('#rrXray')?.classList.toggle('on', state.renderMode === 'xray');
@@ -593,6 +599,7 @@ async function boot() {
     svg.querySelector('.tc-halo')?.setAttribute('d', ecgFull);
     svg.querySelector('.tc-track')?.setAttribute('d', ecgFull);
     svg.querySelector('.tc-fill')?.setAttribute('d', ecgRange);
+    svg.querySelectorAll('.tc-trail').forEach(p => p.setAttribute('d', ecgFull));
     if (BC_OFFSET) {
       const comet = $('#bioArcBox .tc-comet');
       if (comet) comet.style.offsetPath = `path('${ecgFull}')`;
@@ -1244,9 +1251,27 @@ async function boot() {
   }
 
   /* ── 4. Selecting Structures & Right Clinical Dossier ─────────────────── */
+  function setFat(kind, on) {
+    const sub = kind === 'sub';
+    state[sub ? 'showFatSub' : 'showFatOrgan'] = on;
+    $(sub ? '#btnFatSub' : '#btnFatOrgan')?.classList.toggle('on', on);
+    engine.setFatVisible(kind, on).then(ok => {
+      refreshBodyVisuals();
+      if (!ok) toast('โหลดชั้นไขมันไม่สำเร็จ ลองกดอีกครั้ง');
+    });
+    refreshBodyVisuals();
+    const name = sub ? 'ไขมันใต้ผิวหนัง' : 'ไขมันรอบไต หัวใจ และลำไส้';
+    toast(on ? `แสดง${name} (แบบจำลอง)` : `ซ่อน${name}`);
+  }
+
   function selectStructure(canonId, shouldFocus, zaName = null, hitPoint = null) {
     const meta = window.ATLAS_STRUCT_MAP[canonId];
     if (!meta) return;
+    if (canonId === 'adipose_tissue') { // opened from search while its layer is off
+      const sub = /^Subcutaneous/.test(zaName || '');
+      if (sub && !state.showFatSub) setFat('sub', true);
+      else if (!sub && !state.showFatOrgan && (zaName || !state.showFatSub)) setFat('organ', true);
+    }
     if (meta.sex !== 'both' && meta.sex !== state.sex) setSex(meta.sex);
     state.selectedId = canonId;
     state.selectedZaName = zaName;
@@ -1363,7 +1388,9 @@ async function boot() {
     const subEl = $('#dosSubpart');
     if (state.selectedZaName) {
       subEl.hidden = false;
-      subEl.textContent = `ชิ้นส่วนจริงที่คลิก (Z-Anatomy): ${state.selectedZaName}`;
+      const src = (engine.zaByName.get(state.selectedZaName) || {}).source;
+      const srcLabel = src === 'model' ? 'แบบจำลองตามตำรากายวิภาค (ไม่ใช่ข้อมูลสแกนจริง)' : `ชิ้นส่วนจริงที่คลิก (${src === 'hra' ? 'Human Reference Atlas' : 'Z-Anatomy'})`;
+      subEl.textContent = `${srcLabel}: ${state.selectedZaName}`;
     } else {
       subEl.hidden = true;
     }
@@ -1420,9 +1447,10 @@ async function boot() {
         return rm ? `<button class="s-link" data-jump="${rid}" type="button">${esc(rm.th)}</button>` : '';
       }).join('');
       const cg = engine.canonGroups[meta.id];
-      const realPartsList = cg ? cg.parts.slice(0, 14) : [];
+      const sexParts = cg ? cg.parts.filter(p => p.sex === 'both' || p.sex === state.sex) : [];
+      const realPartsList = sexParts.slice(0, 18);
       const realPartsHtml = realPartsList.length
-        ? `<div class="sec-lbl">ชิ้นส่วน 3 มิติจริงในกลุ่มนี้ (${cg.parts.length} ชิ้น — คลิกเพื่อเน้นเฉพาะจุด)</div>
+        ? `<div class="sec-lbl">ชิ้นส่วน 3 มิติในกลุ่มนี้ (${sexParts.length} ชิ้น — คลิกเพื่อเน้นเฉพาะจุด)</div>
            <div class="sys-struct-list">${realPartsList.map(p => `<button class="s-link ${state.selectedZaName === p.zaName ? 'on' : ''}" data-pickza="${esc(p.zaName)}" type="button">${esc(p.zaName)}</button>`).join('')}</div>`
         : '';
       const actHtml = (meta.actions && meta.actions.length)
@@ -2131,6 +2159,8 @@ async function boot() {
            • <a class="ref-inline-link" href="https://openstax.org/details/books/anatomy-and-physiology-2e" target="_blank" rel="noopener"><b>OpenStax Anatomy &amp; Physiology 2e</b></a> (Rice University) — CC BY 4.0<br/>
            • <a class="ref-inline-link" href="https://www.ncbi.nlm.nih.gov/books/NBK430685/" target="_blank" rel="noopener"><b>NCBI StatPearls</b></a> (National Library of Medicine, NIH)<br/>
            • <b>Web Draco GLB Exports</b> (nqwrc/3d-anatomy) — CC BY-NC-SA 4.0<br/>
+           • <b>Human Reference Atlas</b> (HuBMAP · Kristen Browne, Heidi Schlehlein) — CC BY 4.0: มดลูก ท่อนำไข่ รังไข่ เต้านม (ลดความละเอียดและจัดตำแหน่งใหม่ เต้านมซ้ายกลับด้านจากข้างขวา)<br/>
+           • ชิ้นที่ลงท้าย <b>(schematic)</b> เช่น ช่องคลอดและอวัยวะเพศภายนอก เป็นแบบจำลองที่ปั้นตามตำรา<br/>
            • ใช้งานเพื่อการศึกษาเท่านั้น (Non-commercial educational use) ไม่ใช่เครื่องมือทางการแพทย์สำหรับวินิจฉัยหรือรักษาโรค</p>
       </div>
     `;
@@ -2529,6 +2559,15 @@ async function boot() {
     requestRender();
     toast(state.headlampOn ? 'เปิดไฟส่องผ่าตัดและประกายเนื้อเยื่อชุ่มชื้น' : 'ปิดไฟส่องผ่าตัด');
   });
+  $('#btnCapFine')?.addEventListener('click', () => {
+    state.showCapFine = !state.showCapFine;
+    engine.setFineCapillariesVisible(state.showCapFine);
+    $('#btnCapFine').classList.toggle('on', state.showCapFine);
+    refreshBodyVisuals();
+    toast(state.showCapFine ? 'แสดงเส้นเลือดฝอยทั่วตัว (แบบจำลอง ขยายใหญ่กว่าจริง)' : 'ซ่อนเส้นเลือดฝอยทั่วตัว');
+  });
+  $('#btnFatSub')?.addEventListener('click', () => setFat('sub', !state.showFatSub));
+  $('#btnFatOrgan')?.addEventListener('click', () => setFat('organ', !state.showFatOrgan));
   $('#btnAutoSpin').onclick = () => {
     state.autoSpin = !state.autoSpin;
     syncHudStatus();

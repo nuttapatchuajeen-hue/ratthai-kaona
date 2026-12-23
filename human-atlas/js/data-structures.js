@@ -2728,6 +2728,30 @@ window.ATLAS_STRUCTURES = [
   }),
 
   S({
+    id: 'vagina_vulva', fma: 'FMA:19949', system: 'reproductive', region: 'pelvis', sex: 'female', core: false,
+    th: 'ช่องคลอดและอวัยวะเพศหญิงภายนอก', en: 'Vagina & Vulva', la: 'Vagina et Vulva',
+    summary: 'ช่องคลอดเป็นท่อกล้ามเนื้อยืดหยุ่นที่ทอดจากปากมดลูกลงมาเปิดที่ Vestibule ผนังหน้าและหลังแนบกันในภาวะปกติ ส่วนอวัยวะเพศภายนอก (Vulva) ประกอบด้วยแคมใหญ่ แคมเล็ก คลิตอริส และ Vestibular bulbs — ส่วนนี้ในโมเดลเป็นแบบจำลองที่ปั้นตามตำรา ไม่ใช่ข้อมูลสแกนจริง',
+    location: 'ช่องคลอดอยู่ระหว่างกระเพาะปัสสาวะ/ท่อปัสสาวะ (หน้า) กับลำไส้ตรง (หลัง) · Vulva อยู่ที่ Perineum ใต้ Pubic symphysis',
+    measurements: 'ช่องคลอดยาว ~7–10 ซม. (ผนังหลังยาวกว่าผนังหน้า) · ท่อปัสสาวะหญิงยาว ~4 ซม.',
+    substructures: ['Vaginal fornices (รอบปากมดลูก)', 'Labia majora & Labia minora', 'Clitoris: Glans, Body & Crura', 'Bulbs of vestibule & Greater vestibular (Bartholin) glands'],
+    relations: ['uterus','urinary_bladder','rectum_anus','pelvic_girdle'],
+    vascular: {
+      arterial: 'Vaginal & Uterine arteries (จาก Internal iliac) · Vulva: Internal & External pudendal arteries',
+      venous: 'Vaginal venous plexus → Internal iliac vein',
+      lymphatic: 'ส่วนบน → Internal/External iliac nodes · ส่วนล่างและ Vulva → Superficial inguinal nodes',
+      nerve: 'ส่วนล่าง ~1/5 และ Vulva: Pudendal nerve (S2–S4) · ส่วนบน: Uterovaginal plexus',
+      links: ['uterus','urinary_bladder','rectum_anus']
+    },
+    physiology: { summary: 'เยื่อบุ Stratified squamous สะสม Glycogen ภายใต้ฤทธิ์ Estrogen ให้ Lactobacilli เปลี่ยนเป็นกรดแลกติก ทำให้ช่องคลอดเป็นกรดและป้องกันการติดเชื้อ', values: ['pH ปกติในวัยเจริญพันธุ์: ~3.8–4.5'], simId: 'endocrine' },
+    clinical: {
+      conditions: ['Bacterial vaginosis (pH > 4.5, Clue cells)', 'Vulvovaginal candidiasis (คัน ตกขาวเป็นก้อน pH มักปกติ)', 'Bartholin gland cyst / abscess', 'Pelvic organ prolapse (Cystocele, Rectocele)'],
+      exam: 'Speculum exam, Bimanual exam และตรวจ pH / Wet mount ของตกขาว',
+      nl: 'NL Step 1–3: Posterior fornix ติดกับ Pouch of Douglas จึงใช้เจาะดูของเหลวในช่องท้อง (Culdocentesis) ได้'
+    },
+    etymology: { roots: ['ละติน vagina = ฝักดาบ', 'ละติน vulva = สิ่งห่อหุ้ม'], related: ['Vaginitis', 'Colposcopy (กรีก kolpos = ช่องคลอด)'] }
+  }),
+
+  S({
     id: 'mammary_glands', fma: 'FMA:57991', system: 'reproductive', region: 'thorax', sex: 'female', core: false,
     th: 'ต่อมน้ำนม (Mammary Glands)', en: 'Mammary Glands', la: 'Glandulae mammariae',
     summary: 'ต่อมเหงื่อดัดแปลงพิเศษที่วางบนพังผืดหน้ากล้ามเนื้อ Pectoralis major ประกอบด้วยกลีบสร้างน้ำนม 15–20 กลีบ ยึดพยุงด้วยเอ็น Cooper ligaments มีความสำคัญทั้งในการเลี้ยงทารกและด้านมะเร็งวิทยาคลินิก',
@@ -3116,6 +3140,43 @@ window.ATLAS_STRUCTURES = [
       role: 'เป็นจุดส่งออกซิเจน สารอาหาร และเก็บของเสียให้ทุกเซลล์ในร่างกาย โดยเม็ดเลือดแดงต้องต่อแถวเรียงเดี่ยวไหลผ่านทีละเม็ด',
       warnings: ['ปลายนิ้วมือ–เท้าซีดคล้ำ เย็นผิดปกติ หรือกดเล็บแล้วสีชมพูกลับมาช้าเกิน 2 วินาที', 'มีจุดเลือดออกสีแดงเล็ก ๆ ใต้ผิวหนัง (กดไม่จาง) หรือฟกช้ำง่าย', 'เบาหวานคุมไม่ได้จนตามัว ชาปลายเท้า หรือปัสสาวะเป็นฟอง (หลอดเลือดฝอยเสื่อม)'],
       care: 'คุมระดับน้ำตาล ความดัน และไขมันในเลือด งดบุหรี่ (นิโคตินทำให้หลอดเลือดฝอยหดตีบ) และออกกำลังกายแอโรบิกสม่ำเสมอเพื่อกระตุ้นการสร้างหลอดเลือดฝอยใหม่'
+    }
+  }),
+  S({
+    id: 'adipose_tissue', fma: 'FMA:20110', system: 'integumentary', region: 'abdomen', core: false, citizen: true,
+    microLink: { href: 'histology.html#specimen=skin', label: '🔬 ดูชั้นไขมันใต้ผิวหนังระดับจุลภาค (3D) →' },
+    th: 'เนื้อเยื่อไขมัน (Adipose Tissue)', en: 'Adipose Tissue (Subcutaneous & Visceral Fat)', la: 'Textus adiposus',
+    summary: 'เนื้อเยื่อเกี่ยวพันที่เซลล์ไขมัน (Adipocytes) รวมกันเป็นพูสีเหลือง คั่นด้วยผนังพังผืดบาง ๆ ทำหน้าที่เก็บพลังงาน กันความร้อน รองรับแรงกระแทก และหลั่งฮอร์โมน',
+    location: 'ใต้ผิวหนังทั่วตัว (หนาที่หน้าท้อง สะโพก ก้น และต้นขา บางที่หลังมือ หลังเท้า และหนังศีรษะ) และในช่องอก–ช่องท้อง เช่น รอบไต บนผิวหัวใจ ในเยื่อแขวนลำไส้ และโอเมนตัม',
+    measurements: 'สัดส่วนต่อน้ำหนักตัวในผู้ใหญ่ทั่วไปโดยประมาณ: ชาย 15–25% · หญิง 25–35% · ให้พลังงาน ~9 กิโลแคลอรีต่อไขมันบริสุทธิ์ 1 กรัม · ความหนาในโมเดลเป็นค่าประมาณ แต่ละคนต่างกันมาก',
+    substructures: [
+      'Subcutaneous fat — ไขมันใต้ผิวหนัง เป็นไขมันส่วนใหญ่ของร่างกาย',
+      'Perirenal fat — ไขมันหุ้มไตและต่อมหมวกไต ช่วยพยุงและกันกระแทก',
+      'Epicardial fat — ไขมันบนผิวหัวใจ อยู่ตามร่องที่หลอดเลือดหัวใจทอดผ่าน',
+      'Mesenteric fat — ไขมันในเยื่อแขวนลำไส้ ล้อมหลอดเลือดที่เลี้ยงลำไส้',
+      'White / Brown adipose — ไขมันขาวเก็บพลังงาน ไขมันน้ำตาลเผาผลาญสร้างความร้อน (เด่นในทารก)'
+    ],
+    relations: ['right_kidney', 'coronary_arteries', 'small_intestine', 'mammary_glands'],
+    physiology: {
+      summary: 'หลังอาหาร อินซูลินกระตุ้นให้เก็บไตรกลีเซอไรด์ ช่วงอดอาหารหรือออกกำลังกาย แคทีโคลามีนกระตุ้นการสลายเป็นกรดไขมันอิสระและกลีเซอรอล เซลล์ไขมันยังหลั่ง Leptin (ลดความอยากอาหาร) และ Adiponectin (เพิ่มความไวต่ออินซูลิน)',
+      values: ['Leptin เพิ่มตามปริมาณไขมัน', 'Adiponectin มักลดลงเมื่อไขมันช่องท้องมาก', 'เอสโตรเจนทำให้หญิงสะสมที่สะโพกและต้นขามากกว่า ชายมักสะสมที่หน้าท้อง']
+    },
+    clinical: {
+      conditions: [
+        'โรคอ้วนลงพุงและ Metabolic syndrome (ไขมันช่องท้องสัมพันธ์กับเบาหวานชนิดที่ 2 และโรคหัวใจ)',
+        'Lipoma — ก้อนไขมันชนิดไม่ร้าย นุ่ม ขยับได้ใต้ผิวหนัง',
+        'Lipodystrophy — ไขมันกระจายตัวผิดปกติ หรือเป็นก้อนจากการฉีดอินซูลินซ้ำที่เดิม',
+        'Panniculitis — การอักเสบของชั้นไขมันใต้ผิวหนัง เช่น Erythema nodosum'
+      ],
+      exam: 'วัดรอบเอวและดัชนีมวลกาย (BMI) · วัดความหนาของชั้นไขมันด้วย Skinfold caliper · CT/MRI แยกไขมันใต้ผิวหนังกับไขมันช่องท้อง',
+      nl: 'NL Step 1–3: Hormone-sensitive lipase ถูกยับยั้งด้วยอินซูลินและกระตุ้นด้วยแคทีโคลามีน · บน CT ไขมันมีค่าประมาณ −100 HU · ฉีดยา Subcutaneous ที่หน้าท้องหรือต้นขา และหมุนเวียนตำแหน่ง'
+    },
+    etymology: { roots: ['ละติน adeps = ไขมันสัตว์'], related: ['Adipocyte', 'Adiponectin', 'Lipoma'] },
+    citizenInfo: {
+      where: 'ใต้ผิวหนังทั่วร่างกาย และรอบอวัยวะภายใน เช่น ไต หัวใจ และลำไส้',
+      role: 'เก็บพลังงานสำรอง ช่วยให้ร่างกายอบอุ่น กันกระแทก และสร้างฮอร์โมนควบคุมความหิว',
+      warnings: ['รอบเอวเกินเกณฑ์คนเอเชีย: ชายตั้งแต่ 90 ซม. หญิงตั้งแต่ 80 ซม.', 'ก้อนใต้ผิวหนังที่โตเร็ว แข็ง เจ็บ หรือขยับไม่ได้ ควรให้แพทย์ตรวจ'],
+      care: 'กินอาหารพอดี ลดน้ำตาลและของทอด ออกกำลังกายแบบแอโรบิกร่วมกับฝึกกล้ามเนื้อ และนอนให้พอ'
     }
   })
 ];

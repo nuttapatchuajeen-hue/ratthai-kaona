@@ -10,6 +10,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildHraFemaleEntries, buildSchematicFemaleEntries, LABIAL_BRANCHES, labialBranchGeometry, THIGH_CUTANEOUS_BRANCH, thighBranchGeometry, URETER, femaleUreterGeometry } from './female-anatomy.js?v=20261223_v8';
+import { buildCapillaryLayer } from './capillary-layer.js?v=20261223_v4';
+import { buildFatEntries } from './fat-layer.js?v=20261223_v2';
 
 /* ── 1. Classify every Z-Anatomy mesh (2,827) into our 15 Organ Systems ─── */
 function classifySystem15(fileKey, rawName) {
@@ -845,18 +848,6 @@ function createSupplementalOrgans(clippingPlanes) {
   periSac.scale.set(0.95, 1.12, 0.88);
   periSac.position.set(0.014, 1.286, 0.034);
 
-  // 2. Rectum & Anal Canal descending cleanly from Sigmoid Colon to Pelvic Floor
-  const rectMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#C87D74'), roughness: 0.40, side: THREE.FrontSide, clippingPlanes: clippingPlanes || []
-  });
-  const rectCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.002, 0.845, -0.044),
-    new THREE.Vector3(0.000, 0.805, -0.052),
-    new THREE.Vector3(0.000, 0.768, -0.046),
-    new THREE.Vector3(0.000, 0.735, -0.036)
-  ]);
-  const rectMesh = new THREE.Mesh(new THREE.TubeGeometry(rectCurve, 22, 0.017, 14, false), rectMat);
-
   // 3. Thoracic Duct & Cisterna Chyli (L2 -> Left Venous Angle)
   const tdMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#34D399'), roughness: 0.32, side: THREE.FrontSide, clippingPlanes: clippingPlanes || []
@@ -906,7 +897,6 @@ function createSupplementalOrgans(clippingPlanes) {
 
   return [
     makeEntry('Fibrous & Serous Pericardium', 'pericardium', 'connective', [periSac], new THREE.Vector3(0, 0.02, 0.16)),
-    makeEntry('Rectum & Anal Canal', 'rectum_anus', 'digestive', [rectMesh], new THREE.Vector3(0, -0.06, -0.06)),
     makeEntry('Thoracic Duct & Cisterna Chyli', 'thoracic_duct', 'lymphatic', [cisterna, tdTube], new THREE.Vector3(0.04, 0.02, -0.05)),
     makeEntry('Left & Right Phrenic Nerves (C3–C5)', 'phrenic_nerve', 'nervous', phrMeshes, new THREE.Vector3(0, 0.03, 0.08)),
     makeEntry('Islets of Langerhans (Endocrine Pancreas)', 'pancreatic_islets', 'endocrine', islMeshes, new THREE.Vector3(0.04, 0, 0.09))
@@ -1078,71 +1068,6 @@ function createCapillaryBedEntries(clippingPlanes) {
     makeBed('Hepatic Sinusoidal Capillary Network', liverStrands,   0.00105, new THREE.Vector3(-0.08, 0.01, 0.12), false),
     makeBed('Renal Cortical Capillary Plexus',      renalStrands,   0.00095, new THREE.Vector3(0, 0, -0.09), false),
     makeBed('Digital Acral Capillary Loops',        digitalStrands, 0.00085, new THREE.Vector3(0, -0.02, 0.05), false)
-  ];
-}
-
-function createFemaleReproMeshes(clippingPlanes) {
-  const matR = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#C85E8A'), roughness: 0.38, clearcoat: 0.25,
-    side: THREE.DoubleSide, clippingPlanes: clippingPlanes || []
-  });
-  const matOv = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#E6BD88'), roughness: 0.36, clearcoat: 0.20,
-    side: THREE.DoubleSide, clippingPlanes: clippingPlanes || []
-  });
-  const matMam = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#DFA0B4'), roughness: 0.42, transparent: true, opacity: 0.72,
-    side: THREE.DoubleSide, clippingPlanes: clippingPlanes || []
-  });
-
-  const makeEntry = (zaName, canonId, meshes) => {
-    const g = new THREE.Group();
-    meshes.forEach(m => {
-      m.userData.zaName = zaName;
-      m.userData.structId = canonId;
-      m.userData.system = 'reproductive';
-      g.add(m);
-    });
-    return { zaName, canonId, group: g, meshes };
-  };
-
-  // Uterus & Cervix
-  const uBody = new THREE.Mesh(new THREE.SphereGeometry(0.025, 18, 16), matR);
-  uBody.scale.set(0.95, 1.38, 0.72);
-  uBody.position.set(0, 0.915, 0.014);
-  uBody.rotation.x = 0.55;
-  const uCerv = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.042, 14), matR);
-  uCerv.position.set(0, 0.872, 0.006);
-  uCerv.rotation.x = -0.22;
-
-  // Ovaries & Fallopian Tubes
-  const ovMeshes = [];
-  [-1, 1].forEach(s => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(s * 0.018, 0.934, 0.022),
-      new THREE.Vector3(s * 0.052, 0.940, 0.010),
-      new THREE.Vector3(s * 0.068, 0.924, 0.000)
-    ]);
-    ovMeshes.push(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.0038, 8, false), matR));
-    const ov = new THREE.Mesh(new THREE.SphereGeometry(0.011, 14, 12), matOv);
-    ov.scale.set(1.15, 0.85, 0.75);
-    ov.position.set(s * 0.058, 0.916, 0.004);
-    ovMeshes.push(ov);
-  });
-
-  // Mammary Glands
-  const mamMeshes = [];
-  [-1, 1].forEach(s => {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 16), matMam);
-    b.scale.set(1.05, 0.95, 0.62);
-    b.position.set(s * 0.078, 1.326, 0.112);
-    mamMeshes.push(b);
-  });
-
-  return [
-    makeEntry('Uterus & Cervix', 'uterus', [uBody, uCerv]),
-    makeEntry('Ovaries & Fallopian tubes', 'ovaries_tubes', ovMeshes),
-    makeEntry('Mammary glands', 'mammary_glands', mamMeshes)
   ];
 }
 
@@ -1579,6 +1504,11 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       faded: false,
       sex: entry.sex || 'both',
       isCapillaryBed: !!entry.isCapillaryBed,
+      isFineCapillary: !!entry.isFineCapillary, // whole-body capillary layer (capillary-layer.js)
+      host: entry.host || null,                 // organ that a fine bed or fat pad belongs to
+      fat: entry.fat || null,                   // 'sub' (under the skin) | 'organ' (fat-layer.js)
+      source: entry.source || null,           // 'hra' | 'model' for female parts
+      baseOpacity: entry.baseOpacity || 1,    // translucent shells (breast fat, labia majora)
       overrideMat: null
     };
     if (part.sex === 'female') entry.group.visible = false;
@@ -1586,6 +1516,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     zaByName.set(entry.zaName, part);
     if (canonGroups[entry.canonId]) canonGroups[entry.canonId].parts.push(part);
     if (entry.isCardiacCap) cardiacCapParts.push(part);
+    if (entry.host && visceralBreathParts.includes(entry.host)) visceralBreathBeds.push(part);
   }
 
   const cardiacCapParts = [];
@@ -1594,12 +1525,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   createFullBodySkinEntries(true, clippingPlanes).forEach(registerProceduralEntry);
   createSupplementalOrgans(clippingPlanes).forEach(registerProceduralEntry);
   createCapillaryBedEntries(clippingPlanes).forEach(registerProceduralEntry);
-  createFemaleReproMeshes(clippingPlanes).forEach(fe => {
-    fe.sys15 = 'reproductive';
-    fe.sex = 'female';
-    fe.explodeVec = new THREE.Vector3(0, -0.06, 0.12);
-    registerProceduralEntry(fe);
-  });
+  buildSchematicFemaleEntries(clippingPlanes).forEach(registerProceduralEntry);
 
   // Load English definitions dictionary asynchronously (non-blocking)
   let zaDefs = {};
@@ -1623,6 +1549,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   const diaphragmParts = [];
   const ribParts = [];
   const visceralBreathParts = [];
+  const visceralBreathBeds = []; // capillary beds riding on those organs
   let heartPivot = new THREE.Vector3(0.02, 1.32, 0.03);
   let lungLPivot = new THREE.Vector3(0.08, 1.35, 0.00);
   let lungRPivot = new THREE.Vector3(-0.08, 1.35, 0.00);
@@ -1646,7 +1573,18 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     if (canonGroups.right_lung.parts.length) lungRPivot.copy(canonGroups.right_lung.center);
   }
 
+  // Female organs come in floor-at-zero coordinates, so they follow the procedural offset
+  function ingestFemale(gltf) {
+    root.updateMatrixWorld(true);
+    buildHraFemaleEntries(gltf, clippingPlanes).forEach(entry => {
+      if (modelYOffset !== null) entry.group.position.y = -modelYOffset;
+      registerProceduralEntry(entry);
+    });
+    recomputeCanonBounds();
+  }
+
   function ingestGltf(fileKey, gltf) {
+    if (fileKey === 'female-repro') { ingestFemale(gltf); return; }
     gltf.scene.updateMatrixWorld(true);
 
     // Measure full human height once on skeletal so feet touch floor y=0 cleanly
@@ -1671,6 +1609,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       }
       if (!zaName) zaName = obj.name || `${fileKey}_part`;
       if (/^\?+/.test(zaName)) return; // skip corrupted placeholder labels
+      // Source mesh named "Sigmoid colon" follows the sacral curve down into the anal sphincter (y 0.92 -> 0.795): it is the rectum.
+      // The sigmoid loop itself is part of the "Descending colon" mesh.
+      if (fileKey === 'visceral' && zaName === 'Sigmoid colon') zaName = 'Rectum & Anal Canal';
 
       const worldMat = obj.matrixWorld.clone();
       if (!flatByZa.has(zaName)) flatByZa.set(zaName, []);
@@ -1684,7 +1625,8 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     flatByZa.forEach((items, zaName) => {
       const sys15 = classifySystem15(fileKey, zaName);
       const canonId = mapToCanonicalId(sys15, zaName);
-      const isMaleOnly = sys15 === 'reproductive' && /prostate|testis|epididymis|ductus deferens|seminal|ejaculatory|penis|scrotum/i.test(zaName);
+      // Male-only parts live in several systems: penile/testicular vessels (arteries, veins) and the long male urethra (urinary)
+      const isMaleOnly = /prostate|testis|testicular|epididymis|ductus deferens|seminal|ejaculatory|penis|scrotum|^urethra$/i.test(zaName);
 
       const g = new THREE.Group();
       g.name = zaName;
@@ -1785,7 +1727,8 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     { key: 'skeletal',       label: 'โครงกระดูกและฟันแท้ (277 ชิ้น)' },
     { key: 'visceral',       label: 'อวัยวะภายใน ปอด ตับ ถุงน้ำดี (118 ชิ้น)' },
     { key: 'cardiovascular', label: 'หัวใจและหลอดเลือด (676 ชิ้น)' },
-    { key: 'nervous',        label: 'สมองและระบบประสาท (580 ชิ้น)' }
+    { key: 'nervous',        label: 'สมองและระบบประสาท (580 ชิ้น)' },
+    { key: 'female-repro',   label: 'อวัยวะเพศหญิง (HRA)' }
   ];
 
   let doneCount = 0;
@@ -1805,10 +1748,59 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       procOffsetGroups.forEach(g => { g.position.y = -modelYOffset; });
     }
   }
+  zaParts.forEach(p => {
+    if (modelYOffset === null || !THIGH_CUTANEOUS_BRANCH.test(p.zaName)) return;
+    p.meshes.forEach(m => { m.geometry = thighBranchGeometry(m, modelYOffset); });
+  });
   let bgLoadedCb = null;
+  let showFineCapillaries = true;
+  // Built after the first frames so it does not delay opening the page
+  async function addFineCapillaries() {
+    if (modelYOffset === null) return;
+    const small = window.matchMedia && window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+    const entries = await buildCapillaryLayer({
+      parts: zaParts, isProc: p => procOffsetGroups.includes(p.group), yOffset: modelYOffset,
+      clip: clippingPlanes, density: small ? 0.5 : 1
+    });
+    root.updateMatrixWorld(true);
+    entries.forEach(e => { e.group.position.y = -modelYOffset; registerProceduralEntry(e); });
+    recomputeCanonBounds();
+    setExplode(currentExplode);
+    if (bgLoadedCb) bgLoadedCb();
+  }
+  setTimeout(() => addFineCapillaries().catch(err => console.warn('[Bio-Atlas] capillary layer skipped:', err)), 900);
 
   /* ── 6. Visual State, Modes, Sex, Explode & Live Physiological Motion ─── */
   let currentSex = 'male';
+  // Fat layers: the pads around organs load after the page opens, the full-body layer only when it is switched on
+  const fatOn = { sub: false, organ: true };
+  const fatFiles = new Map();
+  function loadFat(name) {
+    if (modelYOffset === null) return Promise.resolve(false);
+    if (!fatFiles.has(name)) {
+      fatFiles.set(name, gltfLoader.loadAsync(`./models/${name}.glb?v=20261223b`).then(gltf => {
+        root.updateMatrixWorld(true);
+        buildFatEntries(gltf, { find: n => zaByName.get(n), yOffset: modelYOffset, clip: clippingPlanes }).forEach(e => {
+          e.group.position.y = -modelYOffset;
+          registerProceduralEntry(e);
+        });
+        recomputeCanonBounds();
+        setExplode(currentExplode);
+        if (bgLoadedCb) bgLoadedCb();
+        return true;
+      }).catch(err => {
+        console.warn(`[Bio-Atlas] Could not load ${name}.glb:`, err);
+        fatFiles.delete(name); // allow another try
+        return false;
+      }));
+    }
+    return fatFiles.get(name);
+  }
+  function setFatVisible(kind, vis) {
+    fatOn[kind] = !!vis;
+    return vis ? loadFat(kind === 'sub' ? `fat-${currentSex}` : 'fat-visceral') : Promise.resolve(true);
+  }
+  setTimeout(() => { if (fatOn.organ) loadFat('fat-visceral'); }, 600);
   let currentExplode = 0;
   let currentMode = 'anatomical';
   const systemOpacity = {};
@@ -1853,7 +1845,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       const sexOk = p.sex === 'both' || p.sex === currentSex;
       const cg = canonGroups[p.canonId];
       const isoHide = isolateCanonId && p.canonId !== isolateCanonId;
-      const capHide = p.isCapillaryBed && !showCapillaries;
+      const capHide = (p.isCapillaryBed && !showCapillaries) || (p.isFineCapillary && !showFineCapillaries) ||
+        (p.host && !p.host.group.visible) || (p.fat && !fatOn[p.fat]) ||
+        (p.isCapillaryBed && fatOn.sub && !selectedCanonId); // enlarged beds would poke through the fat
       const isHidden = p.hidden || (cg && cg.hidden) || capHide;
       p.group.visible = sexOk && !isHidden && !isoHide;
       if (!p.group.visible || !systemGroups[p.sys15].visible) continue;
@@ -1866,7 +1860,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       const isDimmed = (dimOthers && selectedCanonId && !isActiveTarget && !isHl) || (hlSet.size > 0 && !isHl && !isActiveTarget);
       const isSoftDimmed = !isDimmed && softFocusZoom && !isActiveTarget && !isHl;
       const isFaded = p.faded || (cg && cg.faded);
-      const sysOp = systemOpacity[p.sys15] !== undefined ? systemOpacity[p.sys15] : 1.0;
+      // Fat stays solid on its own, and turns to a faint shell while another structure is being studied
+      const sysOp = p.fat ? (selectedCanonId && selectedCanonId !== p.canonId ? 0.16 : 1.0)
+                  : systemOpacity[p.sys15] !== undefined ? systemOpacity[p.sys15] : 1.0;
 
       if (currentMode === 'xray') {
         const xm = getXrayMat(p.sys15);
@@ -1888,10 +1884,11 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         m.wireframe = currentMode === 'wireframe';
         let op = sysOp;
         if (p.canonId === 'pericardium') op *= 0.38;
+        if (p.baseOpacity < 1) op *= p.baseOpacity;
         if (isFaded) op *= 0.20;
         if (isDimmed) op *= 0.12;
         else if (isSoftDimmed) op *= 0.28;
-        if (isActiveTarget) op = Math.max(op, 0.96);
+        if (isActiveTarget && !(p.baseOpacity < 1)) op = Math.max(op, 0.96);
         m.opacity = op;
         m.transparent = op < 0.99;
         m.depthWrite = op >= 0.85;
@@ -1916,6 +1913,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
           else if (isHov) { m.emissive.set('#38f2c8'); m.emissiveIntensity = 0.28; }
           else { m.emissive.set('#000000'); m.emissiveIntensity = 0; }
         }
+        if (p.fat) m.emissiveIntensity *= 0.3; // pale and large: the full glow would wash it out
 
         p.meshes[j].material = m;
       }
@@ -1925,6 +1923,27 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
 
   function setSex(sex) {
     currentSex = sex === 'female' ? 'female' : 'male';
+    if (fatOn.sub) loadFat(`fat-${currentSex}`);
+    // The source bladder is male; the female one sits lower and further forward to leave room for the vagina
+    const bl = zaByName.get('Urinary bladder');
+    if (bl && modelYOffset !== null) {
+      const k = currentSex === 'female' ? 0.80 : 1;
+      const anchor = new THREE.Vector3(0, 0.820 - modelYOffset, 0.042);
+      bl.meshes.forEach(m => {
+        const o = m.userData.maleXf || (m.userData.maleXf = { p: m.position.clone(), s: m.scale.clone() });
+        m.position.copy(o.p).sub(anchor).multiplyScalar(k).add(anchor);
+        m.scale.copy(o.s).multiplyScalar(k);
+      });
+    }
+    if (modelYOffset !== null) zaParts.forEach(p => {
+      const build = LABIAL_BRANCHES.test(p.zaName) ? labialBranchGeometry : URETER.test(p.zaName) ? femaleUreterGeometry : null;
+      if (!build) return;
+      p.meshes.forEach(m => {
+        const geo = m.userData.sexGeo || (m.userData.sexGeo = { male: m.geometry });
+        if (currentSex === 'female' && !geo.female) geo.female = build(m, modelYOffset);
+        m.geometry = geo[currentSex];
+      });
+    });
     markShadowsDirty();
   }
 
@@ -1938,6 +1957,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         baseY + p.explodeVec.y * currentExplode,
         p.explodeVec.z * currentExplode
       );
+      // Limb capillaries bridge vessels that move apart separately, and the fat under the skin wraps everything:
+      // both only make sense in the assembled body
+      if ((p.isFineCapillary && !p.host) || p.fat === 'sub') p.meshes.forEach(m => { m.visible = currentExplode < 0.02; });
     }
     markShadowsDirty();
   }
@@ -2064,6 +2086,11 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         p.explodeVec.z * currentExplode + viscDrop * 0.25
       );
     }
+    for (let i = 0; i < visceralBreathBeds.length; i++) {
+      const b = visceralBreathBeds[i];
+      b.group.position.copy(b.host.group.position);
+      b.group.position.y -= modelYOffset;
+    }
     return { beatPhase, breath, systole };
   }
 
@@ -2112,6 +2139,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       // Let rays pass cleanly through faint translucent outer skin/pericardium so internal organs stay easy to click!
       if (p.canonId === 'skin_envelope' && skinOp < 0.35) continue;
       if (p.canonId === 'pericardium' && (systemOpacity.connective ?? 1) < 0.5) continue;
+      if (p.isFineCapillary) continue; // too fine to aim at: clicks go to the organ underneath
+      if (p.fat && (p.meshes[0].material.opacity < 0.35 || !p.meshes[0].visible)) continue;
+      if (p.baseOpacity < 0.35) continue; // click through breast fat to the glands
       if (ray) {
         tmpSphere.center.copy(p.center).add(p.group.position).add(root.position);
         tmpSphere.radius = p.radius * 1.25;
@@ -2153,6 +2183,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     const res = [];
     for (let i = 0; i < zaParts.length && res.length < limit; i++) {
       const p = zaParts[i];
+      if (p.sex !== 'both' && p.sex !== currentSex) continue;
       if (p.zaName.toLowerCase().includes(q)) res.push(p);
     }
     return res;
@@ -2164,6 +2195,8 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     setSex, setExplode,
     setCapillariesVisible: vis => { showCapillaries = !!vis; },
     getCapillariesVisible: () => showCapillaries,
+    setFatVisible: (kind, vis) => { markShadowsDirty(); return setFatVisible(kind, vis); },
+    setFineCapillariesVisible: vis => { showFineCapillaries = !!vis; markShadowsDirty(); },
     setBloodFlowVisible: vis => { showBloodFlow = !!vis; bloodFlowMesh.visible = showBloodFlow; },
     getBloodFlowVisible: () => showBloodFlow,
     setStethoscopeTarget: (active, posArr) => {
