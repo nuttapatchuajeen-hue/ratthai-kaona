@@ -595,5 +595,7 @@ MDI18N.add("hub",{"d":{
 "ดูว่า AI เครื่องมือ และแหล่งไอเดียกับข้อมูลแต่ละแห่ง เกี่ยวข้องกับส่วนไหนของเว็บ":"See which parts of the site each AI, tool, and source of ideas or data is connected to.",
 "แหล่งไอเดียและข้อมูล":"Idea and data sources",
 "เสียเงินซื้อ":"Paid",
-"แผนผังความเชื่อมโยงของ AI เครื่องมือ แหล่งข้อมูล และส่วนของเว็บ":"Map of how AI, tools, sources, and parts of the site connect"
+"แผนผังความเชื่อมโยงของ AI เครื่องมือ แหล่งข้อมูล และส่วนของเว็บ":"Map of how AI, tools, sources, and parts of the site connect",
+"B-2 ซูมไม่รู้จบ":"B-2 Endless Zoom",
+"แอนิเมชันจากโค้ดล้วน":"An animation drawn entirely by code"
 }});

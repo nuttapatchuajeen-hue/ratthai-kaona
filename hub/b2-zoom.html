@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>B-2 ซูมไม่รู้จบ</title>
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<meta name="description" content="แอนิเมชันซูมไม่รู้จบ จากโลกทั้งใบถึงเม็ดเหล็กในสีเคลือบของเครื่องบิน B-2 ทุกภาพสร้างจากโค้ด">
+<meta name="theme-color" content="#0a0f16">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Bai+Jamjuree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f3f5f4;--dim:rgba(243,245,244,.8);--night:#0a0f16;--glass:rgba(10,15,22,.5);--sun:#ffb27a;
+  --th:"Bai Jamjuree","Leelawadee UI","Noto Sans Thai",Thonburi,sans-serif;--num:B612,Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;
+  --pad:clamp(16px,2.6vw,36px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--night);color:var(--ink);font-family:var(--th);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+.scrim{position:fixed;left:0;right:0;pointer-events:none;transition:opacity .5s}
+.scrim.t{top:0;height:130px;background:linear-gradient(rgba(8,12,18,.5),transparent)}
+.scrim.b{bottom:0;height:min(52vh,340px);background:radial-gradient(ellipse 640px 105% at 0 100%,rgba(8,12,18,.62),rgba(8,12,18,.4) 45%,transparent),linear-gradient(transparent,rgba(8,12,18,.34) 45%,rgba(8,12,18,.72))}
+.hud{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto auto;pointer-events:none;padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));opacity:0;transition:opacity .9s .1s}
+.on .hud{opacity:1}
+.hud a,.hud button,.hud canvas{pointer-events:auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.ttl{display:flex;align-items:center;gap:12px}
+.back{width:44px;padding:0;justify-content:center;flex:none}
+h1{font:600 17px/1.3 var(--th);text-shadow:0 1px 10px rgba(8,12,18,.5)}
+h1 b{font:700 17px/1.3 var(--num);margin-right:.3em}
+.sky{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--dim);text-shadow:0 1px 10px rgba(8,12,18,.6)}
+.sky i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sun);margin-right:8px;transition:background .6s}
+.sky em{font:400 13px var(--num);margin-left:6px}
+.btn{font:500 14px/1 var(--th);color:var(--ink);height:44px;padding:0 17px 0 13px;border:0;background:var(--glass);display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;clip-path:polygon(14px 0,100% 0,100% calc(100% - 9.8px),calc(100% - 14px) 100%,0 100%,0 9.8px);transition:background .18s,color .18s}
+.btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+.btn:hover{background:rgba(10,15,22,.78);color:var(--sun)}
+.btn:active{background:var(--sun);color:var(--night)}
+.btn:focus-visible{outline:2px solid var(--sun);outline-offset:-5px}
+#ruler:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+.read{grid-row:3;display:flex;align-items:flex-end;justify-content:space-between;gap:24px 40px;flex-wrap:wrap}
+.meas{min-width:0;text-shadow:0 1px 18px rgba(8,12,18,.55)}
+.lab{font-size:14px}
+.val{display:flex;align-items:baseline;gap:.22em;font:400 clamp(46px,7.2vw,96px)/1 var(--num);letter-spacing:-.055em;margin:2px 0 10px -.03em}
+.val span{font:500 .3em/1 var(--th);letter-spacing:0}
+#cap{max-width:46ch;transition:opacity .18s}
+#cap.swap{opacity:0}
+#cap h2{font:600 18px/1.4 var(--th)}
+#cap p{font:400 15px/1.65 var(--th);color:var(--dim);min-height:3.3em;text-wrap:pretty}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:12px}
+.tip{position:absolute;right:max(var(--pad),env(safe-area-inset-right));bottom:158px;font-size:14px;color:var(--dim);text-align:right;text-shadow:0 1px 10px rgba(8,12,18,.7);transition:opacity .6s}
+.used .tip{opacity:0}
+.tip .f{display:none}
+@media (hover:none){.tip .f{display:inline}.tip .m{display:none}}
+.rule{grid-row:4;margin:0 calc(var(--pad)*-1)}
+#ruler{display:block;width:100%;height:56px;cursor:ew-resize;touch-action:none}
+/* แถบน้อมรำลึก (js/mourning.js) อยู่บนสุดของจอ เลื่อนหัวหน้าจอลงให้พ้นตอนแถบยังเปิดอยู่ */
+body:has(#md-mourn-bar:not([hidden])) .hud{padding-top:calc(40px + max(var(--pad),env(safe-area-inset-top)))}
+.clean .hud,.clean .scrim{opacity:0}
+.clean .hud *{pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:var(--night);text-align:center;transition:opacity .8s,visibility .8s;padding:24px;font-size:16px;line-height:1.6}
+#load.done{opacity:0;visibility:hidden}
+#load div{height:2px;width:min(260px,70vw);margin:auto;background:rgba(243,245,244,.16)}
+#bar{display:block;height:100%;background:var(--sun);transform:scaleX(.02);transform-origin:0 0}
+#load.err div{display:none}
+body::after{content:"";position:fixed;inset:0;background:var(--sun);opacity:0;pointer-events:none;transition:opacity .9s ease-out,background .2s}
+body.cut::after{opacity:1;transition:opacity .2s ease-in,background .2s}
+@media (max-width:760px){
+  .read{gap:10px}.meas{width:100%}#cap p{font-size:14.5px}.ctl{width:100%;gap:6px;padding-bottom:8px}
+  .ctl .btn{flex:1;justify-content:center;padding:0 6px;font-size:13.5px;gap:5px}.btn svg{width:18px;height:18px}
+  #bFull{display:none}.tip{position:static;text-align:left;order:-1;width:100%;bottom:auto}.used .tip{display:none}
+  .sky{flex-direction:column;align-items:flex-end;gap:8px}.scrim.b{height:58vh}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .val{font-size:44px;margin-bottom:4px}#cap p{min-height:0;font-size:13.5px;line-height:1.5}#cap{max-width:52ch}#cap h2{font-size:15px}.tip{display:none}.scrim.b{height:70vh}#ruler{height:50px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
+<script src="../js/mourning.js"></script>
+</head>
+<body>
+<canvas id="view" role="img" data-en-label="Continuous zoom from the whole Earth, through a sea of clouds, to a B-2 aircraft, down to the iron grains in its paint, and around again" aria-label="ภาพเคลื่อนไหวซูมต่อเนื่องจากโลกทั้งใบ ผ่านทะเลเมฆ เข้าหาเครื่องบิน B-2 ลงไปถึงเม็ดเหล็กในสีเคลือบ แล้ววนกลับ"></canvas>
+<div class="scrim t"></div><div class="scrim b"></div>
+<main class="hud">
+  <header>
+    <div class="ttl">
+      <a class="btn back" href="about.html#others" title="กลับหน้าเกี่ยวกับเรา" aria-label="กลับหน้าเกี่ยวกับเรา" data-en-label="Back to About"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 5 16 6.4 10.4 12l5.6 5.6-1.4 1.4-7-7z"/></svg></a>
+      <h1><b>B-2</b><span data-en="Endless Zoom">ซูมไม่รู้จบ</span></h1>
+    </div>
+    <div class="sky"><span><i></i><span id="sky"></span><em id="seedN"></em></span>
+      <button class="btn" id="bSeed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4V8h-2.2l-2.1 2.8-1.3-1.7L13.8 6H17zM3 6h4.8l6.9 10H17v-3l4 4-4 4v-3h-3.3L6.8 8H3zm0 10h3.8l1.9-2.6 1.3 1.8L7.8 18H3z"/></svg><span data-en="New Sky">สุ่มฟ้าใหม่</span></button></div>
+  </header>
+  <div class="read">
+    <div class="meas">
+      <p class="lab" data-en="This view spans">ภาพนี้กว้าง</p>
+      <p class="val"><b id="num" style="font-weight:400">0</b><span id="unit"></span></p>
+      <div id="cap"><h2 id="capT"></h2><p id="capP"></p></div>
+    </div>
+    <p class="tip"><span class="m" data-en="Scroll to zoom in or out. Drag to look around.">หมุนล้อเมาส์เพื่อซูมเข้าออก ลากเพื่อหมุนมุมมอง</span><span class="f" data-en="Pinch to zoom. Drag to look around.">ใช้สองนิ้วซูม ลากเพื่อหมุนมุมมอง</span></p>
+    <div class="ctl">
+      <button class="btn" id="bPlay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
+      <button class="btn" id="bDir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
+      <button class="btn" id="bSpd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zm8 0l7 6-7 6z"/></svg><span></span></button>
+      <button class="btn" id="bFull" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg><span data-en="Full Screen">เต็มจอ</span></button>
+    </div>
+  </div>
+  <div class="rule"><canvas id="ruler" role="slider" tabindex="0" data-en-label="Scale ruler. Drag to change the zoom level." aria-label="ไม้บรรทัดสเกล ลากเพื่อเปลี่ยนระดับซูม" aria-valuemin="-5" aria-valuemax="7.5" aria-valuenow="5"></canvas></div>
+</main>
+<div id="load" role="status"><p id="loadT" data-en="Shaping the aircraft and clouds">กำลังขึ้นรูปเครื่องบินและเมฆ</p><div><span id="bar"></span></div></div>
+<script>
+(() => {
+'use strict';
+// ───────────────────────── รูปทรง B-2 (หน่วยเมตร) ─────────────────────────
+// a = ระยะจากแนวกลางลำตัว, s = ระยะจากจมูกไปทางท้าย
+// สัดส่วนวัดจากแบบสามด้านสาธารณสมบัติ: ปีกกว้าง 52.4 ม. ยาว 21.03 ม.
+const SW = 0.70021, CS = 0.819152, SN = 0.573576, HS = 26.21;
+const S0 = 10;                                   // จุดอ้างอิงบนลำตัว (ห่างจากจมูก 10 ม.)
+const TE = [20.065, 14.323, 24.406, 5.36, 36.705];
+const teS = a => Math.max(TE[0] - SW * a, Math.min(TE[1] + SW * a, TE[2] - SW * a), Math.min(TE[3] + SW * a, TE[4] - SW * a));
+const KINK = [0, 4.10, 7.20, 13.60, 22.383, HS];
+
+function spline(pts) {                           // โค้งนุ่มที่ไม่แกว่งเกินจุดที่กำหนด
+  const n = pts.length, x = pts.map(p => p[0]), y = pts.map(p => p[1]), d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d[i] = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] <= 0) m[i] = 0;
+    else { const h0 = x[i] - x[i - 1], h1 = x[i + 1] - x[i], w0 = 2 * h1 + h0, w1 = h1 + 2 * h0; m[i] = (w0 + w1) / (w0 / d[i - 1] + w1 / d[i]); }
+  }
+  return v => {
+    if (v <= x[0]) return y[0]; if (v >= x[n - 1]) return y[n - 1];
+    let i = 0; while (v > x[i + 1]) i++;
+    const h = x[i + 1] - x[i], t = (v - x[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * y[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+}
+const humpH = spline([[0, 0], [.7, .05], [1.4, .23], [2.22, .565], [2.86, .74], [4.05, 1.0], [5.14, 1.09], [6.96, 1.05], [8.78, .97], [10.97, .85], [12.43, .65], [14.25, .38], [16.07, .13], [17.9, .02], [20.06, 0]]);
+const humpW = spline([[0, .2], [.9, .42], [1.33, .72], [1.9, 1.12], [2.8, 1.48], [4.13, 1.78], [5.5, 2.05], [7, 2.35], [9, 2.62], [12, 2.76], [20, 2.8]]);
+const nacH = spline([[5, .60], [6.5, .68], [8, .76], [10, .75], [12, .62], [13.4, .49], [14.6, .37], [15.7, .27]]);
+const NAC = 4.2, NACW = 1.55;
+const tri = x => Math.abs((x - Math.floor(x)) * 2 - 1);
+const step01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const smax0 = (q, k) => { const h = Math.max(k - Math.abs(q), 0) / k; return Math.max(q, 0) + h * h * k * .25; };
+const lipS = u => 6.53 - .53 * Math.abs(1 - 2 * Math.abs(u)) - .4 * step01(.5, 1, u);
+const lowS = u => 5.33 + .20 * tri(u * 2) - .22 * Math.max(u, 0);
+const exS = u => 14.6 + Math.abs(u);
+const flex = a => .5 * (a / HS) * (a / HS);
+
+function zTop(x, s, solid) {                     // ผิวบน (solid = ไม่เจาะร่องไอพ่น)
+  const a = Math.abs(x), as = a * Math.tanh(a / .6);
+  const dL = (s - SW * as) * CS, dl = Math.max(0, (s - SW * a) * CS), dT = Math.max(0, (teS(a) - s) * CS);
+  const A = .30 + .62 * Math.exp(-(a / 8.5) * (a / 8.5));
+  const w = .55 + 1.05 * Math.exp(-(a / 4.5) * (a / 4.5));
+  const F = (1 - Math.exp(-Math.max(dL, 0) / w)) * (1 - Math.exp(-dl / .05));
+  const LT = 2.9 + 5.1 * Math.exp(-(a / 5.2) * (a / 5.2));
+  const G = 1 - Math.pow(1 - Math.min(1, dT / LT), 1.8);
+  const u = a / humpW(s);
+  let z = flex(a) + A * F * G + humpH(s) * smax0(1 - u * u, .22) * Math.min(1, dl / .3);
+  if (!solid) {                                  // ร่องไอพ่นด้านบน
+    const n = Math.abs(a - 4.15);
+    z -= .17 * step01(13.7, 14.8, s) * (1 - step01(1.2, 1.5, n)) * Math.min(1, dT / .9);
+  }
+  return z;
+}
+function zBot(x, s) {                            // ผิวล่าง
+  const a = Math.abs(x), dl = Math.max(0, (s - SW * a) * CS), dT = Math.max(0, (teS(a) - s) * CS);
+  const A = .17 + 1.42 * Math.exp(-Math.pow(a / 7.4, 2.1));
+  const w = .7 + 1.5 * Math.exp(-(a / 6) * (a / 6)), q = dl / w;
+  const F = 1 - Math.exp(-Math.pow(q, 1.45));
+  const LT = 2.9 + 8.5 * Math.exp(-(a / 5.6) * (a / 5.6));
+  const G = 1 - Math.pow(1 - Math.min(1, dT / LT), 1.7);
+  return flex(a) - A * F * G;
+}
+const nacP = u => smax0(1 - Math.pow(Math.abs(u), 2.4), .16);
+const zShell = (x, s) => zTop(x, s, true) + nacH(s) * nacP((Math.abs(x) - NAC) / NACW);
+
+// จุดหมายของการซูม: ผิวปีกหน้าช่องรับลม ข้างเส้นขาวบอกแนวทางเดิน
+const TG = { a: 4.2, s: 4.30 };
+
+function buildB2(side) {
+  const Tx = side * TG.a, Ts = TG.s, Tz = zTop(Tx, Ts), P = [], N = [], R = [], I = [];
+  // แผนที่ความสูงหยาบ ไว้คำนวณเงาในซอก
+  const GN = 132, GM = 108, gH = new Float32Array(GN * GM);
+  for (let j = 0; j < GM; j++) for (let i = 0; i < GN; i++) {
+    const a = i * .2, s = j * .2;
+    let z = -9;
+    if (s > SW * a && s < teS(a)) { const u = (a - NAC) / NACW; z = Math.abs(u) < 1.05 && s > lipS(Math.max(-1, Math.min(1, u))) && s < exS(u) ? zShell(a, s) : zTop(a, s); }
+    gH[j * GN + i] = z;
+  }
+  const hAt = (a, s) => { a = Math.abs(a) * 5; s *= 5; const i = a | 0, j = s | 0; if (s < 0 || i >= GN - 1 || j >= GM - 1) return -9; return gH[j * GN + i]; };
+  const AD = [[1, 0], [.7, .7], [0, 1], [-.7, .7], [-1, 0], [-.7, -.7], [0, -1], [.7, -.7]];
+  const aoAt = (x, s, z) => {
+    let o = 0;
+    for (const [dx, ds] of AD) { let m = 0; for (const r of [.3, .7, 1.4, 2.6]) { const h = hAt(x + dx * r, s + ds * r) - z; if (h > 0) m = Math.max(m, h / Math.hypot(h, r)); } o += m; }
+    return 1 - .85 * Math.min(1, o / 8 * 1.6);
+  };
+  const push = (x, s, z, nx, ny, nz, flag, ao) => { P.push(x - Tx, (S0 - s) - (S0 - Ts), z - Tz); N.push(nx, ny, nz); R.push(x - Tx, s - Ts, flag, ao); };
+  const grad = (f, x, s, lo, hi, sg) => {
+    const e = .012;
+    const sm = Math.min(Math.max(s, lo + e), hi - e), s0 = Math.max(lo, sm - e), s1 = Math.min(hi, sm + e);
+    const zs = s1 > s0 ? (f(x, s1) - f(x, s0)) / (s1 - s0) : 0;
+    const zx = (f(x + e, sm) - f(x - e, sm)) / (2 * e);
+    const l = 1 / Math.hypot(zx, zs, 1);
+    return [-zx * l * sg, zs * l * sg, l * sg];
+  };
+  const seg = [36, 26, 22, 22, 12], cols = [];
+  for (let k = 0; k < 5; k++) for (let i = 0; i < seg[k]; i++) cols.push(KINK[k] + (KINK[k + 1] - KINK[k]) * i / seg[k]);
+  cols.push(HS);
+  const xs = [...cols.slice(1).reverse().map(v => -v), ...cols], NV = 96;
+  for (const flag of [0, 1]) {
+    const base = P.length / 3, f = flag ? zBot : zTop, sg = flag ? -1 : 1;
+    for (const x of xs) {
+      const a = Math.abs(x), lo = SW * a, hi = Math.max(teS(a), lo);
+      for (let i = 0; i <= NV; i++) {
+        const t = i / NV, v = .5 * t + .5 * (.5 - .5 * Math.cos(Math.PI * t)), s = lo + (hi - lo) * v;
+        const z = i === 0 || i === NV ? flex(a) : f(x, s);
+        const g = grad(f, x, s, lo, hi, sg);
+        push(x, s, z, g[0], g[1], g[2], flag, flag ? 1 : aoAt(x, s, z + .02));
+      }
+    }
+    for (let j = 0; j < xs.length - 1; j++) for (let i = 0; i < NV; i++) {
+      const q = base + j * (NV + 1) + i, r = q + NV + 1;
+      if (flag) I.push(q, r, q + 1, r, r + 1, q + 1); else I.push(q, q + 1, r, r, q + 1, r + 1);
+    }
+  }
+  // ฝาครอบเครื่องยนต์: เปลือกแยกชิ้น ปากหน้าหยักฟันเลื่อย ท้ายเป็นร่องรูปตัว V
+  const strip = (flag, nu, nv, sA, sB, z) => {
+    for (const sd of [-1, 1]) {
+      const base = P.length / 3;
+      for (let j = 0; j <= nu; j++) {
+        const u = -1 + 2 * j / nu, a = NAC + NACW * u, x = sd * a, lo = sA(u), hi = sB(u);
+        for (let i = 0; i <= nv; i++) {
+          const s = lo + (hi - lo) * i / nv, g = grad(z, x, s, lo, hi, 1);
+          push(x, s, z(x, s), g[0], g[1], g[2], flag, 1);
+        }
+      }
+      for (let j = 0; j < nu; j++) for (let i = 0; i < nv; i++) {
+        const q = base + j * (nv + 1) + i, r = q + nv + 1;
+        if (sd < 0) I.push(q, r, q + 1, r, r + 1, q + 1); else I.push(q, q + 1, r, r, q + 1, r + 1);
+      }
+    }
+  };
+  strip(2, 48, 60, lipS, exS, zShell);
+  strip(3, 64, 10, lowS, u => 7.6, (x, s) => zTop(x, s, true) + .085 * nacP((Math.abs(x) - NAC) / NACW) + .01);
+  const n = grad(zTop, Tx, Ts, 0, 30, 1);
+  return { pos: new Float32Array(P), nor: new Float32Array(N), rel: new Float32Array(R), idx: new Uint32Array(I), T: [Tx, S0 - Ts, Tz], n };
+}
+
+// ───────────────────────── ลายผิวเครื่อง วาดด้วยโค้ด ─────────────────────────
+// แดง = รอยต่อ, เขียว = สีขาว, น้ำเงิน = แถบปิดรอยต่อ (ครึ่งลำเดียว อีกฝั่งสะท้อนกระจก)
+const LV = { w: 26.4, h: 21.4, px: 77.5 };
+function paintLivery(bottom) {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1660;
+  const g = c.getContext('2d'), K = LV.px;
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'lighter'; g.lineJoin = 'miter'; g.miterLimit = 8;
+  const pen = (r, gr, b) => `rgb(${r},${gr},${b})`;
+  const line = (pts, w, col, close, dash) => {
+    g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] * K, p[1] * K)); if (close) g.closePath();
+    g.setLineDash(dash ? dash.map(v => v * K) : []); g.lineWidth = Math.max(1, w * K); g.strokeStyle = col; g.stroke();
+  };
+  const fill = (pts, col) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] * K, p[1] * K)); g.closePath(); g.fillStyle = col; g.fill(); };
+  const seam = v => pen(v, 0, 0), white = v => pen(0, v, 0), tape = v => pen(0, 0, v);
+  const R35 = SW;                                              // ทุกเส้นเอียงตามมุมปีก ±35°
+  const LEo = (d, a0, a1) => [[a0, R35 * a0 + d / CS], [a1, R35 * a1 + d / CS]];
+  const TEo = (d, a0, a1) => { const p = [[a0, teS(a0) - d / CS]]; for (const k of KINK) if (k > a0 && k < a1) p.push([k, teS(k) - d / CS]); p.push([a1, teS(a1) - d / CS]); return p; };
+  const zig = (a0, a1, s, n, h) => { const p = []; for (let i = 0; i <= n * 2; i++) p.push([a0 + (a1 - a0) * i / (n * 2), s + (i % 2 ? h : 0)]); return p; };
+  const clipped = f => { g.save(); g.beginPath(); [[0, 0], [HS, SW * HS], [22.383, teS(22.383)], [13.6, teS(13.6)], [7.2, teS(7.2)], [4.1, teS(4.1)], [0, teS(0)]].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] * K, p[1] * K)); g.clip(); f(); g.restore(); };
+
+  clipped(() => {
+    // ชายหน้าและชายหลัง
+    line(LEo(.55, 0, 25.2), .02, seam(170));
+    line(LEo(.92, 1.2, 24.6), .012, seam(70));
+    for (let a = 2.7; a < 25; a += 3.2) line([[a, R35 * a], [a - .32, R35 * a + .46 + .2]], .02, seam(150));
+    line(TEo(.8, 0, 25.4), .012, seam(80));
+    if (!bottom) {
+      // พื้นบังคับที่ชายหลัง
+      line(TEo(2.25, 4.9, 23.2), .045, seam(235));
+      line(TEo(2.62, 5.7, 22.6), .014, seam(90));
+      for (const a of [22.1, 17.8, 14.0]) line([[a, teS(a)], [a + 1.37, teS(a) - 1.37 * R35 * 1.02 - .02]], .04, seam(230));
+      for (const a of [12.6, 9.9, 7.5]) line([[a, teS(a)], [a - 1.37, teS(a) - 1.37 * R35 * 1.02 - .02]], .04, seam(230));
+      // แนวลำตัวและจุดต่อส่วนหัว
+      line([[2.66, 4.45], [2.66, 17.75]], .016, seam(105)); line([[.45, 6.1], [.45, 17.9]], .012, seam(75));
+      line([[0, 4.45], [2.66, 4.45]], .018, seam(120)); line([[0, 17.9], [1.6, 17.9], [2.7, 17.35]], .02, seam(130));
+      line([[5.72, 5.9], [5.72, 13.4]], .012, seam(60));
+      for (const [y, r] of [[9.78, .30], [11.5, .30], [12.5, .2], [13.3, .2], [14.6, .3]]) line([[0, y - r], [r, y], [0, y + r]], .014, seam(110));
+      // ประตูรับน้ำมันกลางอากาศ
+      line([[0, 6.70], [.22, 6.70], [.38, 6.92], [.38, 8.3], [.22, 8.52], [0, 8.52]], .02, seam(200));
+      line([[.0, 6.45], [.5, 6.45], [.62, 6.7], [.62, 8.6]], .018, white(120), false, [.16, .1]);
+      // ช่องดีดตัวนักบิน + กรอบขาวเส้นประ
+      line([[.09, 3.2], [.86, 3.2], [.9, 4.28], [.09, 4.28]], .018, seam(150), true);
+      line([[0, 3.02], [1.0, 3.02], [1.06, 4.38], [0, 4.38]], .022, white(150), false, [.13, .1]);
+      // แถบบนฝาครอบเครื่องยนต์
+      line(zig(2.78, 5.62, 13.4, 6, .16), .05, tape(190)); line(zig(2.78, 5.62, 7.35, 2, .5), .06, tape(170));
+      for (const a of [3.5, 4.9]) line([[a - .46, 8.45], [a, 8.05], [a + .46, 8.45], [a, 8.85]], .02, seam(140), true);
+      line([[2.9, 10.05], [7.4, 10.05]], .07, tape(110)); line([[2.9, 10.3], [7.4, 10.3]], .012, seam(100));
+      // แถบปิดรอยต่อช่วงกลางปีก
+      line([[5.72, 16.6], [5.72, 13.46], [7.6, 12.1], [7.72, 8.26], [8.6, 6.95]], .11, tape(230));
+      line([[5.9, 16.45], [5.9, 13.55], [7.78, 12.2], [7.9, 8.3], [8.78, 7.0]], .018, seam(140));
+      line([[5.72, 13.46], [9.4, 16.04 - 2.6]], .012, seam(60));
+      // เส้นขาวบอกแนวเดิน
+      const W = white(205), t = .026;
+      line([[6.35, 5.62], [9.0, 7.47], [8.36, 8.0], [8.2, 11.9], [9.2, 12.6], [13.0, 12.75], [12.4, 13.17]], t, W);
+      line([[6.35, 5.62], [6.0, 6.3], [6.0, 12.9], [7.1, 12.15], [7.1, 8.0]], t, W);
+      line([[9.6, 8.1], [21.6, 16.5], [20.6, 17.2]], t, W); line([[13.9, 13.0], [20.0, 17.25]], t, W, false);
+      line([[3.05, 9.0], [5.35, 9.0], [5.35, 9.45], [3.05, 9.45]], .02, white(130), true);
+      // แผ่นผิวปีกนอก เรียงสลับตามแนวขอบปีก
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let r = 0; r < 3; r++) {
+        const d = 1.55 + r * .72; if (r < 2) line(LEo(d + .3, 8.9, 21.5), .012, seam(48));
+        for (let a = 9.2 + rnd() * 2; a < 21; a += 2.3 + rnd() * 2.2) line([[a, R35 * a + d / CS - .5], [a - .34, R35 * a + d / CS + .33]], .012, seam(44));
+      }
+      line([[13.5, R35 * 13.5 + .67], [12.35, teS(12.35) - 2.75]], .02, seam(120));
+      // หน้าต่างเซนเซอร์สีทองแดงและแผ่นเล็กบนส่วนหัว
+      line([[1.55, 2.35], [2.55, 3.05], [2.2, 3.62], [1.75, 3.3]], .05, tape(150), true); line([[2.75, 3.25], [3.5, 3.78]], .05, tape(120));
+    } else {
+      line(TEo(1.9, 0, 23), .03, seam(190));
+      line([[0, 5.86], [0, 13.1]], .05, seam(230)); line([[1.25, 5.86], [1.25, 13.1]], .03, seam(180));
+      for (const [a0, a1, s0, s1] of [[0, 2.47, 5.86, 13.1], [2.47, 3.9, 6.25, 12.9], [3.9, 5.3, 6.6, 12.9], [5.45, 6.9, 7.2, 12.4]]) {
+        line(zig(a0, a1, s0, 5, .14), .03, seam(220)); line(zig(a0, a1, s1, 5, .14), .03, seam(220));
+        line([[a1, s0], [a1, s1]], .035, seam(220)); line([[a0, s0], [a0, s1]], .035, seam(220));
+      }
+      line([[2.5, 8.1], [5.3, 8.1]], .02, seam(120)); line([[2.5, 12], [5.3, 12]], .02, seam(120));
+      line([[.66, 2.44], [.66, 4.88]], .03, seam(220)); line(zig(0, .66, 2.44, 2, .1), .03, seam(200)); line(zig(0, .66, 4.88, 2, .1), .03, seam(200));
+      line([[.66, 2.44], [.6, 1.5], [0, 1.16]], .025, seam(180));
+      line([[7.4, 12.6], [12.5, 13.6]], .015, seam(80));
+    }
+  });
+  return c;
+}
+function paintStencil() {                         // ตัวอักษรพ่นลายฉลุใกล้จุดซูม
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 192);
+  g.fillStyle = '#fff'; g.font = '700 150px "Arial Narrow","Bahnschrift Condensed","Roboto Condensed",Arial,sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText('NO STEP').width; g.save(); g.translate(512, 102); g.scale(Math.min(1, 940 / w), 1); g.fillText('NO STEP', 0, 0); g.restore();
+  g.fillStyle = '#000'; for (const x of [140, 300, 470, 640, 770, 900]) g.fillRect(x, 0, 7, 192);
+  return c;
+}
+
+// ───────────────────────── สุ่มแบบกำหนด seed + ลายนอยส์ ─────────────────────────
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const NZ = 512, noiseData = (() => {              // 4 ชั้นความถี่ในภาพเดียว ต่อขอบได้ไม่มีรอย
+  const out = new Float32Array(NZ * NZ * 4), r = rng(20261222);
+  for (let c = 0; c < 4; c++) {
+    const f = 8 << c, gx = new Float32Array(f * f), gy = new Float32Array(f * f);
+    for (let i = 0; i < f * f; i++) { const a = r() * 6.2831853; gx[i] = Math.cos(a); gy[i] = Math.sin(a); }
+    const cell = NZ / f;
+    for (let y = 0; y < NZ; y++) {
+      const v = y / cell, j = v | 0, fy = v - j, sy = fy * fy * fy * (fy * (fy * 6 - 15) + 10), j0 = j * f, j1 = ((j + 1) % f) * f;
+      for (let x = 0; x < NZ; x++) {
+        const u = x / cell, i = u | 0, fx = u - i, sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10), i1 = (i + 1) % f;
+        const a = gx[j0 + i] * fx + gy[j0 + i] * fy, b = gx[j0 + i1] * (fx - 1) + gy[j0 + i1] * fy;
+        const d = gx[j1 + i] * fx + gy[j1 + i] * (fy - 1), e = gx[j1 + i1] * (fx - 1) + gy[j1 + i1] * (fy - 1);
+        out[(y * NZ + x) * 4 + c] = (a + (b - a) * sx + ((d + (e - d) * sx) - (a + (b - a) * sx)) * sy) * 1.55;
+      }
+    }
+  }
+  return out;
+})();
+function noiseAt(u, v) {                          // อ่านค่าแบบเดียวกับการ์ดจอ
+  const x = (u - Math.floor(u)) * NZ - .5, y = (v - Math.floor(v)) * NZ - .5, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, o = [0, 0, 0, 0];
+  for (let k = 0; k < 4; k++) {
+    const p = (a, b) => noiseData[((b + NZ) % NZ * NZ + (a + NZ) % NZ) * 4 + k];
+    o[k] = (p(i, j) * (1 - fx) + p(i + 1, j) * fx) * (1 - fy) + (p(i, j + 1) * (1 - fx) + p(i + 1, j + 1) * fx) * fy;
+  }
+  return o;
+}
+
+// ───────────────────────── เม็ดเหล็กในสีเคลือบ (หน่วยไมครอน) ─────────────────────────
+const R_EARTH = 6.371e6, DECADES = 12.5, R_GRAIN = R_EARTH / Math.pow(10, DECADES) * 1e6;   // ≈ 2.01 µm
+const GT = 120;                                   // ขนาดแผ่นที่ปูซ้ำ
+function packGrains(seed) {
+  const r = rng(seed ^ 0x51ab), n = 1300, X = new Float32Array(n), Y = new Float32Array(n), R = new Float32Array(n);
+  X[0] = 0; Y[0] = 0; R[0] = R_GRAIN;
+  for (let i = 1; i < n; i++) { X[i] = (r() - .5) * GT; Y[i] = (r() - .5) * GT; const q = r(); R[i] = q < .1 ? 2.3 + r() * 1.5 : q < .5 ? 1.2 + r() * 1.0 : .45 + r() * .7; }
+  const wrap = d => d - GT * Math.round(d / GT), C = 8, M = GT / C | 0;
+  for (let it = 0; it < 45; it++) {
+    const cell = Array.from({ length: M * M }, () => []);
+    const ci = i => (Math.floor((X[i] / GT + .5) * M) + M) % M + ((Math.floor((Y[i] / GT + .5) * M) + M) % M) * M;
+    for (let i = 0; i < n; i++) cell[ci(i)].push(i);
+    for (let i = 0; i < n; i++) {
+      const cx = (Math.floor((X[i] / GT + .5) * M) + M) % M, cy = (Math.floor((Y[i] / GT + .5) * M) + M) % M;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) for (const j of cell[(cx + a + M) % M + ((cy + b + M) % M) * M]) {
+        if (j <= i) continue;
+        const dx = wrap(X[j] - X[i]), dy = wrap(Y[j] - Y[i]), d = Math.hypot(dx, dy) || 1e-3, o = (R[i] + R[j]) * .985 - d;
+        if (o <= 0) continue;
+        const k = o * .5 / d, wi = i === 0 ? 0 : R[j] / (R[i] + R[j]) * 2, wj = i === 0 ? 2 : 2 - wi;
+        X[i] -= dx * k * wi; Y[i] -= dy * k * wi; X[j] += dx * k * wj; Y[j] += dy * k * wj;
+      }
+      if (i) { X[i] = wrap(X[i]); Y[i] = wrap(Y[i]); }
+    }
+  }
+  const inst = new Float32Array(n * 5);
+  for (let i = 0; i < n; i++) { const top = i ? -(r() * r()) * R[i] * 1.1 - .15 : 0; inst.set([X[i], Y[i], top - R[i], R[i], r()], i * 5); }
+  return inst;
+}
+
+// ───────────────────────── เชดเดอร์ (GLSL ES 3.00) ─────────────────────────
+const HEAD = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DShadow;
+#define PI 3.14159265
+`;
+const VS_FULL = HEAD + `out vec2 vUv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vUv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const VIEW = `
+in vec2 vUv;out vec4 o;
+uniform vec3 uR,uU,uF;uniform vec2 uTan,uShift;uniform float uPx;
+vec3 ray(vec2 uv){vec2 n=(uv*2.-1.)-uShift;return normalize(uF+uR*(n.x*uTan.x)+uU*(n.y*uTan.y));}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+`;
+const HASH = `
+uvec3 pcg(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
+vec3 h3(ivec3 c){return vec3(pcg(uvec3(c+ivec3(65536))))*2.3283064e-10;}
+`;
+// ท้องฟ้าและแสง
+const SKY = `
+uniform vec3 uSun,uSunC,uZen,uMid,uHor,uAnti,uAmb,uDeckC;
+float toward(vec2 d){return clamp(.5+.5*dot(d/(length(d)+1e-4),uSun.xy/(length(uSun.xy)+1e-4)),0.,1.);}
+vec3 horizon(vec2 d){return mix(uAnti,uHor,pow(toward(d),1.8));}
+vec3 sky(vec3 d){
+  float z=max(d.z,0.),mu=max(dot(d,uSun),0.);vec3 h=horizon(d.xy);
+  vec3 m=mix(uMid*.72,uMid*1.12,toward(d.xy));
+  vec3 c=mix(h,m,smoothstep(0.,.17,z));c=mix(c,uZen,1.-exp(-max(z-.05,0.)*2.7));
+  return c+uSunC*(.035*pow(mu,6.)+.085*pow(mu,36.)+.34*pow(mu,340.));
+}
+vec3 env(vec3 d,float r){
+  float w=.05+.45*r;
+  vec3 s=mix(horizon(d.xy),uMid,smoothstep(0.,.17+.4*r,d.z));s=mix(s,uZen,1.-exp(-max(d.z-.05,0.)*(2.7-1.4*r)));
+  vec3 c=mix(uDeckC,s,smoothstep(-w,w,d.z+.02));
+  float mu=max(dot(d,uSun),0.);
+  return c+uSunC*(.03*pow(mu,3.)+.10*pow(mu,mix(50.,9.,r))*(1.-.5*r));
+}
+vec3 lit(vec3 alb,float ro,float f0,vec3 N,vec3 V,float sh,float ao){
+  float nl=max(dot(N,uSun),0.),nv=max(dot(N,V),.03);
+  vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
+  float a=ro*ro,a2=a*a,dn=nh*nh*(a2-1.)+1.;
+  float k=(ro+1.)*(ro+1.)/8.,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k));
+  float F=f0+(1.-f0)*pow(max(1.-vh,0.),5.);
+  vec3 irr=mix(uDeckC*.6,uAmb,N.z*.5+.5);
+  vec3 c=alb*(uSunC*nl*sh+irr*ao);
+  c+=uSunC*min(a2/(dn*dn)*G*F*.25,8.)*nl*sh;
+  float Fe=f0+(max(1.-ro,f0)-f0)*pow(max(1.-nv,0.),5.);
+  return c+env(reflect(-V,N),ro)*Fe*mix(ao,1.,.15);
+}
+`;
+// เนื้อผิวใกล้จุดซูม ใช้ร่วมกันทั้งฉากเครื่องบินและฉากแผ่นผิว
+const SKIN = `
+uniform sampler2D uN,uStencil;
+uniform vec4 uMk[4],uMs[4],uMh;uniform float uSide,uHair;
+const vec2 EA=vec2(.819152,.573576),PA=vec2(-.573576,.819152);
+float ln(float d,float w,float px){float e=max(w,px*.7);return (1.-smoothstep(e-px*.6,e+px*.6,abs(d)))*min(1.,w/(px*.7));}
+float tri(float x){return abs(fract(x)*2.-1.);}
+void nearSkin(vec2 r,float px,inout vec3 alb,inout float ro,inout vec2 gq,inout float ao){
+  r.x*=uSide;vec2 q=vec2(dot(r,EA),dot(r,PA));
+  float jag=0.,tone=0.;
+  for(int k=0;k<4;k++){
+    vec4 m=uMk[k];if(m.w<.004)continue;
+    vec2 c=q*m.x+m.yz;float lam=1./m.x;
+    const vec4 W=vec4(.5,.28,.16,.09);const float e=.045;
+    float h0=dot(textureLod(uN,c*.125,0.),W);
+    float hx=dot(textureLod(uN,(c+vec2(e,0.))*.125,0.),W),hy=dot(textureLod(uN,(c+vec2(0.,e))*.125,0.),W);
+    vec4 z=uMs[k];gq+=vec2(hx-h0,hy-h0)/e*z.x*m.w;
+    tone+=h0*m.w*z.y;jag+=(h0-uMh[k])*lam*z.z*m.w;
+    if(z.w>0.){ // รอยขีดบาง ๆ
+      float a=float(k)*1.9+.6,ca=cos(a),sa=sin(a);vec2 u=vec2(c.x*ca+c.y*sa,c.y*ca-c.x*sa);
+      float s=textureLod(uN,u*vec2(.0035,.022)+.31*float(k),0.).r,g=textureLod(uN,u*.011+.7,0.).g;
+      float l=smoothstep(.012,.0,abs(s-.12))*smoothstep(.12,.4,g)*m.w*z.w;tone+=l*.5;ro-=l*.08;gq+=vec2(-sa,ca)*l*.10;
+    }
+    vec2 cc=c*1.3;ivec2 id=ivec2(floor(cc));vec3 h=h3(ivec3(id,k*7+3));
+    if(h.z<.30&&z.w>0.){
+      vec2 f=fract(cc)-.5-(h.xy-.5)*.55;float rad=.05+h.z*.38,d=length(f)/rad;
+      float w=m.w*smoothstep(1.,.75,d);
+      w*=z.w;ao*=1.-.5*w*(1.-d*d*.6);gq+=f/rad*.26*w*smoothstep(1.,.5,d);
+    }
+  }
+  alb*=max(1.+tone,.2);ro+=tone*.22;
+  // เส้นขาวทางเดิน ขอบสีอยู่ห่างจุดซูม 0.3 มม.
+  const float HW=.0125,Y0=-.0003-.0125;
+  vec2 B=vec2(.44,Y0),D2=vec2(-.342020,.939693);
+  float s1=max(abs(q.y-Y0+jag)-HW,q.x-B.x-.007);
+  vec2 bq=q-B;float s2=max(abs(bq.x*D2.y-bq.y*D2.x)-HW,-dot(bq,D2)-HW*.4);
+  float sd=min(max(s1,-q.x-1.9),max(s2,dot(bq,D2)-.92));
+  float white=1.-smoothstep(-px*.6-1e-6,px*.6+1e-6,sd);
+  float rim=smoothstep(px*2.5+4e-5,0.,abs(sd))*smoothstep(4e-4,5e-5,px);
+  gq+=vec2(0.,-1.)*rim*.5;
+  // แถบปิดรอยต่อขอบซิกแซก
+  float tp=abs(q.y-.205+(tri(q.x*6.25)-.5)*.056)-.033;
+  float tape=(1.-smoothstep(-px*.6,px*.6,tp))*step(-1.7,q.x)*step(q.x,1.1);
+  alb=mix(alb,vec3(.084,.077,.068)*(1.+tone),tape*.85);ro=mix(ro,.62,tape*.7);
+  alb*=1.-.55*ln(tp,.0011,px)*step(-1.7,q.x)*step(q.x,1.1);
+  // หัวสกรูที่อุดเรียบแล้วพ่นทับ เรียงขนานเส้นขาว
+  if(abs(q.y-.034)<.02&&q.x>-1.5&&q.x<.40){
+    vec2 f=vec2(mod(q.x-.031+.03,.06)-.03,q.y-.034);float d=length(f);
+    float ring=ln(d-.0056,.00022,px),head=1.-smoothstep(.0056-px,.0056+px,d);
+    float a=.62,cx=abs(f.x*cos(a)+f.y*sin(a)),cy=abs(-f.x*sin(a)+f.y*cos(a));
+    float slot=(1.-smoothstep(.0004-px*.5,.0007+px*.5,min(cx,cy)))*(1.-smoothstep(.0028,.0033,max(cx,cy)));
+    alb*=1.+head*.10;alb*=1.-ring*.62;alb*=1.-slot*.42;ro-=head*.05;ao*=1.-.35*ring;
+  }
+  alb=mix(alb,vec3(.40,.41,.40)*(1.+tone),white*.93);ro=mix(ro,.58,white);
+  // ตัวอักษร NO STEP
+  vec2 tq=(q-vec2(-.235,-.092))/vec2(.33,.0619)+.5;
+  if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.&&px<.02){float t=textureLod(uStencil,vec2(uSide>0.?1.-tq.x:tq.x,1.-tq.y),clamp(log2(px/.00032),0.,6.)).r;alb=mix(alb,vec3(.36,.37,.365),t*.85);}
+}
+vec3 bump(vec3 n,vec2 gq){ // ความชันในพิกัด q → ปรับเวกเตอร์ตั้งฉาก
+  vec2 r=EA*gq.x+PA*gq.y;r.x*=uSide;vec3 G=vec3(r.x,-r.y,0.);return normalize(n-(G-n*dot(G,n)));}
+const vec3 GUNSHIP=vec3(.060,.066,.071);
+`;
+
+// ── ก้อนนอยส์ 3 มิติสำหรับเมฆ
+const FS_VOL = HEAD + HASH + `
+in vec2 vUv;out vec4 o;uniform float uZ;
+vec3 hp(ivec3 c,int f){c=((c%f)+f)%f;return h3(c+ivec3(f*131));}
+float wor(vec3 p,int f){p*=float(f);ivec3 i=ivec3(floor(p));vec3 r=p-vec3(i);float d=9.;
+  for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec3 k=ivec3(x,y,z);vec3 v=vec3(k)+hp(i+k,f)-r;d=min(d,dot(v,v));}
+  return 1.-min(sqrt(d),1.);}
+float gn(vec3 p,int f){p*=float(f);ivec3 i=ivec3(floor(p));vec3 r=p-vec3(i),u=r*r*r*(r*(r*6.-15.)+10.);float s=0.;
+  for(int k=0;k<8;k++){ivec3 c=ivec3(k&1,(k>>1)&1,(k>>2)&1);vec3 g=hp(i+c,f)*2.-1.,w=mix(1.-u,u,vec3(c));s+=dot(g,r-vec3(c))*w.x*w.y*w.z;}return s;}
+void main(){vec3 p=vec3(vUv,uZ);
+  float w4=wor(p,4),w8=wor(p,8),w16=wor(p,16),w32=wor(p,32);
+  float pf=gn(p,4)*.6+gn(p,8)*.3+gn(p,16)*.15;pf=clamp(pf*.9+.5,0.,1.);
+  float wf=w4*.625+w8*.25+w16*.125;
+  float pw=clamp((pf-(wf-1.))/(2.-wf)*1.0,0.,1.);pw=clamp(mix(pf,wf,.45)+(pw-.6)*.5,0.,1.);
+  o=vec4(pw,wf,w8*.625+w16*.25+w32*.125,w16*.7+w32*.3);}`;
+
+// ── ฉาก 0: ดาวเคราะห์
+const FS_PLANET = HEAD + VIEW + HASH + SKY + `
+uniform sampler2D uN;uniform sampler3D uV;uniform vec3 uRo;uniform float uCq,uLz,uNight;uniform vec4 uO1,uO2;uniform vec4 uCyc[3];
+const float R=6.371e6;
+vec3 stars(vec3 d){
+  vec3 c=vec3(0);
+  for(int k=0;k<2;k++){float s=k==0?90.:210.;vec3 p=d*s;ivec3 i=ivec3(floor(p));vec3 h=h3(i+k*977);
+    if(h.x<(k==0?.05:.07)){vec3 q=fract(p)-.5-(h.yzx-.5)*.6;float r=length(q),m=fract(h.y*91.7);
+      c+=mix(vec3(1.,.82,.66),vec3(.7,.83,1.),h.z)*smoothstep(.085,.0,r)*(.15+m*m*m*2.6);}}
+  return c;}
+vec2 swirl(vec2 q,out float eye){eye=0.;
+  for(int i=0;i<3;i++){vec4 c=uCyc[i];vec2 d=q-c.xy;float r=length(d)/c.z,a=c.w*3.6*exp(-r*1.7)/(r+.18),s=sin(a),k=cos(a);
+    eye+=exp(-r*r*2.2)-1.6*exp(-r*r*900.);q=c.xy+mat2(k,s,-s,k)*d;}
+  return q;}
+float field(vec2 q,float ft,float eye){
+  vec4 w=textureLod(uN,q/2.3e7+uO1.xy,0.);
+  vec2 k=q*vec2(1.,1.35)+w.rg*8.5e5;
+  vec4 a=textureLod(uN,k/1.25e7+uO1.zw,0.);
+  vec4 b=textureLod(uN,(q+a.gb*5.5e4)/9.0e5+uO2.xy,0.);
+  float f=dot(a,vec4(.50,.30,.19,.12))+.16*w.b;
+  f+=dot(b,vec4(.10,.07,.05,.035)*smoothstep(1.2,4.,vec4(112500.,56250.,28125.,14062.)/ft));
+  float k1=smoothstep(.8,3.,30000./ft);
+  if(k1>0.){vec4 v=textureLod(uV,vec3((q+b.gb*2.6e4)/2.3e5,.31),clamp(log2(ft/1800.),0.,4.));f+=(v.g-.60)*(.80+.6*b.r)*k1;}
+  float k2=smoothstep(.8,3.,3600./ft);
+  if(k2>0.){vec4 c=textureLod(uN,q/6.2e4+uO2.zw,0.),v=textureLod(uV,vec3((q+c.gb*1800.)/2.4e4,.67),clamp(log2(ft/188.),0.,4.));f+=((v.g-.60)*.58+dot(c,vec4(.07,.05,.03,.02)))*k2;}
+  float k3=smoothstep(.8,3.,420./ft);
+  if(k3>0.){vec4 v=textureLod(uV,vec3(q/2.9e3,.12),clamp(log2(ft/23.),0.,4.));f+=(v.g-.60)*.20*k3;}
+  return f+eye*.42;}
+void main(){
+  vec3 rd=ray(vUv);float b=dot(uRo/R+vec3(0,0,1),rd),disc=b*b-uCq;
+  vec3 col=vec3(0);vec3 sunW=mix(vec3(1.0,.97,.93)*2.1,uSunC,smoothstep(6.6,4.8,uLz));
+  if(uNight>.5)sunW=uSunC*mix(3.,1.,smoothstep(5.4,4.2,uLz));
+  // ขอบบรรยากาศ
+  float cl=sqrt(max(uCq+1.-b*b,0.)),alt=cl-1.;vec3 pc=normalize(uRo/R+vec3(0,0,1)-b*rd);
+  float md=dot(pc,uSun),dayL=smoothstep(-.22,.22,md);
+  vec3 airC=mix(vec3(1.,.36,.14),vec3(.24,.50,1.),smoothstep(-.12,.30,md))*dayL*length(sunW)*.55;
+  if(disc<0.||b>0.){
+    col=stars(rd)*(1.-smoothstep(5.6,6.2,uLz)*0.)*mix(1.,.25,dayL);
+    float g=exp(-max(alt,0.)/.0085)*.9+exp(-max(alt,0.)/.032)*.16;
+    col=col*(1.-clamp(g,0.,1.))+airC*g*step(b,0.);
+  }else{
+    float sq=sqrt(disc),t=uCq/(-b+sq)*R;
+    vec3 rel=uRo+rd*t,n=normalize(rel/R+vec3(0,0,1));
+    md=dot(n,uSun);dayL=smoothstep(-.22,.22,md);airC=mix(vec3(1.,.36,.14),vec3(.24,.50,1.),smoothstep(-.12,.30,md))*dayL*length(sunW)*.55;
+    vec2 hv=rel.xy/R;float hr=length(hv),ang=atan(hr,1.+rel.z/R);vec2 q0=hv*(hr>1e-4?ang/hr:1.)*R;
+    float nv=max(dot(n,-rd),0.),ft=t*uPx/max(nv,.25)+uPx*20.;
+    float mu=dot(n,uSun),day=smoothstep(-.10,.22,mu),low=smoothstep(.42,.02,mu);
+    vec3 sc=sunW*mix(vec3(1.),vec3(1.05,.62,.36),low*(1.-uNight)*smoothstep(4.4,6.2,uLz));
+    float eye;vec2 q=swirl(q0,eye);
+    // แผ่นดิน ทะเล
+    vec4 L0=textureLod(uN,q0/5.2e7+uO2.zw,0.),L1=textureLod(uN,q0/3.4e6+uO2.xy,0.);
+    float land=dot(L0,vec4(.62,.36,.22,.14))+dot(L1,vec4(.055,.04,.03,.02))-.62*exp(-dot(q0,q0)/3.2e12)-.05;
+    float lm=smoothstep(-.006,.02,land);
+    vec3 sea=mix(vec3(.006,.022,.055),vec3(.012,.05,.075),smoothstep(-.16,0.,land));
+    float dry=smoothstep(-.25,.35,L0.b+L1.r*.4);
+    vec3 grd=mix(vec3(.035,.062,.022),vec3(.20,.135,.07),dry)*(1.+.5*L1.g);
+    vec3 alb=mix(sea,grd,lm);
+    vec3 H=normalize(uSun-rd);float gl=pow(max(dot(n,H),0.),90.)*.42+pow(max(dot(n,H),0.),14.)*.07;
+    vec3 am=mix(vec3(.10,.16,.28),uAmb,smoothstep(6.2,4.8,uLz))*day*(uNight>.5?mix(.26,1.,smoothstep(6.2,4.8,uLz)):1.);
+    vec3 g=alb*(sc*max(mu,0.)*1.25*day+am)+sc*gl*(1.-lm)*day;
+    // เมฆ
+    float th=mix(-.02,-.16,smoothstep(5.6,4.4,uLz));
+    float f=field(q,ft,eye);
+    vec2 sd=normalize(uSun.xy+1e-4)*clamp(ft*3.2,60.,9.0e4);
+    float f2=field(q+sd,ft,eye);
+    float c=smoothstep(th,th+.36,f),dn=smoothstep(th,th+.66,f);
+    float rl=clamp((f-f2)*mix(5.5,7.5,smoothstep(5.6,4.4,uLz)),-1.,1.);
+    float sh=smoothstep(th,th+.4,f2)*.55;                       // เงาเมฆบนทะเล
+    g*=1.-sh*day*(1.-low*.4);
+    float lam=max(mu,0.)*.75+.25*day;
+    vec3 cc=sc*(lam*(.62+.38*rl)+.05)*(.80+.20*dn)*mix(1.,1.7,low)+am*(1.15-.35*max(rl,0.));
+    col=mix(g,cc,c*(.72+.28*dn));
+    // แสงเมืองฝั่งกลางคืน
+    float nt=1.-smoothstep(-.14,.05,mu);if(uNight>.5)nt=max(nt,.85);
+    if(nt>0.&&uLz>5.4){vec4 u=textureLod(uN,q0/9.0e5+uO1.xy,0.),v=textureLod(uN,q0/2.1e5+uO2.xy,0.);
+      float city=smoothstep(.16,.75,L1.b+.55*u.r+.35*u.b)*(.25+smoothstep(.0,.8,v.g+v.a)*1.6)*lm;
+      col+=vec3(1.,.60,.26)*city*nt*(1.-c*.75)*1.1*(uNight>.5?.32:1.);}
+    // ม่านอากาศ
+    float rim=pow(max(1.-nv,0.),3.2),veil=(.055+.85*rim)*smoothstep(4.0,5.6,uLz);
+    col=mix(col,airC*1.05,clamp(veil,0.,.92)*mix(.25,1.,day));
+  }
+  o=vec4(max(col,0.),1.);}`;
+
+// ── ฉาก 1: ท้องฟ้าและทะเลเมฆ (หลังเครื่องบิน)
+const FS_FLIGHT = HEAD + VIEW + HASH + SKY + `
+uniform sampler2D uN;uniform sampler3D uV;uniform vec3 uRo;uniform vec2 uScr,uRes;uniform float uH,uCov,uStars,uSunD,uFr;uniform vec4 uO;uniform int uSteps;
+const float RR=1.2742e7,THK=1500.;
+float cover(vec2 q){vec4 n=textureLod(uN,q*1.9e-5+uO.xy,0.);return uCov+.42*n.r+.24*n.g+.10*n.b;}
+float dens(vec3 p,float h,float lod,bool fine){
+  float cv=cover(p.xy);
+  float tp=clamp(.26+.70*cv,.2,.92);
+  if(h>tp+.17||h<0.)return 0.;
+  vec4 v=textureLod(uV,vec3(p.xy*2.05e-4,p.z*2.7e-4)+uO.zwz,lod);
+  float hb=h+(.60-v.g)*.52;                                   // ยอดเมฆปูดเป็นก้อน
+  float pf=smoothstep(0.,.10,h)*(1.-smoothstep(tp*.60,tp,hb));
+  if(pf<=0.)return 0.;
+  float s=v.r*.62+v.g*.38;
+  float d=s*pf-(1.-clamp(cv,0.,1.))*.92+.10*pf;
+  if(d<=0.)return 0.;
+  if(fine){vec4 e=textureLod(uV,vec3(p.xy*1.37e-3,p.z*1.6e-3)+uO.wzx,lod);float er=e.g*.5+e.b*.32+e.a*.18;
+    float k=(1.-er)*.36;if(lod<.9){vec4 g=textureLod(uV,vec3(p.xy*6.1e-3,p.z*6.9e-3)+uO.xzy,lod*1.6);k+=(.60-g.g)*.30*(1.-lod/.9);}
+    d-=k*(1.-clamp(d*1.9,0.,1.));}
+  return clamp(d*3.4,0.,1.);}
+float hg(float m,float g){float k=1.+g*g-2.*g*m;return (1.-g*g)/(k*sqrt(k));}
+void main(){
+  vec3 rd=ray(vUv);vec2 fc=gl_FragCoord.xy;
+  float mu=dot(rd,uSun);
+  vec3 bg=sky(rd);
+  bg+=uSunC*smoothstep(uSunD,uSunD+.00003,mu)*14.*step(0.,rd.z+.01);
+  if(uStars>0.){vec3 p=rd*150.;ivec3 i=ivec3(floor(p));vec3 h=h3(i);if(h.x<.055){vec3 q=fract(p)-.5-(h.yzx-.5)*.5;float m=fract(h.y*91.7);bg+=uStars*mix(vec3(1.,.85,.7),vec3(.75,.85,1.),h.z)*smoothstep(.17,0.,length(q))*(.10+1.5*m*m*m*m)*smoothstep(0.,.10,rd.z);}}
+  // ตัดกับชั้นเมฆ คิดความโค้งของโลกด้วย
+  float a=(1.-rd.z*rd.z)/RR,b=rd.z,ct=uRo.z+uH,cb=ct+THK;
+  float dt=b*b-4.*a*ct;
+  if(b<0.&&dt>0.){
+    float t0=2.*max(ct,0.)/(-b+sqrt(dt)),db=b*b-4.*a*cb;
+    float t1=db>0.?2.*cb/(-b+sqrt(db)):t0+14000.;t1=min(t1,t0+11000.);
+    vec3 hz=horizon(rd.xy)*1.04+uSunC*(.05*pow(max(mu,0.),6.)+.12*pow(max(mu,0.),60.));
+    float far=smoothstep(15000.,32000.,t0);
+    // ทะเลใต้เมฆ
+    vec3 rf=reflect(rd,vec3(0,0,1));float fr=.02+.98*pow(max(1.+min(rd.z,0.),0.),5.);
+    vec3 sea=mix(vec3(.008,.022,.040)*(uAmb*3.+uSunC*.12),sky(rf),fr*.8)+uSunC*.25*pow(max(dot(rf,uSun),0.),90.);
+    vec3 col=vec3(0);float T=1.,tm=0.,tw=0.;
+    if(far<1.){
+      float K=1.15/float(uSteps),t=t0+max(22.,t0*K)*ign(fc+uFr*5.588);bool in_=false;int miss=0;
+      float ph=mix(hg(mu,.62),hg(mu,-.18),.55)*.62+.38;
+      for(int i=0;i<uSteps;i++){
+        if(t>t1)break;
+        float ds=max(22.,t*K)*(in_?.34:1.);
+        vec3 p=uRo+rd*t;float al=p.z+dot(rd.xy,rd.xy)*t*t/RR,h=(al+uH+THK)/THK;
+        float lod=clamp(log2(t*uPx/22.),0.,4.);vec2 w=p.xy+uScr;
+        float d=dens(vec3(w,al),h,lod,true);
+        if(d>.003){
+          miss=0;if(!in_){in_=true;t-=ds*.66;continue;}
+          float od=0.,q=30.+16.*fract(ign(fc.yx+7.)+float(i)*.618),sm=0.;
+          for(int j=0;j<4;j++){float st=q*(j==0?1.:.62);sm+=st;float ah=al+uSun.z*sm;od+=dens(vec3(w+uSun.xy*sm,ah),(ah+uH+THK)/THK,lod+.6*float(j),false)*st;q*=2.25;}
+          float be=exp(-od*.0125)*.76+exp(-od*.0028)*.24;
+          vec3 L=uSunC*be*ph*(1.-.5*exp(-d*7.))*1.45+uAmb*(.30+.80*h*h)+uDeckC*.05;
+          float al2=1.-exp(-d*.021*ds);
+          col+=T*al2*L;tm+=T*al2*t;tw+=T*al2;T*=1.-al2;if(T<.02){T=0.;break;}
+        }else if(in_&&++miss>3)in_=false;
+        t+=ds;
+      }
+      float ta=tw>0.?tm/tw:t1;vec3 hf=vec3(1.-exp(-pow(ta/46000.,1.25)));
+      col=mix(col,hz*(1.-T),hf);
+      float hs=1.-exp(-pow(t1/40000.,1.2));sea=mix(sea,hz,hs);
+      col+=T*sea;
+    }
+    if(far>0.){
+      vec2 q=uRo.xy+rd.xy*t0+uScr;float ft=t0*uPx/max(-rd.z,.01);
+      vec4 n=textureLod(uN,q*1.9e-5+uO.xy,0.),m=textureLod(uN,q*1.1e-4+uO.zw,0.);
+      vec4 n2=textureLod(uN,(q+uSun.xy*1100.)*1.9e-5+uO.xy,0.);
+      float c=uCov+.42*n.r+.24*n.g+.10*n.b,c2=uCov+.42*n2.r+.24*n2.g+.10*n2.b;
+      float dt2=dot(m,vec4(.5,.3,.2,.1)*smoothstep(.6,3.,vec4(1136.,568.,284.,142.)/ft));
+      float li=clamp(.5+(c-c2)*2.2+dt2*.7,0.,1.);
+      vec3 dk=mix(uAmb*.85+uDeckC*.10,uSunC*.62+uAmb*.6,li);
+      dk=mix(sea,dk,smoothstep(.02,.30,c+dt2*.15));
+      dk=mix(dk,hz,1.-exp(-pow(t0/46000.,1.25)));
+      col=mix(col,dk,far);
+    }
+    bg=mix(bg,col,smoothstep(0.,.0035,-rd.z-.0));
+    bg=mix(bg,hz,exp(-abs(rd.z+.018)*70.)*.55);
+  }
+  o=vec4(max(bg,0.),1.);}`;
+
+// ── ฉาก 1: ตัวเครื่อง
+const VS_PLANE = HEAD + `
+layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aR;
+uniform mat3 uA;uniform vec3 uOff,uR,uU,uF,uT;uniform vec2 uTan,uShift,uNF;uniform mat3 uLb;
+out vec3 vW,vN,vS;out vec4 vR;
+void main(){vec3 w=uA*aP+uOff;vec3 v=vec3(dot(w,uR),dot(w,uU),dot(w,uF));
+  gl_Position=vec4(v.x/uTan.x+uShift.x*v.z,v.y/uTan.y+uShift.y*v.z,(v.z*(uNF.y+uNF.x)-2.*uNF.x*uNF.y)/(uNF.y-uNF.x),v.z);
+  vW=w;vN=uA*aN;vR=aR;vS=(uLb*(aP+uT))/31.*.5+.5;}`;
+const VS_SHADOW = HEAD + `layout(location=0)in vec3 aP;uniform vec3 uT;uniform mat3 uLb;void main(){gl_Position=vec4((uLb*(aP+uT))/31.,1.);}`;
+const FS_SHADOW = HEAD + `out vec4 o;void main(){o=vec4(1);}`;
+const FS_PLANE = HEAD + HASH + `
+in vec3 vW,vN,vS;in vec4 vR;out vec4 o;
+uniform sampler2D uLiv,uLivB;uniform sampler2DShadow uSh;uniform vec2 uTg;uniform float uNear;
+` + SKY + SKIN + `
+float lipS(float u){return 6.53-.53*abs(1.-2.*abs(u))-.4*smoothstep(.5,1.,u);}
+float lowS(float u){return 5.33+.20*tri(u*2.)-.22*max(u,0.);}
+float shadow(vec3 n){
+  float nl=max(dot(n,uSun),0.);vec3 p=vS;p.z-=.0011+.0022*(1.-nl);
+  float s=0.;const float e=.00062;
+  s+=texture(uSh,p+vec3(-e,-e*.4,0.));s+=texture(uSh,p+vec3(e*.4,-e,0.));s+=texture(uSh,p+vec3(e,e*.4,0.));s+=texture(uSh,p+vec3(-e*.4,e,0.));
+  return s*.25;}
+void main(){
+  vec3 V=normalize(-vW),N=normalize(vN);bool back=!gl_FrontFacing;float flag=floor(vR.z+.5);
+  if(back)N=-N;
+  vec2 rel=vR.xy,pl=rel+uTg;float a=abs(pl.x),s=pl.y,px=max(length(fwidth(rel))*.72,1e-7);
+  float sh=shadow(N),ao=vR.w;
+  vec3 alb=GUNSHIP;float ro=.47,f0=.045;vec2 gq=vec2(0);
+  bool bot=flag==1.;
+  // โทนผิวไม่สม่ำเสมอ คราบตามลม
+  vec4 n0=texture(uN,pl*.021+.13),n1=texture(uN,vec2(pl.x*.16,pl.y*.012)+.37);
+  alb*=1.+.16*n0.r+.10*n0.b+.12*n1.g+.07*n1.a;ro+=.05*n0.g+.04*n1.b;
+  vec4 L=bot?texture(uLivB,vec2(a/26.426,s/21.419)):texture(uLiv,vec2(a/26.426,s/21.419));
+  // ชายหน้าปีกเคลือบเรียบ สีอ่อนกว่า
+  float dle=(s-.70021*a)*.819152,le=1.-smoothstep(.50,.58,dle);
+  alb=mix(alb,vec3(.098,.103,.105)*(1.+.08*n1.r),le*.75);ro=mix(ro,.40,le*.8);
+  if(!bot){alb=mix(alb,vec3(.088,.079,.067),L.b*.62);ro=mix(ro,.62,L.b*.5);}
+  alb*=1.-L.r*.62;alb=mix(alb,vec3(.40,.41,.405),L.g*.92);ro=mix(ro,.55,L.g*.6);
+  if(!bot){
+    float u=(a-4.2)/1.55,au=abs(u);
+    if(flag<1.5&&!back){
+      // กระจกห้องนักบิน 4 บาน
+      float so=1.33+.57*pow(a,3.14),si=2.61+.793*pow(a,2.82),e=max(px,.004);
+      float fr=min(min((s-so)*.72,(si-s)*.62),4.13-s),m=smoothstep(-e,e,fr-.055);
+      float post=smoothstep(.052-e,.052+e,a),sp=abs((s-2.6)*.669+(a-1.30)*.743);
+      float gls=m*post*smoothstep(.05-e,.05+e,sp)*step(a,1.8);
+      float rimw=smoothstep(-.05-e,-.05+e,fr)*(1.-m*post*smoothstep(.05-e,.05+e,sp))*step(a,1.8);
+      alb=mix(alb,vec3(.085,.088,.088),rimw*.8);
+      if(gls>.001){
+        vec3 Rv=reflect(-V,N);float nv=max(dot(N,V),0.),F=.06+.94*pow(max(1.-nv,0.),5.);
+        vec3 g=vec3(.0035,.0038,.0036)+env(Rv,.02)*F*vec3(1.,.93,.80)*1.05;
+        float hh=pow(max(dot(normalize(uSun+V),N),0.),900.);g+=uSunC*hh*9.*sh;
+        g+=vec3(.05,.036,.016)*uSunC.r*.03*smoothstep(4.2,1.4,s);
+        o=vec4(max(mix(lit(alb,ro,f0,N,V,sh,ao),g,gls),0.),1.);if(gls>.995)return;alb=mix(alb,g,gls);
+      }
+      // เซนเซอร์สีทองแดงที่จมูก
+      float cu=1.-smoothstep(.0,.02+px,max(abs(s-.86)*1.0-.15+a*.55,a-.26));
+      vec2 cp=vec2(a-.80,s-1.36);cp=vec2(dot(cp,vec2(.80,.60)),dot(cp,vec2(-.60,.80)));
+      cu=max(cu,1.-smoothstep(0.,.02+px,max(abs(cp.x)-.23,abs(cp.y)-.085)));
+      if(cu>0.){vec2 dg=fract(pl*16.)-.5;float dt=smoothstep(.33,.2,length(dg))*smoothstep(.03,.01,px);alb=mix(alb,vec3(.19,.075,.036)*(1.+dt*.7),cu);ro=mix(ro,.30,cu);f0=mix(f0,.10,cu);}
+      // ร่องไอพ่น โลหะไหม้ความร้อน
+      float tr=(1.-smoothstep(1.22,1.38,abs(a-4.15)))*smoothstep(14.2,14.6,s)*(1.-smoothstep(-.02,.02,s-(17.20+abs(a-4.10)*.0)));
+      if(tr>0.){vec3 mt=mix(vec3(.050,.046,.043),vec3(.115,.088,.062),smoothstep(14.8,16.8,s)*(.6+.6*n1.r));mt*=1.-.4*ln(fract(a*1.45)-.5,.012,px*1.45);alb=mix(alb,mt,tr);ro=mix(ro,.36,tr);f0=mix(f0,.22,tr*.8);}
+    }
+    // ความมืดในช่องรับลมและช่องไอพ่น
+    if(flag!=2.||back){
+      float ins=1.-smoothstep(.95,1.02,au),di=s-lipS(u),dx=14.6+au-s;
+      if(flag==3.)di=s-lipS(u);
+      float k=ins*smoothstep(-.10,.10,di)*smoothstep(-.06,.06,dx);
+      float dk=1.-k*(1.-exp(-max(min(di,dx),0.)/.16)*.35);
+      if(back)dk*=.45;
+      alb*=mix(1.,.55,k);ao*=dk*mix(1.,.35,k);sh*=mix(1.,smoothstep(.55,.0,min(di,dx)),k);f0*=mix(1.,.25,k);
+      float gap=(1.-smoothstep(0.,.10,abs(s-lowS(u)+.03)))*ins*(flag==3.?0.:1.);ao*=1.-.75*gap;alb*=1.-.6*gap;
+    }
+    if(flag==2.&&!back){float e=s-lipS(u);alb*=1.+.35*(1.-smoothstep(.0,.05+px,e));alb=mix(alb,vec3(.085,.077,.066),.55*ln(e-.16,.05,px));}
+  }
+  if(uNear>0.&&!bot&&flag<.5)nearSkin(rel,px,alb,ro,gq,ao);
+  N=bump(N,gq*uNear);
+  o=vec4(max(lit(max(alb,0.),clamp(ro,.12,.95),f0,N,V,sh,ao),0.),1.);}`;
+
+// ── ฉาก 2: แผ่นผิวระยะประชิด
+const FS_PATCH = HEAD + VIEW + HASH + SKY + SKIN + `
+uniform mat3 uRt;uniform vec3 uCam;uniform float uLz,uGrain,uSem;
+void main(){
+  vec3 rd=ray(vUv);float t=-uCam.z/min(rd.z,-.05);vec2 xi=uCam.xy+rd.xy*t;
+  vec3 e1=uRt[0],e2=uRt[1],w=e1*xi.x+e2*xi.y;vec2 r=vec2(w.x,-w.y);
+  float px=t*uPx/max(-rd.z,.3);
+  vec3 alb=GUNSHIP;float ro=.47,ao=1.;vec2 gq=vec2(0);
+  nearSkin(r,px,alb,ro,gq,ao);
+  // เส้นผมหนึ่งเส้น หนา 0.07 มม. ใช้เทียบขนาด
+  const float RH=35e-6;vec2 qh=vec2(dot(vec2(r.x*uSide,r.y),EA),dot(vec2(r.x*uSide,r.y),PA));
+  float hw=qh.y+uHair*1.7,hx=qh.x-uHair-hw*hw*26.*(1.+hw*30.)-sin(hw*310.)*6e-5,hs=2.*hw*26.;
+  float hd=hx/sqrt(1.+hs*hs),he=(1.-smoothstep(.0085,.0105,abs(hw+.0012)))*smoothstep(4e-4,1.4e-4,px);
+  vec3 sl=uSun*uRt;vec2 sq2=vec2(dot(vec2(sl.x*uSide,-sl.y),EA),dot(vec2(sl.x*uSide,-sl.y),PA));
+  float so=clamp(sq2.x/max(sl.z,.2),-1.6,1.6)*RH*.9;
+  ao*=1.-.72*he*smoothstep(RH*2.1,RH*.55,abs(hd+so))*smoothstep(RH*.0,RH*.3,RH*3.);
+  float hc=1.-smoothstep(RH-px*.6,RH+px*.6,abs(hd));hc*=he;
+  vec3 fl=vec3(0);
+  if(uGrain>0.){
+    vec2 c=xi/4.4e-6;float vis=smoothstep(.45,2.2,4.4e-6/px);
+    ivec2 id=ivec2(floor(c));vec3 h=h3(ivec3(id&ivec2(65535),5));vec2 f=fract(c+vec2(float(id.y&1)*.5,0.));f=f-.5-(h.xy-.5)*.62;float rr=.14+.24*h.z,d=length(f)/rr;
+    float m=(1.-smoothstep(1.-.5*px/4.4e-6/rr,1.,d))*vis*step(.38,fract(h.x*37.3+h.y*11.1));vec2 n2=f/rr;
+    ao*=mix(1.,.55+.45*m,uGrain*vis);gq+=vec2(0.);
+    float sp=max(0.,dot(normalize(vec3(n2,sqrt(max(1.-d*d,.02)))),normalize(uSun*uRt+vec3(0,0,1))));
+    fl=(uSunC*pow(sp,24.)*.35*h.z+vec3(.10)*m*(.6+.4*n2.y))*m*uGrain;
+    float tw=h3(ivec3(ivec2(floor(c*.21)),9)).x;fl+=uSunC*smoothstep(.93,1.,tw)*.06*uGrain*(1.-vis);
+  }
+  vec3 N=bump(normalize(uRt[2]),gq),V=-normalize(uRt*rd);
+  vec3 c=lit(max(alb,0.),clamp(ro,.14,.95),.045,N,V,1.,ao)+fl;
+  if(hc>.001){
+    float x=clamp(hd/RH,-1.,1.)*smoothstep(1.1,.35,px/RH),y=qh.y;vec2 g2=vec2(x*1.2,0.);float sc=(textureLod(uN,vec2(x*.12,y*2300.),0.).r*.5+textureLod(uN,vec2(x*.3,y*7000.),0.).g*.3)*smoothstep(.5,.12,px/RH);
+    vec3 n3=normalize(uRt[2]*sqrt(max(1.-x*x,.02))),tg=EA.x*uSide*uRt[0]-EA.y*uRt[1];n3=normalize(n3+tg*x);
+    vec3 hcol=lit(vec3(.055,.030,.018)*(1.+sc*.7),.34+.1*sc,.05,n3,V,1.,.9);
+    vec3 tt=normalize(PA.x*uSide*uRt[0]-PA.y*uRt[1]+sc*.10*uRt[2]);float th2=dot(tt,normalize(uSun+V));hcol+=uSunC*vec3(1.,.72,.5)*pow(max(1.-th2*th2,0.),60.)*.10*(1.-x*x);
+    c=mix(c,hcol,hc);}
+  float g=dot(c,vec3(.3,.5,.2));c=mix(c,vec3(g)*vec3(.93,1.,1.04),uSem);
+  o=vec4(max(c,0.),1.);}`;
+
+// ── ฉาก 3: เม็ดเหล็กใต้กล้องจุลทรรศน์อิเล็กตรอน
+const VS_GRAIN = HEAD + `
+layout(location=0)in vec4 iA;layout(location=1)in float iB;
+uniform vec3 uCam,uR,uU,uF;uniform vec2 uTan,uShift,uNF,uTile;uniform sampler2D uN;uniform vec2 uO;uniform float uDeep;
+out vec3 vP;flat out vec4 vC;flat out vec2 vI;
+void main(){
+  vec2 q=vec2(float(gl_VertexID&1),float((gl_VertexID>>1)&1))*2.-1.;
+  vec3 c=iA.xyz;float r=iA.w;if(uDeep>0.){c.xy=vec2(-c.y,c.x);c.z-=uDeep;}c.xy+=uTile;
+  bool target=uDeep==0.&&dot(uTile,uTile)<1.&&r>2.0146&&r<2.0148&&dot(c.xy,c.xy)<1e-3;
+  float sink=target?0.:max(0.,textureLod(uN,c.xy/900.+uO,0.).r*1.5+textureLod(uN,c.xy/260.+uO.yx,0.).g*1.1-.25);c.z-=sink*1.9;
+  if(!target)c.z-=1.6*exp(-dot(c.xy,c.xy)/20.);
+  vec3 v=c-uCam;float d=length(v),k=r/sqrt(max(1.-r*r/(d*d),.05))*1.04;
+  vec3 f=v/d,x=normalize(cross(f,uU)),y=cross(x,f);
+  vec3 p=v+(x*q.x+y*q.y)*k;vP=p;vC=vec4(v,r);vI=vec2(iB,target?1.:-uDeep);
+  vec3 w=vec3(dot(p,uR),dot(p,uU),dot(p,uF));
+  gl_Position=vec4(w.x/uTan.x+uShift.x*w.z,w.y/uTan.y+uShift.y*w.z,(w.z*(uNF.y+uNF.x)-2.*uNF.x*uNF.y)/(uNF.y-uNF.x),w.z);}`;
+const SEMF = `
+uniform sampler2D uN;uniform float uSem,uFoc,uAll;uniform vec3 uL,uLc;
+vec3 semTone(float i,vec3 opt){return mix(opt,vec3(i)*vec3(.95,1.,1.03),uSem);}
+`;
+const FS_GRAIN = HEAD + `in vec3 vP;flat in vec4 vC;flat in vec2 vI;out vec4 o;uniform vec3 uF;uniform vec2 uNF;uniform float uPx;` + SEMF + `
+void main(){
+  vec3 rd=normalize(vP);float b=dot(rd,vC.xyz),c=dot(vC.xyz,vC.xyz)-vC.w*vC.w,h=b*b-c;
+  float dc=length(vC.xyz-rd*b),e=max(dc-vC.w,-1e3)/(length(vC.xyz)*uPx);
+  float al=1.-smoothstep(-.9,.6,e);if(al<=.01)discard;
+  float t=b-sqrt(max(h,0.));vec3 p=rd*t,n=normalize(p-vC.xyz);
+  float zv=t*dot(rd,uF),nd=(uNF.y+uNF.x)/(uNF.y-uNF.x)-2.*uNF.x*uNF.y/((uNF.y-uNF.x)*zv);
+  gl_FragDepth=clamp(nd*.5+.5,0.,1.);
+  // ผิวเม็ดเหล็กคาร์บอนิล ขรุขระเป็นปุ่มละเอียด
+  vec2 s=n.xy*vC.w;float ph=vI.x*17.;
+  vec4 t1=textureLod(uN,s*.030+ph,0.),t2=textureLod(uN,s*.16+ph*1.7,0.);
+  float w1=smoothstep(.02,.004,length(vC.xyz)*uPx),w2=smoothstep(.006,.0015,length(vC.xyz)*uPx*.5);
+  float bp=(t1.b*.5+t1.a*.4)*w1+(t2.b*.35+t2.a*.35)*w2;
+  vec2 e2=vec2(.012,0.);
+  float bx=textureLod(uN,(s+e2.xy*4.)*.16+ph*1.7,0.).b-t2.b,by=textureLod(uN,(s+e2.yx*4.)*.16+ph*1.7,0.).b-t2.b;
+  vec3 m=normalize(n-vec3(bx,by,0.)*1.6*w2);
+  float nv=clamp(dot(n,-rd),0.,1.),mv=clamp(dot(m,-rd),0.,1.);
+  float edge=pow(max(1.-nv,0.),2.6);
+  float occ=smoothstep(-1.9*vC.w,.9*vC.w,(p-vC.xyz).z*1.35+.35*vC.w);
+  float dp=vI.y<0.?.34:1.;
+  float I=((.07+.17*mv+.10*bp+.07*(vI.x-.5)+.20*max(dot(m,uL),0.))*mix(.22,1.,occ)+edge*.95*mix(.45,1.,occ))*dp;
+  vec3 H=normalize(uL-rd);
+  vec3 op=vec3(.055,.058,.060)*(.25+.75*occ)*(1.+bp)*dp+uLc*(max(dot(m,uL),0.)*.05+pow(max(dot(m,H),0.),26.)*.55)*occ+vec3(.05)*edge;
+  vec3 col=semTone(I,op);
+  if(vI.y<.5)col*=uFoc;
+  o=vec4(max(col,0.),al);}`;
+const VS_BIND = HEAD + `uniform vec3 uCam,uR,uU,uF;uniform vec2 uTan,uShift,uNF;uniform float uExt;out vec3 vP;
+void main(){vec2 q=vec2(float(gl_VertexID&1),float((gl_VertexID>>1)&1))*2.-1.;vec3 p=vec3(q*uExt,-13.)-uCam;vP=p;
+  vec3 w=vec3(dot(p,uR),dot(p,uU),dot(p,uF));gl_Position=vec4(w.x/uTan.x+uShift.x*w.z,w.y/uTan.y+uShift.y*w.z,(w.z*(uNF.y+uNF.x)-2.*uNF.x*uNF.y)/(uNF.y-uNF.x),w.z);}`;
+const FS_BIND = HEAD + `in vec3 vP;out vec4 o;uniform vec3 uCam;` + SEMF + `
+void main(){vec2 q=(vP+uCam).xy;vec4 a=texture(uN,q/90.),b=texture(uN,q/17.+.3);
+  float h=a.r*.4+a.b*.3+b.r*.3+b.b*.2;float I=.035+.03*h+.02*b.a;
+  vec3 op=vec3(.022,.023,.024)*(1.+.8*h);o=vec4(semTone(I,op)*uFoc,1.);}`;
+
+// ── ขั้นสุดท้าย: แสงฟุ้ง เบลอตามการซูม โทนสี เกรน
+const FS_COPY = HEAD + `in vec2 vUv;out vec4 o;uniform sampler2D uTex;uniform vec2 uTx;
+vec3 s(float x,float y){return textureLod(uTex,vUv+uTx*vec2(x,y),0.).rgb;}
+void main(){vec3 c=s(0.,0.)*2.+s(1.,.35)+s(-.35,1.)+s(-1.,-.35)+s(.35,-1.)+(s(1.35,1.35)+s(-1.35,1.35)+s(1.35,-1.35)+s(-1.35,-1.35))*.5;o=vec4(c/8.,1.);}`;
+const FS_DOWN = HEAD + `in vec2 vUv;out vec4 o;uniform sampler2D uTexA,uTexB;uniform float uK;uniform vec2 uTx;
+vec3 g(vec2 u){vec3 a=textureLod(uTexA,u,0.).rgb;return min(uK>0.?mix(a,textureLod(uTexB,u,0.).rgb,uK):a,vec3(24.));}
+void main(){o=vec4((g(vUv)*4.+g(vUv+uTx)+g(vUv-uTx)+g(vUv+vec2(uTx.x,-uTx.y))+g(vUv+vec2(-uTx.x,uTx.y)))/8.,1.);}`;
+const FS_UP = HEAD + `in vec2 vUv;out vec4 o;uniform sampler2D uTex;uniform vec2 uTx;uniform float uG;
+void main(){vec3 c=vec3(0);c+=textureLod(uTex,vUv+uTx*vec2(1,1),0.).rgb;c+=textureLod(uTex,vUv+uTx*vec2(-1,1),0.).rgb;c+=textureLod(uTex,vUv+uTx*vec2(1,-1),0.).rgb;c+=textureLod(uTex,vUv+uTx*vec2(-1,-1),0.).rgb;
+c+=2.*(textureLod(uTex,vUv+uTx*vec2(1.4,0),0.).rgb+textureLod(uTex,vUv-uTx*vec2(1.4,0),0.).rgb+textureLod(uTex,vUv+uTx*vec2(0,1.4),0.).rgb+textureLod(uTex,vUv-uTx*vec2(0,1.4),0.).rgb);c+=4.*textureLod(uTex,vUv,0.).rgb;o=vec4(c/16.*uG,1.);}`;
+const FS_COMP = HEAD + `in vec2 vUv;out vec4 o;
+uniform sampler2D uTexA,uTexB,uBl;uniform float uK,uExp,uBlur,uTime,uBloom,uVig;uniform vec2 uCtr;
+vec3 g(vec2 u){vec3 a=textureLod(uTexA,u,0.).rgb;return uK>0.?mix(a,textureLod(uTexB,u,0.).rgb,uK):a;}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+vec3 tone(vec3 c){ // ฟิล์ม: เงานุ่ม ไฮไลต์ไม่ไหม้
+  const mat3 I=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);
+  const mat3 O=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
+  c=I*(c*.86);c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
+  return pow(clamp(O*c,0.,1.),vec3(1./2.2));}
+vec3 crisp(vec2 u){
+  vec2 r=vec2(textureSize(uTexA,0)),p=u*r-.5,f=fract(p),b=(floor(p)+.5)/r,q=1./r;
+  vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,m=b+q*w2/w,a=b-q,z=b+q*2.;
+  float k0=w.x*w0.y,k1=w0.x*w.y,k2=w.x*w.y,k3=w3.x*w.y,k4=w.x*w3.y;
+  return max((g(vec2(m.x,a.y))*k0+g(vec2(a.x,m.y))*k1+g(m)*k2+g(vec2(z.x,m.y))*k3+g(vec2(m.x,z.y))*k4)/(k0+k1+k2+k3+k4),0.);}
+void main(){
+  vec2 d=vUv-uCtr;vec3 c;
+  if(abs(uBlur)*length(d*vec2(textureSize(uTexA,0)))>1.6){float j=ign(gl_FragCoord.xy+fract(uTime)*61.);c=vec3(0);for(int i=0;i<6;i++){float k=(float(i)+j)/6.-.5;c+=g(uCtr+d*(1.+uBlur*k));}c/=6.;}else c=crisp(vUv);
+  c=mix(c,textureLod(uBl,vUv,0.).rgb,uBloom);
+  c*=uExp;c*=1.-uVig*smoothstep(.25,1.05,length(d*vec2(1.15,1.)));
+  c=tone(c);
+  uvec3 v=uvec3(gl_FragCoord.xy,uint(uTime*24.))*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;
+  c+=(float(v.x)+float(v.y)-4294967296.)*2.3283e-10*.017*(1.-.5*c);
+  o=vec4(c,1.);}`;
+
+// ───────────────────────── เครื่องวาด WebGL2 ─────────────────────────
+const cv = document.getElementById('view');
+const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
+const D2R = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
+const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const v3 = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { const l = 1 / Math.hypot(...a); return [a[0] * l, a[1] * l, a[2] * l]; } };
+// เมทริกซ์เก็บแบบคอลัมน์
+const mApply = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+const mT = (m, v) => [v3.dot([m[0], m[1], m[2]], v), v3.dot([m[3], m[4], m[5]], v), v3.dot([m[6], m[7], m[8]], v)];
+const axisRot = (k, a) => { const [x, y, z] = k, c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y + s * z, t * x * z - s * y, t * x * y - s * z, t * y * y + c, t * y * z + s * x, t * x * z + s * y, t * y * z - s * x, t * z * z + c]; };
+const mMul = (a, b) => [...mApply(a, [b[0], b[1], b[2]]), ...mApply(a, [b[3], b[4], b[5]]), ...mApply(a, [b[6], b[7], b[8]])];
+
+// ── ชุดแสง: seed เลือกหนึ่งชุด
+const SKIES = [
+  { name: 'รุ่งอรุณ', el: 5.2, az: 125, sun: [1, .56, .27], I: 3.4, zen: [.046, .115, .30], mid: [.60, .50, .50], hor: [1.42, .76, .37], anti: [.44, .40, .56], amb: [.20, .27, .43], deck: [.62, .50, .50], exp: .98, cov: .60, stars: 0, night: 0, ui: '#ffb27a' },
+  { name: 'ยามสาย', el: 38, az: 108, sun: [1, .945, .85], I: 2.1, zen: [.034, .125, .36], mid: [.20, .39, .74], hor: [.55, .69, .86], anti: [.40, .57, .80], amb: [.23, .34, .52], deck: [.90, .92, .96], exp: .98, cov: .50, stars: 0, night: 0, ui: '#ffe2a8' },
+  { name: 'โพล้เพล้', el: 3.6, az: 127, sun: [1, .37, .16], I: 3.0, zen: [.024, .040, .135], mid: [.46, .22, .34], hor: [1.42, .43, .16], anti: [.25, .19, .36], amb: [.125, .14, .28], deck: [.36, .25, .31], exp: 1.18, cov: .56, stars: .35, night: 0, ui: '#ff8f66' },
+  { name: 'คืนเดือนหงาย', el: 6.4, az: 126, sun: [.60, .74, 1], I: .36, zen: [.0055, .0105, .026], mid: [.014, .026, .055], hor: [.034, .055, .098], anti: [.022, .038, .072], amb: [.024, .037, .070], deck: [.10, .125, .18], exp: 2.7, cov: .50, stars: 1, night: 1, ui: '#b9ccff' },
+];
+
+// ── เส้นทางซูม: เวลา(วินาที), log10(ความกว้างภาพ เป็นเมตร), มุมเงย, ทิศกล้อง
+const PATH = [
+  [0, 7.5, 90, 288], [6, 6.45, 90, 288], [11, 5.30, 90, 289], [15.5, 4.15, 85, 291], [20, 3.20, 69, 295], [24.5, 2.58, 48, 301],
+  [29, 2.20, 27, 308], [33.5, 1.96, 12, 315], [38, 1.79, 6.5, 323], [42.5, 1.58, 10.5, 332], [47, 1.24, 22, 340], [51.5, .74, 38, 344],
+  [55.5, .10, 52, 342], [60, -.82, 62, 335], [65, -1.95, 66, 324], [70, -3.1, 64, 311], [74.5, -4.02, 62, 299], [79, -4.72, 78, 290], [81.5, -5.0, 90, 288]];
+const PERIOD = 81.5, L_TOP = 7.5;
+const path = (() => {
+  const n = PATH.length - 1, ch = [1, 2, 3].map(c => {
+    const y = PATH.map(p => p[c]), dx = [], d = [], m = [];
+    for (let i = 0; i < n; i++) { dx[i] = PATH[i + 1][0] - PATH[i][0]; d[i] = (y[i + 1] - y[i]) / dx[i]; }
+    for (let i = 0; i < n; i++) { const p = (i + n - 1) % n, a = d[p], b = d[i]; m[i] = a * b <= 0 ? 0 : (() => { const w0 = 2 * dx[i] + dx[p], w1 = dx[i] + 2 * dx[p]; return (w0 + w1) / (w0 / a + w1 / b); })(); }
+    m[n] = m[0]; return { y, m };
+  });
+  return t => {
+    t = ((t % PERIOD) + PERIOD) % PERIOD; let i = 0; while (i < n - 1 && t >= PATH[i + 1][0]) i++;
+    const h = PATH[i + 1][0] - PATH[i][0], u = (t - PATH[i][0]) / h, u2 = u * u, u3 = u2 * u;
+    const e = ch.map(({ y, m }) => (2 * u3 - 3 * u2 + 1) * y[i] + (u3 - 2 * u2 + u) * h * m[i] + (3 * u2 - 2 * u3) * y[i + 1] + (u3 - u2) * h * m[i + 1]);
+    const c = ch[0], rate = ((6 * u2 - 6 * u) * c.y[i] + (3 * u2 - 4 * u + 1) * h * c.m[i] + (6 * u - 6 * u2) * c.y[i + 1] + (3 * u2 - 2 * u) * h * c.m[i + 1]) / h;
+    return { L: e[0], el: e[1], az: e[2], rate };
+  };
+})();
+const timeAtL = L => { let a = 0, b = PERIOD; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (m < PERIOD - 1e-9 && path(m).L > L) a = m; else b = m; } return (a + b) / 2; };
+
+// ── โปรแกรม
+const SH = {}, UNIT = { uN: 0, uV: 1, uLiv: 2, uLivB: 3, uSh: 4, uStencil: 5, uTexA: 6, uTexB: 7, uBl: 8, uTex: 9 };
+function mk(name, vs, fs) {
+  const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); return x; });
+  gl.linkProgram(p); SH[name] = { name, p, sh, u: null };
+}
+function finish(s) {
+  if (!gl.getProgramParameter(s.p, gl.LINK_STATUS)) throw new Error('shader ' + s.name + ': ' + s.sh.map(x => gl.getShaderInfoLog(x)).join(' ') + ' ' + gl.getProgramInfoLog(s.p));
+  s.u = {}; gl.useProgram(s.p);
+  for (let i = 0, n = gl.getProgramParameter(s.p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+    const a = gl.getActiveUniform(s.p, i), k = a.name.replace('[0]', ''), l = gl.getUniformLocation(s.p, a.name); s.u[k] = { l, t: a.type, n: a.size };
+    if (k in UNIT) gl.uniform1i(l, UNIT[k]);
+  }
+}
+function use(name, ...sets) {
+  const s = SH[name]; gl.useProgram(s.p);
+  for (const o of sets) for (const k in o) {
+    const u = s.u[k]; if (!u) continue; const v = o[k];
+    switch (u.t) {
+      case gl.FLOAT: gl.uniform1f(u.l, v); break; case gl.INT: gl.uniform1i(u.l, v); break;
+      case gl.FLOAT_VEC2: gl.uniform2fv(u.l, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(u.l, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(u.l, v); break;
+      case gl.FLOAT_MAT3: gl.uniformMatrix3fv(u.l, false, v); break;
+    }
+  }
+}
+const bindTex = (unit, t, target) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target || gl.TEXTURE_2D, t); };
+const texParams = (t, o) => { for (const k in o) gl.texParameteri(t, gl[k], o[k]); };
+let HDR, SAMPLES = 1;
+function target(w, h) {
+  const t = gl.createTexture(); bindTex(15, t); gl.texStorage2D(gl.TEXTURE_2D, 1, HDR, w, h);
+  texParams(gl.TEXTURE_2D, { TEXTURE_MIN_FILTER: gl.LINEAR, TEXTURE_MAG_FILTER: gl.LINEAR, TEXTURE_WRAP_S: gl.CLAMP_TO_EDGE, TEXTURE_WRAP_T: gl.CLAMP_TO_EDGE });
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return { t, f, w, h, free() { gl.deleteTexture(t); gl.deleteFramebuffer(f); } };
+}
+let RT = null;
+function allocate(w, h, bgScale) {
+  if (RT) { [RT.a, RT.b, RT.bg, ...RT.bl].forEach(x => x.free()); gl.deleteRenderbuffer(RT.rc); gl.deleteRenderbuffer(RT.rd); gl.deleteFramebuffer(RT.ms); }
+  const r = { w, h, a: target(w, h), b: target(w, h), bg: target(Math.max(2, Math.round(w * bgScale)), Math.max(2, Math.round(h * bgScale))), bl: [] };
+  for (let i = 1; i <= 5; i++) r.bl.push(target(Math.max(2, w >> i), Math.max(2, h >> i)));
+  r.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, r.ms);
+  r.rc = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r.rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, HDR, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, r.rc);
+  r.rd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r.rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r.rd);
+  RT = r;
+}
+const into = (f, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); };
+const tri3 = () => { gl.bindVertexArray(VAO.none); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+
+// ── ทรัพยากรที่สร้างครั้งเดียว
+const VAO = {}, TX = {}, SHN = 1024; let shadowF, planeN = 0, grainN = 0, grainB, planes = {}, World;
+function upload2D(unit, src, o = {}) {
+  const t = gl.createTexture(); bindTex(unit, t);
+  if (src instanceof Float32Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, o.w, o.h, 0, gl.RGBA, gl.FLOAT, src);
+  else { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 6); }
+  const wrap = o.clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT;
+  texParams(gl.TEXTURE_2D, { TEXTURE_MIN_FILTER: src instanceof Float32Array ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR, TEXTURE_MAG_FILTER: gl.LINEAR, TEXTURE_WRAP_S: wrap, TEXTURE_WRAP_T: wrap });
+  return t;
+}
+function buildPlane(side) {
+  if (planes[side]) return planes[side];
+  const m = buildB2(side), va = gl.createVertexArray(); gl.bindVertexArray(va);
+  [[m.pos, 3], [m.nor, 3], [m.rel, 4]].forEach(([d, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
+  const ax = v3.norm(v3.cross([0, 0, 1], m.n)), an = Math.acos(clamp(m.n[2], -1, 1));
+  return planes[side] = { va, n: m.idx.length, T: m.T, normal: m.n, ax, an, Rt: axisRot(ax, an) };
+}
+function* prepare() {                              // ทำทีละขั้น หน้าจะได้ไม่ค้าง
+  const ext = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
+  HDR = ext ? gl.RGBA16F : gl.RGBA8;
+  SAMPLES = Math.min(4, Math.max(1, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, HDR, gl.SAMPLES) || [1])));
+  VAO.none = gl.createVertexArray();
+  mk('vol', VS_FULL, FS_VOL); mk('planet', VS_FULL, FS_PLANET); mk('flight', VS_FULL, FS_FLIGHT); mk('plane', VS_PLANE, FS_PLANE); mk('shadow', VS_SHADOW, FS_SHADOW);
+  mk('patch', VS_FULL, FS_PATCH); mk('grain', VS_GRAIN, FS_GRAIN); mk('bind', VS_BIND, FS_BIND); mk('copy', VS_FULL, FS_COPY); mk('down', VS_FULL, FS_DOWN); mk('up', VS_FULL, FS_UP); mk('comp', VS_FULL, FS_COMP);
+  yield .08;
+  TX.n = upload2D(0, noiseData, { w: NZ, h: NZ }); yield .14;
+  TX.liv = upload2D(2, paintLivery(false), { clamp: 1 }); yield .22; TX.livB = upload2D(3, paintLivery(true), { clamp: 1 }); TX.st = upload2D(5, paintStencil(), { clamp: 1 }); yield .3;
+  // แผนที่เงา
+  TX.sh = gl.createTexture(); bindTex(4, TX.sh); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHN, SHN);
+  texParams(gl.TEXTURE_2D, { TEXTURE_MIN_FILTER: gl.LINEAR, TEXTURE_MAG_FILTER: gl.LINEAR, TEXTURE_WRAP_S: gl.CLAMP_TO_EDGE, TEXTURE_WRAP_T: gl.CLAMP_TO_EDGE, TEXTURE_COMPARE_MODE: gl.COMPARE_REF_TO_TEXTURE, TEXTURE_COMPARE_FUNC: gl.LEQUAL });
+  shadowF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, TX.sh, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  // รอเชดเดอร์คอมไพล์เสร็จโดยไม่บล็อก
+  const par = gl.getExtension('KHR_parallel_shader_compile'), names = Object.keys(SH); let done = 0;
+  while (done < names.length) { const s = SH[names[done]]; if (par && !gl.getProgramParameter(s.p, par.COMPLETION_STATUS_KHR)) { yield .3 + .35 * done / names.length; continue; } finish(s); done++; if (!par) yield .3 + .35 * done / names.length; }
+  // นอยส์ 3 มิติของเมฆ
+  const VN = 128; TX.v = gl.createTexture(); bindTex(1, TX.v, gl.TEXTURE_3D); gl.texStorage3D(gl.TEXTURE_3D, 5, gl.RGBA8, VN, VN, VN);
+  texParams(gl.TEXTURE_3D, { TEXTURE_MIN_FILTER: gl.LINEAR_MIPMAP_LINEAR, TEXTURE_MAG_FILTER: gl.LINEAR, TEXTURE_WRAP_S: gl.REPEAT, TEXTURE_WRAP_T: gl.REPEAT, TEXTURE_WRAP_R: gl.REPEAT });
+  const f = gl.createFramebuffer();
+  for (let z = 0; z < VN; z++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, VN, VN); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, TX.v, 0, z);
+    use('vol', { uZ: (z + .5) / VN }); tri3(); if (z % 16 === 15) { gl.flush(); yield .66 + .3 * z / VN; }
+  }
+  bindTex(1, TX.v, gl.TEXTURE_3D); gl.generateMipmap(gl.TEXTURE_3D); gl.deleteFramebuffer(f);
+  grainB = gl.createBuffer(); VAO.grain = gl.createVertexArray(); gl.bindVertexArray(VAO.grain); gl.bindBuffer(gl.ARRAY_BUFFER, grainB);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(0, 1); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null);
+  yield 1;
+}
+
+// ── โลกหนึ่งใบต่อหนึ่ง seed
+function makeWorld(seed, skyIx) {
+  const r = rng(seed * 7919 + 13), sky = SKIES[skyIx], side = r() < .5 ? 1 : -1, plane = buildPlane(side);
+  const el = (sky.el + (r() - .5) * sky.el * .3) * D2R, az = side * (sky.az + (r() - .5) * 14) * D2R;
+  const sun = [Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)], o4 = () => [r(), r(), r(), r()];
+  const cyc = []; for (let i = 0; i < 3; i++) { const a = r() * 6.283, d = (i ? 2.6e6 : 1.5e6) + r() * 1.6e6; cyc.push(Math.cos(a) * d, Math.sin(a) * d, (i ? 3.5e5 : 6.2e5) * (.8 + r() * .5), r() < .5 ? -1 : 1); }
+  const inst = packGrains(seed); gl.bindBuffer(gl.ARRAY_BUFFER, grainB); gl.bufferData(gl.ARRAY_BUFFER, inst, gl.STATIC_DRAW); grainN = inst.length / 5;
+  // แกนของแสงสำหรับแผนที่เงา
+  const lz = v3.mul(sun, -1), lx = v3.norm(v3.cross([0, 0, 1], sun)), ly = v3.cross(sun, lx);
+  return {
+    seed, sky, skyIx, side, plane, sun, inst,
+    pal: { uSun: sun, uSunC: v3.mul(sky.sun, sky.I), uZen: sky.zen, uMid: sky.mid, uHor: sky.hor, uAnti: sky.anti, uAmb: sky.amb, uDeckC: sky.deck },
+    uO: o4(), uO1: o4(), uO2: o4(), uCyc: cyc, micro: rng(seed + 99), mkOff: Array.from({ length: 24 }, () => [r() * 8, r() * 8]),
+    uLb: [lx[0], ly[0], lz[0], lx[1], ly[1], lz[1], lx[2], ly[2], lz[2]], scr: [r() * 9e4, r() * 9e4],
+  };
+}
+
+// ใกล้ผิวมาก ๆ ยกมุมแสงขึ้นทีละนิด ไม่งั้นแสงเรี่ยผิวจะทำให้ทุกปุ่มดำสนิท
+function sunAt(w, L) { const e0 = Math.asin(w.sun[2]), e = Math.max(e0, L < 1.5 ? mix(mix(34 * D2R, 16 * D2R, ramp(-2.2, -.2, L)), e0, ramp(-.2, 1.15, L)) : mix(mix(e0, 14 * D2R, ramp(2.05, 3.9, L)), 27 * D2R, ramp(4.2, 6.3, L))), k = Math.cos(e) / Math.cos(e0); return [w.sun[0] * k, w.sun[1] * k, Math.sin(e)]; }
+
+// ── กล้อง
+function basis(az, el) { const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), D = [sa * ce, ca * ce, se], F = v3.mul(D, -1), R = [-ca, sa, 0]; return { D, F, R, U: v3.cross(R, F) }; }
+const spinB = (B, m) => ({ D: mApply(m, B.D), F: mApply(m, B.F), R: mApply(m, B.R), U: mApply(m, B.U) });
+const EXPO = (L, e, hi) => L > 3.4 ? mix(e, 1, ramp(hi - 1.2, hi, L)) : L > 1.5 ? e : L > -.3 ? mix(e * 2.1, e, ramp(0, 1.5, L)) : L > -3.2 ? e * 2.1 : mix(1, e * 2.1, ramp(-4.4, -3.2, L));
+
+function render(T, clock, view, W, H, out) {
+  const w = World, k = path(T); if (view.L != null) k.L = view.L; const L = k.L, asp = W / H, tH = Math.min(.46, .60 * asp), tan = [tH, tH / asp], shift = view.shift;
+  const vw = Math.pow(10, L), d = vw / (2 * tH), az = w.side * (k.az * D2R + view.yaw), el = clamp(k.el * D2R + view.pitch, 5 * D2R, Math.PI / 2);
+  const B = basis(az, el), uPx = 2 * tH / RT.w, V = { uTan: tan, uShift: shift, uPx }, world = b => ({ uR: b.R, uU: b.U, uF: b.F });
+  const k01 = 1 - ramp(3.8, 4.35, L), k12 = 1 - ramp(-.85, -.5, L), k23 = 1 - ramp(-3.6, -3.05, L), k30 = 1 - ramp(-5, -4.55, L);
+  const list = [];                                 // ฉากที่ต้องวาดเฟรมนี้ + น้ำหนักผสม
+  if (k01 < 1) list.push([0, L]); if (k01 > 0 && k12 < 1) list.push([1]); if (k12 > 0 && k23 < 1) list.push([2]); if (k23 > 0 && k30 < 1) list.push([3]); if (k30 > 0) list.push([0, L + DECADES]);
+  const K = k01 > 0 && k01 < 1 ? k01 : k12 > 0 && k12 < 1 ? k12 : k23 > 0 && k23 < 1 ? k23 : k30 > 0 && k30 < 1 ? k30 : 0;
+  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.depthMask(true);
+  // รายละเอียดผิวหลายสเกล เลื่อนหน้าต่างตามการซูม
+  const mk4 = new Float32Array(16), ms4 = new Float32Array(16), mh = [0, 0, 0, 0]; let c4 = 0;
+  for (let j = 0; j < 16 && c4 < 4; j++) { const lam = .5 * Math.pow(4, -j), q = lam / vw, wt = (1 - ramp(.22, .95, q)) * ramp(1 / 260, 1 / 60, q); if (wt < .004) continue; const [ox, oy] = w.mkOff[j], n = noiseAt(ox * .125, oy * .125); mh[c4] = n[0] * .5 + n[1] * .28 + n[2] * .16 + n[3] * .09; mk4.set([1 / lam, ox, oy, wt], c4 * 4); const g = clamp((-.3 - Math.log10(lam)) / 4, 0, 1); ms4.set([mix(.0012, .056, Math.pow(g, 2.1)), mix(.04, .17, g), mix(.002, .12, Math.pow(g, 1.8)), ramp(.28, .6, g)], c4 * 4); c4++; }
+  const micro = { uMk: mk4, uMs: ms4, uMh: mh, uSide: w.side, uHair: asp > 1 ? 3.6e-4 : 7.5e-4 };
+  const sun = sunAt(w, L), wb = .6 * (1 - ramp(-1.2, .8, L)), sc = w.pal.uSunC, lum = sc[0] * .4 + sc[1] * .5 + sc[2] * .1;   // กล้องปรับสมดุลแสงขาวเมื่อเข้าใกล้
+  const sunC = w.sky.night ? sc : [mix(sc[0], lum * 1.22, wb), mix(sc[1], lum * .97, wb), mix(sc[2], lum * .74, wb)], pal = { ...w.pal, uSun: sun, uSunC: sunC };
+
+  list.forEach(([s, l], i) => {
+    const dst = i ? RT.b : RT.a;
+    if (s === 0) {
+      const dd = Math.pow(10, l) / (2 * tH), x = dd / R_EARTH;
+      into(dst.f, RT.w, RT.h);
+      use('planet', V, world(B), w.pal, { uSun: sunAt(w, l) }, { uRo: v3.mul(B.D, dd), uCq: 2 * x * B.D[2] + x * x, uLz: l, uNight: w.sky.night, uO1: w.uO1, uO2: w.uO2, uCyc: w.uCyc }); tri3();
+    } else if (s === 1) {
+      const pl = w.plane, wT = 1 - ramp(1.0, 1.95, L), wF = 1 - ramp(-.35, .95, L), calm = 1 - ramp(.9, 1.7, L);
+      const bank = (1 - calm) * (.052 * Math.sin(clock * .21) + .02 * Math.sin(clock * .53)), pit = (1 - calm) * .012 * Math.sin(clock * .31);
+      const A = mMul(axisRot([0, 1, 0], bank), axisRot([1, 0, 0], pit)), foc = mApply(A, [mix(0, pl.T[0], wT), mix(-1.2, pl.T[1], wT), mix(.4, pl.T[2], wT)]);
+      const b1 = wF > 0 ? spinB(B, axisRot(pl.ax, pl.an * wF)) : B, cam = v3.add(foc, v3.mul(b1.D, d)), W1 = world(b1);
+      into(RT.bg.f, RT.bg.w, RT.bg.h);
+      use('flight', V, W1, pal, { uPx: 2 * tH / RT.bg.w, uRo: cam, uScr: [w.scr[0], w.scr[1] + clock * 200], uRes: [RT.bg.w, RT.bg.h], uH: 950, uCov: w.sky.cov, uStars: w.sky.stars, uSunD: w.sky.night ? .99996 : .99993, uO: w.uO, uSteps: view.steps, uFr: 0 }); tri3();
+      const AT = mApply(A, pl.T), off = [AT[0] - cam[0], AT[1] - cam[1], AT[2] - cam[2]];
+      const sunO = mT(A, sun), lz = v3.mul(sunO, -1), lx = v3.norm(v3.cross([0, 0, 1], sunO)), ly = v3.cross(sunO, lx), Lb = [lx[0], ly[0], lz[0], lx[1], ly[1], lz[1], lx[2], ly[2], lz[2]];
+      if (L < 3.4) {
+        into(shadowF, SHN, SHN); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 2);
+        use('shadow', { uT: pl.T, uLb: Lb }); gl.bindVertexArray(pl.va); gl.drawElements(gl.TRIANGLES, pl.n, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.DEPTH_TEST);
+      }
+      into(RT.ms, RT.w, RT.h); gl.clear(gl.DEPTH_BUFFER_BIT); bindTex(9, RT.bg.t); use('copy', { uTx: [1 / RT.bg.w, 1 / RT.bg.h] }); tri3();
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); bindTex(4, TX.sh);
+      use('plane', V, W1, pal, micro, { uA: A, uOff: off, uT: pl.T, uLb: Lb, uTg: [pl.T[0], TG.s], uNF: [Math.max(d * .02, d - 34), d + 60], uNear: ramp(2.3, 1.2, L) });
+      gl.bindVertexArray(pl.va); gl.drawElements(gl.TRIANGLES, pl.n, gl.UNSIGNED_INT, 0); gl.disable(gl.DEPTH_TEST); resolve(dst);
+    } else if (s === 2) {
+      into(dst.f, RT.w, RT.h);
+      use('patch', V, world(B), pal, micro, { uRt: w.plane.Rt, uCam: v3.mul(B.D, d), uLz: L, uGrain: 1 - ramp(-3.2, -2.3, L), uSem: 1 - ramp(-3.7, -2.9, L) }); tri3();
+    } else {
+      const um = d * 1e6, cam = v3.mul(B.D, um), vwu = vw * 1e6, nf = [Math.max(um * .05, um - 60 - vwu), um + 60 + vwu * 1.5];
+      const S = { uCam: cam, uNF: nf, uSem: 1 - ramp(-4.0, -3.25, L), uFoc: 1 - .97 * (1 - ramp(-5, -4.5, L)), uL: mT(w.plane.Rt, sun), uLc: sunC, uDeep: 0 };
+      into(RT.ms, RT.w, RT.h); gl.clearColor(.004, .004, .005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.bindVertexArray(VAO.none); use('bind', V, world(B), S, { uExt: vwu * 3 + 60 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (SAMPLES > 1) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      use('grain', V, world(B), S, { uO: [w.uO[0], w.uO[1]] }); gl.bindVertexArray(VAO.grain);
+      const rx = Math.ceil(vwu * .62 / GT + .1), ry = Math.ceil(vwu * (.5 + .62 / asp) / GT + .1), rr = Math.min(4, Math.max(rx, ry));
+      for (let y = -rr; y <= rr; y++) for (let x = -rr; x <= rr; x++) { if (Math.hypot(x, y) > rr + .75) continue; gl.uniform2f(SH.grain.u.uTile.l, x * GT, y * GT); gl.uniform1f(SH.grain.u.uDeep.l, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, grainN); if (L < -3.25) { gl.uniform1f(SH.grain.u.uDeep.l, 8.5); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, grainN); } }
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.DEPTH_TEST); resolve(dst);
+    }
+  });
+  // แสงฟุ้ง
+  bindTex(6, RT.a.t); bindTex(7, RT.b.t);
+  into(RT.bl[0].f, RT.bl[0].w, RT.bl[0].h); use('down', { uK: K, uTx: [.75 / RT.w, .75 / RT.h] }); tri3();
+  for (let i = 1; i < 5; i++) { const s = RT.bl[i - 1], t = RT.bl[i]; into(t.f, t.w, t.h); bindTex(6, s.t); use('down', { uK: 0, uTx: [.75 / s.w, .75 / s.h] }); tri3(); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.CONSTANT_ALPHA); gl.blendColor(0, 0, 0, .45);
+  for (let i = 4; i > 0; i--) { const s = RT.bl[i], t = RT.bl[i - 1]; into(t.f, t.w, t.h); bindTex(9, s.t); use('up', { uTx: [1 / s.w, 1 / s.h], uG: .55 }); tri3(); }
+  gl.disable(gl.BLEND);
+  // ลงจอ
+  bindTex(6, RT.a.t); bindTex(7, RT.b.t); bindTex(8, RT.bl[0].t); into(null, W, H);
+  use('comp', { uK: K, uExp: EXPO(L, w.sky.exp, w.sky.night ? 5.4 : 4.6), uBlur: clamp(-view.rate * k.rate * .048, -.09, .09), uTime: view.still ? 0 : clock % 60, uBloom: .11, uVig: .30, uCtr: [.5 + shift[0] / 2, .5 + shift[1] / 2] }); tri3();
+  return k;
+}
+function resolve(dst) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.f); gl.blitFramebuffer(0, 0, RT.w, RT.h, 0, 0, RT.w, RT.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+
+// ───────────────────────── หน้าจอและการควบคุม ─────────────────────────
+const $ = id => document.getElementById(id);
+// ภาษา: ตามที่ผู้อ่านเลือกไว้ในเว็บ (localStorage md-lang หรือ ?lang=en) คำแปลของหน้านี้อยู่ในไฟล์นี้เอง
+const EN = (() => { try { const q = /[?&]lang=(en|th)\b/.exec(location.search); if (q) localStorage.setItem('md-lang', q[1]); return localStorage.getItem('md-lang') === 'en'; } catch { return false; } })();
+const tr = (th, en) => EN ? en : th;
+if (EN) {
+  document.documentElement.lang = 'en'; document.title = 'B-2 Endless Zoom';
+  document.querySelectorAll('[data-en]').forEach(e => { e.textContent = e.dataset.en; });
+  document.querySelectorAll('[data-en-label]').forEach(e => { e.setAttribute('aria-label', e.dataset.enLabel); if (e.title) e.title = e.dataset.enLabel; });
+}
+const S = { T: timeAtL(2.3), clock: 0, playing: true, dir: 1, speed: 1, imp: 0, yaw: 0, pitch: 0, hold: false, rate: 1, ready: false, seed: 0 };
+const CAPS = [
+  [6.75, 'โลก', 'เส้นผ่านศูนย์กลาง 12,742 กิโลเมตร', 'Earth', '12,742 kilometers across'],
+  [4.1, 'ระบบเมฆ', 'พายุหนึ่งลูกกว้างได้หลายร้อยกิโลเมตร', 'Cloud Systems', 'A single storm can span hundreds of kilometers'],
+  [2.95, 'ทะเลเมฆ', 'จุดดำเล็ก ๆ กลางภาพคือเครื่องบิน', 'Sea of Clouds', 'The tiny dark dot in the middle is the aircraft'],
+  [1.52, 'B-2 Spirit', 'เครื่องบินทิ้งระเบิดล่องหน ปีกกว้าง 52.4 เมตร ขอบทุกเส้นเอียงไปไม่กี่ทิศ เพื่อเบนคลื่นเรดาร์ออกจากต้นทาง', 'B-2 Spirit', 'A stealth bomber with a 52.4-meter wingspan. Its edges follow only a few angles, to steer radar waves away from their source'],
+  [.55, 'ช่องรับลมและห้องนักบิน', 'นักบิน 2 คน เครื่องยนต์ 4 เครื่องซ่อนอยู่ในลำตัว ปากช่องรับลมหยักเป็นฟันเลื่อย', 'Air Intake and Cockpit', 'Two pilots, with four engines hidden inside the body. The intake lip is cut in a sawtooth'],
+  [-.55, 'ผิวปีก', 'รอยต่อต้องปิดให้เรียบ เพราะร่องเล็ก ๆ ก็สะท้อนเรดาร์ได้', 'Wing Skin', 'Panel joints must be sealed smooth, because even a small gap can reflect radar'],
+  [-1.4, 'หัวสกรูใต้ชั้นสี', 'อุดเสมอผิวแล้วพ่นทับ ขอบสีขาวข้าง ๆ คือเส้นบอกแนวเดินของช่าง', 'Screw Heads under the Paint', 'Filled flush, then painted over. The white edge beside them marks where ground crew may walk'],
+  [-3.05, 'เส้นผมหนึ่งเส้น', 'หนาราว 0.07 มิลลิเมตร พาดอยู่บนขอบสีของเส้นบอกแนวเดิน', 'A Single Hair', 'About 0.07 millimeters thick, lying across the painted edge of the walkway line'],
+  [-4.45, 'ผงเหล็กคาร์บอนิล', 'เม็ดกลมไม่กี่ไมครอน ใช้ในสีดูดซับเรดาร์ สูตรจริงของ B-2 เป็นความลับ ฉากนี้เป็นภาพจำลอง', 'Carbonyl Iron Powder', 'Spheres a few microns wide, used in radar-absorbing paint. The real B-2 formula is secret, so this scene is an illustration'],
+  [-9, 'เหล็กเม็ดเดียว', 'กว้าง 4 ไมครอน และกำลังจะกลายเป็นโลกอีกใบ', 'One Grain of Iron', '4 microns wide, and about to become another Earth'],
+];
+const fmt = m => {
+  const [v, u] = m >= 1000 ? [m / 1000, tr('กิโลเมตร', 'kilometers')] : m >= 1 ? [m, tr('เมตร', 'meters')] : m >= .01 ? [m * 100, tr('เซนติเมตร', 'centimeters')] : m >= .001 ? [m * 1000, tr('มิลลิเมตร', 'millimeters')] : [m * 1e6, tr('ไมครอน', 'microns')];
+  const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)), n = v >= 10 ? Math.round(v / p) * p : Math.round(v * 10) / 10;
+  return [n.toLocaleString('en-US', { maximumFractionDigits: 1 }), EN && n === 1 ? u.slice(0, -1) : u];
+};
+let lastCap = -1, lastNum = '';
+function hud(k) {
+  const [n, u] = fmt(Math.pow(10, k.L));
+  if (n + u !== lastNum) { lastNum = n + u; $('num').textContent = n; $('unit').textContent = u; $('ruler').setAttribute('aria-valuetext', n + ' ' + u); $('ruler').setAttribute('aria-valuenow', k.L.toFixed(1)); }
+  let i = CAPS.findIndex(c => k.L > c[0]); if (i < 0) i = CAPS.length - 1;
+  if (i !== lastCap) { lastCap = i; const b = $('cap'); b.classList.add('swap'); clearTimeout(hud.t); hud.t = setTimeout(() => { $('capT').textContent = CAPS[i][EN ? 3 : 1]; $('capP').textContent = CAPS[i][EN ? 4 : 2]; b.classList.remove('swap'); }, 180); }
+}
+// ไม้บรรทัดสเกล: ขีดเอียง 35° ขนานขอบปีก จุดกลางคือ B-2
+const rc = $('ruler'), rx = rc.getContext('2d'), DEC = [[6, '1,000 กม.'], [5, '100 กม.'], [4, '10 กม.'], [3, '1 กม.'], [2, '100 ม.'], [1, '10 ม.'], [0, '1 ม.'], [-1, '10 ซม.'], [-2, '1 ซม.'], [-3, '1 มม.'], [-4, '100 ไมครอน'], [7, '10,000 กม.']].map(([e, s]) => [e, EN ? s.replace('กม.', 'km').replace('ซม.', 'cm').replace('มม.', 'mm').replace('ม.', 'm').replace('ไมครอน', 'microns') : s]);
+let RW = 0, RD = 1, UNITPX = 96;
+function drawRuler(L) {
+  const w = RW, h = rc.clientHeight, g = rx, mid = w / 2, base = 21; if (!w) return;
+  g.setTransform(RD, 0, 0, RD, 0, 0); g.clearRect(0, 0, w, h); g.lineWidth = 1; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const tan = .70021;                                // รอบก่อนหน้า รอบนี้ และรอบถัดไป ต่อกันทุก 12.5 หลัก
+  for (let n = -1; n < 2; n++) for (let c = -5; c <= 7; c++) for (let m = 1; m < 10; m++) {
+    const e = c + Math.log10(m); if (e > L_TOP) break; const x = mid + (L - e + n * DECADES) * UNITPX, s = Math.sign(x - mid) || 1, dx = Math.abs(x - mid), big = m === 1, len = big ? 13 : m === 5 ? 8 : 5;
+    if (x < -20 || x > w + 20) continue;
+    const fade = Math.min(1, Math.max(0, (dx - 16) / 26)) * Math.min(1, (w / 2 - dx) / 60 + .15); if (fade <= 0) continue;
+    g.strokeStyle = `rgba(243,245,244,${(big ? .95 : .5) * fade})`; g.beginPath(); g.moveTo(x, base); g.lineTo(x + s * len, base + len * tan); g.stroke();
+    if (big) { const lab = DEC.find(d => d[0] === c); if (lab) { g.fillStyle = `rgba(243,245,244,${.86 * fade})`; g.font = `500 12px ${FT}`; g.fillText(lab[1], x + s * 9, base + 27); } }
+  }
+  g.save(); g.translate(mid, base - 9); g.fillStyle = World ? World.sky.ui : '#fff'; const q = 1.02; g.beginPath();
+  const half = [[0, 0], [HS, SW * HS], [22.383, 21.03], [13.6, 14.883], [7.2, 19.364], [4.1, 17.194], [0, 20.065]];
+  half.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] * q, p[1] * q)); half.slice().reverse().forEach(p => g.lineTo(-p[0] * q, p[1] * q)); g.fill(); g.restore();
+}
+const FT = '"Bai Jamjuree","Leelawadee UI","Noto Sans Thai",Thonburi,sans-serif';
+
+// ── ขนาดและคุณภาพ ปรับเองตามความแรงของเครื่อง
+const TIERS = [[2.1, 54, .62], [1.45, 48, .58], [.98, 42, .56], [.68, 36, .54], [.47, 30, .54], [.33, 26, .56], [.23, 22, .6]];
+const scaleFor = (w, h) => Math.min(1, Math.sqrt(TIERS[Q.i][0] * 1e6 / (w * h)));
+const Q = { i: 3, bad: 0, good: 0, cap: 0, avg: 16, limit: 24, was: 0, same: 0, lock: false, skip: 8 };
+let W = 0, H = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.75); W = Math.max(2, Math.round(innerWidth * dpr)); H = Math.max(2, Math.round(innerHeight * dpr));
+  cv.width = W; cv.height = H; const q = TIERS[Q.i], s = scaleFor(W, H);
+  allocate(Math.max(64, Math.round(W * s)), Math.max(64, Math.round(H * s)), q[2]);
+  RD = Math.min(2, window.devicePixelRatio || 1); RW = rc.clientWidth; rc.width = RW * RD; rc.height = rc.clientHeight * RD; UNITPX = RW < 560 ? 74 : 104;
+}
+function tune(ms) {
+  if (Q.lock || document.hidden || ms > 5000 || Q.skip-- > 0) return; ms = Math.min(ms, 400); Q.avg += (ms - Q.avg) * (ms > 100 ? .3 : .08);
+  if (Q.avg > Q.limit) { Q.bad += ms; Q.good = 0; } else if (Q.avg < 18.5) { Q.good += ms; Q.bad = 0; } else { Q.bad = 0; Q.good = 0; }
+  const go = i => { Q.i = i; Q.bad = Q.good = 0; Q.avg = 21; Q.skip = 4; resize(); };
+  if (Q.bad > (Q.avg > 70 ? 350 : 900) && Q.i < TIERS.length - 1) {
+    Q.same = Q.was && Q.avg > Q.was * .88 ? Q.same + 1 : 0; Q.was = Q.avg;
+    if (Q.same > 1) { Q.limit = Q.avg * 1.4; Q.same = Q.was = 0; Q.cap = Math.max(0, Q.i - 2); go(Q.cap); }   // ลดสองขั้นแล้วไม่เร็วขึ้น แปลว่าจอจำกัดเฟรมไว้เอง
+    else { Q.cap = Q.i + 1; go(Math.min(TIERS.length - 1, Q.i + (Q.avg > 70 ? 2 : 1))); }
+  } else if (Q.good > 3000 && Q.i > Q.cap) go(Q.i - 1);
+}
+const viewNow = still => ({ shift: innerWidth / innerHeight > 1 ? [0, .05] : [0, .13], yaw: S.yaw, pitch: S.pitch, steps: TIERS[Q.i][1], rate: S.rate, still });
+
+// ── วงรอบหลัก
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');  // คนที่ตั้งเครื่องให้ลดการเคลื่อนไหว: หยุดแล้วภาพนิ่งสนิท
+let prev = 0, hudT = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const ms = now - prev; prev = now; if (!S.ready) return;
+  const dt = Math.min(.1, ms / 1000); tune(ms);
+  const auto = S.playing && !S.hold ? S.dir * S.speed : 0; S.imp *= Math.exp(-dt * 2.4); if (Math.abs(S.imp) < .01) S.imp = 0;
+  S.rate += (auto + S.imp - S.rate) * Math.min(1, dt * 7); S.T += S.rate * dt; if (S.playing || !CALM.matches) S.clock += dt;
+  if (!S.drag) { const r = Math.exp(-dt * .55); S.yaw *= r; S.pitch *= r; }
+  const k = render(S.T, S.clock, viewNow(false), W, H);
+  if (now - hudT > 60) { hudT = now; hud(k); } drawRuler(k.L);
+}
+
+// ── ปุ่ม
+const ICON = { pause: 'M7 5h3.4v14H7zM13.6 5H17v14h-3.4z', play: 'M8 4.8 19 12 8 19.2z' };
+function sync() {
+  $('bPlay').querySelector('path').setAttribute('d', S.playing ? ICON.pause : ICON.play); $('bPlay').querySelector('span').textContent = S.playing ? tr('หยุดซูม', 'Pause') : tr('ซูมต่อ', 'Resume');
+  $('bDir').querySelector('span').textContent = S.dir > 0 ? tr('ซูมออก', 'Zoom Out') : tr('ซูมเข้า', 'Zoom In'); $('bDir').querySelector('path').setAttribute('d', S.dir > 0 ? 'M5 11h14v2H5z' : 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z');
+  $('bSpd').querySelector('span').textContent = tr('เร็ว ', 'Speed ') + S.speed + '×';
+}
+function setSeed(n, skyIx) {
+  S.seed = n; World = makeWorld(n, skyIx); $('sky').textContent = EN ? ['Dawn', 'Morning', 'Dusk', 'Moonlit'][skyIx] + ' sky' : 'ฟ้า' + World.sky.name; $('seedN').textContent = '#' + String(n).padStart(4, '0');
+  document.documentElement.style.setProperty('--sun', World.sky.ui); try { history.replaceState(null, '', location.pathname + '#' + n + '-' + skyIx); } catch { }
+}
+let cutting = false;
+function reseed() {                                // สร้างโลกใหม่ใช้เวลาราว 0.3 วินาที ซ่อนไว้ใต้แสงวาบ
+  if (cutting || !S.ready) return; cutting = true; let s; do s = Math.floor(Math.random() * SKIES.length); while (s === World.skyIx);
+  document.documentElement.style.setProperty('--sun', SKIES[s].ui); document.body.classList.add('cut');
+  setTimeout(() => { setSeed(1 + Math.floor(Math.random() * 9998), s); Q.skip = 6; requestAnimationFrame(() => requestAnimationFrame(() => { document.body.classList.remove('cut'); cutting = false; })); }, 210);
+}
+const nudge = v => { S.imp = clamp(S.imp + v, -16, 16); document.body.classList.add('used'); };
+$('bPlay').onclick = () => { S.playing = !S.playing; sync(); };
+$('bDir').onclick = () => { S.dir *= -1; S.playing = true; sync(); };
+$('bSpd').onclick = () => { S.speed = { 1: 2, 2: 4, 4: .5, .5: 1 }[S.speed]; sync(); };
+$('bSeed').onclick = reseed;
+$('bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+if (!document.documentElement.requestFullscreen) $('bFull').hidden = true;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const on = e.target.closest?.('button');
+  if (e.code === 'Space' && !on) { e.preventDefault(); $('bPlay').click(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); nudge(3); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); nudge(-3); }
+  else if (e.code === 'KeyR') reseed(); else if (e.code === 'KeyF') $('bFull').click(); else if (e.code === 'KeyH') document.body.classList.toggle('clean');
+});
+addEventListener('wheel', e => { e.preventDefault(); nudge(-clamp(e.deltaY * (e.deltaMode ? 18 : 1), -240, 240) * .018 * (e.ctrlKey ? 4 : 1)); }, { passive: false });
+function shiftL(dL) { let n = Math.floor(S.T / PERIOD), L = path(S.T).L + dL; while (L > L_TOP) { L -= DECADES; n--; } while (L <= L_TOP - DECADES) { L += DECADES; n++; } S.T = n * PERIOD + Math.min(PERIOD - 1e-4, timeAtL(L)); document.body.classList.add('used'); }
+const pts = new Map(), spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }; let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); S.drag = true; pinch = pts.size > 1 ? spread() : 0; S.hold = pts.size > 1; S.imp = 0; });
+cv.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 1) { S.yaw += dx * .0052 * (World ? World.side : 1); S.pitch = clamp(S.pitch + dy * .0042, -1.2, 1.2); if (Math.abs(dx) + Math.abs(dy) > 1) document.body.classList.add('used'); }
+  else { const q = Math.max(8, spread()); if (pinch) shiftL(-Math.log10(q / pinch)); pinch = q; }
+});
+const up = e => { pts.delete(e.pointerId); pinch = 0; S.hold = false; if (!pts.size) S.drag = false; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// ลากไม้บรรทัดเพื่อไปยังสเกลที่ต้องการ
+let rdrag = null;
+rc.addEventListener('pointerdown', e => { rc.setPointerCapture(e.pointerId); rdrag = e.clientX; S.hold = true; S.imp = 0; });
+rc.addEventListener('pointermove', e => {
+  if (rdrag !== null) { shiftL((e.clientX - rdrag) / UNITPX); rdrag = e.clientX; }
+});
+const rup = () => { rdrag = null; S.hold = false; }; rc.addEventListener('pointerup', rup); rc.addEventListener('pointercancel', rup);
+rc.addEventListener('keydown', e => { if (e.key === 'Home') { S.T = Math.floor(S.T / PERIOD) * PERIOD; } });
+
+// ── เริ่ม
+function fail(msg) { $('load').classList.add('err'); $('loadT').textContent = msg; }
+(function start() {
+  if (!gl) return fail(tr('เบราว์เซอร์นี้เปิดกราฟิก 3 มิติ (WebGL2) ไม่ได้ ลองเปิดด้วย Chrome, Edge หรือ Safari รุ่นล่าสุด', 'This browser cannot open 3D graphics (WebGL2). Try the latest Chrome, Edge or Safari.'));
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); S.ready = false; fail(tr('การ์ดจอหยุดทำงานชั่วคราว รีโหลดหน้านี้เพื่อเริ่มใหม่', 'The graphics card stopped for a moment. Reload this page to start again.')); $('load').classList.remove('done'); });
+  const it = prepare(), bar = $('bar');
+  const pump = () => {
+    const t0 = performance.now();
+    try { for (; ;) { const r = it.next(); if (r.done) break; bar.style.transform = `scaleX(${r.value})`; if (performance.now() - t0 > 12) return setTimeout(pump, 0); } }
+    catch (err) { console.error(err); return fail(tr('สร้างฉากไม่สำเร็จบนการ์ดจอนี้ ลองอัปเดตไดรเวอร์หรือเปิดด้วยเบราว์เซอร์อื่น', 'The scene could not be built on this graphics card. Try updating its driver or using another browser.')); }
+    const m = /^#(\d{1,4})-([0-3])$/.exec(location.hash); setSeed(m ? +m[1] : 4821, m ? +m[2] : 0);
+    if (CALM.matches) { S.playing = false; S.T = timeAtL(1.86); }
+    S.rate = S.playing ? 1 : 0; resize();
+    const keep = [RT.w, RT.h]; allocate(64, 36, .6); for (const L of [7.4, 4.1, 1.8, -.7, -3.3, -4.75]) render(timeAtL(L), 0, viewNow(false), 64, 36); gl.finish(); allocate(keep[0], keep[1], TIERS[Q.i][2]);   // อุ่นเครื่อง ทุกฉากพร้อมก่อนเริ่ม
+    sync(); hud(path(S.T)); S.ready = true; Q.skip = 8; $('load').classList.add('done'); document.body.classList.add('on');
+  };
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => S.ready && resize(), 120); });
+  setTimeout(pump, 30); requestAnimationFrame(frame);
+})();
+window.B2ZOOM = {                                  // สำหรับถ่ายภาพนิ่งหรือทดสอบ
+  state: S, quality: Q, timeAtL, path, setSeed,
+  still(L, o = {}) { if (o.tier != null) { Q.i = o.tier; Q.lock = true; } W = o.w || 960; H = o.h || 540; cv.width = W; cv.height = H; const t = TIERS[Q.i], s = o.scale || scaleFor(W, H); allocate(Math.round(W * s), Math.round(H * s), t[2]); const T = o.T ?? timeAtL(L), k = render(T, o.clock ?? 20, { ...viewNow(true), shift: o.shift || (W > H ? [0, .05] : [0, .13]), yaw: o.yaw || 0, pitch: o.pitch || 0, rate: o.rate ?? 1, L: o.fix }, W, H); gl.finish(); return cv.toDataURL('image/jpeg', .9); },
+};
+})();
+</script>
+</body>
+</html>
