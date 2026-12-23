@@ -1,0 +1,78 @@
+/* ═══ radial-clear.css — วงแหวนปุ่มระบบแบบใส (#radialHud) ═══
+   ทับสไตล์ 2C-1 ใน style.css · ช่วงเส้นติดไฟ (.seg) สร้างโดย js/radial-clear.js
+   เอาออก = ลบ <link> กับ <script> ของ radial-clear ใน index.html */
+
+/* เส้นโค้งเส้นเดียว ปลายจาง */
+#radialHud .radial-arc-dash, #radialHud .radial-arc-glow { display: none; }
+#radialHud .radial-arc-track { stroke-width: 1; vector-effect: non-scaling-stroke; }
+#radialHud .radial-left .radial-arc-track { stroke: url(#rcTrackL); }
+#radialHud .radial-right .radial-arc-track { stroke: url(#rcTrackR); }
+#radialHud .rc-stop { stop-color: #bfe9ff; }
+[data-theme="aurora"] #radialHud .rc-stop { stop-color: #2b6f9e; }
+
+/* ช่วงเส้นที่ติดไฟตรงปุ่มที่เปิดอยู่ */
+#radialHud .seg { fill: none; stroke: var(--nc); stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .3s ease; }
+#radialHud .seg.core { stroke-width: 2.5; }
+#radialHud .seg.halo { stroke-width: 9; }
+#radialHud .seg.core.on { opacity: 1; }
+#radialHud .seg.halo.on { opacity: .2; }
+#radialHud .seg.halo.hot { opacity: .38; }
+
+#radialHud .r-node { --ni: color-mix(in srgb, var(--nc) 72%, #fff); gap: 13px; }
+[data-theme="aurora"] #radialHud .r-node { --ni: color-mix(in srgb, var(--nc) 62%, #0a2540); }
+#radialHud .r-node:hover { transform: translateY(-50%); }
+#radialHud .r-node:active { transform: translateY(-50%) scale(.97); }
+
+/* ก้านจาง · จุดกลมยังอยู่ (ใส) เพราะลำแสงใน app.js ใช้หาตำแหน่ง */
+#radialHud .r-node-stem::before { height: 1px; opacity: .5; background: linear-gradient(90deg, transparent, var(--nc)); }
+#radialHud .radial-right .r-node-stem::before { background: linear-gradient(270deg, transparent, var(--nc)); }
+#radialHud .r-node .r-node-dot { background: transparent; border: 0; box-shadow: none; transform: none; }
+
+/* เลนส์ใส: ไม่มีพื้นทึบ ขอบบางรับแสงสองมุม */
+#radialHud .r-node-orb {
+  border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ni);
+  background:
+    radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--nc) 26%, transparent), transparent 62%),
+    radial-gradient(circle at 34% 16%, rgba(255, 255, 255, .13), transparent 42%);
+}
+#radialHud .r-node:hover .r-node-orb {
+  background:
+    radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--nc) 46%, transparent), transparent 72%),
+    radial-gradient(circle at 34% 16%, rgba(255, 255, 255, .20), transparent 42%);
+}
+#radialHud .r-node .r-node-orb::after {
+  inset: 0; border: 0; padding: 1.25px; opacity: 1; transform: none;
+  background: conic-gradient(from -80deg, color-mix(in srgb, var(--nc) 25%, #fff), color-mix(in srgb, var(--nc) 30%, transparent) 24%,
+    color-mix(in srgb, var(--nc) 22%, transparent) 40%, var(--nc) 55%, color-mix(in srgb, var(--nc) 26%, transparent) 74%, color-mix(in srgb, var(--nc) 25%, #fff));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+[data-theme="aurora"] #radialHud .r-node .r-node-orb::after {
+  background: conic-gradient(from -80deg, var(--nc), color-mix(in srgb, var(--nc) 35%, transparent) 24%,
+    color-mix(in srgb, var(--nc) 30%, transparent) 40%, var(--ni) 55%, color-mix(in srgb, var(--nc) 35%, transparent) 74%, var(--nc));
+}
+#radialHud .r-node-orb svg { stroke-width: 1.4; filter: none; }
+
+/* ตัวหนังสือลอย ไม่มีกรอบ */
+#radialHud .r-node .r-node-lbl {
+  background: none; border: 0; padding: 0; gap: 3px; backdrop-filter: none; -webkit-backdrop-filter: none;
+  text-shadow: 0 0 6px var(--bg-canvas-edge), 0 1px 2px var(--bg-canvas-edge);
+}
+#radialHud .r-node-lbl b { font-size: 14px; font-weight: 500; }
+#radialHud .r-node .r-node-lbl small { font-size: 10.5px; color: var(--ink-2); }
+
+/* ปิดอยู่: เหลือขอบเทากับไอคอน */
+#radialHud .r-node:not(.on) { opacity: 1; --ni: var(--ink-3); }
+#radialHud .r-node:not(.on):hover { --ni: var(--nc); }
+#radialHud .r-node:not(.on) .r-node-orb { background: none; }
+#radialHud .r-node.r-node:not(.on) .r-node-orb::after { background: var(--ink-3); opacity: .45; }
+#radialHud .r-node:not(.on) .r-node-stem::before { opacity: .12; }
+#radialHud .r-node:not(.on) .r-node-lbl b { color: var(--ink-2); }
+#radialHud .r-node:not(.on) .r-node-lbl small { color: var(--ink-3); }
+
+@container (max-width: 1180px) {
+  #radialHud .r-node { gap: 8px; }
+  #radialHud .r-node-lbl b { font-size: 12.5px; }
+  #radialHud .r-node .r-node-lbl small { font-size: 9.5px; }
+}
+@media (prefers-reduced-motion: reduce) { #radialHud .seg { transition: none; } }
