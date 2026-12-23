@@ -5,7 +5,7 @@
    CT/MRI ซิงก์ 3 มิติ · แบบทดสอบ SRS 3D/NL · โหมดวิชาการและประชาชน
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRealisticStudio } from './realistic-engine.js?v=20261223_v2';
+import { createRealisticStudio } from './realistic-engine.js?v=20261223_v6';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -33,6 +33,18 @@ const state = {
   dimOthers: false,
   pinnedIds: new Set(),
   explode: 0,
+  showBloodFlow: true,
+  stethoOn: false,
+  stethoValve: 'mitral',
+  stethoBreath: true,
+  stethoVol: 0.75,
+  dissectMode: false,
+  dissectStack: [],
+  spreadOn: false,
+  spreadId: 'respiratory',
+  spreadProgress: 0,
+  spreadPlaying: true,
+  spreadSavedHr: 72,
   showCapillaries: true,
   headlampOn: true,
   radialOpen: true,
@@ -327,16 +339,20 @@ async function boot() {
       const sys = window.ATLAS_SYS_MAP[meta.system];
       const hitKey = hit.zaName || hit.canonId;
       const isZoomedSame = state.zoomedKey === hitKey;
-      $('#htDot').style.background = sys.color;
-      $('#htTh').textContent = state.lang === 'en' ? hit.zaName : `${meta.th}`;
-      $('#htEn').textContent = `${hit.zaName} · ${isZoomedSame ? 'คลิกซ้ำเพื่อซูมออก' : 'คลิกเพื่อซูมดูใกล้'}`;
+      $('#htDot').style.background = state.dissectMode ? '#fb7185' : sys.color;
+      $('#htTh').textContent = state.dissectMode
+        ? `✂️ ลอกออก: ${state.lang === 'en' ? hit.zaName : meta.th}`
+        : (state.lang === 'en' ? hit.zaName : `${meta.th}`);
+      $('#htEn').textContent = state.dissectMode
+        ? `${hit.zaName} · คลิกเพื่อลอกชิ้นนี้ออก`
+        : `${hit.zaName} · ${isZoomedSame ? 'คลิกซ้ำเพื่อซูมออก' : 'คลิกเพื่อซูมดูใกล้'}`;
       tip.style.left = Math.min(rect.width - 260, e.clientX - rect.left + 16) + 'px';
       tip.style.top = Math.max(8, e.clientY - rect.top - 44) + 'px';
       tip.hidden = false;
-      canvas.style.cursor = isZoomedSame ? 'zoom-out' : 'zoom-in';
+      canvas.style.cursor = state.dissectMode ? 'crosshair' : (isZoomedSame ? 'zoom-out' : 'zoom-in');
     } else {
       tip.hidden = true;
-      canvas.style.cursor = 'grab';
+      canvas.style.cursor = state.dissectMode ? 'crosshair' : 'grab';
     }
   });
 
@@ -346,6 +362,10 @@ async function boot() {
     if (wasClick && e.button === 0) {
       const hit = pickAt(e.clientX, e.clientY);
       if (hit) {
+        if (state.dissectMode) {
+          peelPart(hit);
+          return;
+        }
         const hitKey = hit.zaName || hit.canonId;
         if (state.zoomedKey && state.zoomedKey === hitKey) {
           zoomOutToOverview();
@@ -463,6 +483,16 @@ async function boot() {
     $('#bcPulseDot')?.classList.toggle('on', state.animatePulse && hr === 72);
     $('#bcMiniPulse')?.classList.toggle('on', state.animatePulse);
     $('#btnAnimPulse')?.classList.toggle('on', state.animatePulse);
+    $('#btnBloodFlow')?.classList.toggle('on', state.showBloodFlow);
+    $('#rrBloodFlow')?.classList.toggle('on', state.showBloodFlow);
+    $('#btnStetho')?.classList.toggle('on', state.stethoOn);
+    $('#rrStetho')?.classList.toggle('on', state.stethoOn);
+    $('#btnDissect')?.classList.toggle('on', state.dissectMode);
+    $('#rrDissect')?.classList.toggle('on', state.dissectMode);
+    $('#btnSpread')?.classList.toggle('on', state.spreadOn);
+    $('#rrSpread')?.classList.toggle('on', state.spreadOn);
+    $('#viewport3d')?.classList.toggle('dissect-active', state.dissectMode);
+    if ($('#stBpmLbl')) $('#stBpmLbl').textContent = `${hr} BPM`;
     $('#btnCapillaries')?.classList.toggle('on', state.showCapillaries);
     $('#btnHeadlamp')?.classList.toggle('on', state.headlampOn);
     $('#btnAutoSpin')?.classList.toggle('on', state.autoSpin);
@@ -733,9 +763,17 @@ async function boot() {
   }
 
   function refreshBodyVisuals() {
-    const hl = getLessonHighlights();
+    let hl = getLessonHighlights();
+    let hlColor = '#f59e0b';
+    if (!hl.length && state.spreadOn) {
+      const sc = DISEASE_SPREADS[state.spreadId];
+      if (sc) {
+        hl = getSpreadOrgans(sc, state.spreadProgress);
+        hlColor = sc.color;
+      }
+    }
     const softFocusZoom = !!(state.zoomedKey && state.selectedZaName && !state.lessonId);
-    engine.applyVisuals(state.selectedId, state.selectedZaName, state.hoveredZaName, hl, state.dimOthers, state.isolateId, softFocusZoom);
+    engine.applyVisuals(state.selectedId, state.selectedZaName, state.hoveredZaName, hl, state.dimOthers, state.isolateId, softFocusZoom, hlColor);
     const anyHidden = Object.values(engine.canonGroups).some(g => g.hidden) || engine.zaParts.some(p => p.hidden);
     $('#btnUnhideAll').hidden = !anyHidden && !state.isolateId;
     const st = engine.getStats();
@@ -743,6 +781,466 @@ async function boot() {
     syncRadialHud();
     syncHudStatus();
     requestRender();
+  }
+
+  /* ── 3B. Live Web Audio Stethoscope (S1/S2 Lub-Dub + Breath + 4 Valves) ── */
+  const STETHO_VALVES = {
+    aortic:    { pos: [-0.026, 1.362, 0.105], s1: 0.62, s2: 1.00, s1Hz: 62, s2Hz: 112, note: 'Aortic (2nd R ICS) — เสียง S2 “ตับ” คมชัดที่สุดจากลิ้นเอออร์ติกปิดตัว' },
+    pulmonic:  { pos: [ 0.032, 1.362, 0.105], s1: 0.60, s2: 0.96, s1Hz: 60, s2Hz: 106, split: true, note: 'Pulmonic (2nd L ICS) — ได้ยินเสียง S2 แยกเล็กน้อย (Physiologic split) ช่วงหายใจเข้า' },
+    tricuspid: { pos: [ 0.022, 1.298, 0.110], s1: 0.92, s2: 0.72, s1Hz: 64, s2Hz: 96,  note: 'Tricuspid (4th L ICS) — เสียง S1 “ตุบ” ชัดบริเวณขอบล่างด้านซ้ายของกระดูกสันอก' },
+    mitral:    { pos: [ 0.068, 1.255, 0.105], s1: 1.00, s2: 0.68, s1Hz: 56, s2Hz: 92,  note: 'Mitral / Apex (5th L MCL) — เสียง S1 “ตุบ” ทุ้มชัดที่สุดที่ยอดหัวใจ (PMI)' }
+  };
+
+  let stAudioCtx = null;
+  let stNoiseBuf = null;
+  let stBreathSrc = null;
+  let stBreathGain = null;
+  let stPrevBeatPhase = 0;
+  let stS1Fired = false;
+  let stS2Fired = false;
+  let stDotTimer = 0;
+
+  function ensureStethoAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!stAudioCtx) {
+      stAudioCtx = new AC();
+      const len = stAudioCtx.sampleRate * 2;
+      stNoiseBuf = stAudioCtx.createBuffer(1, len, stAudioCtx.sampleRate);
+      const data = stNoiseBuf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.04 * white) / 1.04;
+        data[i] = lastOut * 3.2;
+      }
+      // Continuous soft breath airflow generator (gain modulated smoothly by lung breath phase)
+      const src = stAudioCtx.createBufferSource();
+      src.buffer = stNoiseBuf;
+      src.loop = true;
+      const bp = stAudioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 340;
+      bp.Q.value = 1.4;
+      const g = stAudioCtx.createGain();
+      g.gain.value = 0;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(stAudioCtx.destination);
+      src.start();
+      stBreathSrc = src;
+      stBreathGain = g;
+    }
+    if (stAudioCtx.state === 'suspended') stAudioCtx.resume().catch(() => {});
+    return stAudioCtx;
+  }
+
+  function triggerHeartTone(kind, delaySec = 0) {
+    const ctx = ensureStethoAudio();
+    if (!ctx) return;
+    const vc = STETHO_VALVES[state.stethoValve] || STETHO_VALVES.mitral;
+    const isS1 = kind === 'S1';
+    const gainLvl = (isS1 ? vc.s1 : vc.s2) * state.stethoVol * 0.55;
+    if (gainLvl < 0.005) return;
+
+    const t0 = ctx.currentTime + delaySec;
+    const dur = isS1 ? 0.105 : 0.075;
+    const baseHz = isS1 ? vc.s1Hz : vc.s2Hz;
+
+    // 1. Damped resonant chest-wall thump (fundamental sine drop)
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(baseHz * 1.28, t0);
+    osc.frequency.exponentialRampToValueAtTime(baseHz * 0.62, t0 + dur);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t0);
+    og.gain.linearRampToValueAtTime(gainLvl, t0 + 0.012);
+    og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(og);
+    og.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+
+    // 2. Bandpass acoustic valve-closure transient
+    if (stNoiseBuf) {
+      const nsrc = ctx.createBufferSource();
+      nsrc.buffer = stNoiseBuf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = isS1 ? 75 : 135;
+      filt.Q.value = 1.6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.linearRampToValueAtTime(gainLvl * 0.65, t0 + 0.009);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.9);
+      nsrc.connect(filt);
+      filt.connect(ng);
+      ng.connect(ctx.destination);
+      nsrc.start(t0, Math.random() * 1.2, dur + 0.02);
+    }
+
+    // Visual beat indicator pulse in #stethoHud
+    if (delaySec === 0) {
+      const dot = $('#stBeatDot');
+      if (dot) {
+        dot.classList.add('pulse');
+        clearTimeout(stDotTimer);
+        stDotTimer = setTimeout(() => dot.classList.remove('pulse'), isS1 ? 115 : 85);
+      }
+    }
+  }
+
+  function stepStethoscopeAudio(beatPhase, breath, hr) {
+    if (!state.stethoOn || !state.animatePulse) {
+      if (stBreathGain && stAudioCtx) stBreathGain.gain.setTargetAtTime(0, stAudioCtx.currentTime, 0.06);
+      return;
+    }
+    if (beatPhase < stPrevBeatPhase) {
+      stS1Fired = false;
+      stS2Fired = false;
+    }
+    stPrevBeatPhase = beatPhase;
+
+    // S2 occurs slightly later as a fraction of RR interval at higher HR (real QT/systole adaptation)
+    const s2Threshold = Math.min(0.46, Math.max(0.30, 0.31 + ((hr - 60) / 120) * 0.11));
+    if (!stS1Fired && beatPhase >= 0.02) {
+      stS1Fired = true;
+      triggerHeartTone('S1', 0);
+    }
+    if (!stS2Fired && beatPhase >= s2Threshold) {
+      stS2Fired = true;
+      triggerHeartTone('S2', 0);
+      const vc = STETHO_VALVES[state.stethoValve];
+      if (vc && vc.split && breath > 0.55) {
+        triggerHeartTone('S2', 0.032); // Physiologic A2-P2 split during inspiration!
+      }
+    }
+
+    if (stBreathGain && stAudioCtx) {
+      const target = state.stethoBreath ? Math.sin(breath * Math.PI) * state.stethoVol * 0.085 : 0;
+      stBreathGain.gain.setTargetAtTime(target, stAudioCtx.currentTime, 0.08);
+    }
+  }
+
+  function setStethoValve(valveId) {
+    if (!STETHO_VALVES[valveId]) return;
+    state.stethoValve = valveId;
+    const vc = STETHO_VALVES[valveId];
+    $$('#stethoHud [data-valve]').forEach(b => b.classList.toggle('on', b.dataset.valve === valveId));
+    if ($('#stValveNote')) $('#stValveNote').textContent = vc.note;
+    engine.setStethoscopeTarget(state.stethoOn, vc.pos);
+    requestRender();
+  }
+
+  function setStethoOn(on) {
+    state.stethoOn = !!on;
+    const hud = $('#stethoHud');
+    if (hud) hud.hidden = !state.stethoOn;
+    const vc = STETHO_VALVES[state.stethoValve] || STETHO_VALVES.mitral;
+    engine.setStethoscopeTarget(state.stethoOn, vc.pos);
+    if (state.stethoOn) {
+      ensureStethoAudio();
+      if (!state.animatePulse) state.animatePulse = true;
+      setStethoValve(state.stethoValve);
+      toast('เปิดหูฟังแพทย์ · เสียงหัวใจ Lub-Dub ซิงก์ตามชีพจรจริง');
+    } else if (stBreathGain && stAudioCtx) {
+      stBreathGain.gain.setTargetAtTime(0, stAudioCtx.currentTime, 0.05);
+    }
+    syncHudStatus();
+    requestRender();
+  }
+
+  /* ── 3C. Interactive Dissection / Peel Scalpel Mode + Undo Stack ── */
+  function syncDissectHud() {
+    const hud = $('#dissectHud');
+    if (hud) hud.hidden = !state.dissectMode;
+    const n = state.dissectStack.length;
+    if ($('#dsCountLbl')) $('#dsCountLbl').textContent = `ลอกแล้ว ${n} ชิ้น`;
+    if ($('#dsLastLbl')) {
+      $('#dsLastLbl').textContent = n
+        ? `ล่าสุด: ${state.dissectStack[n - 1].zaName}`
+        : 'คลิกจิ้มชิ้นส่วนบน 3D เพื่อลอกออกทีละชิ้น';
+    }
+    if ($('#btnDissectUndo')) $('#btnDissectUndo').disabled = n === 0;
+    if ($('#btnDissectReset')) $('#btnDissectReset').disabled = n === 0;
+    syncHudStatus();
+  }
+
+  function setDissectMode(on) {
+    state.dissectMode = !!on;
+    canvas.style.cursor = state.dissectMode ? 'crosshair' : 'grab';
+    syncDissectHud();
+    if (state.dissectMode) {
+      toast('✂️ เปิดโหมดมีดผ่าตัด — คลิกชิ้นส่วนใดก็ได้เพื่อลอกออกทีละชิ้น (Ctrl+Z ย้อนกลับ)');
+    }
+  }
+
+  function peelPart(hit) {
+    const part = hit && hit.zaName ? engine.zaByName.get(hit.zaName) : null;
+    if (!part || part.hidden) return;
+    part.hidden = true;
+    const meta = window.ATLAS_STRUCT_MAP[hit.canonId];
+    state.dissectStack.push({ zaName: part.zaName, canonId: hit.canonId, th: meta ? meta.th : part.zaName });
+    if (state.selectedZaName === part.zaName) {
+      state.selectedZaName = null;
+      state.zoomedKey = null;
+    }
+    $('#hoverTip').hidden = true;
+    refreshBodyVisuals();
+    syncDissectHud();
+    toast(`✂️ ลอกออก: ${part.zaName} (รวม ${state.dissectStack.length} ชิ้น)`);
+  }
+
+  function undoPeel() {
+    if (!state.dissectStack.length) return;
+    const item = state.dissectStack.pop();
+    const part = engine.zaByName.get(item.zaName);
+    if (part) part.hidden = false;
+    refreshBodyVisuals();
+    syncDissectHud();
+    toast(`↩ คืนชิ้นส่วน: ${item.zaName}`);
+  }
+
+  function resetPeel() {
+    if (!state.dissectStack.length) return;
+    while (state.dissectStack.length) {
+      const item = state.dissectStack.pop();
+      const part = engine.zaByName.get(item.zaName);
+      if (part) part.hidden = false;
+    }
+    refreshBodyVisuals();
+    syncDissectHud();
+    toast('คืนชิ้นส่วนที่ลอกออกทั้งหมดแล้ว');
+  }
+
+  function toggleBloodFlow() {
+    state.showBloodFlow = !state.showBloodFlow;
+    engine.setBloodFlowVisible(state.showBloodFlow);
+    if (state.showBloodFlow) {
+      // Make sure arteries/veins are visible if user explicitly turns blood flow on
+      if (!engine.systemGroups.arteries.visible && !engine.systemGroups.veins.visible) {
+        engine.setSystemVisible('arteries', true);
+        engine.setSystemVisible('veins', true);
+      }
+      if (!state.animatePulse) state.animatePulse = true;
+    }
+    refreshBodyVisuals();
+    toast(state.showBloodFlow ? '🩸 เปิดการไหลเวียนเลือด 3 มิติตามชีพจร' : 'ปิดอนุภาคการไหลเวียนเลือด 3 มิติ');
+  }
+
+  /* ── 3D. Systemic 3D Disease Spread & Pathogenesis Simulator (5 Scenarios) ── */
+  const DISEASE_SPREADS = {
+    respiratory: {
+      th: 'การติดเชื้อทางเดินหายใจ & ปอดอักเสบ (Viral Pneumonia)',
+      color: '#22C55E', glow: '#86EFAC',
+      peakHr: 118, peakRr: 28, peakSpo2: 88,
+      ensureSystems: ['respiratory', 'heart', 'arteries'],
+      routes: [
+        { start: 0.00, end: 0.32, pts: [[0,1.595,0.068],[0,1.555,0.036],[0,1.495,0.020],[0,1.425,0.012],[0,1.365,0.008]] },
+        { start: 0.25, end: 0.65, pts: [[0,1.365,0.008],[-0.045,1.350,0.006],[-0.088,1.320,0.012],[-0.095,1.255,0.014]] },
+        { start: 0.25, end: 0.65, pts: [[0,1.365,0.008],[0.048,1.350,0.006],[0.090,1.320,0.012],[0.096,1.255,0.014]] },
+        { start: 0.58, end: 0.92, pts: [[-0.080,1.315,0.012],[-0.030,1.310,0.025],[0.016,1.298,0.038],[0.006,1.170,-0.015],[0.064,1.084,-0.046]] }
+      ],
+      hotspots: [
+        { at: 0.02, pos: [0, 1.565, 0.048] },
+        { at: 0.22, pos: [0, 1.410, 0.018] },
+        { at: 0.45, pos: [-0.085, 1.310, 0.026] },
+        { at: 0.48, pos: [ 0.088, 1.310, 0.026] },
+        { at: 0.78, pos: [ 0.018, 1.292, 0.056] }
+      ],
+      stages: [
+        { at: 0.00, organs: ['olfactory_nasal','larynx','trachea'], desc: 'ระยะที่ 1/4 · เชื้อไวรัสเข้าสู่โพรงจมูก คอหอย และเกาะเยื่อบุหลอดลมใหญ่ (Upper Airway)' },
+        { at: 0.30, organs: ['trachea','bronchial_tree','left_lung','right_lung'], desc: 'ระยะที่ 2/4 · แพร่ลงขั้วปอดและถุงลมทั้งสองข้าง เกิดการอักเสบและสารคัดหลั่งในปอด' },
+        { at: 0.62, organs: ['left_lung','right_lung','heart_left_ventricle','heart_right_ventricle'], desc: 'ระยะที่ 3/4 · ภาวะพร่องออกซิเจน (Hypoxemia) กระตุ้นหัวใจเต้นเร็วและหายใจหอบ' },
+        { at: 0.85, organs: ['left_lung','right_lung','heart_left_ventricle','right_kidney','left_kidney'], desc: 'ระยะที่ 4/4 · ไซโตไคน์สตอร์มและภาวะอักเสบหลายระบบ (Systemic Inflammatory Response)' }
+      ]
+    },
+    dvt_pe: {
+      th: 'ลิ่มเลือดหลุดจากขา → อุดตันปอด (DVT → Pulmonary Embolism)',
+      color: '#F97316', glow: '#FDE047',
+      peakHr: 136, peakRr: 30, peakSpo2: 85,
+      ensureSystems: ['veins', 'heart', 'arteries', 'respiratory'],
+      routes: [
+        { start: 0.00, end: 0.55, pts: [[0.082,0.220,-0.024],[0.084,0.450,-0.018],[0.086,0.660,0.008],[0.072,0.825,0.012],[0.034,0.920,-0.006],[-0.014,1.025,-0.014],[-0.016,1.185,-0.006],[-0.014,1.290,0.024]] },
+        { start: 0.50, end: 0.78, pts: [[-0.014,1.290,0.024],[0.012,1.288,0.044],[0.014,1.336,0.036]] },
+        { start: 0.72, end: 1.00, pts: [[0.014,1.336,0.036],[-0.044,1.346,0.016],[-0.088,1.332,0.008]] },
+        { start: 0.72, end: 1.00, pts: [[0.014,1.336,0.036],[0.056,1.346,0.014],[0.090,1.332,0.008]] }
+      ],
+      hotspots: [
+        { at: 0.02, pos: [ 0.084, 0.360, -0.014] },
+        { at: 0.22, pos: [ 0.078, 0.780,  0.016] },
+        { at: 0.48, pos: [-0.014, 1.110, -0.004] },
+        { at: 0.65, pos: [ 0.014, 1.298,  0.052] },
+        { at: 0.82, pos: [-0.076, 1.335,  0.024] },
+        { at: 0.84, pos: [ 0.082, 1.335,  0.024] }
+      ],
+      stages: [
+        { at: 0.00, organs: ['lower_limb_veins'], desc: 'ระยะที่ 1/4 · ลิ่มเลือด (Thrombus) ก่อตัวในหลอดเลือดดำลึกน่องและ Femoral vein' },
+        { at: 0.28, organs: ['lower_limb_veins','inferior_vena_cava'], desc: 'ระยะที่ 2/4 · ลิ่มเลือดหลุดลอย (Embolus) ไหลขึ้น Iliac vein เข้าสู่ Inferior Vena Cava' },
+        { at: 0.56, organs: ['inferior_vena_cava','heart_right_atrium','heart_right_ventricle'], desc: 'ระยะที่ 3/4 · ลิ่มเลือดพุ่งเข้าสู่หัวใจห้องบนขวา → ห้องล่างขวา เกิดแรงดันห้องขวาสูง' },
+        { at: 0.78, organs: ['pulmonary_artery','left_lung','right_lung','heart_right_ventricle'], desc: 'ระยะที่ 4/4 · อุดตันหลอดเลือดแดงปอด (PE) ปอดขาดเลือดกะทันหัน ชีพจรพุ่งและออกซิเจนตก!' }
+      ]
+    },
+    sepsis: {
+      th: 'ภาวะติดเชื้อในกระแสเลือด (Sepsis / Hematogenous Spread)',
+      color: '#EC4899', glow: '#F9A8D4',
+      peakHr: 142, peakRr: 32, peakSpo2: 87,
+      ensureSystems: ['urinary', 'veins', 'heart', 'arteries', 'digestive'],
+      routes: [
+        { start: 0.00, end: 0.38, pts: [[-0.062,1.072,-0.044],[-0.024,1.080,-0.022],[-0.016,1.195,-0.006],[-0.012,1.295,0.024]] },
+        { start: 0.35, end: 0.85, pts: [[0.012,1.315,0.028],[0.010,1.385,0.014],[0.024,1.495,0.004],[0.030,1.625,0.006]] },
+        { start: 0.35, end: 0.85, pts: [[0.012,1.315,0.028],[-0.075,1.405,0.002],[-0.195,1.255,-0.018],[-0.258,0.920,0.002]] },
+        { start: 0.35, end: 0.85, pts: [[0.012,1.315,0.028],[ 0.078,1.405,0.002],[ 0.198,1.255,-0.018],[ 0.258,0.920,0.002]] },
+        { start: 0.35, end: 0.95, pts: [[0.010,1.345,0.016],[0.004,1.140,-0.018],[0.004,0.990,-0.012],[-0.078,0.780,0.012],[-0.076,0.340,-0.024]] },
+        { start: 0.35, end: 0.95, pts: [[0.010,1.345,0.016],[0.004,1.140,-0.018],[0.004,0.990,-0.012],[ 0.080,0.780,0.012],[ 0.078,0.340,-0.024]] }
+      ],
+      hotspots: [
+        { at: 0.02, pos: [-0.062, 1.072, -0.032] },
+        { at: 0.32, pos: [ 0.016, 1.298,  0.052] },
+        { at: 0.58, pos: [-0.055, 1.168,  0.056] },
+        { at: 0.68, pos: [ 0.026, 1.630,  0.024] },
+        { at: 0.80, pos: [-0.078, 0.650,  0.018] }
+      ],
+      stages: [
+        { at: 0.00, organs: ['right_kidney','left_kidney'], desc: 'ระยะที่ 1/4 · การติดเชื้อตั้งต้นในไต/ทางเดินปัสสาวะ (Pyelonephritis / Primary Focus)' },
+        { at: 0.28, organs: ['right_kidney','inferior_vena_cava','heart_right_atrium'], desc: 'ระยะที่ 2/4 · แบคทีเรียเข้าสู่กระแสเลือด (Bacteremia) ผ่าน Renal vein → IVC เข้าสู่หัวใจ' },
+        { at: 0.55, organs: ['aortic_arch','thoracic_abdominal_aorta','liver','left_lung','right_lung'], desc: 'ระยะที่ 3/4 · เชื้อและสารพิษถูกสูบฉีดกระจายทั่วหลอดเลือดแดง (Systemic Sepsis)' },
+        { at: 0.80, organs: ['heart_left_ventricle','liver','right_kidney','frontal_lobe','iliac_femoral_artery'], desc: 'ระยะที่ 4/4 · ภาวะช็อกจากการติดเชื้อ (Septic Shock) หลอดเลือดขยาย ชีพจรเต้นเร็วมาก' }
+      ]
+    },
+    metastasis: {
+      th: 'การแพร่กระจายของมะเร็งลำไส้ (Colorectal Cancer Metastasis)',
+      color: '#A855F7', glow: '#E9D5FF',
+      peakHr: 96, peakRr: 20, peakSpo2: 94,
+      ensureSystems: ['digestive', 'veins', 'respiratory', 'nervous', 'skeletal'],
+      routes: [
+        { start: 0.00, end: 0.42, pts: [[0.030,1.020,0.038],[0.012,1.080,0.026],[-0.024,1.132,0.024],[-0.058,1.175,0.038]] },
+        { start: 0.38, end: 0.72, pts: [[-0.058,1.175,0.038],[-0.020,1.225,0.002],[-0.010,1.298,0.024],[0.014,1.340,0.030],[-0.082,1.330,0.012]] },
+        { start: 0.38, end: 0.72, pts: [[-0.058,1.175,0.038],[-0.020,1.225,0.002],[-0.010,1.298,0.024],[0.014,1.340,0.030],[ 0.084,1.330,0.012]] },
+        { start: 0.68, end: 1.00, pts: [[0.084,1.330,0.012],[0.016,1.318,0.024],[0.022,1.460,0.006],[0.032,1.635,0.012]] }
+      ],
+      hotspots: [
+        { at: 0.02, pos: [ 0.030, 1.020, 0.054] },
+        { at: 0.36, pos: [-0.058, 1.175, 0.056] },
+        { at: 0.62, pos: [-0.082, 1.330, 0.028] },
+        { at: 0.64, pos: [ 0.084, 1.330, 0.028] },
+        { at: 0.88, pos: [ 0.032, 1.640, 0.026] }
+      ],
+      stages: [
+        { at: 0.00, organs: ['large_intestine'], desc: 'Stage I–II · ก้อนมะเร็งตั้งต้นในผนังลำไส้ใหญ่ (Primary Colorectal Tumor)' },
+        { at: 0.32, organs: ['large_intestine','hepatic_portal_vein','liver'], desc: 'Stage III–IVa · เซลล์มะเร็งเข้าสู่หลอดเลือดดำพอร์ทัล (Portal Vein) → แพร่ไปตับ (ด่านแรก)' },
+        { at: 0.60, organs: ['liver','inferior_vena_cava','left_lung','right_lung'], desc: 'Stage IVb · จากตับเข้าสู่ IVC → หัวใจขวา → แพร่กระจายสู่เนื้อปอดทั้งสองข้าง' },
+        { at: 0.84, organs: ['liver','left_lung','right_lung','frontal_lobe','thoracic_spine'], desc: 'Stage IVc · แพร่กระจายระยะไกลผ่านกระแสเลือดแดงสู่สมองและกระดูกสันหลัง' }
+      ]
+    },
+    stroke: {
+      th: 'ลิ่มเลือดหัวใจ → อุดตันสมอง (Cardioembolic Stroke · AFib)',
+      color: '#FACC15', glow: '#FEF08A',
+      peakHr: 128, peakRr: 22, peakSpo2: 95,
+      ensureSystems: ['heart', 'arteries', 'nervous'],
+      routes: [
+        { start: 0.00, end: 0.38, pts: [[0.024,1.312,0.016],[0.022,1.288,0.036],[0.014,1.355,0.024],[0.018,1.410,0.012]] },
+        { start: 0.32, end: 0.72, pts: [[0.018,1.410,0.012],[0.026,1.480,0.006],[0.028,1.555,0.004],[0.026,1.610,0.010]] },
+        { start: 0.66, end: 1.00, pts: [[0.026,1.610,0.010],[0.044,1.635,0.016],[0.052,1.655,0.022]] }
+      ],
+      hotspots: [
+        { at: 0.02, pos: [0.024, 1.305, 0.052] },
+        { at: 0.38, pos: [0.026, 1.485, 0.018] },
+        { at: 0.68, pos: [0.028, 1.612, 0.024] },
+        { at: 0.84, pos: [0.048, 1.652, 0.034] }
+      ],
+      stages: [
+        { at: 0.00, organs: ['heart_left_atrium','heart_left_ventricle'], desc: 'ระยะที่ 1/4 · หัวใจห้องบนสั่นพลิ้ว (AFib) เลือดคั่งใน Left Atrial Appendage เกิดลิ่มเลือด' },
+        { at: 0.32, organs: ['aortic_arch','carotid_arteries'], desc: 'ระยะที่ 2/4 · ลิ่มเลือดหลุดจากหัวใจซ้ายผ่าน Aortic Arch พุ่งขึ้น Left Internal Carotid Artery' },
+        { at: 0.64, organs: ['carotid_arteries','circle_of_willis'], desc: 'ระยะที่ 3/4 · เดินทางเข้าวงหลอดเลือดสมอง Circle of Willis → Middle Cerebral Artery (MCA)' },
+        { at: 0.84, organs: ['circle_of_willis','frontal_lobe','parietal_lobe'], desc: 'ระยะที่ 4/4 · อุดตัน MCA ซ้าย! เนื้อสมองพูหน้า-ข้างขาดเลือด (BE-FAST: ปากเบี้ยว แขนอ่อนแรง พูดไม่ชัด)' }
+      ]
+    }
+  };
+
+  function getSpreadStage(sc, progress) {
+    let cur = sc.stages[0];
+    for (let i = 0; i < sc.stages.length; i++) {
+      if (progress >= sc.stages[i].at) cur = sc.stages[i];
+    }
+    return cur;
+  }
+
+  function getSpreadOrgans(sc, progress) {
+    return getSpreadStage(sc, progress).organs || [];
+  }
+
+  let lastSpreadStageDesc = '';
+  function syncSpreadUi(forceVisuals = false) {
+    const sc = DISEASE_SPREADS[state.spreadId];
+    const hud = $('#spreadHud');
+    if (hud) {
+      hud.hidden = !state.spreadOn;
+      if (sc) hud.style.setProperty('--sp-c', sc.color);
+    }
+    if (!state.spreadOn || !sc) {
+      syncHudStatus();
+      return;
+    }
+
+    const p = Math.max(0, Math.min(1, state.spreadProgress));
+    const pct = Math.round(p * 100);
+    if ($('#spPctLbl')) $('#spPctLbl').textContent = `${pct}%`;
+    if ($('#spProgressRange')) $('#spProgressRange').value = String(pct);
+    if ($('#btnSpreadPlay')) $('#btnSpreadPlay').textContent = state.spreadPlaying ? '⏸ หยุด' : (p >= 0.99 ? '↺ เล่นซ้ำ' : '▶ เล่นต่อ');
+    $$('#spreadHud [data-spread]').forEach(b => b.classList.toggle('on', b.dataset.spread === state.spreadId));
+
+    // Dynamically couple Heart Rate, Respiratory Rate & SpO2 to disease severity!
+    const hr = Math.round(72 + (sc.peakHr - 72) * p);
+    const rr = Math.round(14 + (sc.peakRr - 14) * p);
+    const spo2 = Math.round(99 - (99 - sc.peakSpo2) * p);
+    if ($('#spVitals')) $('#spVitals').textContent = `HR ${hr} · RR ${rr} · SpO₂ ${spo2}%`;
+    if (state.simValues.cardiac.hr !== hr) setPulseHr(hr, false);
+    state.simValues.respiratory.rr = rr;
+
+    const st = getSpreadStage(sc, p);
+    if ($('#spStageDesc')) $('#spStageDesc').textContent = st.desc;
+    if (forceVisuals || st.desc !== lastSpreadStageDesc) {
+      lastSpreadStageDesc = st.desc;
+      refreshBodyVisuals();
+    } else {
+      syncHudStatus();
+    }
+  }
+
+  function selectSpreadScenario(id) {
+    if (!DISEASE_SPREADS[id]) return;
+    state.spreadId = id;
+    state.spreadProgress = 0.04;
+    state.spreadPlaying = true;
+    lastSpreadStageDesc = '';
+    const sc = DISEASE_SPREADS[id];
+    (sc.ensureSystems || []).forEach(sid => {
+      if (engine.systemGroups[sid] && !engine.systemGroups[sid].visible) {
+        engine.setSystemVisible(sid, true);
+        engine.ensureSystemLoaded(sid);
+      }
+    });
+    engine.setDiseaseSpreadConfig(sc);
+    engine.setDiseaseSpreadProgress(state.spreadProgress, state.simValues.cardiac.hr);
+    if (!state.animatePulse) state.animatePulse = true;
+    syncSpreadUi(true);
+    requestRender();
+  }
+
+  function setSpreadOn(on) {
+    state.spreadOn = !!on;
+    if (state.spreadOn) {
+      state.spreadSavedHr = state.simValues.cardiac.hr;
+      selectSpreadScenario(state.spreadId);
+      toast('🦠 เปิดโหมดจำลองการแพร่กระจายโรค 3 มิติ — สังเกตเส้นทางและสัญญาณชีพ');
+    } else {
+      engine.setDiseaseSpreadConfig(null);
+      lastSpreadStageDesc = '';
+      setPulseHr(state.spreadSavedHr || 72, true);
+      syncSpreadUi(false);
+      refreshBodyVisuals();
+    }
   }
 
   /* ── 4. Selecting Structures & Right Clinical Dossier ─────────────────── */
@@ -807,6 +1305,47 @@ async function boot() {
     });
   }
 
+  /* แหล่งตำราออนไลน์ OpenStax Anatomy and Physiology 2e (Rice University, CC BY 4.0) แยกตามระบบ */
+  const OPENSTAX_BY_SYS = {
+    skeletal:      { ch: 'Ch. 7–8 · Axial & Appendicular Skeleton', url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/7-introduction' },
+    muscular:      { ch: 'Ch. 10–11 · The Muscular System',          url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/10-1-overview-of-muscle-tissues' },
+    heart:         { ch: 'Ch. 19 · Cardiovascular System: The Heart', url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/19-1-heart-anatomy' },
+    arteries:      { ch: 'Ch. 20 · Blood Vessels and Circulation',   url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/20-1-structure-and-function-of-blood-vessels' },
+    veins:         { ch: 'Ch. 20 · Blood Vessels and Circulation',   url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/20-1-structure-and-function-of-blood-vessels' },
+    nervous:       { ch: 'Ch. 12–16 · The Nervous System',           url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/12-1-basic-structure-and-function-of-the-nervous-system' },
+    senses:        { ch: 'Ch. 14 · Special Senses & Perception',     url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception' },
+    respiratory:   { ch: 'Ch. 22 · The Respiratory System',          url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system' },
+    digestive:     { ch: 'Ch. 23 · The Digestive System',            url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system' },
+    urinary:       { ch: 'Ch. 25 · The Urinary System',              url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/25-3-gross-anatomy-of-the-kidney' },
+    lymphatic:     { ch: 'Ch. 21 · Lymphatic and Immune System',     url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/21-1-anatomy-of-the-lymphatic-and-immune-systems' },
+    endocrine:     { ch: 'Ch. 17 · The Endocrine System',            url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/17-1-an-overview-of-the-endocrine-system' },
+    reproductive:  { ch: 'Ch. 27 · The Reproductive System',         url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/27-introduction' },
+    integumentary: { ch: 'Ch. 5 · The Integumentary System',         url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin' },
+    connective:    { ch: 'Ch. 4 · Connective Tissue & Support',      url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/4-3-connective-tissue-supports-and-protects' }
+  };
+
+  function buildOrganRefs(meta, sys) {
+    const fmaDigits = String(meta.fma || '').replace(/\D+/g, '');
+    const cleanEn = (state.selectedZaName || meta.en || '')
+      .replace(/\s*\([^)]*\)\s*/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const baseEn = (meta.en || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    const wikiTerm = (cleanEn || baseEn || 'Human anatomy');
+    const wikiSlug = wikiTerm.charAt(0).toUpperCase() + wikiTerm.slice(1).replace(/\s+/g, '_');
+    const openstax = OPENSTAX_BY_SYS[meta.system] || { ch: 'Anatomy and Physiology 2e', url: 'https://openstax.org/details/books/anatomy-and-physiology-2e' };
+
+    const fmaUrl = fmaDigits
+      ? `https://ontobee.org/ontology/FMA?iri=http://purl.obolibrary.org/obo/FMA_${fmaDigits}`
+      : 'https://ontobee.org/ontology/FMA';
+
+    const apaCite = `Bio-Atlas 3D (รัฐไทยก้าวหน้า). ${meta.th} (${meta.en}; ${meta.la}, ${meta.fma})`
+      + (state.selectedZaName ? ` — ชิ้นส่วน 3D: ${state.selectedZaName}` : '')
+      + `. โมเดลกายวิภาคจาก Z-Anatomy (CC BY-SA 4.0) และ BodyParts3D (DBCLS, CC BY-SA 2.1 JP); ศัพท์มาตรฐานตาม Foundational Model of Anatomy (${meta.fma}) และ Terminologia Anatomica (TA2).`;
+
+    return { fmaDigits, fmaUrl, cleanEn, wikiTerm, wikiSlug, openstax, apaCite };
+  }
+
   function renderDossier() {
     const meta = window.ATLAS_STRUCT_MAP[state.selectedId];
     if (!meta) return;
@@ -840,11 +1379,24 @@ async function boot() {
         warnings: meta.clinical.conditions.slice(0, 3),
         care: 'ดูแลสุขภาพพื้นฐาน ออกกำลังกายสม่ำเสมอ พักผ่อนให้เพียงพอ และตรวจสุขภาพประจำปี'
       };
+      const ciRef = buildOrganRefs(meta, sys);
       bodyEl.innerHTML = `
         <div class="card teal"><h4>📍 อยู่ตรงไหนในร่างกาย?</h4><p>${esc(ci.where)}</p></div>
         <div class="card"><h4>⚙️ ทำหน้าที่สำคัญอย่างไร?</h4><p>${esc(ci.role)}</p></div>
         <div class="card crimson"><h4>⚠️ สัญญาณเตือนที่ควรปรึกษาแพทย์</h4><ul class="kv-list">${ci.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>
         <div class="card amber"><h4>💚 วิธีดูแลอวัยวะนี้ให้แข็งแรง</h4><p>${esc(ci.care)}</p></div>
+        <div class="sec-lbl">📚 แหล่งอ้างอิงเพิ่มเติม</div>
+        <div class="ref-link-list">
+          <a class="ref-link-item" href="${esc(ciRef.openstax.url)}" target="_blank" rel="noopener">
+            <div class="ref-link-main"><div class="ref-link-top"><span class="ref-badge">OPENSTAX 2E</span><span class="ref-title">ตำรากายวิภาคเปิด (${esc(ciRef.openstax.ch)})</span></div><span class="ref-sub">openstax.org · Rice University (CC BY 4.0)</span></div><span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="https://en.wikipedia.org/wiki/${encodeURIComponent(ciRef.wikiSlug)}" target="_blank" rel="noopener">
+            <div class="ref-link-main"><div class="ref-link-top"><span class="ref-badge">WIKIPEDIA</span><span class="ref-title">${esc(ciRef.wikiTerm)}</span></div><span class="ref-sub">en.wikipedia.org · บทความสารานุกรมอ้างอิง</span></div><span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="${esc(ciRef.fmaUrl)}" target="_blank" rel="noopener">
+            <div class="ref-link-main"><div class="ref-link-top"><span class="ref-badge">${esc(meta.fma)}</span><span class="ref-title">Foundational Model of Anatomy · ${esc(meta.la)}</span></div><span class="ref-sub">ontobee.org · รหัสโครงสร้างกายวิภาคสากล</span></div><span class="ref-arrow">↗</span>
+          </a>
+        </div>
         <button class="btn-sm btn-full" id="btnSwitchAcademicFromDos" type="button">เปิดข้อมูลเชิงลึกโหมดวิชาการ →</button>
         <p style="font-size:11px;color:var(--ink-3);margin-top:10px">หมายเหตุ: เพื่อความเข้าใจสุขภาพเบื้องต้นเท่านั้น ไม่ใช่การวินิจฉัยทางการแพทย์</p>
       `;
@@ -934,7 +1486,7 @@ async function boot() {
         <div class="sec-lbl">ความเชื่อมโยงข้อสอบใบประกอบวิชาชีพ (NL Step 1–3)</div>
         <div class="card crimson"><p>${esc(c.nl)}</p></div>
       `;
-    } else {
+    } else if (state.dossierTab === 'etym') {
       const e = meta.etymology;
       bodyEl.innerHTML = `
         <div class="card amber">
@@ -944,6 +1496,103 @@ async function boot() {
         <div class="sec-lbl">คำศัพท์ทางการแพทย์ที่ใช้รากเดียวกัน</div>
         <div class="chip-grid">${(e.related || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
       `;
+    } else {
+      const rf = buildOrganRefs(meta, sys);
+      const zaPartNote = state.selectedZaName ? `ชิ้นส่วนที่คลิก: ${state.selectedZaName} · ` : '';
+      const thWikiUrl = `https://th.wikipedia.org/w/index.php?search=${encodeURIComponent(meta.th)}`;
+      const enWikiUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(rf.wikiSlug)}`;
+      const ncbiUrl = `https://www.ncbi.nlm.nih.gov/books/?term=${encodeURIComponent(rf.cleanEn + ' anatomy')}`;
+      const radioUrl = `https://radiopaedia.org/search?q=${encodeURIComponent(rf.cleanEn)}&scope=articles`;
+      bodyEl.innerHTML = `
+        <div class="sec-lbl">รหัสกายวิภาคมาตรฐานและโมเดล 3 มิติ</div>
+        <div class="ref-link-list">
+          <a class="ref-link-item" href="${esc(rf.fmaUrl)}" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">${esc(meta.fma)}</span><span class="ref-title">Foundational Model of Anatomy (FMA)</span></div>
+              <span class="ref-sub">Ontobee · ศัพท์ละตินมาตรฐาน ${esc(meta.la)}</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="https://www.z-anatomy.com/" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">3D · CC BY-SA 4.0</span><span class="ref-title">Z-Anatomy Open 3D Human Atlas</span></div>
+              <span class="ref-sub">${esc(zaPartNote)}Gauthier Kervyn &amp; Lluís Vinent</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">3D · CC BY-SA 2.1 JP</span><span class="ref-title">BodyParts3D / Anatomography</span></div>
+              <span class="ref-sub">DBCLS, Japan · ฐานข้อมูลชิ้นส่วน 3D ต้นทาง</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+        </div>
+
+        <div class="sec-lbl">แหล่งค้นคว้าออนไลน์เฉพาะอวัยวะนี้ (ชี้เมาส์ดูพรีวิวเว็บจริงได้)</div>
+        <div class="ref-link-list">
+          <a class="ref-link-item" href="${esc(rf.openstax.url)}" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">OPENSTAX 2E</span><span class="ref-title">${esc(rf.openstax.ch)}</span></div>
+              <span class="ref-sub">Rice University · Anatomy &amp; Physiology 2e (CC BY 4.0)</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="${esc(enWikiUrl)}" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">WIKIPEDIA EN</span><span class="ref-title">${esc(rf.wikiTerm)}</span></div>
+              <span class="ref-sub">en.wikipedia.org · รายละเอียดกายวิภาคและภาพประกอบ</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="${esc(thWikiUrl)}" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">วิกิพีเดีย ไทย</span><span class="ref-title">${esc(meta.th)}</span></div>
+              <span class="ref-sub">th.wikipedia.org · ค้นหาบทความภาษาไทยที่เกี่ยวข้อง</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="${esc(ncbiUrl)}" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">NIH · STATPEARLS</span><span class="ref-title">NCBI Bookshelf — ${esc(rf.cleanEn)}</span></div>
+              <span class="ref-sub">National Library of Medicine · บททบทวนวิชาการแพทย์</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+          <a class="ref-link-item" href="${esc(radioUrl)}" target="_blank" rel="noopener">
+            <div class="ref-link-main">
+              <div class="ref-link-top"><span class="ref-badge">CT / MRI</span><span class="ref-title">Radiopaedia — ${esc(rf.cleanEn)}</span></div>
+              <span class="ref-sub">radiopaedia.org · ภาพรังสีและพยาธิสภาพทางคลินิก</span>
+            </div>
+            <span class="ref-arrow">↗</span>
+          </a>
+        </div>
+
+        <div class="sec-lbl">ตำรามาตรฐานอ้างอิงทางวิชาการ (Textbooks)</div>
+        <ul class="kv-list">
+          <li><strong>Terminologia Anatomica (TA2 · FIPAT)</strong>ศัพท์ละตินสากล <em>${esc(meta.la)}</em> · รหัสอ้างอิง ${esc(meta.fma)}</li>
+          <li><strong>Gray's Anatomy (42nd ed.)</strong>Standring S. <em>The Anatomical Basis of Clinical Practice</em>. Elsevier.</li>
+          <li><strong>Clinically Oriented Anatomy (9th ed.)</strong>Moore KL, Dalley AF, Agur AMR. Wolters Kluwer.</li>
+          <li><strong>Atlas of Human Anatomy (8th ed.)</strong>Netter FH. Elsevier.</li>
+          <li><strong>Guyton &amp; Hall Medical Physiology (14th ed.)</strong>Hall JE, Hall ME. Elsevier.</li>
+        </ul>
+
+        <div class="sec-lbl">คัดลอกการอ้างอิงสำหรับรายงาน</div>
+        <div class="card teal">
+          <div class="ref-cite-text" id="refCiteText">${esc(rf.apaCite)}</div>
+          <button class="btn-sm primary btn-full" id="btnCopyRefCite" type="button">📋 คัดลอกการอ้างอิงนี้</button>
+        </div>
+      `;
+      const copyBtn = $('#btnCopyRefCite');
+      if (copyBtn) {
+        copyBtn.onclick = () => {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(rf.apaCite).then(() => toast('คัดลอกข้อความอ้างอิงเรียบร้อยแล้ว'));
+          } else {
+            toast('ไม่สามารถเข้าถึงคลิปบอร์ดในเบราว์เซอร์นี้');
+          }
+        };
+      }
     }
 
     $$('#dosBody [data-jump]').forEach(btn => btn.onclick = () => selectStructure(btn.dataset.jump, true));
@@ -1476,8 +2125,11 @@ async function boot() {
       <div class="sec-lbl">แหล่งที่มาและลิขสิทธิ์โมเดล 3 มิติ (Attribution)</div>
       <div class="card amber">
         <h4>Z-Anatomy &amp; BodyParts3D (2,827 โครงสร้างจริง)</h4>
-        <p>• <b>Z-Anatomy</b> (Gauthier Kervyn &amp; Lluís Vinent) — CC BY-SA 4.0<br/>
-           • <b>BodyParts3D</b> (DBCLS, Japan) — CC BY-SA 2.1 Japan<br/>
+        <p>• <a class="ref-inline-link" href="https://www.z-anatomy.com/" target="_blank" rel="noopener"><b>Z-Anatomy</b></a> (Gauthier Kervyn &amp; Lluís Vinent) — CC BY-SA 4.0<br/>
+           • <a class="ref-inline-link" href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener"><b>BodyParts3D</b></a> (DBCLS, Japan) — CC BY-SA 2.1 Japan<br/>
+           • <a class="ref-inline-link" href="https://ontobee.org/ontology/FMA" target="_blank" rel="noopener"><b>Foundational Model of Anatomy (FMA)</b></a> — University of Washington<br/>
+           • <a class="ref-inline-link" href="https://openstax.org/details/books/anatomy-and-physiology-2e" target="_blank" rel="noopener"><b>OpenStax Anatomy &amp; Physiology 2e</b></a> (Rice University) — CC BY 4.0<br/>
+           • <a class="ref-inline-link" href="https://www.ncbi.nlm.nih.gov/books/NBK430685/" target="_blank" rel="noopener"><b>NCBI StatPearls</b></a> (National Library of Medicine, NIH)<br/>
            • <b>Web Draco GLB Exports</b> (nqwrc/3d-anatomy) — CC BY-NC-SA 4.0<br/>
            • ใช้งานเพื่อการศึกษาเท่านั้น (Non-commercial educational use) ไม่ใช่เครื่องมือทางการแพทย์สำหรับวินิจฉัยหรือรักษาโรค</p>
       </div>
@@ -1705,6 +2357,10 @@ async function boot() {
     requestRender();
   });
   $('#rrFit')?.addEventListener('click', () => applyStandardView('fit'));
+  $('#rrBloodFlow')?.addEventListener('click', toggleBloodFlow);
+  $('#rrStetho')?.addEventListener('click', () => setStethoOn(!state.stethoOn));
+  $('#rrDissect')?.addEventListener('click', () => setDissectMode(!state.dissectMode));
+  $('#rrSpread')?.addEventListener('click', () => setSpreadOn(!state.spreadOn));
   $('#rrXray')?.addEventListener('click', () => {
     setRenderModeState(state.renderMode === 'xray' ? 'anatomical' : 'xray');
   });
@@ -1828,6 +2484,38 @@ async function boot() {
   $('#btnSliceFlip').onclick = () => { state.sliceFlip = !state.sliceFlip; updateSlicePlane(); };
   $$('.dock-btn[data-render]').forEach(b => b.onclick = () => setRenderModeState(b.dataset.render));
   $('#btnAnimPulse').onclick = togglePulseState;
+  $('#btnBloodFlow')?.addEventListener('click', toggleBloodFlow);
+  $('#btnStetho')?.addEventListener('click', () => setStethoOn(!state.stethoOn));
+  $('#btnCloseStetho')?.addEventListener('click', () => setStethoOn(false));
+  $$('#stethoHud [data-valve]').forEach(b => b.addEventListener('click', () => setStethoValve(b.dataset.valve)));
+  $('#stBreathChk')?.addEventListener('change', e => { state.stethoBreath = !!e.target.checked; });
+  $('#stVolRange')?.addEventListener('input', e => { state.stethoVol = Number(e.target.value) / 100; });
+  $('#btnDissect')?.addEventListener('click', () => setDissectMode(!state.dissectMode));
+  $('#btnCloseDissect')?.addEventListener('click', () => setDissectMode(false));
+  $('#btnDissectUndo')?.addEventListener('click', undoPeel);
+  $('#btnDissectReset')?.addEventListener('click', resetPeel);
+  $('#btnSpread')?.addEventListener('click', () => setSpreadOn(!state.spreadOn));
+  $('#btnCloseSpread')?.addEventListener('click', () => setSpreadOn(false));
+  $$('#spreadHud [data-spread]').forEach(b => b.addEventListener('click', () => selectSpreadScenario(b.dataset.spread)));
+  $('#btnSpreadPlay')?.addEventListener('click', () => {
+    if (state.spreadProgress >= 0.99) state.spreadProgress = 0.02;
+    state.spreadPlaying = !state.spreadPlaying;
+    syncSpreadUi(false);
+  });
+  $('#btnSpreadReset')?.addEventListener('click', () => {
+    state.spreadProgress = 0.02;
+    state.spreadPlaying = true;
+    engine.setDiseaseSpreadProgress(state.spreadProgress, state.simValues.cardiac.hr);
+    syncSpreadUi(true);
+    requestRender();
+  });
+  $('#spProgressRange')?.addEventListener('input', e => {
+    state.spreadPlaying = false;
+    state.spreadProgress = Number(e.target.value) / 100;
+    engine.setDiseaseSpreadProgress(state.spreadProgress, state.simValues.cardiac.hr);
+    syncSpreadUi(false);
+    requestRender();
+  });
   $('#btnCapillaries')?.addEventListener('click', () => {
     state.showCapillaries = !state.showCapillaries;
     engine.setCapillariesVisible(state.showCapillaries);
@@ -1849,8 +2537,9 @@ async function boot() {
   $('#btnUnhideAll').onclick = () => {
     Object.values(engine.canonGroups).forEach(g => { g.hidden = false; g.faded = false; });
     engine.zaParts.forEach(p => { p.hidden = false; p.faded = false; });
+    state.dissectStack.length = 0;
     state.isolateId = null; state.dimOthers = false;
-    refreshBodyVisuals(); updateCtxButtons();
+    refreshBodyVisuals(); updateCtxButtons(); syncDissectHud();
     toast('คืนโครงสร้างทั้งหมดที่ซ่อนไว้แล้ว');
   };
   $('#btnSnapshot').onclick = () => {
@@ -1898,6 +2587,12 @@ async function boot() {
   });
 
   $$('#dosTabs button').forEach(b => b.onclick = () => { state.dossierTab = b.dataset.dtab; renderDossier(); });
+  $('#dosFma')?.addEventListener('click', () => {
+    if (!state.selectedId) return;
+    if (state.mode === 'citizen') setExperienceMode('academic');
+    state.dossierTab = 'refs';
+    renderDossier();
+  });
   $('#btnCloseDossier').onclick = () => clearSelection();
   $('#btnExpandDossier').onclick = () => { $('#rightDossier').classList.toggle('wide'); onResize(); };
   $('#btnSpeak').onclick = () => {
@@ -1954,8 +2649,16 @@ async function boot() {
       return;
     }
     if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); searchInput.focus(); }
-    else if (e.key === 'Escape') clearSelection();
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && state.dissectStack.length) { e.preventDefault(); undoPeel(); }
+    else if (e.key === 'Escape') {
+      if (state.dissectMode) setDissectMode(false);
+      else clearSelection();
+    }
     else if (e.key === ' ') { e.preventDefault(); togglePulseState(); }
+    else if (e.key.toLowerCase() === 'b') toggleBloodFlow();
+    else if (e.key.toLowerCase() === 's') setStethoOn(!state.stethoOn);
+    else if (e.key.toLowerCase() === 'x') setDissectMode(!state.dissectMode);
+    else if (e.key.toLowerCase() === 'd') setSpreadOn(!state.spreadOn);
     else if (e.key.toLowerCase() === 'r') applyStandardView('fit');
     else if (e.key.toLowerCase() === 'f') $('#btnFullscreen').click();
     else if (['1','2','3','4','5','6'].includes(e.key)) {
@@ -2017,14 +2720,24 @@ async function boot() {
 
     // Throttle continuous physiological heartbeat/breathing animation to crisp 25fps so UI/compositor stays ultra-snappy!
     if (state.animatePulse && (now - lastAnimRender >= 40)) {
-      engine.updateAnimation((now - lastAnimRender) / 1000, {
+      const stepDt = (now - lastAnimRender) / 1000;
+      if (state.spreadOn && state.spreadPlaying && state.spreadProgress < 1) {
+        state.spreadProgress = Math.min(1, state.spreadProgress + stepDt * 0.095);
+        if (state.spreadProgress >= 1) state.spreadPlaying = false;
+        syncSpreadUi(false);
+      }
+      const phys = engine.updateAnimation(stepDt, {
         animate: true,
         hr: state.simValues.cardiac.hr,
         rr: state.simValues.respiratory.rr,
-        vt: state.simValues.respiratory.vt
+        vt: state.simValues.respiratory.vt,
+        spreadProgress: state.spreadOn ? state.spreadProgress : 0
       });
+      if (phys) stepStethoscopeAudio(phys.beatPhase, phys.breath, state.simValues.cardiac.hr);
       lastAnimRender = now;
       needsRender = true;
+    } else if (!state.animatePulse && state.stethoOn) {
+      stepStethoscopeAudio(0, 0, state.simValues.cardiac.hr);
     }
 
     if (needsRender) {

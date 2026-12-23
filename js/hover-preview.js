@@ -129,6 +129,36 @@
       tag: 'OPEN PARLIAMENT', color: '#00B4D8',
       title: 'They Work For Us · ELECT',
       sub: 'ฐานข้อมูลเปิดติดตามการทำงาน ประวัติ และมติโหวตของนักการเมืองไทย'
+    },
+    'z-anatomy.com': {
+      tag: '3D ANATOMY', color: '#10B981',
+      title: 'Z-Anatomy Open 3D Human Atlas',
+      sub: 'แผนที่กายวิภาคมนุษย์ 3 มิติโอเพนซอร์ส ภายใต้สัญญาอนุญาต CC BY-SA 4.0'
+    },
+    'lifesciencedb.jp': {
+      tag: 'BODYPARTS3D', color: '#14B8A6',
+      title: 'BodyParts3D / Anatomography (DBCLS)',
+      sub: 'ฐานข้อมูลโครงสร้างอวัยวะมนุษย์ 3 มิติแบบเปิดโดยสถาบัน DBCLS ประเทศญี่ปุ่น'
+    },
+    'ontobee.org': {
+      tag: 'FMA ONTOLOGY', color: '#38BDF8',
+      title: 'Foundational Model of Anatomy (FMA)',
+      sub: 'ฐานข้อมูลรหัสและนิยามมาตรฐานโครงสร้างกายวิภาคมนุษย์สากล (Ontobee)'
+    },
+    'openstax.org': {
+      tag: 'OPEN TEXTBOOK', color: '#0EA5E9',
+      title: 'OpenStax · Anatomy & Physiology 2e',
+      sub: 'ตำรากายวิภาคศาสตร์และสรีรวิทยาฉบับเปิดจาก Rice University (CC BY 4.0)'
+    },
+    'ncbi.nlm.nih.gov': {
+      tag: 'NIH · MEDICAL', color: '#2563EB',
+      title: 'NCBI Bookshelf & StatPearls (NIH)',
+      sub: 'คลังตำราและบททบทวนทางการแพทย์ของหอสมุดแพทย์แห่งชาติสหรัฐอเมริกา'
+    },
+    'radiopaedia.org': {
+      tag: 'RADIOLOGY', color: '#F59E0B',
+      title: 'Radiopaedia · Radiology Reference',
+      sub: 'สารานุกรมภาพถ่ายรังสี CT/MRI และกายวิภาคศาสตร์เชิงคลินิก'
     }
   };
 

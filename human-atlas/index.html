@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="style.css?v=20261223_v1" />
+  <link rel="stylesheet" href="style.css?v=20261223_v6" />
   <link rel="stylesheet" href="../css/hover-preview.css" />
   <script type="importmap">
   {
@@ -306,6 +306,18 @@
             <button id="rrFit" type="button" title="จัดร่างกายพอดีจอ (R)">
               <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor" stroke="none"/></svg>
             </button>
+            <button id="rrBloodFlow" class="on" type="button" title="เปิด/ปิด อนุภาคเลือดไหล 3 มิติตามชีพจร (B)">
+              <svg viewBox="0 0 20 20"><path d="M10 2.6C10 2.6 4.8 8.8 4.8 12.4a5.2 5.2 0 1 0 10.4 0C15.2 8.8 10 2.6 10 2.6Z"/><path d="M8 12.6a2 2 0 0 0 2 2"/></svg>
+            </button>
+            <button id="rrStetho" type="button" title="เปิด/ปิด หูฟังแพทย์และเสียงหัวใจ Lub-Dub (S)">
+              <svg viewBox="0 0 20 20"><path d="M4.5 3.5v4.8a4.2 4.2 0 0 0 8.4 0V3.5"/><path d="M3.2 3.5h2.6M11.6 3.5h2.6"/><path d="M8.7 12.5v1.6a3.4 3.4 0 0 0 6.8 0v-2.6"/><circle cx="15.5" cy="9.8" r="1.7"/></svg>
+            </button>
+            <button id="rrDissect" type="button" title="เปิด/ปิด โหมดมีดผ่าตัดลอกทีละชิ้น (X · กด Ctrl+Z ย้อนกลับ)">
+              <svg viewBox="0 0 20 20"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><path d="M7.8 7.4 16.5 15M7.8 12.6 16.5 5"/></svg>
+            </button>
+            <button id="rrSpread" type="button" title="เปิด/ปิด จำลองการแพร่กระจายโรคทั่วร่างกาย 3 มิติ (D)">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="4.2"/><path d="M10 2.5v3.3M10 14.2v3.3M2.5 10h3.3M14.2 10h3.3M4.7 4.7l2.3 2.3M13 13l2.3 2.3M15.3 4.7 13 7M7 13l-2.3 2.3"/><circle cx="10" cy="2.5" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="17.5" r="1" fill="currentColor" stroke="none"/><circle cx="2.5" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            </button>
             <button id="rrXray" type="button" title="สลับโหมด X-Ray โปร่งแสง">
               <svg viewBox="0 0 20 20"><path d="M2.5 10s3-5.2 7.5-5.2S17.5 10 17.5 10s-3 5.2-7.5 5.2S2.5 10 2.5 10Z"/><circle cx="10" cy="10" r="2.2"/></svg>
             </button>
@@ -327,12 +339,12 @@
               <filter id="bioHudBloom" x="-60%" y="-20%" width="220%" height="140%">
                 <feGaussianBlur stdDeviation="4"/>
               </filter>
-              <linearGradient id="bioRrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-10" y2="356">
+              <linearGradient id="bioRrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-10" y2="432">
                 <stop class="g0" offset="0"/><stop class="g1" offset=".2"/><stop class="g1" offset=".8"/><stop class="g0" offset="1"/>
               </linearGradient>
             </defs>
-            <path class="hud-halo" stroke="url(#bioRrGrad)" d="M42 -10A1060 1060 0 0 0 42 356"/>
-            <path class="hud-line" stroke="url(#bioRrGrad)" d="M42 -10A1060 1060 0 0 0 42 356"/>
+            <path class="hud-halo" stroke="url(#bioRrGrad)" d="M42 -10A1180 1180 0 0 0 42 432"/>
+            <path class="hud-line" stroke="url(#bioRrGrad)" d="M42 -10A1180 1180 0 0 0 42 432"/>
           </svg>
           <i class="hud-comet" id="bioRrailComet" aria-hidden="true"></i>
         </div>
@@ -351,6 +363,59 @@
             <button class="btn-sm" id="lhPrev" type="button">← ก่อนหน้า</button>
             <span class="lh-dots" id="lhDots"></span>
             <button class="btn-sm primary" id="lhNext" type="button">ถัดไป →</button>
+          </div>
+        </div>
+
+        <!-- Top-Center Stacked Tool HUDs (Stethoscope + Dissection Mode — zero overlap!) -->
+        <div class="tool-hud-stack" id="toolHudStack">
+          <!-- Live Stethoscope Auscultation Floating HUD -->
+          <div class="tool-hud stetho-hud" id="stethoHud" hidden role="region" aria-label="หูฟังแพทย์และเสียงหัวใจสด">
+            <div class="th-row">
+              <span class="th-badge"><i class="st-dot" id="stBeatDot"></i><strong>หูฟังแพทย์</strong><span id="stBpmLbl">72 BPM</span></span>
+              <div class="st-valves" role="group" aria-label="ตำแหน่งวางหูฟัง 4 ลิ้นหัวใจ">
+                <button type="button" data-valve="aortic" title="ลิ้นเอออร์ติก (ช่องซี่โครงขวาที่ 2)">A · Aortic</button>
+                <button type="button" data-valve="pulmonic" title="ลิ้นพัลโมนิก (ช่องซี่โครงซ้ายที่ 2)">P · Pulmonic</button>
+                <button type="button" data-valve="tricuspid" title="ลิ้นไตรคัสปิด (ช่องซี่โครงซ้ายที่ 4)">T · Tricuspid</button>
+                <button type="button" class="on" data-valve="mitral" title="ลิ้นไมทรัล / ยอดหัวใจ (ช่องซี่โครงซ้ายที่ 5)">M · Mitral</button>
+              </div>
+              <label class="th-chk" title="เปิด/ปิดเสียงลมหายใจเข้า-ออกตามปอด"><input type="checkbox" id="stBreathChk" checked /> ลมหายใจ</label>
+              <input class="th-vol" id="stVolRange" type="range" min="10" max="100" value="75" title="ระดับเสียงหูฟัง" aria-label="ระดับเสียงหูฟัง" />
+              <button class="icon-mini" id="btnCloseStetho" type="button" title="ปิดเสียงหูฟังแพทย์">✕</button>
+            </div>
+            <div class="th-sub" id="stValveNote">Mitral (Apex · 5th L ICS) — เสียง S1 “ตุบ” ชัดที่สุดจากลิ้นไมทรัลปิดตัว</div>
+          </div>
+
+          <!-- Dissection / Peel Scalpel Floating HUD -->
+          <div class="tool-hud dissect-hud" id="dissectHud" hidden role="region" aria-label="โหมดมีดผ่าตัดลอกทีละชั้น">
+            <div class="th-row">
+              <span class="th-badge dissect"><i class="ds-dot"></i><strong>โหมดมีดผ่าตัด</strong><span id="dsCountLbl">ลอกแล้ว 0 ชิ้น</span></span>
+              <span class="ds-last" id="dsLastLbl">คลิกจิ้มชิ้นส่วนบน 3D เพื่อลอกออกทีละชิ้น</span>
+              <button class="btn-sm" id="btnDissectUndo" type="button" disabled title="ย้อนกลับ 1 ชิ้น (Ctrl+Z)">↩ ย้อนกลับ</button>
+              <button class="btn-sm" id="btnDissectReset" type="button" disabled title="คืนชิ้นส่วนที่ลอกทั้งหมด">คืนทั้งหมด</button>
+              <button class="icon-mini" id="btnCloseDissect" type="button" title="ออกจากโหมดมีดผ่าตัด (X)">✕</button>
+            </div>
+          </div>
+
+          <!-- 3D Systemic Disease Spread Simulator HUD -->
+          <div class="tool-hud spread-hud" id="spreadHud" hidden role="region" aria-label="จำลองการแพร่กระจายโรค 3 มิติ">
+            <div class="th-row">
+              <span class="th-badge spread"><i class="sp-dot" id="spPulseDot"></i><strong>จำลองการแพร่กระจายโรค 3D</strong><span id="spPctLbl">0%</span></span>
+              <div class="sp-vitals" id="spVitals">HR 72 · RR 14 · SpO₂ 99%</div>
+              <button class="icon-mini" id="btnCloseSpread" type="button" title="ปิดโหมดจำลองการแพร่กระจายโรค (D)" style="margin-left:auto">✕</button>
+            </div>
+            <div class="sp-scenarios" role="group" aria-label="เลือกกลไกการแพร่กระจายโรค">
+              <button type="button" class="on" data-spread="respiratory">🦠 ปอด/ไวรัส</button>
+              <button type="button" data-spread="dvt_pe">🩸 ลิ่มเลือด DVT→PE</button>
+              <button type="button" data-spread="sepsis">☣️ ติดเชื้อในเลือด</button>
+              <button type="button" data-spread="metastasis">🔬 มะเร็งแพร่กระจาย</button>
+              <button type="button" data-spread="stroke">⚡ ลิ่มเลือด→สมอง</button>
+            </div>
+            <div class="sp-ctrl-row">
+              <button class="btn-sm primary" id="btnSpreadPlay" type="button">⏸ หยุด</button>
+              <input class="sp-range" id="spProgressRange" type="range" min="0" max="100" value="0" aria-label="ความคืบหน้าการแพร่กระจายโรค 0 ถึง 100 เปอร์เซ็นต์" />
+              <button class="btn-sm" id="btnSpreadReset" type="button" title="เริ่มจากระยะที่ 1 ใหม่">↺</button>
+            </div>
+            <div class="th-sub sp-stage" id="spStageDesc">ระยะที่ 1/4 · เชื้อเข้าสู่โพรงจมูกและหลอดลมใหญ่</div>
           </div>
         </div>
 
@@ -498,6 +563,10 @@
                 <button class="dock-btn on" id="btnAnimPulse" type="button" title="เปิด/ปิดหัวใจเต้นและการหายใจ">
                   <span class="pulse-dot"></span>ชีพจร
                 </button>
+                <button class="dock-btn on" id="btnBloodFlow" type="button" title="เปิด/ปิด อนุภาคเลือดแดง-ดำไหล 3 มิติตามชีพจร (B)">🩸 เลือดไหล</button>
+                <button class="dock-btn" id="btnStetho" type="button" title="เปิด/ปิด หูฟังแพทย์และเสียงหัวใจ Lub-Dub (S)">🩺 หูฟัง</button>
+                <button class="dock-btn" id="btnDissect" type="button" title="เปิด/ปิด โหมดมีดผ่าตัดลอกทีละชั้น (X)">✂️ ผ่าลอก</button>
+                <button class="dock-btn" id="btnSpread" type="button" title="เปิด/ปิด จำลองการแพร่กระจายโรค 3 มิติ (D)">🦠 แพร่โรค</button>
                 <button class="dock-btn on" id="btnCapillaries" type="button" title="เปิด/ปิด ข่ายหลอดเลือดแดงฝอย 6 เขตสำคัญ (สมอง หัวใจ ปอด ตับ ไต ปลายนิ้ว)">ฝอยเลือด</button>
                 <button class="dock-btn on" id="btnHeadlamp" type="button" title="เปิด/ปิด ไฟส่องผ่าตัดและประกายเนื้อเยื่อชุ่มชื้น (Endoscope Headlamp)">ไฟผ่าตัด</button>
                 <button class="dock-btn" id="btnAutoSpin" type="button" title="หมุนอัตโนมัติ">หมุน</button>
@@ -575,7 +644,7 @@
       <div class="dos-head">
         <div class="dos-badges">
           <span class="sys-pill" id="dosSysPill">หัวใจ</span>
-          <span class="fma-pill" id="dosFma">FMA:7101</span>
+          <button class="fma-pill is-link" id="dosFma" type="button" title="คลิกเพื่อเปิดแท็บแหล่งอ้างอิงและรหัส FMA">FMA:7101</button>
           <span class="reg-pill" id="dosRegion">ทรวงอก</span>
         </div>
         <div class="dos-actions">
@@ -598,6 +667,7 @@
         <button data-dtab="physio" role="tab" type="button">สรีรวิทยา</button>
         <button data-dtab="clinical" role="tab" type="button">คลินิก/NL</button>
         <button data-dtab="etym" role="tab" type="button">รากศัพท์</button>
+        <button data-dtab="refs" role="tab" type="button">อ้างอิง</button>
       </div>
 
       <div class="dos-body" id="dosBody"></div>
@@ -612,7 +682,7 @@
   <script src="js/data-structures.js?v=20261222_v4"></script>
   <script src="js/data-learning.js?v=20261222_v2"></script>
   <script src="js/imaging-sim.js?v=20261222_v2"></script>
-  <script type="module" src="js/app.js?v=20261223_v2"></script>
+  <script type="module" src="js/app.js?v=20261223_v6"></script>
   <script src="../js/hover-preview.js" defer></script>
 </body>
 </html>

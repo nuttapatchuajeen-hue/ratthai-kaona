@@ -1259,6 +1259,282 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   sliceFrame.visible = false;
   scene.add(sliceFrame);
 
+  /* ── 5B. Live 3D Blood Flow Particles (Pulsatile Arterial + Steady Venous) ── */
+  const BLOOD_STREAMS = [
+    // Arterial (Heart -> Brain, Arms, Kidneys, Legs)
+    { type: 'art', count: 14, speed: 0.42, pts: [[0.012,1.315,0.028],[0.008,1.385,0.016],[-0.022,1.455,0.006],[-0.028,1.545,0.004],[-0.032,1.625,0.006]] },
+    { type: 'art', count: 14, speed: 0.42, pts: [[0.012,1.315,0.028],[0.014,1.385,0.014],[0.024,1.455,0.006],[0.028,1.545,0.004],[0.032,1.625,0.006]] },
+    { type: 'art', count: 18, speed: 0.36, pts: [[0.010,1.365,0.014],[-0.068,1.410,0.004],[-0.155,1.390,-0.016],[-0.195,1.255,-0.020],[-0.228,1.105,-0.016],[-0.252,0.960,-0.004],[-0.268,0.835,0.012]] },
+    { type: 'art', count: 18, speed: 0.36, pts: [[0.016,1.365,0.014],[0.072,1.410,0.004],[0.158,1.390,-0.016],[0.198,1.255,-0.020],[0.230,1.105,-0.016],[0.254,0.960,-0.004],[0.268,0.835,0.012]] },
+    { type: 'art', count: 24, speed: 0.30, pts: [[0.010,1.345,0.016],[0.006,1.255,-0.018],[0.004,1.125,-0.020],[0.004,0.995,-0.014],[-0.042,0.915,-0.002],[-0.078,0.820,0.014],[-0.080,0.655,0.002],[-0.076,0.470,-0.022],[-0.075,0.285,-0.026],[-0.074,0.095,-0.012]] },
+    { type: 'art', count: 24, speed: 0.30, pts: [[0.010,1.345,0.016],[0.006,1.255,-0.018],[0.004,1.125,-0.020],[0.004,0.995,-0.014],[0.044,0.915,-0.002],[0.080,0.820,0.014],[0.082,0.655,0.002],[0.078,0.470,-0.022],[0.076,0.285,-0.026],[0.075,0.095,-0.012]] },
+    { type: 'art', count: 8,  speed: 0.55, pts: [[0.004,1.090,-0.020],[-0.032,1.084,-0.034],[-0.062,1.074,-0.046]] },
+    { type: 'art', count: 8,  speed: 0.55, pts: [[0.004,1.090,-0.020],[0.034,1.092,-0.034],[0.064,1.084,-0.046]] },
+    // Pulmonary Artery (RV -> Lungs, deoxygenated violet-blue)
+    { type: 'pulmA', count: 10, speed: 0.52, pts: [[0.016,1.305,0.046],[0.010,1.345,0.034],[-0.044,1.350,0.016],[-0.086,1.336,0.008]] },
+    { type: 'pulmA', count: 10, speed: 0.52, pts: [[0.016,1.305,0.046],[0.022,1.345,0.034],[0.056,1.350,0.014],[0.088,1.336,0.008]] },
+    // Venous (Brain, Arms, Legs -> Right Atrium)
+    { type: 'vein', count: 12, speed: 0.28, pts: [[-0.038,1.615,0.002],[-0.036,1.535,0.004],[-0.032,1.445,0.012],[-0.020,1.375,0.022],[-0.014,1.318,0.028]] },
+    { type: 'vein', count: 12, speed: 0.28, pts: [[0.038,1.615,0.002],[0.036,1.535,0.004],[0.034,1.445,0.012],[0.006,1.385,0.022],[-0.014,1.318,0.028]] },
+    { type: 'vein', count: 14, speed: 0.24, pts: [[-0.272,0.835,0.016],[-0.256,0.960,0.002],[-0.236,1.105,-0.010],[-0.202,1.255,-0.014],[-0.158,1.398,-0.008],[-0.068,1.416,0.012],[-0.016,1.355,0.024],[-0.014,1.315,0.028]] },
+    { type: 'vein', count: 14, speed: 0.24, pts: [[0.272,0.835,0.016],[0.256,0.960,0.002],[0.238,1.105,-0.010],[0.204,1.255,-0.014],[0.160,1.398,-0.008],[0.068,1.416,0.012],[-0.004,1.372,0.024],[-0.014,1.315,0.028]] },
+    { type: 'vein', count: 22, speed: 0.22, pts: [[-0.082,0.095,-0.014],[-0.084,0.285,-0.024],[-0.084,0.470,-0.018],[-0.088,0.655,0.006],[-0.068,0.820,0.010],[-0.034,0.915,-0.006],[-0.018,1.015,-0.014],[-0.018,1.155,-0.008],[-0.014,1.288,0.018]] },
+    { type: 'vein', count: 22, speed: 0.22, pts: [[0.082,0.095,-0.014],[0.084,0.285,-0.024],[0.084,0.470,-0.018],[0.088,0.655,0.006],[0.070,0.820,0.010],[0.034,0.915,-0.006],[-0.014,1.005,-0.014],[-0.018,1.155,-0.008],[-0.014,1.288,0.018]] },
+    // Pulmonary Veins (Lungs -> LA, oxygenated bright coral)
+    { type: 'pulmV', count: 8,  speed: 0.44, pts: [[-0.082,1.320,0.012],[-0.040,1.318,0.018],[0.012,1.312,0.016]] },
+    { type: 'pulmV', count: 8,  speed: 0.44, pts: [[0.084,1.320,0.012],[0.048,1.318,0.018],[0.020,1.312,0.016]] }
+  ];
+
+  const bloodFlowParticles = [];
+  const bloodCurves = BLOOD_STREAMS.map(st => {
+    const curve = new THREE.CatmullRomCurve3(st.pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+    for (let k = 0; k < st.count; k++) {
+      bloodFlowParticles.push({
+        curve,
+        type: st.type,
+        speed: st.speed,
+        t: (k / st.count) + (Math.sin(k * 7.3) * 0.015),
+        jitter: ((k % 3) - 1) * 0.0016
+      });
+    }
+    return curve;
+  });
+  void bloodCurves;
+
+  const bloodGeom = new THREE.SphereGeometry(0.0046, 8, 6);
+  bloodGeom.scale(0.85, 0.85, 1.85); // sleek elongated RBC comet droplet aligned along tangent
+  const bloodMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    clippingPlanes: clippingPlanes || []
+  });
+  const bloodFlowMesh = new THREE.InstancedMesh(bloodGeom, bloodMat, bloodFlowParticles.length);
+  bloodFlowMesh.frustumCulled = false;
+  bloodFlowMesh.renderOrder = 6;
+  const colArt = new THREE.Color('#FF2A55');
+  const colVein = new THREE.Color('#22B8FF');
+  const colPulmA = new THREE.Color('#7C8CFF');
+  const colPulmV = new THREE.Color('#FF6B81');
+  bloodFlowParticles.forEach((bp, i) => {
+    bloodFlowMesh.setColorAt(i, bp.type === 'art' ? colArt : bp.type === 'vein' ? colVein : bp.type === 'pulmA' ? colPulmA : colPulmV);
+  });
+  if (bloodFlowMesh.instanceColor) bloodFlowMesh.instanceColor.needsUpdate = true;
+  let showBloodFlow = true;
+  bloodFlowMesh.visible = true;
+  scene.add(bloodFlowMesh);
+
+  const bfDummy = new THREE.Object3D();
+  const bfPos = new THREE.Vector3();
+  const bfTan = new THREE.Vector3();
+  const bfUp = new THREE.Vector3(0, 0, 1);
+
+  /* ── 5C. 3D Stethoscope Acoustic Sonar Ring on Chest Wall ── */
+  const stethoGroup = new THREE.Group();
+  stethoGroup.visible = false;
+  const stCoreMat = new THREE.MeshBasicMaterial({ color: 0x38f2c8, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthTest: false });
+  const stRing1Mat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthTest: false });
+  const stRing2Mat = new THREE.MeshBasicMaterial({ color: 0x38f2c8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthTest: false });
+  const stCore = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 32), stCoreMat);
+  const stRing1 = new THREE.Mesh(new THREE.RingGeometry(0.015, 0.0185, 40), stRing1Mat);
+  const stRing2 = new THREE.Mesh(new THREE.RingGeometry(0.015, 0.018, 40), stRing2Mat);
+  stethoGroup.add(stCore, stRing1, stRing2);
+  stethoGroup.position.set(0.068, 1.255, 0.105);
+  stethoGroup.renderOrder = 20;
+  scene.add(stethoGroup);
+  let stethoActive = false;
+
+  /* ── 5D. Live 3D Systemic Disease Spread Engine (Swarm + Route + Organ Hotspots) ── */
+  const spreadGroup = new THREE.Group();
+  spreadGroup.visible = false;
+  spreadGroup.renderOrder = 9;
+  scene.add(spreadGroup);
+
+  const SPREAD_MAX_PARTICLES = 140;
+  const spGeom = new THREE.SphereGeometry(0.0068, 10, 8);
+  const spMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.94,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    clippingPlanes: clippingPlanes || []
+  });
+  const spMesh = new THREE.InstancedMesh(spGeom, spMat, SPREAD_MAX_PARTICLES);
+  spMesh.frustumCulled = false;
+  spMesh.renderOrder = 10;
+  spreadGroup.add(spMesh);
+
+  // Hotspot pulsing spheres & rings at each anatomical milestone (up to 6 nodes)
+  const spHotspots = [];
+  const spHotGeom = new THREE.SphereGeometry(0.015, 14, 12);
+  const spRingGeom = new THREE.RingGeometry(0.018, 0.023, 32);
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group();
+    const coreM = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ringM = new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.65, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const core = new THREE.Mesh(spHotGeom, coreM);
+    const ring = new THREE.Mesh(spRingGeom, ringM);
+    g.add(core, ring);
+    g.visible = false;
+    spreadGroup.add(g);
+    spHotspots.push({ group: g, core, ring, coreM, ringM, threshold: 0, pos: new THREE.Vector3() });
+  }
+
+  let spRouteLines = [];
+  let spCurves = [];
+  let spParticles = [];
+  let spActive = false;
+  let spProgress = 0;
+  let spColorMain = new THREE.Color('#22C55E');
+  let spColorGlow = new THREE.Color('#86EFAC');
+  const spDummy = new THREE.Object3D();
+  const spPos = new THREE.Vector3();
+
+  function setDiseaseSpreadConfig(cfg) {
+    // Clear previous glowing route trails
+    spRouteLines.forEach(l => { spreadGroup.remove(l); l.geometry.dispose(); l.material.dispose(); });
+    spRouteLines = [];
+    spCurves = [];
+    spParticles = [];
+
+    if (!cfg || !cfg.routes || !cfg.routes.length) {
+      spActive = false;
+      spreadGroup.visible = false;
+      return;
+    }
+
+    spActive = true;
+    spreadGroup.visible = true;
+    spColorMain.set(cfg.color || '#22C55E');
+    spColorGlow.set(cfg.glow || '#86EFAC');
+
+    const totalRoutes = cfg.routes.length;
+    const perRoute = Math.max(8, Math.floor(SPREAD_MAX_PARTICLES / totalRoutes));
+    let idx = 0;
+
+    cfg.routes.forEach((rt, rIdx) => {
+      const vecs = rt.pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      const startAt = rt.start || 0;
+      const endAt = rt.end || 1;
+      spCurves.push({ curve, startAt, endAt });
+
+      // Translucent neon anatomical pathway tube/line
+      const linePts = curve.getPoints(48);
+      const lineGeom = new THREE.BufferGeometry().setFromPoints(linePts);
+      const lineMat = new THREE.LineBasicMaterial({
+        color: spColorMain,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const line = new THREE.Line(lineGeom, lineMat);
+      line.userData = { startAt, endAt, totalPts: linePts.length };
+      spreadGroup.add(line);
+      spRouteLines.push(line);
+
+      for (let k = 0; k < perRoute && idx < SPREAD_MAX_PARTICLES; k++, idx++) {
+        const seed = (rIdx + 1) * 31 + k * 13.7;
+        spParticles.push({
+          curve,
+          startAt,
+          endAt,
+          phase: k / perRoute,
+          speed: 0.24 + (k % 5) * 0.035,
+          jx: Math.sin(seed) * 0.005,
+          jy: Math.cos(seed * 1.3) * 0.004,
+          jz: Math.sin(seed * 0.7) * 0.005,
+          size: 0.78 + (k % 4) * 0.16
+        });
+        const col = new THREE.Color().copy(spColorMain).lerp(spColorGlow, (k % 3) * 0.35);
+        spMesh.setColorAt(idx, col);
+      }
+    });
+    for (let j = idx; j < SPREAD_MAX_PARTICLES; j++) {
+      spDummy.scale.set(0, 0, 0);
+      spDummy.updateMatrix();
+      spMesh.setMatrixAt(j, spDummy.matrix);
+    }
+    if (spMesh.instanceColor) spMesh.instanceColor.needsUpdate = true;
+
+    const nodes = cfg.hotspots || [];
+    for (let i = 0; i < spHotspots.length; i++) {
+      const h = spHotspots[i];
+      if (i < nodes.length) {
+        h.pos.set(nodes[i].pos[0], nodes[i].pos[1], nodes[i].pos[2]);
+        h.threshold = nodes[i].at || 0;
+        h.group.position.copy(h.pos);
+        h.coreM.color.copy(spColorMain);
+        h.ringM.color.copy(spColorGlow);
+      } else {
+        h.group.visible = false;
+      }
+    }
+    spHotspots.activeCount = Math.min(nodes.length, spHotspots.length);
+  }
+
+  function updateDiseaseSpread(dt, progress, hr) {
+    spreadGroup.visible = spActive;
+    if (!spActive) return;
+    spProgress = Math.max(0, Math.min(1, progress));
+    const speedMul = Math.max(0.55, Math.min(2.2, (hr || 72) / 72));
+
+    // Reveal each pathway line progressively as spread front advances
+    for (let i = 0; i < spRouteLines.length; i++) {
+      const l = spRouteLines[i];
+      const { startAt, endAt, totalPts } = l.userData;
+      const localP = Math.max(0, Math.min(1, (spProgress - startAt) / Math.max(0.05, endAt - startAt)));
+      l.visible = localP > 0.005;
+      l.geometry.setDrawRange(0, Math.max(2, Math.floor(localP * totalPts)));
+    }
+
+    // Advance pathogen/embolus particles only within the currently reached span [0 .. localP]
+    for (let i = 0; i < spParticles.length; i++) {
+      const p = spParticles[i];
+      const localP = Math.max(0, Math.min(1, (spProgress - p.startAt) / Math.max(0.05, p.endAt - p.startAt)));
+      if (localP <= 0.01) {
+        spDummy.scale.set(0, 0, 0);
+        spDummy.updateMatrix();
+        spMesh.setMatrixAt(i, spDummy.matrix);
+        continue;
+      }
+      p.phase = (p.phase + dt * p.speed * speedMul) % 1;
+      const u = p.phase * localP;
+      p.curve.getPointAt(u, spPos);
+      const pulse = 0.85 + 0.30 * Math.sin(animClock * 6.5 + i);
+      const s = p.size * pulse;
+      spDummy.position.set(spPos.x + p.jx, spPos.y + p.jy, spPos.z + p.jz);
+      spDummy.scale.set(s, s, s);
+      spDummy.updateMatrix();
+      spMesh.setMatrixAt(i, spDummy.matrix);
+    }
+    spMesh.instanceMatrix.needsUpdate = true;
+
+    // Pulse organ infection hotspots once reached by the wave front!
+    const cnt = spHotspots.activeCount || 0;
+    for (let i = 0; i < cnt; i++) {
+      const h = spHotspots[i];
+      const age = spProgress - h.threshold;
+      if (age < 0) {
+        h.group.visible = false;
+        continue;
+      }
+      h.group.visible = true;
+      const intensity = Math.min(1, age * 4.5 + 0.25);
+      const wave = (animClock * 1.45 + i * 0.31) % 1;
+      const coreSc = (0.75 + 0.35 * Math.sin(animClock * 5.0 + i)) * (0.65 + 0.45 * intensity);
+      h.core.scale.setScalar(coreSc);
+      h.coreM.opacity = 0.55 + 0.35 * intensity;
+      h.ring.scale.setScalar(0.9 + wave * 2.4);
+      h.ringM.opacity = (1 - wave) * 0.72 * intensity;
+      h.ring.quaternion.copy(camera.quaternion); // always face viewer cleanly!
+    }
+  }
+
   // Root & 15 System Containers
   const root = new THREE.Group();
   scene.add(root);
@@ -1569,7 +1845,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     return part.overrideMat[idx];
   }
 
-  function applyVisuals(selectedCanonId, selectedZaName, hoveredZaName, highlightCanonIds, dimOthers, isolateCanonId, softFocusZoom = false) {
+  function applyVisuals(selectedCanonId, selectedZaName, hoveredZaName, highlightCanonIds, dimOthers, isolateCanonId, softFocusZoom = false, highlightHex = '#f59e0b') {
     const hlSet = new Set(highlightCanonIds || []);
 
     for (let i = 0; i < zaParts.length; i++) {
@@ -1629,14 +1905,14 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
           if (isSelExact) { ou.uHighlightColor.value.set('#00e5ff'); ou.uHighlightStrength.value = 0.88; }
           else if (isSelCanon && !selectedZaName) { ou.uHighlightColor.value.set('#2dd4bf'); ou.uHighlightStrength.value = 0.64; }
           else if (isSelCanon && selectedZaName) { ou.uHighlightColor.value.set('#0ea5e9'); ou.uHighlightStrength.value = 0.24; }
-          else if (isHl) { ou.uHighlightColor.value.set('#f59e0b'); ou.uHighlightStrength.value = 0.72; }
+          else if (isHl) { ou.uHighlightColor.value.set(highlightHex); ou.uHighlightStrength.value = 0.85; }
           else if (isHov) { ou.uHighlightColor.value.set('#38f2c8'); ou.uHighlightStrength.value = 0.56; }
           else { ou.uHighlightStrength.value = 0.0; }
         } else {
           if (isSelExact) { m.emissive.set('#00e5ff'); m.emissiveIntensity = 0.42; }
           else if (isSelCanon && !selectedZaName) { m.emissive.set('#14b8a6'); m.emissiveIntensity = 0.28; }
           else if (isSelCanon && selectedZaName) { m.emissive.set('#0e7490'); m.emissiveIntensity = 0.12; }
-          else if (isHl) { m.emissive.set('#f59e0b'); m.emissiveIntensity = 0.36; }
+          else if (isHl) { m.emissive.set(highlightHex); m.emissiveIntensity = 0.44; }
           else if (isHov) { m.emissive.set('#38f2c8'); m.emissiveIntensity = 0.28; }
           else { m.emissive.set('#000000'); m.emissiveIntensity = 0; }
         }
@@ -1679,8 +1955,66 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   }
 
   let animClock = 0;
+  function updateBloodFlow(dt, hr, systole) {
+    const anyVasc = (systemGroups.arteries && systemGroups.arteries.visible) ||
+                    (systemGroups.veins && systemGroups.veins.visible) ||
+                    (systemGroups.heart && systemGroups.heart.visible);
+    bloodFlowMesh.visible = showBloodFlow && anyVasc;
+    if (!bloodFlowMesh.visible) return;
+
+    const hrFactor = Math.max(0.45, Math.min(2.6, hr / 72));
+    const artVisible = !!(systemGroups.arteries && systemGroups.arteries.visible) || !!(systemGroups.heart && systemGroups.heart.visible);
+    const veinVisible = !!(systemGroups.veins && systemGroups.veins.visible) || !!(systemGroups.heart && systemGroups.heart.visible);
+
+    for (let i = 0; i < bloodFlowParticles.length; i++) {
+      const bp = bloodFlowParticles[i];
+      const isArt = bp.type === 'art' || bp.type === 'pulmV';
+      const isVein = bp.type === 'vein' || bp.type === 'pulmA';
+      if ((isArt && !artVisible) || (isVein && !veinVisible)) {
+        bfDummy.scale.set(0, 0, 0);
+        bfDummy.updateMatrix();
+        bloodFlowMesh.setMatrixAt(i, bfDummy.matrix);
+        continue;
+      }
+
+      // Arterial blood surges rhythmically on systole; venous blood flows steadily back!
+      const surge = isArt ? (0.65 + systole * 1.95) : (0.90 + systole * 0.18);
+      bp.t = (bp.t + dt * bp.speed * hrFactor * surge) % 1;
+      if (bp.t < 0) bp.t += 1;
+
+      bp.curve.getPointAt(bp.t, bfPos);
+      bp.curve.getTangentAt(bp.t, bfTan);
+      bfDummy.position.set(bfPos.x + bp.jitter, bfPos.y, bfPos.z + bp.jitter);
+      bfDummy.quaternion.setFromUnitVectors(bfUp, bfTan.normalize());
+      const s = isArt ? (0.90 + systole * 0.45) : 0.88;
+      bfDummy.scale.set(s, s, s * (isArt ? (1.0 + systole * 0.55) : 1.0));
+      bfDummy.updateMatrix();
+      bloodFlowMesh.setMatrixAt(i, bfDummy.matrix);
+    }
+    bloodFlowMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function updateStethoRing(beatPhase) {
+    stethoGroup.visible = stethoActive;
+    if (!stethoActive) return;
+    // Dual expanding sonar rings synchronized to S1 (0.02) and S2 (0.34)
+    const p1 = (beatPhase + 0.98) % 1;
+    const p2 = (beatPhase + 0.66) % 1;
+    const sc1 = 1 + Math.min(1, p1 * 2.2) * 2.1;
+    const sc2 = 1 + Math.min(1, p2 * 2.2) * 1.9;
+    stRing1.scale.set(sc1, sc1, 1);
+    stRing1Mat.opacity = Math.max(0, 1 - p1 * 2.2) * 0.85;
+    stRing2.scale.set(sc2, sc2, 1);
+    stRing2Mat.opacity = Math.max(0, 1 - p2 * 2.2) * 0.62;
+    const corePulse = 1 + (p1 < 0.14 ? Math.sin((p1 / 0.14) * Math.PI) * 0.25 : 0);
+    stCore.scale.set(corePulse, corePulse, 1);
+  }
+
   function updateAnimation(dt, params) {
-    if (!params || !params.animate) return;
+    if (!params || !params.animate) {
+      updateBloodFlow(0, params ? (params.hr || 72) : 72, 0);
+      return;
+    }
     animClock += Math.max(0, dt);
     sharedOrganicUniforms.uBioTime.value = animClock;
 
@@ -1689,6 +2023,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     const beatPhase = (animClock * (hr / 60)) % 1;
     const systole = beatPhase < 0.28 ? Math.sin((beatPhase / 0.28) * Math.PI) : 0;
     sharedOrganicUniforms.uArterialPulse.value = systole;
+    updateBloodFlow(dt, hr, systole);
+    updateStethoRing(beatPhase);
+    updateDiseaseSpread(dt, params.spreadProgress || 0, hr);
     const hs = 1.0 - systole * 0.052;
     const hsy = 1.0 - systole * 0.030;
     for (let i = 0; i < heartParts.length; i++) scalePartAround(heartParts[i], heartPivot, hs, hsy, hs);
@@ -1727,6 +2064,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         p.explodeVec.z * currentExplode + viscDrop * 0.25
       );
     }
+    return { beatPhase, breath, systole };
   }
 
   function ensureSystemLoaded(sys15) {
@@ -1826,6 +2164,15 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     setSex, setExplode,
     setCapillariesVisible: vis => { showCapillaries = !!vis; },
     getCapillariesVisible: () => showCapillaries,
+    setBloodFlowVisible: vis => { showBloodFlow = !!vis; bloodFlowMesh.visible = showBloodFlow; },
+    getBloodFlowVisible: () => showBloodFlow,
+    setStethoscopeTarget: (active, posArr) => {
+      stethoActive = !!active;
+      stethoGroup.visible = stethoActive;
+      if (posArr && posArr.length === 3) stethoGroup.position.set(posArr[0], posArr[1], posArr[2]);
+    },
+    setDiseaseSpreadConfig,
+    setDiseaseSpreadProgress: (p, hr) => { updateDiseaseSpread(0, p, hr || 72); },
     setHeadlampEnabled: on => { headlampEnabled = !!on; sharedOrganicUniforms.uHeadlampOn.value = on ? 1.0 : 0.0; },
     getHeadlampEnabled: () => headlampEnabled,
     setRealismBoost: v => { sharedOrganicUniforms.uRealismBoost.value = Math.max(0, Math.min(1.5, Number(v) || 0)); },
