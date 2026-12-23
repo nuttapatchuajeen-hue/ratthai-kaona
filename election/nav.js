@@ -109,7 +109,7 @@ html[data-theme="dark"] .smlink.cur,html[data-theme="dark"] .smlink.cur:hover{ba
 .smlink.cur .nmtx small{color:inherit;opacity:.72}
 .mobnav .nmbtn[aria-expanded="true"]{color:var(--orange-deep);background:var(--orange-soft)}
 /* ปุ่มสลับภาษา TH | EN — สีตามธีมเว็บเลือกตั้ง */
-.navpill .md-lang,.smlang .md-lang{--md-lang-line:var(--line);--md-lang-bg:transparent;--md-lang-accent:var(--orange);--md-lang-on:#fff;--md-lang-fg:var(--ink-2)}
+.navpill .md-lang,.smlang .md-lang{--md-lang-accent:var(--orange);--md-lang-fg:var(--ink-2)}
 .navpill .md-lang{margin:0 2px 0 4px;align-self:center}
 .smlang{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:10px 12px 4px;
   border-top:1px solid var(--line);font-family:'Sarabun',sans-serif;font-size:.74rem;color:var(--muted)}

@@ -500,20 +500,26 @@
   }
 
   // ---- ปุ่ม TH | EN ---------------------------------------------------------
+  // ทรงไร้กรอบ: ตัวอักษร + เส้นคั่น + ขีดเรืองแสงใต้ภาษาที่เลือก (เลื่อนตามเมื่อสลับ)
+  // หน้าไหนอยากปรับสี/ขนาด ตั้ง --md-lang-fg / --md-lang-accent / --md-lang-w / --md-lang-h ได้
   var CSS =
-    ".md-lang{display:inline-flex;align-items:center;flex:none;padding:2px;border:1px solid var(--md-lang-line,rgba(0,229,255,.45));" +
-    "border-radius:7px;background:var(--md-lang-bg,rgba(2,5,8,.35));font:600 11.5px/1 'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;" +
+    ".md-lang{position:relative;display:inline-flex;align-items:center;flex:none;color:var(--md-lang-fg,inherit);" +
+    "font:600 11.5px/1 'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;" +
     "letter-spacing:.08em;vertical-align:middle;white-space:nowrap;-webkit-user-select:none;user-select:none}" +
-    ".md-lang button{-webkit-appearance:none;appearance:none;border:0;margin:0;background:transparent;color:var(--md-lang-fg,inherit);" +
-    "font:inherit;letter-spacing:inherit;padding:6px 8px;min-width:32px;border-radius:5px;cursor:pointer;opacity:.6;" +
-    "transition:background .15s,color .15s,opacity .15s}" +
-    ".md-lang button:hover{opacity:1}" +
-    ".md-lang button[aria-pressed=true]{background:var(--md-lang-accent,#00E5FF);color:var(--md-lang-on,#00131a);opacity:1}" +
+    ".md-lang button{-webkit-appearance:none;appearance:none;box-sizing:border-box;border:0;margin:0;padding:0;background:none;color:inherit;" +
+    "font:inherit;letter-spacing:inherit;text-align:center;text-indent:.08em;width:var(--md-lang-w,35px);height:var(--md-lang-h,30px);" +
+    "border-radius:5px;cursor:pointer;opacity:.66;transition:opacity .25s}" +
+    ".md-lang button:hover,.md-lang button[aria-pressed=true]{opacity:1}" +
     ".md-lang button:focus-visible{outline:2px solid var(--md-lang-accent,#00E5FF);outline-offset:2px}" +
-    ":where(html[data-theme=light]) .md-lang{--md-lang-bg:rgba(255,255,255,.6);--md-lang-line:rgba(0,110,130,.4)}" +
+    ".md-lang::before{content:'';position:absolute;left:50%;top:50%;width:1px;height:12px;margin-top:-6px;background:currentColor;opacity:.25;pointer-events:none}" +
+    ".md-lang::after{content:'';position:absolute;left:calc(var(--md-lang-w,35px)/2 - 9px);top:calc(50% + 13px);width:18px;height:2px;border-radius:2px;" +
+    "background:var(--md-lang-accent,#00E5FF);box-shadow:0 0 8px var(--md-lang-accent,#00E5FF);transition:transform .3s cubic-bezier(.3,.8,.3,1);pointer-events:none}" +
+    ".md-lang:has(button[data-l=en][aria-pressed=true])::after{transform:translateX(var(--md-lang-w,35px))}" +
+    ":where(html[data-theme=light]) .md-lang{--md-lang-accent:#007A99}" +
     ".md-lang-li{display:flex;align-items:center;list-style:none;margin-left:.75rem}" +
     ".md-lang--float{position:fixed;top:12px;right:12px;z-index:2147483000}" +
-    "@media (pointer:coarse){.md-lang button{padding:9px 11px;min-width:40px}}" +
+    "@media (pointer:coarse){:where(.md-lang){--md-lang-w:42px;--md-lang-h:36px}}" +
+    "@media (prefers-reduced-motion:reduce){.md-lang::after{transition:none}}" +
     "html.md-i18n-pending body{visibility:hidden!important}";
 
   function injectCSS() {
