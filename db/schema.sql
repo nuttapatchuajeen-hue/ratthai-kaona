@@ -1,6 +1,6 @@
 -- =============================================================================
 -- รัฐไทยก้าวหน้า — PostgreSQL Schema (Neon Postgres)
--- 10 ตาราง: Auth (2), Survey & Voices (2), Cabinet & AI (3), Reports & Analytics (3)
+-- 11 ตาราง: Auth (3), Survey & Voices (2), Cabinet & AI (3), Reports & Analytics (3)
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -27,6 +27,18 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_admin_id   ON admin_sessions (admin_id);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at ON admin_sessions (expires_at);
+
+-- 2.1 ประวัติเข้าสู่ระบบแอดมิน (Admin Login Events) — ใช้นับเพื่อจำกัดการเดารหัสด้วย
+--     ไม่เก็บ IP จริง (แฮชด้วยกุญแจลับ) ไม่เก็บชื่อผู้ใช้ที่พิมพ์ผิด · เกิน 90 วันลบเองตอนล็อกอิน
+CREATE TABLE IF NOT EXISTS admin_login_events (
+  id         SERIAL       PRIMARY KEY,
+  event      VARCHAR(24)  NOT NULL CHECK (event IN ('success', 'failed', 'blocked', 'password_changed', 'password_failed')),
+  admin_id   INTEGER      REFERENCES admin_users(id) ON DELETE SET NULL,
+  ip_hash    VARCHAR(64)  NOT NULL,
+  user_agent VARCHAR(255) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_admin_login_events_ip ON admin_login_events (ip_hash, created_at DESC);
 
 -- 3. คำตอบแบบประเมินความพึงพอใจ (Survey Responses)
 CREATE TABLE IF NOT EXISTS survey_responses (

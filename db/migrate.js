@@ -1,6 +1,6 @@
 'use strict';
 /**
- * db/migrate.js — รันสร้างตารางทั้ง 10 ตารางบน Neon Postgres (ใช้ Direct / Unpooled connection ตามแนวทาง Neon)
+ * db/migrate.js — รันสร้างตารางทั้ง 11 ตารางบน Neon Postgres (ใช้ Direct / Unpooled connection ตามแนวทาง Neon)
  * วิธีใช้: npm run db:migrate
  */
 const fs = require('fs');

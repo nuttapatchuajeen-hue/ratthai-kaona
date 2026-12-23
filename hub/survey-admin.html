@@ -258,6 +258,7 @@
   table.tbl th { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
   table.tbl td.num, table.tbl th.num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
   table.tbl tr.sec-head td { font-weight: 700; color: var(--text-primary); background: rgba(0,229,255,0.06); }
+  #sec-rows .dev { overflow-wrap: anywhere; } /* ชื่ออุปกรณ์จากสคริปต์อาจยาวมาก — ให้ตัดบรรทัด ไม่ดันตารางล้นกรอบ */
 
   pre.prompt-preview {
     margin-top: 0.75rem; padding: 1rem; border-radius: 10px;
@@ -289,6 +290,11 @@
 
   @media (max-width: 1020px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 720px) {
+    /* ประวัติเข้าสู่ระบบ: เรียงแต่ละรายการเป็นบรรทัด เห็นครบโดยไม่ต้องปัดข้าง */
+    #pane-security .tbl, #sec-rows { display: block; }
+    #pane-security .tbl thead { display: none; }
+    #sec-rows tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; padding: 0.65rem 0; border-bottom: 1px solid rgba(255,255,255,0.055); }
+    #sec-rows td { padding: 0; border: 0; }
     .kpi-grid { grid-template-columns: repeat(2, 1fr); }
     .grid-2, .grid-3, .grid-4, .scores-mini { grid-template-columns: 1fr; }
     .bar-row { grid-template-columns: 1fr; gap: 0.25rem; }
@@ -392,6 +398,9 @@
           5. แจ้งข้อมูลผิด <span class="tab-badge" id="tab-rep-badge" hidden>0</span>
         </button>
         <button type="button" class="tab-btn" data-tab="analytics">6. สถิติเว็บ &amp; AI</button>
+        <button type="button" class="tab-btn" data-tab="security">
+          7. ความปลอดภัย <span class="tab-badge" id="tab-sec-badge" title="ใส่รหัสผิดจากเครือข่ายอื่นใน 24 ชม." hidden>0</span>
+        </button>
       </div>
 
       <!-- ── TAB 1: SURVEY & STATS ── -->
@@ -544,6 +553,32 @@
               <tbody id="an-ai-logs"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <!-- ── TAB 7: LOGIN HISTORY ── -->
+      <section id="pane-security" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="tag-mono">LOGIN HISTORY · 90 DAYS</span>
+              <h2>ประวัติเข้าสู่ระบบ</h2>
+              <p class="hint">ถ้าเห็นรายการ "เข้าสู่ระบบ" ที่ไม่ใช่คุณ ให้กด "เปลี่ยนรหัสผ่าน" ด้านบนทันที เครื่องอื่นจะหลุดออกทั้งหมด</p>
+            </div>
+            <div class="actions-row" id="sec-filter-btns">
+              <button type="button" class="btn btn-sm btn-primary" data-ev="all">ทั้งหมด</button>
+              <button type="button" class="btn btn-sm" data-ev="ok">สำเร็จ</button>
+              <button type="button" class="btn btn-sm" data-ev="bad">ไม่สำเร็จ</button>
+            </div>
+          </div>
+          <div id="sec-status" class="hint" style="margin-bottom:0.8rem"></div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead><tr><th>เวลา</th><th>ผล</th><th>อุปกรณ์</th><th>เครือข่าย</th><th>บัญชี</th></tr></thead>
+              <tbody id="sec-rows"></tbody>
+            </table>
+          </div>
+          <p class="hint" style="margin-top:0.9rem">"เครือข่ายนี้" = อินเทอร์เน็ตเดียวกับที่คุณใช้อยู่ตอนนี้ · รหัสแบบ #a1b2c3 ใช้เทียบว่าเป็นเครือข่ายเดียวกันไหม (ไม่เก็บ IP จริง) · ใส่รหัสผิดครบ 8 ครั้งจะถูกระงับ 15 นาที · ประวัติเกิน 90 วันลบเอง</p>
         </div>
       </section>
     </main>
@@ -742,6 +777,13 @@
       resolved: ['แก้ไขแล้ว', 'badge-done'],
       dismissed: ['ปิดรายการ', 'badge-muted'],
     };
+    const LOGIN_EVENT_TH = {
+      success: ['เข้าสู่ระบบ', 'badge-done'],
+      password_changed: ['เปลี่ยนรหัสผ่าน', 'badge-review'],
+      failed: ['เข้าไม่สำเร็จ', 'badge-open'],
+      blocked: ['ถูกระงับ (ผิดหลายครั้ง)', 'badge-open'],
+      password_failed: ['เปลี่ยนรหัสไม่สำเร็จ', 'badge-open'],
+    };
 
     const state = {
       user: null,
@@ -754,6 +796,8 @@
       reports: { counts: { open: 0, in_review: 0, resolved: 0, dismissed: 0, total: 0 }, items: [] },
       reportFilter: 'all',
       analytics: null,
+      security: null,
+      securityFilter: 'all',
     };
 
     const $ = (id) => document.getElementById(id);
@@ -828,13 +872,14 @@
     // ── Load All Tabs ──
     async function loadAll() {
       $('resp-status').textContent = 'กำลังโหลดข้อมูลล่าสุดจาก Neon Postgres…';
-      const [sRes, vRes, cRes, aiRes, rRes, anRes] = await Promise.allSettled([
+      const [sRes, vRes, cRes, aiRes, rRes, anRes, secRes] = await Promise.allSettled([
         apiFetch('/api/survey?mode=admin'),
         apiFetch('/api/voices?mode=admin'),
         apiFetch('/api/cabinet?mode=admin'),
         apiFetch('/api/ai-knowledge'),
         apiFetch('/api/reports'),
         apiFetch('/api/analytics'),
+        apiFetch('/api/auth?mode=history'),
       ]);
 
       if (sRes.status === 'fulfilled') state.survey = sRes.value;
@@ -849,6 +894,8 @@
       }
       if (rRes.status === 'fulfilled') state.reports = rRes.value;
       if (anRes.status === 'fulfilled') state.analytics = anRes.value;
+      // โหลดไม่ได้ต้องเป็น null เพื่อให้หน้าบอกตรง ๆ ว่าโหลดไม่สำเร็จ ไม่ใช่ขึ้นว่า "ไม่มีเหตุผิดปกติ"
+      state.security = Array.isArray(secRes.value?.events) ? secRes.value : null;
 
       renderAll();
     }
@@ -1369,6 +1416,53 @@
       }
     }
 
+    // ── TAB 7: LOGIN HISTORY ──
+    // ย่อ User-Agent ให้อ่านออก — ถ้าไม่ใช่เบราว์เซอร์ที่รู้จัก (เช่น สคริปต์เดารหัส) แสดงข้อความดิบ
+    function deviceName(ua) {
+      const pick = (list) => list.find(([, re]) => re.test(ua));
+      const b = pick([
+        ['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/],
+        ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/],
+      ]);
+      const os = pick([
+        ['Windows', /Windows/], ['Android', /Android/], ['iPhone', /iPhone/], ['iPad', /iPad/],
+        ['Mac', /Mac OS X/], ['ChromeOS', /CrOS/], ['Linux', /Linux/],
+      ]);
+      return b && os ? `${b[0]} ${b[1].exec(ua)[1]} · ${os[0]}` : (ua || 'ไม่ทราบ').slice(0, 60);
+    }
+
+    function renderSecurity() {
+      const badge = $('tab-sec-badge');
+      const body = $('sec-rows');
+      if (!state.security) {
+        badge.hidden = true;
+        $('sec-status').textContent = '';
+        body.innerHTML = '<tr><td colspan="5" class="hint">โหลดประวัติไม่สำเร็จ — กด "⟳ โหลดล่าสุด" เพื่อลองใหม่</td></tr>';
+        return;
+      }
+      const { events, failed_24h: bad } = state.security;
+      badge.textContent = bad;
+      badge.hidden = !bad;
+      $('sec-status').textContent = bad
+        ? `⚠ 24 ชม. ที่ผ่านมา มีการใส่รหัสผิดจากเครือข่ายอื่น ${bad.toLocaleString('th-TH')} ครั้ง`
+        : '24 ชม. ที่ผ่านมา ไม่มีการใส่รหัสผิดจากเครือข่ายอื่น';
+
+      const isOk = (e) => e.event === 'success' || e.event === 'password_changed';
+      const rows = events.filter((e) => state.securityFilter === 'all' || isOk(e) === (state.securityFilter === 'ok'));
+      body.innerHTML = rows.map((e) => {
+        const [label, cls] = LOGIN_EVENT_TH[e.event] || [e.event, 'badge-muted'];
+        return `
+          <tr>
+            <td style="font-family:var(--font-mono);font-size:0.74rem;white-space:nowrap">${esc(fmtDate(e.created_at))}</td>
+            <td><span class="badge-pill ${cls}" style="white-space:nowrap">${esc(label)}</span></td>
+            <td class="dev" title="${esc(e.user_agent)}">${esc(deviceName(e.user_agent))}</td>
+            <td style="font-family:var(--font-mono);font-size:0.76rem;white-space:nowrap">${e.same_network ? '<span class="badge-pill badge-done">เครือข่ายนี้</span>' : '#' + esc(e.network)}</td>
+            <td style="white-space:nowrap">${e.username ? esc(e.username) : '<span class="hint">ไม่มีบัญชีนี้</span>'}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="5" class="hint">${events.length ? 'ไม่มีรายการในหมวดนี้' : 'ยังไม่มีประวัติ — เริ่มเก็บตั้งแต่ล็อกอินครั้งถัดไป'}</td></tr>`;
+    }
+
     function renderAll() {
       updateKPIs();
       renderSurvey();
@@ -1377,6 +1471,7 @@
       renderAiKnowledge();
       renderReports();
       renderAnalytics();
+      renderSecurity();
     }
 
     // ── Events ──
@@ -1384,7 +1479,7 @@
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-        ['respondents', 'voices', 'cabinet', 'ai', 'reports', 'analytics'].forEach(t => {
+        ['respondents', 'voices', 'cabinet', 'ai', 'reports', 'analytics', 'security'].forEach(t => {
           $('pane-' + t).hidden = t !== target;
         });
       });
@@ -1493,6 +1588,14 @@
       });
     });
 
+    document.querySelectorAll('#sec-filter-btns button').forEach(b => {
+      b.addEventListener('click', () => {
+        state.securityFilter = b.dataset.ev;
+        document.querySelectorAll('#sec-filter-btns button').forEach(x => x.classList.toggle('btn-primary', x === b));
+        renderSecurity();
+      });
+    });
+
     // Change Password Modal
     $('btn-open-pass').addEventListener('click', () => {
       $('pass-form').reset();
@@ -1513,6 +1616,7 @@
         await apiFetch('/api/auth', { method: 'PUT', body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
         $('pass-modal').hidden = true;
         showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+        await loadAll();
       } catch (err) { $('p-err').textContent = err.message; }
     });
 
