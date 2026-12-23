@@ -1,0 +1,193 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BALLISTIC VANGUARD 3D — Long-Range Tank Artillery &amp; Sniper Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="thermal-overlay" aria-hidden="true"></div>
+  <canvas id="scope-canvas"></canvas>
+
+  <!-- 3rd-Person Dual Reticle: Camera Aim Center + Live Physical Gun Barrel Ring -->
+  <div id="tps-crosshair" class="active">
+    <svg id="tps-center" viewBox="0 0 64 64" fill="none">
+      <line x1="32" y1="8" x2="32" y2="24" stroke="rgba(248,250,252,0.88)" stroke-width="1.6" />
+      <line x1="32" y1="40" x2="32" y2="56" stroke="rgba(248,250,252,0.88)" stroke-width="1.6" />
+      <line x1="8" y1="32" x2="24" y2="32" stroke="rgba(248,250,252,0.88)" stroke-width="1.6" />
+      <line x1="40" y1="32" x2="56" y2="32" stroke="rgba(248,250,252,0.88)" stroke-width="1.6" />
+      <circle cx="32" cy="32" r="2.2" fill="#f59e0b" />
+    </svg>
+    <div id="tps-gun-ring" title="Actual Gun Barrel Aim"></div>
+    <div id="tps-meta">
+      <span id="tps-range-readout">--- m</span>
+      <span style="opacity:0.35">|</span>
+      <span id="tps-reload-state" class="ready">READY</span>
+    </div>
+  </div>
+
+  <!-- Gunner Scope Telemetry Strip -->
+  <div id="scope-hud-bar">
+    <div class="scope-metric"><span class="lbl">OPTIC</span><span class="val" id="scope-zoom-val">8×</span></div>
+    <div class="scope-metric"><span class="lbl">ZERO</span><span class="val" id="scope-zero-val">0m</span></div>
+    <div class="scope-metric"><span class="lbl">LRF</span><span class="val" id="scope-lrf-val">--- m</span></div>
+    <div class="scope-metric"><span class="lbl">TOF</span><span class="val" id="scope-tof-val">--.--s</span></div>
+    <div class="scope-metric"><span class="lbl">ΔALT</span><span class="val" id="scope-elev-val">--m</span></div>
+    <span id="scope-thermal-badge">FLIR</span>
+  </div>
+
+  <!-- Top Bearing Compass -->
+  <div id="compass-wrap">
+    <div id="compass-box">
+      <div id="compass-track"></div>
+      <div id="compass-pips"></div>
+    </div>
+    <div id="compass-heading-val">000°</div>
+  </div>
+
+  <div id="pointer-hint">Click viewport to lock mouse aim · RMB: Zoom Scope · ESC: Unlock</div>
+
+  <!-- Live In-Flight Ballistic Telemetry -->
+  <div id="flight-telemetry">
+    <span class="flight-dot"></span>
+    <span id="flight-text">SHELL IN FLIGHT · 0.00s · 0m</span>
+  </div>
+
+  <!-- Top-Left Range Scorecard & Quick Toggles -->
+  <aside id="hud-top-left">
+    <div class="hud-card">
+      <div class="hud-brand">
+        <h1>BALLISTIC VANGUARD</h1>
+        <span>200m–1000m</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-cell"><span class="k">SCORE</span><span class="v" id="stat-score">0</span></div>
+        <div class="stat-cell"><span class="k">HITS / SHOTS</span><span class="v" id="stat-hits">0/0</span></div>
+        <div class="stat-cell"><span class="k">LONGEST HIT</span><span class="v" id="stat-longest">—</span></div>
+        <div class="stat-cell"><span class="k">TARGETS UP</span><span class="v" id="stat-alive">12/12</span></div>
+      </div>
+    </div>
+    <div class="chip-row">
+      <button class="hud-chip" id="chip-arc" type="button" title="Toggle 3D Last-Shot Trajectory Arc (B)">[B] Arc</button>
+      <button class="hud-chip" id="chip-shellcam" type="button" title="Toggle Shell-Follow Camera (V)">[V] Shell Cam</button>
+      <button class="hud-chip" id="chip-thermal" type="button" title="Toggle Thermal FLIR Optics (T)">[T] FLIR</button>
+      <button class="hud-chip" id="chip-mute" type="button" title="Mute / Unmute Sound (M)">[M] Audio</button>
+      <button class="hud-chip" id="chip-reset" type="button" title="Reset All Targets (Backspace)">[⌫] Reset</button>
+    </div>
+  </aside>
+
+  <!-- Top-Right Keybinds + Artillery Spotter Feed -->
+  <aside id="hud-top-right">
+    <details class="hud-card controls-mini" open>
+      <summary><span>GUNNERY CONTROLS</span><span style="color:#f59e0b">▾</span></summary>
+      <div class="kb-list">
+        <div><kbd>W A S D</kbd> Drive &amp; steer hull · <kbd>Space</kbd> Brake</div>
+        <div><kbd>Mouse</kbd> Independent turret · <kbd>LMB</kbd> Fire</div>
+        <div><kbd>RMB</kbd> / <kbd>Shift</kbd> Sniper scope · <kbd>Wheel</kbd> 4×/8×/16×</div>
+        <div><kbd>R</kbd> Laser rangefinder · <kbd>F</kbd> Auto-zero sight</div>
+        <div><kbd>Q / E</kbd> Sight zero ±50m · <kbd>0</kbd> Reset zero</div>
+        <div><kbd>1 2 3</kbd> Ammo · <kbd>T</kbd> FLIR · <kbd>C</kbd> Freelook</div>
+      </div>
+    </details>
+    <div id="spotter-feed"></div>
+  </aside>
+
+  <!-- Bottom-Left Range Minimap + Hull/Turret Orientation -->
+  <aside id="hud-bottom-left">
+    <div class="hud-card minimap-card">
+      <canvas id="minimap-canvas" width="166" height="196"></canvas>
+      <div class="minimap-legend">
+        <span>● STATIC</span>
+        <span style="color:#38bdf8">● MOVING</span>
+        <span style="color:#4ade80">▲ YOU</span>
+      </div>
+    </div>
+    <div class="hud-card chassis-card">
+      <canvas id="tank-diagram-canvas" width="58" height="66"></canvas>
+      <div class="chassis-metrics">
+        <div class="cm-row">
+          <span class="cm-speed" id="hud-speed">0</span>
+          <span class="cm-unit">KM/H</span>
+        </div>
+        <div class="cm-row">
+          <span class="gear-badge" id="hud-gear">N</span>
+        </div>
+        <div class="cm-elev">ELEV <span id="hud-elev">+0.0°</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom-Center Reload Bar & Ballistic Shell Rack -->
+  <section id="hud-bottom-center">
+    <div class="reload-wrap">
+      <div id="reload-fill" class="ready"></div>
+      <div id="reload-text" class="ready">READY · LMB FIRE</div>
+    </div>
+    <div class="ammo-rack">
+      <button class="ammo-slot active" data-ammo="APHE" type="button">
+        <div class="as-top"><span>AP-HE</span><span class="as-key">1</span></div>
+        <div class="as-sub">280 m/s · Sniper</div>
+      </button>
+      <button class="ammo-slot" data-ammo="HE_ARTY" type="button">
+        <div class="as-top"><span>HE-ARTY</span><span class="as-key">2</span></div>
+        <div class="as-sub">185 m/s · 15m Splash</div>
+      </button>
+      <button class="ammo-slot" data-ammo="HVAP" type="button">
+        <div class="as-top"><span>HVAP-T</span><span class="as-key">3</span></div>
+        <div class="as-sub">440 m/s · Flat Sabot</div>
+      </button>
+    </div>
+  </section>
+
+  <!-- Floating 3D-Projected Hit/Spotter Tags -->
+  <div id="floating-layer"></div>
+
+  <!-- Launch Briefing Overlay -->
+  <div id="start-overlay">
+    <div class="briefing-card">
+      <div class="briefing-badge">3D BALLISTIC PROVING GROUNDS · 1 UNIT = 1 METER</div>
+      <h2>BALLISTIC VANGUARD</h2>
+      <p class="briefing-sub">
+        Third-person long-range tank artillery &amp; sniper prototype. Compensate for real gravity drop,
+        shell travel time, terrain elevation, and moving rail targets across a 2.4km highland valley.
+      </p>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <strong>1 · Independent Hull &amp; Turret</strong>
+          <p>WASD slope-conforming tracks with two-axis stabilized mouse turret slew &amp; barrel convergence.</p>
+        </div>
+        <div class="feature-item">
+          <strong>2 · Calibrated Zoom Scope</strong>
+          <p>Right-click 4×/8×/16× gunner optic with exact 200m–1200m stadia drop ticks, LRF &amp; zeroing.</p>
+        </div>
+        <div class="feature-item">
+          <strong>3 · True Gravity &amp; Flight Time</strong>
+          <p>Sub-stepped 9.81 m/s² drop &amp; drag across AP-HE (280m/s), HE-ARTY (185m/s), and HVAP-T (440m/s).</p>
+        </div>
+        <div class="feature-item">
+          <strong>4 · 200m–1000m Target Range</strong>
+          <p>12 hilly static, bunker, and moving rail targets with bullseye crit zones &amp; spotter miss callouts.</p>
+        </div>
+      </div>
+      <button id="btn-start" type="button">DEPLOY TO FIRING RIDGE</button>
+      <div id="load-error"></div>
+    </div>
+  </div>
+
+  <!-- Three.js r128 with jsDelivr fallback (works via both HTTP server & local file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+    onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
+  <script src="js/terrain.js"></script>
+  <script src="js/tank.js"></script>
+  <script src="js/targets.js"></script>
+  <script src="js/ballistics.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
