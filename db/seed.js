@@ -1,7 +1,7 @@
 'use strict';
 /**
  * db/seed.js — นำเข้าข้อมูลเริ่มต้นเข้าสู่ Neon Postgres แบบ Idempotent (รันซ้ำได้ไม่ซ้ำข้อมูล)
- *   1. บัญชีแอดมินเริ่มต้น (username: admin, รหัสผ่านจาก ADMIN_BOOTSTRAP_PASSWORD หรือค่าเริ่มต้น admin2026)
+ *   1. บัญชีแอดมินเริ่มต้น (username: admin, รหัสผ่านจาก ADMIN_BOOTSTRAP_PASSWORD อย่างน้อย 12 ตัว ไม่มีค่าเริ่มต้น)
  *   2. การ์ดเสียงผู้ใช้ 6 ใบจาก hub/data/voices-config.json
  *   3. 20 กระทรวง + 35 รัฐมนตรี พร้อมประวัติและรูปภาพจาก cabinet/index.html
  *   4. คลังข้อมูลอ้างอิงกลางของผู้ช่วย AI (ai_knowledge)
@@ -18,6 +18,8 @@ const { neon } = require('@neondatabase/serverless');
 const { loadEnvFiles } = require('./env-loader');
 
 loadEnvFiles();
+
+const MIN_PASSWORD_LENGTH = 12;
 
 function hashPassword(plain) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -239,23 +241,26 @@ async function main() {
   const sql = neon(connUrl);
   const resetAdmin = process.argv.includes('--reset-admin');
 
-  // 1) Admin user
-  const bootPass = (process.env.ADMIN_BOOTSTRAP_PASSWORD || '').trim() || 'admin2026';
-  const passHash = hashPassword(bootPass);
-  if (resetAdmin) {
-    await sql`
+  // 1) Admin user — ไม่มีรหัสผ่านเริ่มต้นในโค้ด (repo เป็น public) ต้องตั้ง ADMIN_BOOTSTRAP_PASSWORD เอง
+  const bootPass = (process.env.ADMIN_BOOTSTRAP_PASSWORD || '').trim();
+  const existingAdmin = await sql`SELECT id FROM admin_users WHERE username = 'admin' LIMIT 1`;
+  if (existingAdmin[0] && !resetAdmin) {
+    console.log('ℹ️  มีบัญชี admin อยู่แล้ว — ไม่เปลี่ยนรหัสผ่าน');
+  } else {
+    if (bootPass.length < MIN_PASSWORD_LENGTH) {
+      console.error(`❌ ต้องตั้ง ADMIN_BOOTSTRAP_PASSWORD ใน .env.local อย่างน้อย ${MIN_PASSWORD_LENGTH} ตัวอักษรก่อน`);
+      process.exit(1);
+    }
+    const passHash = hashPassword(bootPass);
+    const saved = await sql`
       INSERT INTO admin_users (username, password_hash, display_name, role)
       VALUES ('admin', ${passHash}, 'ณัฐภัทร ช่วยจีน (Admin)', 'superadmin')
       ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash
+      RETURNING id
     `;
-    console.log('✅ อัปเดตบัญชี admin (รีเซ็ตรหัสผ่านแล้ว)');
-  } else {
-    await sql`
-      INSERT INTO admin_users (username, password_hash, display_name, role)
-      VALUES ('admin', ${passHash}, 'ณัฐภัทร ช่วยจีน (Admin)', 'superadmin')
-      ON CONFLICT (username) DO NOTHING
-    `;
-    console.log(`✅ เตรียมบัญชี admin แล้ว (${process.env.ADMIN_BOOTSTRAP_PASSWORD ? 'ใช้ ADMIN_BOOTSTRAP_PASSWORD' : 'ค่าเริ่มต้น admin2026 — แนะนำเปลี่ยนในหน้า Admin'})`);
+    // เปลี่ยนรหัสแล้วต้องเตะ session เดิมออกทั้งหมด
+    await sql`DELETE FROM admin_sessions WHERE admin_id = ${saved[0].id}`;
+    console.log(resetAdmin ? '✅ รีเซ็ตรหัสผ่าน admin แล้ว' : '✅ สร้างบัญชี admin แล้ว');
   }
 
   // 2) Voice cards จาก hub/data/voices-config.json

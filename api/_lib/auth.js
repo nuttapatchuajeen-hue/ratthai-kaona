@@ -24,6 +24,7 @@ const {
 } = require('./_db');
 
 const SESSION_TTL_HOURS = 12;
+const MIN_PASSWORD_LENGTH = 12;
 
 module.exports = async (req, res) => {
   const { handled } = applyCors(req, res, 'GET, POST, PUT, OPTIONS');
@@ -125,8 +126,8 @@ module.exports = async (req, res) => {
 
       const currentPassword = String(body.currentPassword || '').trim();
       const newPassword = String(body.newPassword || '').trim();
-      if (!currentPassword || newPassword.length < 6) {
-        return sendJson(res, 400, { error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' });
+      if (!currentPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+        return sendJson(res, 400, { error: `รหัสผ่านใหม่ต้องมีอย่างน้อย ${MIN_PASSWORD_LENGTH} ตัวอักษร` });
       }
 
       const rows = await sql`SELECT password_hash FROM admin_users WHERE id = ${admin.id} LIMIT 1`;
