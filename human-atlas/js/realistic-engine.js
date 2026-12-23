@@ -228,44 +228,404 @@ function mapToCanonicalId(sys15, rawName) {
   return 'skin_envelope';
 }
 
-/* ── 3. Fast, Realistic Medical PBR Material per System (Zero Clearcoat Lag) ─ */
-function enhanceMedicalMaterial(origMat, sys15, clippingPlanes) {
-  const baseCol = (origMat && origMat.color) ? origMat.color.clone() : new THREE.Color('#D8C8B8');
-  const name = (origMat && origMat.name ? origMat.name : '').toLowerCase();
+/* ── 3. Photorealistic Organ-Specific Wet Organic PBR + SSS + Micro-Detail Shader ─ */
+const sharedOrganicUniforms = {
+  uBioTime:       { value: 0.0 },
+  uRealismBoost:  { value: 1.0 },
+  uHeadlampOn:    { value: 1.0 },
+  uArterialPulse: { value: 0.0 }
+};
 
-  let roughness = 0.45, metalness = 0.04;
-  if (sys15 === 'skeletal') {
-    baseCol.lerp(new THREE.Color('#EAE0CA'), 0.28);
-    roughness = 0.56;
-  } else if (sys15 === 'muscular') {
-    baseCol.lerp(new THREE.Color('#9E3636'), 0.18);
-    roughness = 0.48;
-  } else if (sys15 === 'heart') {
-    baseCol.lerp(new THREE.Color('#B82936'), 0.20);
-    roughness = 0.34;
-  } else if (sys15 === 'arteries') {
-    if (!/pulmonary/.test(name)) baseCol.lerp(new THREE.Color('#CE2830'), 0.28);
-    roughness = 0.30;
-  } else if (sys15 === 'veins') {
-    baseCol.lerp(new THREE.Color('#2864A8'), 0.24);
-    roughness = 0.32;
-  } else if (sys15 === 'nervous') {
-    roughness = 0.40;
-  } else if (sys15 === 'respiratory' || sys15 === 'digestive' || sys15 === 'urinary' || sys15 === 'endocrine' || sys15 === 'reproductive') {
-    roughness = 0.36;
-  } else if (sys15 === 'lymphatic') {
-    roughness = 0.42;
+function getOrganTissueKey(sys15, canonId, zaName) {
+  const n = (zaName || '').toLowerCase();
+  if (sys15 === 'skeletal') return canonId === 'teeth_gingiva' ? 'teeth' : 'bone';
+  if (sys15 === 'muscular') return 'muscle';
+  if (sys15 === 'heart') return 'heart';
+  if (sys15 === 'arteries') return 'arteries';
+  if (sys15 === 'veins') return 'veins';
+  if (sys15 === 'nervous') {
+    if (/(frontal|parietal|temporal|occipital|cerebell|brainstem|limbic)/.test(canonId || '') || /gyrus|lobe|cortex|cerebell|pons|medulla|thalamus/i.test(n)) return 'brain';
+    return 'nerve';
+  }
+  if (sys15 === 'senses') return 'nerve';
+  if (sys15 === 'respiratory') {
+    if (canonId === 'left_lung' || canonId === 'right_lung' || canonId === 'pleura' || /lung|pleura/i.test(n)) return 'lung';
+    return 'airway';
+  }
+  if (sys15 === 'digestive') {
+    if (canonId === 'liver' || /liver|hepatic/i.test(n)) return 'liver';
+    if (canonId === 'gallbladder' || /gallbladder|cystic|bile/i.test(n)) return 'gallbladder';
+    if (canonId === 'stomach' || /stomach|gastric/i.test(n)) return 'stomach';
+    if (canonId === 'pancreas' || /pancrea/i.test(n)) return 'pancreas';
+    if (canonId === 'large_intestine' || canonId === 'appendix' || canonId === 'rectum_anus' || /colon|cecum|caecum|appendix|rectum/i.test(n)) return 'colon';
+    if (canonId === 'small_intestine' || canonId === 'duodenum' || /duodenum|jejunum|ileum|small intestine/i.test(n)) return 'small_intestine';
+    return 'esophagus';
+  }
+  if (sys15 === 'urinary') {
+    return (canonId === 'right_kidney' || canonId === 'left_kidney' || /kidney|renal/i.test(n)) ? 'kidney' : 'urinary';
+  }
+  if (sys15 === 'lymphatic') return (canonId === 'spleen' || /spleen/i.test(n)) ? 'spleen' : 'lymphatic';
+  if (sys15 === 'endocrine') return 'endocrine';
+  if (sys15 === 'reproductive') return 'reproductive';
+  if (sys15 === 'connective') return 'connective';
+  return 'stomach';
+}
+
+/* Tissue Modes:
+   0 = Visceral moist serosa + capillaries + visceral fat + internal ribbed mucosa
+   1 = Hepatic / Splenic rich glossy parenchyma + fine lobular mottling
+   2 = Lobulated glandular (Pancreas, Endocrine, Salivary)
+   3 = Spongy pulmonary lobules (Lungs)
+   4 = Striated skeletal/cardiac muscle fibers
+   5 = Porous ivory cortical bone + trabecular cut interior
+   6 = Neural / Cortical pial micro-vascularity
+   7 = Smooth elastic vessels, airways, connective & teeth */
+const TISSUE_PROFILES = {
+  liver:           { tint: '#681D1B', tintMix: 0.48, roughness: 0.22, metalness: 0.03, mode: 1.0, wet: 0.94, sss: '#C93224', sssStr: 0.42, bump: 0.34, cap: 0.42, fat: 0.06, peri: 0.0 },
+  gallbladder:     { tint: '#42682E', tintMix: 0.46, roughness: 0.20, metalness: 0.03, mode: 0.0, wet: 0.96, sss: '#7AD446', sssStr: 0.60, bump: 0.28, cap: 0.36, fat: 0.08, peri: 0.0 },
+  stomach:         { tint: '#B8645C', tintMix: 0.38, roughness: 0.27, metalness: 0.02, mode: 0.0, wet: 0.86, sss: '#FF5E42', sssStr: 0.52, bump: 0.48, cap: 0.72, fat: 0.28, peri: 0.00095 },
+  pancreas:        { tint: '#CE9F68', tintMix: 0.44, roughness: 0.36, metalness: 0.02, mode: 2.0, wet: 0.62, sss: '#F29C58', sssStr: 0.46, bump: 0.86, cap: 0.46, fat: 0.36, peri: 0.0 },
+  colon:           { tint: '#BA857A', tintMix: 0.36, roughness: 0.29, metalness: 0.02, mode: 0.0, wet: 0.82, sss: '#EB6D58', sssStr: 0.48, bump: 0.54, cap: 0.68, fat: 0.48, peri: 0.00085 },
+  small_intestine: { tint: '#C67A70', tintMix: 0.36, roughness: 0.26, metalness: 0.02, mode: 0.0, wet: 0.88, sss: '#FF6B52', sssStr: 0.54, bump: 0.48, cap: 0.76, fat: 0.30, peri: 0.00105 },
+  esophagus:       { tint: '#B8625C', tintMix: 0.34, roughness: 0.31, metalness: 0.02, mode: 0.0, wet: 0.72, sss: '#EE6250', sssStr: 0.42, bump: 0.42, cap: 0.55, fat: 0.16, peri: 0.00060 },
+  heart:           { tint: '#A82632', tintMix: 0.28, roughness: 0.25, metalness: 0.03, mode: 4.0, wet: 0.88, sss: '#E83842', sssStr: 0.44, bump: 0.34, cap: 0.55, fat: 0.28, peri: 0.0 },
+  arteries:        { tint: '#C8222C', tintMix: 0.30, roughness: 0.24, metalness: 0.04, mode: 7.0, wet: 0.82, sss: '#FF3B44', sssStr: 0.34, bump: 0.18, cap: 0.20, fat: 0.04, peri: 0.0 },
+  veins:           { tint: '#265CA0', tintMix: 0.26, roughness: 0.26, metalness: 0.04, mode: 7.0, wet: 0.78, sss: '#4A8FE0', sssStr: 0.28, bump: 0.16, cap: 0.15, fat: 0.04, peri: 0.0 },
+  lung:            { tint: '#C98B92', tintMix: 0.26, roughness: 0.34, metalness: 0.02, mode: 3.0, wet: 0.64, sss: '#F08C92', sssStr: 0.44, bump: 0.46, cap: 0.42, fat: 0.06, peri: 0.0 },
+  airway:          { tint: '#D8C2B8', tintMix: 0.22, roughness: 0.38, metalness: 0.02, mode: 7.0, wet: 0.52, sss: '#F2B8A6', sssStr: 0.28, bump: 0.26, cap: 0.22, fat: 0.05, peri: 0.0 },
+  kidney:          { tint: '#8E3834', tintMix: 0.36, roughness: 0.26, metalness: 0.03, mode: 1.0, wet: 0.84, sss: '#D95040', sssStr: 0.38, bump: 0.26, cap: 0.40, fat: 0.16, peri: 0.0 },
+  urinary:         { tint: '#C98A7A', tintMix: 0.24, roughness: 0.32, metalness: 0.02, mode: 0.0, wet: 0.72, sss: '#EE866E', sssStr: 0.42, bump: 0.30, cap: 0.44, fat: 0.14, peri: 0.0 },
+  muscle:          { tint: '#962E30', tintMix: 0.24, roughness: 0.42, metalness: 0.03, mode: 4.0, wet: 0.48, sss: '#D9423E', sssStr: 0.34, bump: 0.54, cap: 0.25, fat: 0.14, peri: 0.0 },
+  bone:            { tint: '#E9DFC8', tintMix: 0.30, roughness: 0.54, metalness: 0.02, mode: 5.0, wet: 0.16, sss: '#F5E4C3', sssStr: 0.18, bump: 0.40, cap: 0.08, fat: 0.0,  peri: 0.0 },
+  teeth:           { tint: '#F5F1E6', tintMix: 0.35, roughness: 0.18, metalness: 0.04, mode: 7.0, wet: 0.78, sss: '#FFF8E8', sssStr: 0.22, bump: 0.08, cap: 0.0,  fat: 0.0,  peri: 0.0 },
+  brain:           { tint: '#DEC2B8', tintMix: 0.22, roughness: 0.30, metalness: 0.02, mode: 6.0, wet: 0.76, sss: '#F29C92', sssStr: 0.38, bump: 0.34, cap: 0.65, fat: 0.06, peri: 0.0 },
+  nerve:           { tint: '#E6CC7A', tintMix: 0.18, roughness: 0.38, metalness: 0.02, mode: 6.0, wet: 0.48, sss: '#FFE08A', sssStr: 0.30, bump: 0.22, cap: 0.25, fat: 0.04, peri: 0.0 },
+  endocrine:       { tint: '#C87882', tintMix: 0.26, roughness: 0.34, metalness: 0.02, mode: 2.0, wet: 0.66, sss: '#F08892', sssStr: 0.42, bump: 0.52, cap: 0.42, fat: 0.18, peri: 0.0 },
+  spleen:          { tint: '#6E263A', tintMix: 0.40, roughness: 0.26, metalness: 0.03, mode: 1.0, wet: 0.84, sss: '#B83652', sssStr: 0.36, bump: 0.24, cap: 0.34, fat: 0.06, peri: 0.0 },
+  lymphatic:       { tint: '#7CB894', tintMix: 0.22, roughness: 0.36, metalness: 0.02, mode: 2.0, wet: 0.56, sss: '#90E0B0', sssStr: 0.34, bump: 0.34, cap: 0.24, fat: 0.10, peri: 0.0 },
+  connective:      { tint: '#DFD6C8', tintMix: 0.22, roughness: 0.44, metalness: 0.02, mode: 7.0, wet: 0.38, sss: '#F5E4D0', sssStr: 0.26, bump: 0.28, cap: 0.16, fat: 0.18, peri: 0.0 },
+  reproductive:    { tint: '#C87088', tintMix: 0.26, roughness: 0.32, metalness: 0.02, mode: 0.0, wet: 0.72, sss: '#EE7A94', sssStr: 0.44, bump: 0.32, cap: 0.44, fat: 0.14, peri: 0.0 }
+};
+
+function attachOrganicShader(mat, profile) {
+  const u = {
+    uBioTime:           sharedOrganicUniforms.uBioTime,
+    uRealismBoost:      sharedOrganicUniforms.uRealismBoost,
+    uHeadlampOn:        sharedOrganicUniforms.uHeadlampOn,
+    uArterialPulse:     sharedOrganicUniforms.uArterialPulse,
+    uTissueMode:        { value: profile.mode },
+    uWetness:           { value: profile.wet },
+    uSssColor:          { value: new THREE.Color(profile.sss) },
+    uSssStrength:       { value: profile.sssStr },
+    uBumpScale:         { value: profile.bump },
+    uCapillary:         { value: profile.cap },
+    uFatTint:           { value: profile.fat },
+    uPeristalsis:       { value: profile.peri },
+    uHighlightColor:    { value: new THREE.Color(0x00e5ff) },
+    uHighlightStrength: { value: 0.0 }
+  };
+  mat.userData.orgProfile = profile;
+  mat.userData.orgUniforms = u;
+  mat.customProgramCacheKey = () => 'bio_organic_pbr_v1';
+
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, u);
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uBioTime;
+        uniform float uPeristalsis;
+        uniform float uArterialPulse;
+        uniform float uTissueMode;
+        varying vec3 vOrgPos;
+        varying vec3 vOrgObjNormal;`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        if (uPeristalsis > 0.00001) {
+          float pWave = sin(position.y * 52.0 + position.x * 34.0 - uBioTime * 1.65) * 0.55
+                      + sin(position.z * 44.0 - position.x * 28.0 - uBioTime * 1.15) * 0.45;
+          transformed += objectNormal * (pWave * uPeristalsis);
+        } else if (uTissueMode > 6.5 && uArterialPulse > 0.001) {
+          transformed += objectNormal * (uArterialPulse * 0.00028);
+        }
+        vOrgObjNormal = normalize(objectNormal);`
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        // Meter-scale position anchored to mesh origin -> zero swimming during explode/breathing!
+        vec4 orgWPos = modelMatrix * vec4(transformed, 1.0);
+        vOrgPos = orgWPos.xyz - vec3(modelMatrix[3][0], modelMatrix[3][1], modelMatrix[3][2]);`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uBioTime;
+        uniform float uRealismBoost;
+        uniform float uHeadlampOn;
+        uniform float uTissueMode;
+        uniform float uWetness;
+        uniform vec3  uSssColor;
+        uniform float uSssStrength;
+        uniform float uBumpScale;
+        uniform float uCapillary;
+        uniform float uFatTint;
+        uniform vec3  uHighlightColor;
+        uniform float uHighlightStrength;
+        varying vec3  vOrgPos;
+        varying vec3  vOrgObjNormal;
+
+        float orgHash(vec3 p) {
+          p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float orgNoise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(orgHash(i + vec3(0,0,0)), orgHash(i + vec3(1,0,0)), f.x),
+                mix(orgHash(i + vec3(0,1,0)), orgHash(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(orgHash(i + vec3(0,0,1)), orgHash(i + vec3(1,0,1)), f.x),
+                mix(orgHash(i + vec3(0,1,1)), orgHash(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        float orgFbm(vec3 p) {
+          float v = 0.0;
+          v += 0.55 * orgNoise(p);
+          v += 0.30 * orgNoise(p * 2.13 + vec3(7.1, 3.4, 5.2));
+          v += 0.15 * orgNoise(p * 4.41 + vec3(1.9, 8.7, 2.6));
+          return v;
+        }
+
+        float orgRidge(vec3 p) {
+          float n = orgNoise(p) * 2.0 - 1.0;
+          return 1.0 - abs(n);
+        }
+
+        vec3 orgPerturbNormal(vec3 surf_pos, vec3 surf_norm, float heightVal, float scale) {
+          vec3 dPosX = dFdx(surf_pos);
+          vec3 dPosY = dFdy(surf_pos);
+          float dHdx = dFdx(heightVal);
+          float dHdy = dFdy(heightVal);
+          vec3 R1 = cross(dPosY, surf_norm);
+          vec3 R2 = cross(surf_norm, dPosX);
+          float fDet = dot(dPosX, R1);
+          float signDet = fDet < 0.0 ? -1.0 : 1.0;
+          vec3 vGrad = signDet * (dHdx * R1 + dHdy * R2);
+          float detAbs = max(abs(fDet), 1e-7);
+          return normalize(detAbs * surf_norm - scale * vGrad);
+        }`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float orgBoost = uRealismBoost;
+        vec3 orgP = vOrgPos;
+        float orgHeight = 0.5;
+        float orgRoughDelta = 0.0;
+
+        if (orgBoost > 0.01) {
+          float macroN = orgFbm(orgP * 28.0);
+          float fineN  = orgNoise(orgP * 145.0);
+
+          // Fine branching capillary network (domain-warped ridged noise)
+          vec3 warpP = orgP * 54.0 + vec3(macroN * 1.9, fineN * 0.45, (1.0 - macroN) * 1.9);
+          float cap1 = pow(orgRidge(warpP), 7.5);
+          float cap2 = pow(orgRidge(warpP * 2.05 + vec3(4.2, 1.7, 6.3)), 9.0) * 0.65;
+          float capMask = clamp((cap1 + cap2) * uCapillary, 0.0, 1.0);
+
+          if (!gl_FrontFacing) {
+            // Realistic interior mucosa / cross-section cavity wall (Gastric Rugae / Trabecular Marrow)
+            if (uTissueMode > 4.5 && uTissueMode < 5.5) {
+              float marrow = orgFbm(orgP * 165.0);
+              diffuseColor.rgb = mix(vec3(0.46, 0.22, 0.16), vec3(0.76, 0.64, 0.50), marrow);
+              orgHeight = marrow * 0.9;
+              orgRoughDelta = 0.18;
+            } else {
+              float rugae = sin(orgP.y * 145.0 + orgP.x * 75.0 + macroN * 8.5) * 0.5 + 0.5;
+              float rugae2 = sin(orgP.z * 120.0 - orgP.y * 65.0 + fineN * 5.0) * 0.5 + 0.5;
+              float fold = mix(rugae, rugae2, 0.38);
+              vec3 mucosaDeep = diffuseColor.rgb * vec3(0.50, 0.22, 0.22);
+              vec3 mucosaRidge = diffuseColor.rgb * vec3(0.95, 0.58, 0.54);
+              diffuseColor.rgb = mix(mucosaDeep, mucosaRidge, fold);
+              orgHeight = fold * 1.15;
+              orgRoughDelta = -0.06;
+            }
+          } else if (uTissueMode < 0.5) {
+            // Mode 0: Wet Visceral Organs (Stomach, Colon, Intestines, Gallbladder, Urinary)
+            float tissueVar = (macroN - 0.5) * 0.24 + (fineN - 0.5) * 0.08;
+            diffuseColor.rgb *= (1.0 + tissueVar * orgBoost);
+            // Subtle visceral fat / epiploic warmth along soft organic pockets
+            float fatMask = smoothstep(0.56, 0.84, orgFbm(orgP * 38.0 + vec3(2.4, 5.1, 1.3))) * uFatTint;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.75, 0.44), fatMask * 0.48 * orgBoost);
+            // Delicate reddish capillaries in serosa + micro-crevice depth
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.03, 0.04), capMask * 0.58 * orgBoost);
+            float microAO = mix(0.84, 1.06, clamp(macroN * 0.7 + fineN * 0.3, 0.0, 1.0));
+            diffuseColor.rgb *= mix(1.0, microAO, orgBoost);
+            orgHeight = macroN * 0.55 + fineN * 0.30 + capMask * 0.34;
+            orgRoughDelta = (fatMask * 0.12 - capMask * 0.06) * orgBoost;
+          } else if (uTissueMode < 1.5) {
+            // Mode 1: Hepatic / Renal / Splenic Parenchyma (Liver, Kidneys, Spleen)
+            float lob = orgFbm(orgP * 115.0);
+            diffuseColor.rgb *= (0.86 + 0.28 * macroN);
+            diffuseColor.rgb *= (0.93 + 0.14 * lob);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.04, 0.05), capMask * 0.34 * orgBoost);
+            orgHeight = lob * 0.55 + macroN * 0.35 + capMask * 0.18;
+            orgRoughDelta = (0.5 - lob) * 0.06 * orgBoost;
+          } else if (uTissueMode < 2.5) {
+            // Mode 2: Lobulated Glandular (Pancreas, Endocrine, Salivary)
+            float g1 = orgNoise(orgP * 118.0);
+            float g2 = orgNoise(orgP * 225.0 + vec3(3.1, 6.7, 2.2));
+            float lobule = pow(clamp(g1 * 0.72 + g2 * 0.28, 0.0, 1.0), 0.78);
+            float septa = smoothstep(0.32, 0.16, lobule);
+            diffuseColor.rgb *= (0.82 + 0.30 * lobule);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.58, 0.48), septa * 0.65 * orgBoost);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.12, 0.10), capMask * 0.34 * orgBoost);
+            orgHeight = lobule * 1.15;
+            orgRoughDelta = septa * 0.14 * orgBoost;
+          } else if (uTissueMode < 3.5) {
+            // Mode 3: Pulmonary Secondary Lobules (Lungs)
+            float poly = pow(orgRidge(orgP * 84.0 + vec3(macroN * 1.2)), 5.0);
+            diffuseColor.rgb *= (0.88 + 0.24 * macroN);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.26, 0.32), poly * 0.38 * orgBoost);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.14, 0.16), capMask * 0.26 * orgBoost);
+            orgHeight = macroN * 0.5 + (1.0 - poly) * 0.42;
+            orgRoughDelta = poly * 0.08 * orgBoost;
+          } else if (uTissueMode < 4.5) {
+            // Mode 4: Striated Muscle & Myocardium
+            float fiberAxis = orgP.y * 230.0 + orgP.x * 85.0 + macroN * 9.0;
+            float fiber = sin(fiberAxis) * 0.5 + 0.5;
+            float bundle = orgNoise(vec3(orgP.x * 90.0, orgP.y * 22.0, orgP.z * 90.0));
+            diffuseColor.rgb *= (0.82 + 0.24 * fiber + 0.12 * bundle);
+            // Subtle whitish-yellow epimysium / epicardial fat marbling
+            float epimys = smoothstep(0.64, 0.88, macroN) * uFatTint;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.78, 0.58), epimys * 0.42 * orgBoost);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.04, 0.06), capMask * 0.30 * orgBoost);
+            orgHeight = fiber * 0.65 + bundle * 0.35;
+            orgRoughDelta = (0.5 - fiber) * 0.08 * orgBoost;
+          } else if (uTissueMode < 5.5) {
+            // Mode 5: Porous Ivory Cortical Bone
+            float grain = orgFbm(vec3(orgP.x * 110.0, orgP.y * 42.0, orgP.z * 110.0));
+            float pores = orgNoise(orgP * 280.0);
+            diffuseColor.rgb *= (0.88 + 0.20 * grain);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.84, 0.78, 0.68), smoothstep(0.62, 0.86, pores) * 0.28 * orgBoost);
+            orgHeight = grain * 0.65 + pores * 0.35;
+            orgRoughDelta = (pores - 0.5) * 0.12 * orgBoost;
+          } else if (uTissueMode < 6.5) {
+            // Mode 6: Neural / Brain Cortical Tissue
+            diffuseColor.rgb *= (0.90 + 0.20 * macroN);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.07, 0.09), capMask * 0.44 * orgBoost);
+            orgHeight = macroN * 0.45 + fineN * 0.25 + capMask * 0.28;
+            orgRoughDelta = -capMask * 0.05 * orgBoost;
+          } else {
+            // Mode 7: Smooth Elastic Vessels, Airways, Connective, Teeth
+            diffuseColor.rgb *= (0.92 + 0.16 * macroN);
+            orgHeight = macroN * 0.4 + fineN * 0.2;
+          }
+        }`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + orgRoughDelta, 0.08, 0.92);`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (uRealismBoost > 0.01 && uBumpScale > 0.001) {
+          normal = orgPerturbNormal(-vViewPosition, normal, orgHeight, uBumpScale * 0.0040 * uRealismBoost);
+        }`
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          vec3 orgViewDir = normalize(vViewPosition);
+          float orgNdotV = clamp(dot(normal, orgViewDir), 0.0, 1.0);
+          float orgFresnel = pow(1.0 - orgNdotV, 2.65);
+
+          if (uRealismBoost > 0.01) {
+            // 1. Subsurface Scattering (SSS): warm fleshy back-scatter around thin organ edges & folds
+            float lightLum = clamp(dot(outgoingLight, vec3(0.30, 0.59, 0.11)), 0.0, 1.6);
+            float sssFactor = (0.20 + 0.80 * orgFresnel) * (0.38 + 0.62 * lightLum);
+            outgoingLight += uSssColor * uSssStrength * sssFactor * 0.28 * uRealismBoost;
+
+            // 2. Analytical Wet Serosal Dual-Lobe Specular (Surgical / Peritoneal Moisture Sheen)
+            if (uWetness > 0.02 && gl_FrontFacing) {
+              vec3 keyDirV = normalize(vec3(0.45, 0.62, 0.64));
+              vec3 halfKey = normalize(keyDirV + orgViewDir);
+              float specKey = pow(max(dot(normal, halfKey), 0.0), 96.0);
+              vec3 headDirV = normalize(vec3(0.14, 0.18, 0.97));
+              vec3 halfHead = normalize(headDirV + orgViewDir);
+              float specHead = pow(max(dot(normal, halfHead), 0.0), 150.0) * (0.28 + 0.72 * uHeadlampOn);
+              float wetFresnel = 0.04 + 0.96 * pow(1.0 - orgNdotV, 4.2);
+              vec3 wetSpec = vec3(1.0, 0.985, 0.965) * (specKey * 0.52 + specHead * 0.42 + wetFresnel * 0.11);
+              outgoingLight += wetSpec * uWetness * uRealismBoost;
+            }
+
+            // 3. Subtle Cavity Depth inside sliced/cut hollow organs
+            if (!gl_FrontFacing) {
+              outgoingLight *= (0.62 + 0.38 * orgNdotV);
+            }
+          }
+
+          // 4. Photorealistic Fresnel Rim Selection / Hover Glow (Preserves 100% of tissue folds — never washes out white!)
+          if (uHighlightStrength > 0.001) {
+            float selRim = pow(1.0 - orgNdotV, 2.25);
+            float selPulse = 0.86 + 0.14 * sin(uBioTime * 4.2);
+            // Keep interior organ texture rich & un-washed, with crisp luminous contour aura
+            outgoingLight += uHighlightColor * (selRim * 0.92 + 0.025) * uHighlightStrength * selPulse;
+          }
+        }
+        #include <opaque_fragment>`
+      );
+  };
+  return mat;
+}
+
+function cloneOrganicMaterial(baseMat) {
+  const m = baseMat.clone();
+  if (baseMat.userData && baseMat.userData.orgProfile) {
+    attachOrganicShader(m, baseMat.userData.orgProfile);
+  }
+  return m;
+}
+
+function enhanceMedicalMaterial(origMat, sys15, clippingPlanes, canonId = '', zaName = '') {
+  const baseCol = (origMat && origMat.color) ? origMat.color.clone() : new THREE.Color('#D8C8B8');
+  const matName = (origMat && origMat.name ? origMat.name : '').toLowerCase();
+  const profileKey = getOrganTissueKey(sys15, canonId, zaName);
+  const profile = TISSUE_PROFILES[profileKey] || TISSUE_PROFILES.stomach;
+
+  if (sys15 === 'arteries' && /pulmonary/.test(matName)) {
+    baseCol.lerp(new THREE.Color('#3B6EA8'), 0.24);
+  } else {
+    baseCol.lerp(new THREE.Color(profile.tint), profile.tintMix);
   }
 
-  return new THREE.MeshStandardMaterial({
+  const isTransparent = !!(origMat && origMat.transparent);
+  const opacity = (origMat && origMat.opacity !== undefined) ? origMat.opacity : 1.0;
+
+  const mat = new THREE.MeshStandardMaterial({
     color: baseCol,
-    roughness,
-    metalness,
-    transparent: origMat && origMat.transparent ? true : false,
-    opacity: (origMat && origMat.opacity !== undefined) ? origMat.opacity : 1.0,
-    side: THREE.FrontSide,
+    roughness: profile.roughness,
+    metalness: profile.metalness,
+    transparent: isTransparent,
+    opacity,
+    side: isTransparent ? THREE.FrontSide : THREE.DoubleSide,
     clippingPlanes: clippingPlanes || []
   });
+  return attachOrganicShader(mat, profile);
 }
 
 /* ── 4. Full-Body Sculpted 3D Skin Envelope + Scalp/Nails + Supplemental Organs ── */
@@ -795,32 +1155,74 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.localClippingEnabled = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.008, 25);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.005, 25);
 
   // Studio Image-Based Lighting (RoomEnvironment) -> Photorealistic Wet Organic Specular!
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
-  scene.environmentIntensity = 0.62;
+  scene.environmentIntensity = 0.56;
 
-  const hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0x7A8B9C, 0.65);
+  const hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0x5A6E82, 0.52);
   scene.add(hemiLight);
-  const keyLight = new THREE.DirectionalLight(0xFFF9F2, 1.25);
-  keyLight.position.set(2.0, 3.0, 2.5);
+  const keyLight = new THREE.DirectionalLight(0xFFF6EC, 1.35);
+  keyLight.position.set(1.85, 2.85, 2.35);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 0.5;
+  keyLight.shadow.camera.far = 6.5;
+  keyLight.shadow.camera.left = -0.68;
+  keyLight.shadow.camera.right = 0.68;
+  keyLight.shadow.camera.top = 1.92;
+  keyLight.shadow.camera.bottom = -0.08;
+  keyLight.shadow.bias = -0.00045;
+  keyLight.shadow.normalBias = 0.009;
+  keyLight.shadow.radius = 2.6;
   scene.add(keyLight);
-  const fillLight = new THREE.DirectionalLight(0xD8EEFA, 0.55);
-  fillLight.position.set(-2.4, 1.5, 1.6);
+  const fillLight = new THREE.DirectionalLight(0xCFE8FA, 0.48);
+  fillLight.position.set(-2.4, 1.35, 1.5);
   scene.add(fillLight);
-  const rimLight = new THREE.DirectionalLight(0x99F6E4, 0.55);
+  const rimLight = new THREE.DirectionalLight(0x7EEAD8, 0.62);
   rimLight.position.set(0.0, 2.1, -2.6);
   scene.add(rimLight);
+  // Warm underside bounce simulating internal abdominal/thoracic ambient bounce
+  const bounceLight = new THREE.DirectionalLight(0xD88276, 0.24);
+  bounceLight.position.set(0.2, -1.6, 1.0);
+  scene.add(bounceLight);
+
+  // Surgical / Endoscopic Camera Headlamp Light (illuminates close-up organ cavities naturally!)
+  let headlampEnabled = true;
+  const headlampLight = new THREE.PointLight(0xFFF7EE, 0.45, 2.2, 1.6);
+  scene.add(headlampLight);
+
+  function markShadowsDirty() {
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function updateCameraLights() {
+    if (!headlampEnabled) {
+      headlampLight.intensity = 0;
+      return;
+    }
+    // Offset slightly upper-right from camera lens like a real laparoscopic light guide
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    headlampLight.position.copy(camera.position).addScaledVector(right, 0.06).addScaledVector(up, 0.05);
+    const camDist = camera.position.distanceTo(new THREE.Vector3(0, 1.05, 0));
+    // Gentle close-up surgical fill without washing out organic albedo
+    headlampLight.intensity = THREE.MathUtils.clamp(0.12 + (1.4 - Math.min(1.4, camDist)) * 0.24, 0.12, 0.42);
+  }
 
   // Holographic Vitruvian Pedestal Floor (Glowing Cyber Rings + Subtle Grid)
   const floorGroup = new THREE.Group();
@@ -944,6 +1346,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   const lungRightParts = [];
   const diaphragmParts = [];
   const ribParts = [];
+  const visceralBreathParts = [];
   let heartPivot = new THREE.Vector3(0.02, 1.32, 0.03);
   let lungLPivot = new THREE.Vector3(0.08, 1.35, 0.00);
   let lungRPivot = new THREE.Vector3(-0.08, 1.35, 0.00);
@@ -1014,15 +1417,19 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
 
       items.forEach(({ mesh, worldMat }) => {
         const origMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        const mKey = `${sys15}|${origMat ? origMat.uuid : 'none'}`;
+        const tissueKey = getOrganTissueKey(sys15, canonId, zaName);
+        const mKey = `${tissueKey}|${origMat ? origMat.uuid : 'none'}`;
         let pbr = matCache.get(mKey);
         if (!pbr) {
-          pbr = enhanceMedicalMaterial(origMat, sys15, clippingPlanes);
+          pbr = enhanceMedicalMaterial(origMat, sys15, clippingPlanes, canonId, zaName);
           matCache.set(mKey, pbr);
         }
         // Each mesh gets a clean detached instance preserving exact world transform
         const cleanMesh = new THREE.Mesh(mesh.geometry, pbr);
         worldMat.decompose(cleanMesh.position, cleanMesh.quaternion, cleanMesh.scale);
+        const canShadow = !pbr.transparent && sys15 !== 'connective';
+        cleanMesh.castShadow = canShadow;
+        cleanMesh.receiveShadow = canShadow;
         cleanMesh.userData.zaName = zaName;
         cleanMesh.userData.structId = canonId;
         cleanMesh.userData.system = sys15;
@@ -1063,9 +1470,13 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       else if (canonId === 'right_lung') lungRightParts.push(part);
       else if (canonId === 'diaphragm') diaphragmParts.push(part);
       else if (canonId === 'rib_cage') ribParts.push(part);
+      else if (canonId === 'liver' || canonId === 'gallbladder' || canonId === 'stomach' || canonId === 'pancreas' || canonId === 'spleen') {
+        visceralBreathParts.push(part);
+      }
     });
 
     recomputeCanonBounds();
+    markShadowsDirty();
   }
 
   function loadModelFile(fileKey) {
@@ -1153,7 +1564,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
 
   function getCustomMat(part, idx) {
     if (!part.overrideMat) {
-      part.overrideMat = part.baseMats.map(m => m.clone());
+      part.overrideMat = part.baseMats.map(m => cloneOrganicMaterial(m));
     }
     return part.overrideMat[idx];
   }
@@ -1193,12 +1604,11 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         if (!needsCustom) {
           p.meshes[j].material = p.baseMats[j];
           p.baseMats[j].clippingPlanes = clippingPlanes;
-          p.baseMats[j].side = isClipping ? THREE.DoubleSide : THREE.FrontSide;
+          p.baseMats[j].side = (isClipping || !p.baseMats[j].transparent) ? THREE.DoubleSide : THREE.FrontSide;
           continue;
         }
         const m = getCustomMat(p, j);
         m.clippingPlanes = clippingPlanes;
-        m.side = isClipping ? THREE.DoubleSide : THREE.FrontSide;
         m.wireframe = currentMode === 'wireframe';
         let op = sysOp;
         if (p.canonId === 'pericardium') op *= 0.38;
@@ -1209,21 +1619,37 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         m.opacity = op;
         m.transparent = op < 0.99;
         m.depthWrite = op >= 0.85;
+        m.side = (isClipping || !m.transparent) ? THREE.DoubleSide : THREE.FrontSide;
 
-        if (isSelExact) { m.emissive.set('#00e5ff'); m.emissiveIntensity = 0.72; }
-        else if (isSelCanon && !selectedZaName) { m.emissive.set('#14b8a6'); m.emissiveIntensity = 0.44; }
-        else if (isSelCanon && selectedZaName) { m.emissive.set('#0e7490'); m.emissiveIntensity = 0.14; }
-        else if (isHl) { m.emissive.set('#f59e0b'); m.emissiveIntensity = 0.50; }
-        else if (isHov) { m.emissive.set('#38f2c8'); m.emissiveIntensity = 0.42; }
-        else { m.emissive.set('#000000'); m.emissiveIntensity = 0; }
+        // Use non-destructive Fresnel Rim Highlight on organic materials so tissue folds & realism stay crystal clear!
+        const ou = m.userData && m.userData.orgUniforms;
+        if (ou) {
+          m.emissive.set('#000000');
+          m.emissiveIntensity = 0;
+          if (isSelExact) { ou.uHighlightColor.value.set('#00e5ff'); ou.uHighlightStrength.value = 0.88; }
+          else if (isSelCanon && !selectedZaName) { ou.uHighlightColor.value.set('#2dd4bf'); ou.uHighlightStrength.value = 0.64; }
+          else if (isSelCanon && selectedZaName) { ou.uHighlightColor.value.set('#0ea5e9'); ou.uHighlightStrength.value = 0.24; }
+          else if (isHl) { ou.uHighlightColor.value.set('#f59e0b'); ou.uHighlightStrength.value = 0.72; }
+          else if (isHov) { ou.uHighlightColor.value.set('#38f2c8'); ou.uHighlightStrength.value = 0.56; }
+          else { ou.uHighlightStrength.value = 0.0; }
+        } else {
+          if (isSelExact) { m.emissive.set('#00e5ff'); m.emissiveIntensity = 0.42; }
+          else if (isSelCanon && !selectedZaName) { m.emissive.set('#14b8a6'); m.emissiveIntensity = 0.28; }
+          else if (isSelCanon && selectedZaName) { m.emissive.set('#0e7490'); m.emissiveIntensity = 0.12; }
+          else if (isHl) { m.emissive.set('#f59e0b'); m.emissiveIntensity = 0.36; }
+          else if (isHov) { m.emissive.set('#38f2c8'); m.emissiveIntensity = 0.28; }
+          else { m.emissive.set('#000000'); m.emissiveIntensity = 0; }
+        }
 
         p.meshes[j].material = m;
       }
     }
+    markShadowsDirty();
   }
 
   function setSex(sex) {
     currentSex = sex === 'female' ? 'female' : 'male';
+    markShadowsDirty();
   }
 
   function setExplode(t) {
@@ -1237,6 +1663,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
         p.explodeVec.z * currentExplode
       );
     }
+    markShadowsDirty();
   }
 
   function scalePartAround(p, pivot, sx, sy, sz) {
@@ -1255,11 +1682,13 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   function updateAnimation(dt, params) {
     if (!params || !params.animate) return;
     animClock += Math.max(0, dt);
+    sharedOrganicUniforms.uBioTime.value = animClock;
 
     // 1. Live Heartbeat synced to HR (BPM)
     const hr = Math.max(35, Math.min(200, params.hr || 72));
     const beatPhase = (animClock * (hr / 60)) % 1;
     const systole = beatPhase < 0.28 ? Math.sin((beatPhase / 0.28) * Math.PI) : 0;
+    sharedOrganicUniforms.uArterialPulse.value = systole;
     const hs = 1.0 - systole * 0.052;
     const hsy = 1.0 - systole * 0.030;
     for (let i = 0; i < heartParts.length; i++) scalePartAround(heartParts[i], heartPivot, hs, hsy, hs);
@@ -1277,7 +1706,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
       );
     }
 
-    // 2. Live Breathing synced to RR & VT
+    // 2. Live Breathing synced to RR & VT + Physiological Visceral Excursion (Liver/Stomach/Spleen descend with diaphragm!)
     const rr = Math.max(6, Math.min(40, params.rr || 14));
     const vtF = Math.max(0.5, Math.min(2.0, (params.vt || 500) / 500));
     const breath = (Math.sin(animClock * (rr / 60) * Math.PI * 2 - Math.PI / 2) + 1) * 0.5;
@@ -1288,6 +1717,15 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     for (let i = 0; i < diaphragmParts.length; i++) {
       const p = diaphragmParts[i];
       p.group.position.set(p.explodeVec.x * currentExplode, p.explodeVec.y * currentExplode - breath * 0.015 * vtF, p.explodeVec.z * currentExplode);
+    }
+    const viscDrop = breath * 0.0062 * vtF;
+    for (let i = 0; i < visceralBreathParts.length; i++) {
+      const p = visceralBreathParts[i];
+      p.group.position.set(
+        p.explodeVec.x * currentExplode,
+        p.explodeVec.y * currentExplode - viscDrop,
+        p.explodeVec.z * currentExplode + viscDrop * 0.25
+      );
     }
   }
 
@@ -1388,8 +1826,13 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     setSex, setExplode,
     setCapillariesVisible: vis => { showCapillaries = !!vis; },
     getCapillariesVisible: () => showCapillaries,
-    setRenderMode: m => { currentMode = m; },
-    setSystemVisible: (id, vis) => { if (systemGroups[id]) systemGroups[id].visible = vis; },
+    setHeadlampEnabled: on => { headlampEnabled = !!on; sharedOrganicUniforms.uHeadlampOn.value = on ? 1.0 : 0.0; },
+    getHeadlampEnabled: () => headlampEnabled,
+    setRealismBoost: v => { sharedOrganicUniforms.uRealismBoost.value = Math.max(0, Math.min(1.5, Number(v) || 0)); },
+    updateCameraLights,
+    markShadowsDirty,
+    setRenderMode: m => { currentMode = m; markShadowsDirty(); },
+    setSystemVisible: (id, vis) => { if (systemGroups[id]) { systemGroups[id].visible = vis; markShadowsDirty(); } },
     setSystemOpacity: (id, op) => { systemOpacity[id] = op; },
     ensureSystemLoaded,
     applyVisuals,

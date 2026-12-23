@@ -5,7 +5,7 @@
    CT/MRI ซิงก์ 3 มิติ · แบบทดสอบ SRS 3D/NL · โหมดวิชาการและประชาชน
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRealisticStudio } from './realistic-engine.js?v=20261222_v7';
+import { createRealisticStudio } from './realistic-engine.js?v=20261223_v2';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -34,6 +34,7 @@ const state = {
   pinnedIds: new Set(),
   explode: 0,
   showCapillaries: true,
+  headlampOn: true,
   radialOpen: true,
   renderMode: 'anatomical',
   animatePulse: true,
@@ -463,6 +464,7 @@ async function boot() {
     $('#bcMiniPulse')?.classList.toggle('on', state.animatePulse);
     $('#btnAnimPulse')?.classList.toggle('on', state.animatePulse);
     $('#btnCapillaries')?.classList.toggle('on', state.showCapillaries);
+    $('#btnHeadlamp')?.classList.toggle('on', state.headlampOn);
     $('#btnAutoSpin')?.classList.toggle('on', state.autoSpin);
     $('#rrSpin')?.classList.toggle('on', state.autoSpin);
     $('#rrXray')?.classList.toggle('on', state.renderMode === 'xray');
@@ -1832,6 +1834,13 @@ async function boot() {
     refreshBodyVisuals();
     toast(state.showCapillaries ? 'แสดงข่ายหลอดเลือดแดงฝอย 6 เขตสำคัญ' : 'ซ่อนข่ายหลอดเลือดแดงฝอย');
   });
+  $('#btnHeadlamp')?.addEventListener('click', () => {
+    state.headlampOn = !state.headlampOn;
+    engine.setHeadlampEnabled(state.headlampOn);
+    syncHudStatus();
+    requestRender();
+    toast(state.headlampOn ? 'เปิดไฟส่องผ่าตัดและประกายเนื้อเยื่อชุ่มชื้น' : 'ปิดไฟส่องผ่าตัด');
+  });
   $('#btnAutoSpin').onclick = () => {
     state.autoSpin = !state.autoSpin;
     syncHudStatus();
@@ -1845,6 +1854,7 @@ async function boot() {
     toast('คืนโครงสร้างทั้งหมดที่ซ่อนไว้แล้ว');
   };
   $('#btnSnapshot').onclick = () => {
+    engine.updateCameraLights();
     renderer.render(scene, camera);
     const a = document.createElement('a');
     a.download = `bio-atlas-3d-${state.selectedId || state.sex}.png`;
@@ -1966,6 +1976,8 @@ async function boot() {
       camCtrl.target.z + camCtrl.radius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta)
     );
     camera.lookAt(camCtrl.target);
+    camera.updateMatrixWorld();
+    engine.updateCameraLights();
     renderer.render(scene, camera);
     layoutBioArc();
     requestRender();
@@ -2023,6 +2035,8 @@ async function boot() {
         camCtrl.target.z + camCtrl.radius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta)
       );
       camera.lookAt(camCtrl.target);
+      camera.updateMatrixWorld();
+      engine.updateCameraLights();
       renderer.render(scene, camera);
       updatePinnedLabels();
     }
