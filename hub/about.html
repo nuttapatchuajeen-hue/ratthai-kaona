@@ -38,6 +38,7 @@
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
+  html.no-smooth-scroll { scroll-behavior: auto !important; } /* ชั่วคราวระหว่างโหลด ดูข้อ 7 ในสคริปต์ท้ายไฟล์ */
 
   body {
     background: var(--bg-deep);
@@ -1780,6 +1781,21 @@
       ticketFrame.addEventListener('mouseleave', () => {
         ticketFrame.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
       });
+    }
+
+    // 7. เปิดด้วยลิงก์ที่มี #หมวด (เช่น ปุ่มกลับของ b2-zoom.html → #others) ต้องจบที่หมวดนั้น
+    //    เบราว์เซอร์พาไปที่หมวดให้เองอยู่แล้ว แต่ ScrollTrigger refresh ตอนโหลดทำตำแหน่งหาย จึงกันไว้ 2 อย่าง
+    //    - ปิดการเลื่อนนุ่มจนโหลดเสร็จ จะได้ถึงหมวดทันที ไม่ถูก refresh ตัดกลางทาง
+    //      (บล็อกนี้ต้องอยู่หลัง ScrollTrigger.create ตัวแรก เพราะมันจำค่า scroll-behavior ไว้ตอนนั้น)
+    //    - จำตำแหน่งก่อน refresh แล้วคืนให้ เพราะบางจังหวะ ScrollTrigger คืนค่าเก่า (0) เช่น Firefox จอแคบ
+    //    ไม่ได้สั่งเลื่อนไปที่หมวดเอง ผู้ใช้ที่เลื่อนไปก่อนแล้วจึงไม่ถูกดึงกลับ
+    if (location.hash) {
+      const root = document.documentElement;
+      let y = 0;
+      root.classList.add('no-smooth-scroll');
+      ScrollTrigger.addEventListener('refreshInit', () => { y = window.scrollY; });
+      ScrollTrigger.addEventListener('refresh', () => window.scrollTo({ top: y }));
+      window.addEventListener('load', () => root.classList.remove('no-smooth-scroll'));
     }
   </script>
 
