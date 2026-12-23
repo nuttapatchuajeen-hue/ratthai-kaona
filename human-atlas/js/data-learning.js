@@ -426,7 +426,7 @@ window.ATLAS_LESSONS = [
       },
       {
         title: '3. มดลูก รังไข่ และท่อนำไข่ (สลับเป็นเพศหญิง)',
-        systems: ['reproductive','urinary'], sex: 'female', focus: 'uterus', highlight: ['uterus','ovaries_tubes','urinary_bladder','ureters'],
+        systems: ['reproductive','urinary','arteries'], sex: 'female', focus: 'uterus', highlight: ['uterus','ovaries_tubes','urinary_bladder','ureters'],
         cam: [0.18, 0.94, 0.46], target: [0, 0.93, 0.02], explode: 0.14,
         body: 'รังไข่ตกไข่ให้พู่ Fimbriae พัดเข้าท่อนำไข่ เกิดการปฏิสนธิที่บริเวณ Ampulla แล้วเดินทางลงมาฝังตัวที่ผนังเยื่อบุโพรงมดลูกซึ่งวางอยู่เหนือกระเพาะปัสสาวะ',
         clinical: 'การผ่าตัดมดลูกต้องระวังท่อไตที่ทอดลอดใต้หลอดเลือดแดงมดลูก ("Water under the bridge")',
