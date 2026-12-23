@@ -586,17 +586,21 @@ async function boot() {
     for (const [c, h, w] of BEAT_SHAPE) y += h * Math.exp(-((x - c) ** 2) / (2 * w * w));
     return y;
   }
-  // 0 on both legs, 1 over the crest: waves rise out of the line and melt back into it
+  // 1 over the crest, 0 at the shoulders: waves rise out of the line and melt back into it before the line bends down
   function beatFade(s) {
-    const ease = v => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
-    const t = s / BC.S;
-    return ease((t - 0.07) / 0.23) * ease((0.93 - t) / 0.23);
+    const p = bcAt(s), v = Math.max(0, Math.min(1, (0.8 - Math.hypot(p.x - BC.cx, p.y - BC.top) / BC.reach) / 0.45));
+    return v * v * (3 - 2 * v);
   }
-  // The arc from s0 to s1 with its waves. Sampled every 2px counted from the R peak, so a moving wave keeps its shape
+  // The arc from s0 to s1 with its waves. Points are counted from the R peak, so a moving wave keeps its shape:
+  // one every 2px along a wave, one every 8px where the line is plain
   function pulsePath(s0, s1, R, gap) {
-    const at = s => {
-      const p = bcAt(s), x = s - R - gap * Math.round((s - R) / gap);
-      const h = beat.amp && beat.amp * BC.amp * beatFade(s) * beatHeight(x / BC.unit);
+    let wave = null, size = 0;
+    const at = (s, j = 0) => {
+      const n = Math.round((s - R) / gap), peak = R + gap * n; // R peak of the nearest wave
+      if (n !== wave) { wave = n; size = beat.amp * BC.amp * beatFade(peak); }
+      const x = (s - peak) / BC.unit, h = size && Math.abs(x - 10) < 62 ? size * beatHeight(x) : 0;
+      if (!h && j % 4) return null;
+      const p = bcAt(s);
       return [p.x + p.nx * h, p.y + p.ny * h];
     };
     let a = at(s0), d = `M${a[0].toFixed(2)} ${a[1].toFixed(2)}`;
@@ -605,7 +609,10 @@ async function boot() {
       d += `Q${a[0].toFixed(2)} ${a[1].toFixed(2)} ${e[0].toFixed(2)} ${e[1].toFixed(2)}`;
       a = b;
     };
-    for (let s = R + (Math.floor((s0 - R) / 2) + 1) * 2; s < s1; s += 2) to(at(s));
+    for (let j = Math.floor((s0 - R) / 2) + 1; R + j * 2 < s1; j++) {
+      const p = at(R + j * 2, j);
+      if (p) to(p);
+    }
     to(at(s1), true);
     return d;
   }
@@ -640,9 +647,9 @@ async function boot() {
     drawPulseLine();
   }
 
-  /* Curved pulse dome (exact Solar-Atlas super-ellipse n=2.3) */
+  /* The arc itself: the upper half of an ellipse, measured by length from the left leg */
   const BC_OFFSET = !!(window.CSS && CSS.supports && CSS.supports('offset-path', 'path("M0 0L1 1")'));
-  const BC = { w: 0, h: 0, k: 0, P: null, S: 0, cx: 0, fy: 0, a: 0, b: 0, s0: 0, sr: 0, angMin: -1, angMax: 1, unit: 1, amp: 0, speed: 0 };
+  const BC = { w: 0, h: 0, k: 0, P: null, S: 0, cx: 0, top: 0, fy: 0, a: 0, b: 0, s0: 0, sr: 0, angMin: -1, angMax: 1, reach: 1, unit: 1, amp: 0, speed: 0 };
   function bcAt(s) { // point on the arc at length s + the normal, which points out of the dome
     const P = BC.P;
     let lo = 0, hi = P.length - 1;
@@ -665,15 +672,14 @@ async function boot() {
     BC.w = w; BC.h = h; BC.k = k;
     const hs = getComputedStyle(head);
     const side = parseFloat(hs.getPropertyValue('--tc-side')) || 124;
-    const top = k / 2 + 16; // extra 14px headroom for tall curved ECG R-spikes above the crest!
+    const top = k / 2 + 16; // extra 14px headroom for the R peak above the crest
     const cx = w / 2, fy = foot.offsetTop + foot.offsetHeight / 2;
     const a = Math.max(64, cx - side + 6), b = Math.max(24, fy - top);
     Object.assign(BC, { cx, fy, a, b });
-    const N = 160, n = 2.3, P = [];
+    const N = 160, P = [];
     for (let i = 0, s = 0; i <= N; i++) {
-      const t = -Math.PI / 2 + Math.PI * i / N, st = Math.sin(t);
-      const x = cx + a * Math.sign(st) * Math.pow(Math.abs(st), 2 / n);
-      const y = fy - b * Math.pow(Math.max(0, Math.cos(t)), 2 / n);
+      const t = -Math.PI / 2 + Math.PI * i / N;
+      const x = cx + a * Math.sin(t), y = fy - b * Math.cos(t);
       if (i) s += Math.hypot(x - P[i - 1].x, y - P[i - 1].y);
       P.push({ x, y, s });
     }
@@ -683,8 +689,10 @@ async function boot() {
       p.ny = (q.x - r.x) / l;
     });
     const S = P[N].s, mid = S / 2;
-    const unit = Math.max(0.6, Math.min(1, S / 390)); // smaller waves on a narrow dome
-    Object.assign(BC, { P, S, unit, amp: 21 * unit, speed: S / 0.95 });
+    const unit = Math.max(0.6, Math.min(1, S / 380)); // smaller waves on a narrow dome
+    // The line fades to nothing at `reach` px from the crest: at the feet, or on a phone (dome narrower than its text) before the text
+    const drop = a < 130 ? 28 : b, reach = Math.hypot(a * Math.sqrt(1 - (1 - drop / b) ** 2), drop);
+    Object.assign(BC, { P, S, top, reach, unit, amp: 21 * unit, speed: S / 0.95 });
 
     const yLim = head.offsetTop + parseFloat(hs.paddingTop) + 6;
     let i = 0;
@@ -698,8 +706,9 @@ async function boot() {
     const range = bcPath(mid - sr, mid + sr);
     const svg = $('#bcSvg');
     svg.querySelector('.tc-hit')?.setAttribute('d', bcPath(Math.max(0, mid - sr - 16), Math.min(S, mid + sr + 16)));
-    const glow = { bcGrad: { cx, cy: top, r: Math.hypot(a, b) }, bcLitGrad: { r: 60 * unit } };
-    for (const [id, at] of Object.entries(glow)) for (const [k2, v] of Object.entries(at)) $('#' + id).setAttribute(k2, v.toFixed(1));
+    for (const [id, attr, v] of [['#bcGrad', 'cx', cx], ['#bcGrad', 'cy', top], ['#bcGrad', 'r', reach], ['#bcLitGrad', 'r', 60 * unit]]) {
+      $(id).setAttribute(attr, v.toFixed(1));
+    }
 
     let ticks = '';
     for (let step = -10; step <= 10; step++) {

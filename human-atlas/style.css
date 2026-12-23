@@ -753,7 +753,6 @@ a { color: var(--accent); text-decoration: none; }
   pointer-events: none;
   --tc-rgb: var(--hud-rgb);
   --tc: rgb(var(--tc-rgb));
-  --tc-spd: 6.2s;
   --beat-dur: 0.83s;
 }
 #bioArcConsole::before {
@@ -812,84 +811,38 @@ a { color: var(--accent); text-decoration: none; }
   text-shadow: 0 0 4px rgba(var(--tc-rgb), .9), 0 0 24px rgba(var(--tc-rgb), .7), 0 2px 12px rgba(0, 0, 0, .9);
 }
 
-/* Dome SVG Layers + Bloom + Comet + Draggable Luminous Orb */
+/* Dome: one thin line + the heartbeat that travels along it (drawPulseLine in app.js) + draggable orb */
 .tc-arc { position: absolute; inset: 0; }
 .tc-arc::before {
-  content: ""; position: absolute; left: 50%; top: 4px; width: 64%; height: 120%;
+  content: ""; position: absolute; left: 50%; top: -31px; width: 56%; height: 120px;
   transform: translateX(-50%); pointer-events: none;
-  background: radial-gradient(50% 44% at 50% 24%, rgba(var(--tc-rgb), .18), rgba(var(--tc-rgb), .06) 55%, rgba(var(--tc-rgb), 0) 78%);
+  background: radial-gradient(closest-side, rgba(var(--tc-rgb), .15), rgba(var(--tc-rgb), .05) 60%, rgba(var(--tc-rgb), 0));
   transition: opacity .4s;
 }
 #bcSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.tc-base-arch {
-  fill: none; stroke: rgba(var(--tc-rgb), 0.24); stroke-width: 1; stroke-dasharray: 3 6;
-  stroke-linecap: round;
-}
-.tc-halo {
-  fill: none; stroke: url(#bcHaloGrad); stroke-width: 7.5;
-  stroke-linecap: round; stroke-linejoin: miter; stroke-miterlimit: 4;
-  filter: url(#bcBloom); opacity: 0.85; transition: opacity .4s;
-}
-#bcHaloGrad .h0 { stop-color: rgb(var(--tc-rgb)); stop-opacity: .75; }
-#bcHaloGrad .h1 { stop-color: rgb(var(--tc-rgb)); stop-opacity: .34; }
-#bcHaloGrad .h2 { stop-color: rgb(var(--tc-rgb)); stop-opacity: 0; }
-.tc-track {
-  fill: none; stroke: url(#bcGrad); stroke-width: 1.85;
-  stroke-linecap: round; stroke-linejoin: miter; stroke-miterlimit: 4;
-  filter: url(#bcGlow);
-}
-.tc-ticks { filter: url(#bcGlow); opacity: 0.55; }
+.tc-track, .tc-fill, .tc-lit path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tc-track { stroke: url(#bcGrad); stroke-width: 1.5; }
+#bcGrad stop { stop-color: color-mix(in srgb, rgb(var(--tc-rgb)) 14%, #eaf6ff); }
+[data-theme="aurora"] #bcGrad stop { stop-color: color-mix(in srgb, rgb(var(--tc-rgb)) 40%, #1d3b57); }
+.tc-fill { stroke: var(--tc); stroke-width: 2; }
+.tc-lit path { stroke: url(#bcLitGrad); stroke-width: 2; }
+.tc-lit .glow { stroke-width: 5; filter: url(#bcGlow); opacity: .75; }
+#bcLitGrad .l0 { stop-color: color-mix(in srgb, rgb(var(--tc-rgb)) 45%, #fff); }
+#bcLitGrad .l1 { stop-color: rgb(var(--tc-rgb)); }
+[data-theme="aurora"] #bcLitGrad .l0 { stop-color: rgb(var(--tc-rgb)); }
+/* the scale shows only while the orb is being aimed */
+.tc-ticks { opacity: 0; transition: opacity .25s; }
+#bioArcConsole:has(.tc-hit:hover) .tc-ticks, #bioArcConsole.tc-drag .tc-ticks { opacity: .8; }
 .tc-ticks line { stroke: rgba(190, 220, 255, .28); stroke-width: 1.1; stroke-linecap: round; transition: stroke .25s; }
 [data-theme="aurora"] .tc-ticks line { stroke: rgba(15, 58, 102, .24); }
 .tc-ticks line.mid { stroke: rgba(235, 245, 255, .85); stroke-width: 1.65; }
 [data-theme="aurora"] .tc-ticks line.mid { stroke: rgba(2, 132, 199, .85); }
 .tc-ticks line.on { stroke: var(--tc); }
-.tc-fill {
-  fill: none; stroke: var(--tc); stroke-width: 2.35;
-  stroke-linecap: round; stroke-linejoin: miter; stroke-miterlimit: 4;
-  stroke-dasharray: 0 99999; filter: url(#bcGlow); opacity: 0;
-  transition: stroke-dasharray .22s cubic-bezier(.2, .8, .2, 1), opacity .22s;
-}
 .tc-hit { fill: none; stroke: transparent; stroke-width: 30; stroke-linecap: round; pointer-events: stroke; cursor: grab; touch-action: none; }
 #bioArcConsole.tc-drag .tc-hit { cursor: grabbing; }
 
-.tc-comet {
-  position: absolute; left: 0; top: 0; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
-  offset-anchor: 50% 50%; offset-rotate: 0deg; offset-distance: 0%; opacity: 0;
-  background: #fff; box-shadow: 0 0 5px 1px #fff, 0 0 12px 3px rgba(var(--tc-rgb), .9);
-  animation: tcComet var(--tc-spd) linear infinite;
-}
-/* Comet tail: dashes drawn on the ECG path itself, so it bends with every spike (path length normalised to 1000) */
-.tc-trail {
-  fill: none; pointer-events: none; opacity: 0; stroke: rgb(var(--tc-rgb)); stroke-linejoin: round;
-  stroke-dasharray: var(--len) 3000px;
-  animation: tcComet var(--tc-spd) linear infinite, tcTrail var(--tc-spd) linear infinite;
-}
-.tc-trail.t1 { --len: 90px; stroke-width: 2; stroke-opacity: .30; }
-.tc-trail.t2 { --len: 54px; stroke-width: 2.4; stroke-opacity: .50; }
-.tc-trail.t3 { --len: 22px; stroke-width: 2.4; stroke: #fff; stroke-opacity: .80; }
-@keyframes tcTrail {
-  0% { stroke-dashoffset: var(--len); }
-  58%, 100% { stroke-dashoffset: calc(var(--len) - 1000px); }
-}
-@keyframes tcTrailRev {
-  0% { stroke-dashoffset: 0px; }
-  58%, 100% { stroke-dashoffset: -1000px; }
-}
-@keyframes tcComet {
-  0%   { offset-distance: 0%; opacity: 0; }
-  8%   { opacity: 1; }
-  49%  { opacity: 1; }
-  58%  { offset-distance: 100%; opacity: 0; }
-  100% { offset-distance: 100%; opacity: 0; }
-}
-
-#bioArcConsole.st-pause .tc-halo,
 #bioArcConsole.st-pause .tc-arc::before { opacity: .35; }
-#bioArcConsole.st-pause :is(.tc-comet, .tc-trail) { animation-play-state: paused; visibility: hidden; }
 #bioArcConsole.st-pause .tc-flare { opacity: .26; transform: scaleX(.55); }
-#bioArcConsole.st-brady :is(.tc-comet, .tc-trail) { animation-direction: reverse; }
-#bioArcConsole.st-brady .tc-trail { animation-name: tcComet, tcTrailRev; }
 
 #pulseRange {
   position: absolute; left: 50%; top: 0; width: 1px; height: 1px; margin: 0; padding: 0;
@@ -2074,7 +2027,7 @@ a { color: var(--accent); text-decoration: none; }
   .dock { padding: 5px 8px; gap: 5px; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tc-comet, .tc-trail, .hud-comet { display: none !important; }
+  .hud-comet { display: none !important; }
   .holo-in, #bioArcConsole.is-live .tc-flare, #bioArcConsole.is-live .tc-ripple,
   .tcg, .sys-beam .sb-light, .sys-beam .sb-ring { animation: none !important; }
   .sys-beam .sb-light { opacity: 0; }
