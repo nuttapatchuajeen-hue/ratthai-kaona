@@ -9,10 +9,12 @@ import './styles.css';
 import { App } from './App.jsx';
 import { rig } from './lib/rig.js';
 import { useStore } from './lib/store.js';
+import { makeRoomForBanner } from './website.js';
 
-// `vite build --mode test` leaves handles for the browser checks; the normal build drops this line.
-if (import.meta.env.MODE === 'test') Object.assign(window, { __rig: rig, __store: useStore, __gsap: gsap });
+// `vite build --mode test` (or site-test) leaves handles for the browser checks; the other builds drop this line.
+if (import.meta.env.MODE === 'test' || import.meta.env.MODE === 'site-test') Object.assign(window, { __rig: rig, __store: useStore, __gsap: gsap });
 
 // At once rather than when React gets round to it: the browser puts a reloaded page back where it was,
 // and finds #sections in the address, only if the page is already there when it has finished loading.
 flushSync(() => createRoot(document.getElementById('root')).render(<App />));
+if (__WEBSITE__) makeRoomForBanner();

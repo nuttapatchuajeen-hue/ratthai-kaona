@@ -65,6 +65,7 @@ export function Nav() {
 
   return (
     <header className="nav" ref={bar} data-lifted={lifted || zoomed || undefined} data-open={open || undefined}>
+      {__WEBSITE__ && <a className="nav-back" href="../about.html#others" aria-label="Back to About" title="Back to About"><Icon name="previous" /></a>}
       <a className="wordmark" href="#top" aria-label="Orbital, back to the top" onClick={() => setOpen(false)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" ref={mark}>
           <circle cx="12" cy="12" r="8.6" />

@@ -120,7 +120,7 @@ export function Timeline() {
 
         <div className="wait" aria-hidden="true">
           <p className="wait-label">A message home takes</p>
-          <p className="wait-number"><span ref={number}>0</span><small ref={unit}>seconds</small></p>
+          <p className="wait-number"><span ref={number}>0</span><small ref={(el) => { unit.current = rig.dom.unit = el; }}>seconds</small></p>
           <p className="wait-far data" ref={far} />
         </div>
 

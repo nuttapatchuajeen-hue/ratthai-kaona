@@ -48,7 +48,8 @@ export function Register() {
     };
     const seen = new ResizeObserver(measure);
     seen.observe(section); seen.observe(text.current);
-    return () => seen.disconnect();
+    window.addEventListener('orbital:layout', measure);
+    return () => { seen.disconnect(); window.removeEventListener('orbital:layout', measure); };
   }, []);
 
   const change = (key) => (e) => {

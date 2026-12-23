@@ -34,13 +34,16 @@ const radial = V(), along = V();
 const CRAFT_RADIAL = new THREE.Vector3(-0.46, 0.62, 0.63).normalize();
 const CRAFT_ALONG = V().crossVectors(CRAFT_RADIAL, new THREE.Vector3(0.75, 0.25, 0.3)).normalize();
 
-/** Per ship part: how the camera leans towards it. yaw/pitch in degrees, dist in ship lengths, x in metres. */
+/**
+ * Per ship part: how the camera leans towards it. yaw/pitch in degrees, dist in ship lengths, x in metres.
+ * `reach` is how far the ship then stretches to the left of that point on a wide screen, in window heights.
+ */
 const FRAMING = [
-  { yaw: 34, pitch: 9, dist: 0.98, x: -34 },   // drive
-  { yaw: 20, pitch: -14, dist: 1.05, x: -24 }, // radiators
-  { yaw: -4, pitch: 14, dist: 0.95, x: -2 },   // tanks
-  { yaw: -26, pitch: 4, dist: 1.32, x: 14 },   // habitat ring
-  { yaw: -40, pitch: -10, dist: 0.98, x: 28 }, // antenna
+  { yaw: 34, pitch: 9, dist: 0.98, x: -34, reach: 0.28 },   // drive
+  { yaw: 20, pitch: -14, dist: 1.05, x: -24, reach: 0.36 }, // radiators
+  { yaw: -4, pitch: 14, dist: 0.95, x: -2, reach: 0.62 },   // tanks
+  { yaw: -26, pitch: 4, dist: 1.32, x: 14, reach: 0.48 },   // habitat ring
+  { yaw: -40, pitch: -10, dist: 0.98, x: 28, reach: 0.74 }, // antenna
 ];
 const SHIP_SCALE = 0.01;
 
@@ -101,18 +104,28 @@ function poseCraft(out) {
   t0.set(0, 0, -1.9).applyQuaternion(craftBase.q).add(craftBase.p); // ship centre
   qa.setFromEuler(tilt.set(-0.10, 0.36, 0.10, 'XYZ')); // nose towards the right and slightly towards us
   qb.copy(craftBase.q).multiply(qa);
-  if (ship) { ship.position.copy(t0); ship.quaternion.copy(qb); ship.scale.setScalar(SHIP_SCALE); }
+
+  let fit; // where there is little room for it, the ship is drawn smaller
+  if (stacked) { // it goes between the nav and the text, which starts at 48 % of the window's height
+    const room = 0.48 - (60 + rig.banner) / rig.h;
+    fit = Math.min(1, room / 0.375);
+    out.cx = 0.5; out.cy = 0.48 - room / 2;
+  } else { // it goes to the right of the text
+    const edge = rig.hero.column + 28, reach = F('reach') * rig.h;
+    fit = Math.min(1, (0.8 * rig.w - edge) / reach);
+    out.cx = clamp((edge + reach * fit) / rig.w, 0.69, 0.8); out.cy = 0.5;
+  }
+  const scale = SHIP_SCALE * fit;
+  if (ship) { ship.position.copy(t0); ship.quaternion.copy(qb); ship.scale.setScalar(scale); }
 
   const yaw = (F('yaw') + rig.px * 3.5) * DEG, pitch = (F('pitch') - rig.py * 2.5) * DEG;
   qc.setFromEuler(tilt.set(-pitch, yaw, 0, 'YXZ'));
   const dist = stacked ? lerp(F('dist'), 1.2, 0.5) * 2.15 : F('dist') * 1.55;
-  t1.set(F('x') * SHIP_SCALE, 0, 0).applyQuaternion(qb).multiplyScalar(stacked ? 1 : 0.8).add(t0); // focus point
+  t1.set(F('x') * scale, 0, 0).applyQuaternion(qb).multiplyScalar(stacked ? 1 : 0.8).add(t0); // focus point
   t2.set(0, 0, dist).applyQuaternion(qc).applyQuaternion(craftBase.q);
   out.p.copy(t1).add(t2);
   out.q.copy(craftBase.q).multiply(qc);
   out.fov = 34;
-  out.cx = stacked ? 0.5 : 0.69;
-  out.cy = stacked ? 0.275 : 0.50;
   return out;
 }
 
@@ -135,7 +148,7 @@ function poseDeep(out) {
   if (rig.hero.stacked) {
     // half-way between the nav and the heading; the form needs the room, so home scrolls away with the page
     out.cx = 0.5;
-    out.cy = ((60 + top) / 2 + HOME.y * f - rig.past) / rig.h;
+    out.cy = ((60 + rig.banner + top) / 2 + HOME.y * f - rig.past) / rig.h;
   } else {
     // home and its label, 150 px together, stay clear of the text on their right
     out.cx = Math.min(0.36, (left - 24 - 150 + HOME.x * f) / rig.w);

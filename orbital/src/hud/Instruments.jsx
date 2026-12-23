@@ -74,6 +74,9 @@ function SunHandle() {
     if (!locked) state.bearing = e.key === 'Home' ? sunBearing : wrap360(state.bearing + step);
   };
 
+  // The ring stands clear of the nav only at the very top of the page, and the browser cannot scroll a fixed layer there itself.
+  const onFocus = (e) => { if (e.currentTarget.matches(':focus-visible')) window.scrollTo({ top: 0 }); };
+
   return (
     <div
       className="sun" ref={dom('sunHandle')} data-locked={locked || undefined}
@@ -81,6 +84,7 @@ function SunHandle() {
       aria-label={locked ? 'Sun direction, locked: Aubade always keeps the same face to its star' : 'Sun direction'}
       aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(sunBearing)} aria-disabled={locked || undefined}
       title={locked ? 'Aubade always keeps the same face to its star, so its sun cannot be moved' : 'Drag to move the sun'}
+      onFocus={onFocus}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => { if (locked) return; held.current = true; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { if (held.current) aimAt(e); }}

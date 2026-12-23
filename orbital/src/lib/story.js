@@ -1,7 +1,7 @@
 // Ties the page to the scene. Scrolling, choices and the window size all end up here as numbers in rig.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { rig, heroLayout, isStacked, TYPE } from './rig.js';
+import { rig, heroLayout, isStacked, lower, TYPE } from './rig.js';
 import { useStore } from './store.js';
 import { WORLDS, ORDER, SHIP, EVENTS } from './data.js';
 import { setSoundDepth } from './sound.js';
@@ -21,9 +21,10 @@ export const SECTIONS = ['top', 'mission', 'spacecraft', 'destinations', 'timeli
 /** Works out where the planet and the headline go, and hands the same numbers to the stylesheet. */
 export function relayout(w = rig.w, h = rig.h) {
   rig.w = w; rig.h = h;
-  const root = document.documentElement;
-  root.dataset.layout = isStacked(w, h) ? 'stacked' : 'wide'; // first, because the paragraph is measured in its own layout
-  const L = rig.hero = heroLayout(w, h, document.querySelector('.lede')?.offsetHeight);
+  const root = document.documentElement, room = h - rig.banner;
+  root.dataset.layout = isStacked(w, room) ? 'stacked' : 'wide'; // first, because the paragraph is measured in its own layout
+  root.toggleAttribute('data-low', room < (w < 900 ? 660 : 701)); // little height left; a media query would not see the banner
+  const L = rig.hero = lower(heroLayout(w, room, document.querySelector('.lede')?.offsetHeight), rig.banner);
   const px = {
     m: L.m, cx: L.cx, cy: L.cy, r: L.r, ring: L.ring, f: L.font, o: L.slotR, end: L.textBottom,
     x1: L.slots[0].x, y1: L.slots[0].y, x2: L.slots[1].x, y2: L.slots[1].y, x3: L.slots[2].x, y3: L.slots[2].y,
@@ -31,6 +32,16 @@ export function relayout(w = rig.w, h = rig.h) {
   for (const k in px) root.style.setProperty(`--h-${k}`, `${px[k].toFixed(1)}px`);
   useStore.getState().set({ stacked: L.stacked });
   window.dispatchEvent(new Event('orbital:layout'));
+}
+
+/** Makes room at the top of the window, or takes it back. */
+export function setBanner(px) {
+  if (px === rig.banner) return;
+  rig.banner = px;
+  const root = document.documentElement;
+  root.style.setProperty('--banner', `${px}px`);
+  root.toggleAttribute('data-banner', px > 0);
+  relayout();
 }
 
 /** The headline is set piece by piece around the O's, so the pieces have to be measured in the real font. */

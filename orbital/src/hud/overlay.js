@@ -80,10 +80,18 @@ function anchor(name, side) {
   let r = rects.get(name);
   if (!r || r.el !== el || rig.t - r.t > 0.12) {
     const b = el.getBoundingClientRect();
-    r = { el, t: rig.t, x: side === 'right' ? b.right : b.left, y: b.top + b.height / 2, scroll: rig.scrollY, w: b.width };
+    r = { el, t: rig.t, x: side === 'right' ? b.right : b.left, y: b.top + b.height / 2, scroll: rig.scrollY, w: b.width, h: b.height };
     rects.set(name, r);
   }
   return r.w ? r : null;
+}
+
+/** 1 where the name of a ring stands clear, down to 0 where it would touch the big number or the ruler. */
+function roomForGate(x, y) {
+  const own = anchor('gate', 'left'), unit = anchor('unit', 'right'), hand = anchor('hand', 'left');
+  if (!own || !unit || !hand) return 1;
+  const beside = x - own.w / 2 - unit.x, above = unit.y - unit.h / 2 - y, below = y - own.h - unit.y - unit.h / 2;
+  return smooth(Math.max(beside, above, below) / 14) * smooth((hand.y - hand.h / 2 - y) / 14);
 }
 
 const spark = new Float32Array(64);
@@ -220,8 +228,9 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
       flightPoint(next / span, p); p.y -= 0.62;
       project(p, cur, at);
       if (at.depth > 0.6 && at.depth < 16 && at.x > 0 && at.x < rig.w) {
-        on = smooth((at.depth - 0.9) / 1.4) * (1 - smooth((at.depth - 9) / 6));
-        d.gate.style.transform = `translate(${at.x.toFixed(1)}px, ${(at.y - (0.16 / at.depth) * rig.h * 1.18 - 12).toFixed(1)}px)`;
+        const y = at.y - (0.16 / at.depth) * rig.h * 1.18 - 12;
+        on = smooth((at.depth - 0.9) / 1.4) * (1 - smooth((at.depth - 9) / 6)) * roomForGate(at.x, y);
+        d.gate.style.transform = `translate(${at.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         text(d.gate, EVENTS[next].title);
       }
     }

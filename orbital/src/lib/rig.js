@@ -4,6 +4,7 @@ import { clamp } from './geo.js';
 
 export const rig = {
   w: 1280, h: 720, scrollY: 0,
+  banner: 0, // px at the top of the window that belong to somebody else (see src/website.js)
   reduced: false, coarse: false,
   px: 0, py: 0, // smoothed pointer, -1..1
   pxTo: 0, pyTo: 0,
@@ -42,6 +43,12 @@ export const TYPE = { BEY: 1.79, ND: 1.42, UR: 1.21, RBIT: 1.83, ring: 0.37, gap
 
 /** On narrow or upright screens the planet goes above the text instead of beside it. */
 export const isStacked = (w, h) => w < 900 || w / h < 1.2;
+
+/** Moves a finished layout down, to start below something that lies across the top of the window. */
+export const lower = (L, by) => ({
+  ...L, cy: L.cy + by, textBottom: L.textBottom + by,
+  slots: L.slots.map(({ x, y }) => ({ x, y: y + by })), arc: { ...L.arc, y: L.arc.y + by },
+});
 
 /**
  * Places the planet, the graduated ring and the three O's.
