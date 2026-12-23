@@ -597,5 +597,7 @@ MDI18N.add("hub",{"d":{
 "เสียเงินซื้อ":"Paid",
 "แผนผังความเชื่อมโยงของ AI เครื่องมือ แหล่งข้อมูล และส่วนของเว็บ":"Map of how AI, tools, sources, and parts of the site connect",
 "B-2 ซูมไม่รู้จบ":"B-2 Endless Zoom",
-"แอนิเมชันจากโค้ดล้วน":"An animation drawn entirely by code"
+"แอนิเมชันจากโค้ดล้วน":"An animation drawn entirely by code",
+"ORBITAL พ้นวงโคจร":"ORBITAL Beyond Our Orbit",
+"โครงการอวกาศสมมติ หมุนดาว 3 มิติได้":"A made-up space mission with 3D planets you can turn"
 }});
