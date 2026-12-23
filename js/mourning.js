@@ -80,9 +80,10 @@
     '#md-mourn-splash{position:fixed;inset:0;z-index:2147483600;box-sizing:border-box;overflow:auto;display:flex;padding:24px 20px;',
     'background:radial-gradient(circle at 50% 32%,#1d1a14 0,#080808 46%,#000 100%);color:#ececec;text-align:center;letter-spacing:0;',
     'font:400 16px/1.7 "Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;transition:opacity .45s}',
+    '#md-mourn-splash:focus{outline:0}',
     '#md-mourn-splash.out{opacity:0;pointer-events:none}',
     '#md-mourn-splash .ms-in{margin:auto;max-width:720px}',
-    '#md-mourn-splash img{display:block;box-sizing:border-box;height:min(50vh,460px);width:auto;aspect-ratio:4/5;max-width:80vw;margin:0 auto 26px;',
+    '#md-mourn-splash img{display:block;box-sizing:border-box;width:min(76vw,40vh,368px);height:auto;aspect-ratio:4/5;margin:0 auto 26px;',
     'object-fit:cover;object-position:50% 20%;border-radius:50%;border:6px solid #d4af37;outline:1px solid #f6e27a;outline-offset:3px;background:#111}',
     '#md-mourn-splash h2{margin:0 0 10px;padding:0;font:600 clamp(22px,4vw,34px)/1.5 "Sarabun","Noto Sans Thai",Tahoma,sans-serif;color:#fff;letter-spacing:0;text-transform:none}',
     '#md-mourn-splash h2:after{content:"";display:block;width:180px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#d4af37,transparent)}',
@@ -92,6 +93,13 @@
     'font:600 16px/1.5 "Sarabun","Noto Sans Thai",Tahoma,sans-serif;letter-spacing:0;cursor:pointer}',
     '#md-mourn-splash button:hover{background:#fff}',
     '#md-mourn-splash button:focus-visible{outline:2px solid #d4af37;outline-offset:3px}',
+    // มือถือแนวนอน — ย่อให้เห็นครบทั้งภาพ ข้อความ และปุ่มโดยไม่ต้องเลื่อน
+    '@media (max-height:520px){#md-mourn-splash{padding:12px 16px}',
+    '#md-mourn-splash img{width:36vh;margin-bottom:12px;border-width:4px}',
+    '#md-mourn-splash h2{font-size:20px;margin-bottom:6px}',
+    '#md-mourn-splash h2:after{margin-top:5px}',
+    '#md-mourn-splash p{font-size:13px;line-height:1.6}',
+    '#md-mourn-splash button{margin-top:10px;padding:7px 26px;min-height:40px;font-size:15px}}',
     '@media (prefers-reduced-motion:reduce){#md-mourn-splash{transition:none}}'
   ].join('');
 
@@ -124,6 +132,7 @@
     box.setAttribute('translate', 'no');
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
+    box.tabIndex = -1;
 
     function draw() {
       var t = TEXT[lang()];
@@ -160,7 +169,7 @@
     window.addEventListener('md-langchange', draw);
     document.body.appendChild(box);
     box.querySelector('img').src = SPLASH_IMG;
-    box.querySelector('button').focus();
+    box.focus({ preventScroll: true });   // ห้ามเลื่อนหน้าไปหาปุ่ม — ภาพจะถูกตัดด้านบน
   }
 
   function build() {
