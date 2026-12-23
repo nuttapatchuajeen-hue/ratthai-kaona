@@ -29,9 +29,14 @@ const H = {
   'yt-search': () => require('./_lib/yt-search.js'),
 };
 
+// 7 ตัวนี้ใช้ฐานข้อมูล หน้าเว็บจริงเรียกที่ Neon (neon-api/index.mjs) เท่านั้น
+// บน Vercel ตอบ 404 เพื่อไม่ให้มีประตูล็อกอินแอดมินอีกบาน · ในเครื่อง serve.js ยังเรียกผ่านไฟล์นี้ได้
+const NEON_ONLY = new Set(['ai-knowledge', 'analytics', 'auth', 'cabinet', 'reports', 'survey', 'voices']);
+
 module.exports = (req, res) => {
   const name = String((req.query && req.query.name) || '').replace(/\.js$/, '');
-  const load = Object.prototype.hasOwnProperty.call(H, name) ? H[name] : null;
+  const closed = process.env.VERCEL && NEON_ONLY.has(name);
+  const load = !closed && Object.prototype.hasOwnProperty.call(H, name) ? H[name] : null;
   if (!load) {
     res.statusCode = 404;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
