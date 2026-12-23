@@ -50,22 +50,35 @@ export function Asteroids({ small }) {
     material.onBeforeCompile = (s) => {
       s.uniforms.tRock = rig.obj.rockUniform ??= { value: null };
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vON;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; vON = normal;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vON; varying mat3 vTurn;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vO = position; vON = normal;
+          vTurn = mat3(viewMatrix) * mat3(modelMatrix) * mat3(instanceMatrix) / length(instanceMatrix[0].xyz);`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec3 vON; uniform sampler2D tRock;')
+        .replace('#include <common>', `#include <common>
+          varying vec3 vO; varying vec3 vON; varying mat3 vTurn; uniform sampler2D tRock;
+          float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+          // Slope of smooth noise at a point, worked out exactly so the relief stays clean at any resolution.
+          vec3 slope(vec3 x){
+            vec3 i = floor(x), f = fract(x);
+            vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+            float a = h31(i), b = h31(i + vec3(1,0,0)), c = h31(i + vec3(0,1,0)), d = h31(i + vec3(1,1,0));
+            float e = h31(i + vec3(0,0,1)), g = h31(i + vec3(1,0,1)), h = h31(i + vec3(0,1,1)), k = h31(i + vec3(1,1,1));
+            float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + h, k6 = a - b - e + g, k7 = b + c + e - a - d - g - h + k;
+            return du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
+          }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 w = pow(abs(normalize(vON)), vec3(4.0)); w /= w.x + w.y + w.z;
           float r1 = texture2D(tRock, vO.yz * 0.36).r * w.x + texture2D(tRock, vO.xz * 0.36).r * w.y + texture2D(tRock, vO.xy * 0.36).r * w.z;
           float r2 = texture2D(tRock, vO.zy * 1.3 + 0.3).r * w.x + texture2D(tRock, vO.zx * 1.3 + 0.3).r * w.y + texture2D(tRock, vO.yx * 1.3 + 0.3).r * w.z;
-          diffuseColor.rgb *= 0.34 + r1 * 0.75 + r2 * 0.65;`)
+          diffuseColor.rgb *= clamp(0.80 + (r1 - 0.33) * 3.0 + (r2 - 0.33) * 2.6, 0.18, 1.5); // the map is dark and flat, centred on 0.33`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { float hgt = (r1 + r2 * 0.6) * 0.05;
-            vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-            vec3 rx = cross(py, normal), ry = cross(normal, px);
-            float det = dot(px, rx);
-            vec3 gr = sign(det) * (dFdx(hgt) * rx + dFdy(hgt) * ry);
-            normal = normalize(abs(det) * normal - gr * length(px) * 26.0); }`);
+          { // small relief the mesh is too coarse for; each layer goes before it gets finer than a pixel
+            float px = length(fwidth(vO));
+            vec3 g = slope(vO * 6.0) * 0.30 + slope(vO * 15.0 + 7.0) * 0.34 * clamp(1.6 - 15.0 * px * 2.0, 0.0, 1.0);
+            if (px < 0.024) g += slope(vO * 34.0 + 3.0) * 0.30 * clamp(1.6 - 34.0 * px * 2.0, 0.0, 1.0);
+            vec3 nO = normalize(vON);
+            normal = normalize(normal - vTurn * (g - dot(g, nO) * nO)); }`);
     };
 
     const sets = [];
@@ -81,9 +94,10 @@ export function Asteroids({ small }) {
         const u = 0.52 + g * 0.15;
         if (u < 0.12 || u > 0.86) continue;
         flightPoint(u, P);
-        const a = rnd() * Math.PI * 2;
+        // the big ones keep to the right of the route, because the text is on the left
+        const a = near ? (rnd() - 0.5) * 2.7 : rnd() * Math.PI * 2;
         const scale = near ? 0.16 + Math.pow(rnd(), 2.6) * 0.85 : 0.03 + Math.pow(rnd(), 3) * 0.26;
-        const r = (near ? 1.0 : 0.9) + scale * 1.5 + Math.pow(rnd(), near ? 1.5 : 0.8) * (near ? 7 : 17);
+        const r = (near ? 1.0 : Math.cos(a) < 0.15 ? 3.4 : 0.9) + scale * 1.5 + Math.pow(rnd(), near ? 1.5 : 0.8) * (near ? 7 : 17);
         items.push({
           p: new THREE.Vector3(P.x + Math.cos(a) * r * 1.25, P.y + Math.sin(a) * r * 0.72, P.z),
           scale,
@@ -92,6 +106,7 @@ export function Asteroids({ small }) {
           tint: 0.7 + rnd() * 0.6, warm: rnd(),
         });
       }
+      items.sort((a, b) => a.p.z - b.p.z); // the flight goes towards -z, so the last in the list are passed first
       const mesh = new THREE.InstancedMesh(rock(seed, detail), material, count);
       mesh.frustumCulled = false;
       const c = new THREE.Color();
@@ -101,9 +116,12 @@ export function Asteroids({ small }) {
     return { sets, material };
   }, [small]);
 
-  const spin = (t) => {
+  const spin = (t, z) => {
     for (const { mesh, items } of sets) {
-      for (let i = 0; i < items.length; i++) {
+      let ahead = items.length;
+      while (ahead && items[ahead - 1].p.z - items[ahead - 1].scale * 1.5 > z) ahead--;
+      mesh.count = ahead; // nothing to draw once the camera has gone past
+      for (let i = 0; i < ahead; i++) {
         const it = items[i];
         E.set(it.e.x + it.w.x * t, it.e.y + it.w.y * t, it.e.z + it.w.z * t);
         M.compose(it.p, Q.setFromEuler(E), S.setScalar(it.scale));

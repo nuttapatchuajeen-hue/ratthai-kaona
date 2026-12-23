@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { rig } from '../lib/rig.js';
 import { surfaceVert, surfaceFrag, skyFrag } from './planetShaders.js';
 
-const ball = new THREE.SphereGeometry(1, 160, 96);
+// Two weights of each sphere: a world inside a headline O is only thirty pixels wide.
+const ball = new THREE.SphereGeometry(1, 160, 96), bead = new THREE.SphereGeometry(1, 48, 32);
 
 const AIR = {
   earth: {
@@ -59,17 +60,20 @@ export function Planet({ id }) {
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
-    const shell = new THREE.SphereGeometry(a.top, 160, 80);
-    return { uniforms, surface, sky, shell };
+    const ground = new THREE.Mesh(ball, surface), air = new THREE.Mesh(new THREE.SphereGeometry(a.top, 160, 80), sky);
+    const shell = air.geometry, shellBead = new THREE.SphereGeometry(a.top, 48, 32);
+    air.renderOrder = 3;
+    const setTiny = (tiny) => { ground.geometry = tiny ? bead : ball; air.geometry = tiny ? shellBead : shell; };
+    return { uniforms, ground, air, setTiny };
   }, [id]);
 
   return (
     <group
       visible={false}
-      ref={(group) => { rig.obj[id] = group ? { group, uniforms: parts.uniforms } : null; }}
+      ref={(group) => { rig.obj[id] = group ? { group, uniforms: parts.uniforms, setTiny: parts.setTiny } : null; }}
     >
-      <mesh geometry={ball} material={parts.surface} />
-      <mesh geometry={parts.shell} material={parts.sky} renderOrder={3} />
+      <primitive object={parts.ground} />
+      <primitive object={parts.air} />
     </group>
   );
 }

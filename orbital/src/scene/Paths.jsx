@@ -59,9 +59,9 @@ export function OrbitPaths({ id }) {
 export function Route() {
   const { line, lineMat, gates, gateMat } = useMemo(() => {
     const drop = new THREE.Vector3(0, -0.62, 0);
-    const pts = Array.from({ length: 261 }, (_, i) => flightPoint(-0.12 + (i / 260) * 1.2, new THREE.Vector3()).add(drop));
+    const pts = Array.from({ length: 321 }, (_, i) => flightPoint(-0.12 + (i / 320) * 1.74, new THREE.Vector3()).add(drop));
     const lineMat = lineMaterial({ base: 0.34, glow: 0, loop: false, width: 1.3 });
-    lineMat.uniforms.uFade.value.set(14, 44);
+    lineMat.uniforms.uFade.value.set(5, 42);
     const gateMat = lineMaterial({ base: 0.5, glow: 0, width: 1.1 });
     gateMat.uniforms.uFade.value.set(7, 26);
     const circle = Array.from({ length: 73 }, (_, i) => new THREE.Vector3(Math.cos((i / 72) * Math.PI * 2), Math.sin((i / 72) * Math.PI * 2), 0));

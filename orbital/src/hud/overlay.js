@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { rig } from '../lib/rig.js';
 import { WORLDS, EVENTS } from '../lib/data.js';
-import { DEG, clamp, lerp, smooth, lonLatToVec, wrap180, wrap360 } from '../lib/geo.js';
+import { DEG, clamp, smooth, lonLatToVec, wrap180, wrap360 } from '../lib/geo.js';
 import { clockTime, int, latLon } from '../lib/format.js';
 import { SHIP_ANCHORS } from '../scene/Ship.jsx';
-import { flightPoint, HOME } from '../scene/poses.js';
+import { flightPoint } from '../scene/poses.js';
 
 const p = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Vector3();
 const at = { x: 0, y: 0, depth: 0 };
-const last = new Map();
+const last = new Map(), shown = new Map(); // last text and last opacity written, per element
 let slow = 0;
 
 /** Writes text only when it changed. */
@@ -22,19 +22,18 @@ function text(el, value) {
 function fade(el, v) {
   if (!el) return;
   const o = Math.round(clamp(v, 0, 1) * 100) / 100;
-  if (last.get(el) === o) return;
-  last.set(el, o);
+  if (shown.get(el) === o) return;
+  shown.set(el, o);
   el.style.opacity = o;
   el.style.visibility = o < 0.02 ? 'hidden' : 'visible';
 }
 
-let ringKey = '';
+let ringKey = '', ringEl = null;
 function drawRing(cx, cy, R) {
   const key = `${cx.toFixed(1)},${cy.toFixed(1)},${R.toFixed(1)}`;
-  if (key === ringKey) return;
-  ringKey = key;
   const d = rig.dom;
-  if (!d.ringMinor) { ringKey = ''; return; }
+  if (!d.ringMinor || (key === ringKey && d.ringMinor === ringEl)) return;
+  ringKey = key; ringEl = d.ringMinor;
   let minor = '', major = '';
   const small = R < 220;
   for (let a = 0; a < 360; a += small ? 3 : 2) {
@@ -49,6 +48,7 @@ function drawRing(cx, cy, R) {
   d.ringMajor.setAttribute('d', major);
   d.ringCircle.setAttribute('cx', cx); d.ringCircle.setAttribute('cy', cy); d.ringCircle.setAttribute('r', R);
   const inset = small ? 17 : 23;
+  d.ringLabels?.setAttribute('display', R < 200 ? 'none' : 'inline'); // on a phone the numbers would sit on the planet's edge
   d.ringLabels?.childNodes.forEach((el) => {
     const a = Number(el.dataset.a);
     el.setAttribute('x', (cx + Math.sin(a * DEG) * (R - inset)).toFixed(1));
@@ -56,17 +56,20 @@ function drawRing(cx, cy, R) {
   });
 }
 
-function leader(from, to, amount, bendLeft) {
+function leader(from, to, amount, clear = 0) {
   const el = rig.dom.leader;
   if (!el) return;
   fade(el, amount);
   if (amount < 0.02) return;
-  // a straight run from the text, then an angled run to the thing itself
-  const run = clamp(Math.abs(from.x - to.x) * 0.3, 14, 90) * (bendLeft ? 1 : -1);
-  const mx = to.x + run;
-  rig.dom.leaderPath.setAttribute('d', `M${to.x.toFixed(1)} ${to.y.toFixed(1)}L${mx.toFixed(1)} ${to.y.toFixed(1)}L${from.x.toFixed(1)} ${from.y.toFixed(1)}`);
   rig.dom.leaderDot.setAttribute('cx', from.x.toFixed(1));
   rig.dom.leaderDot.setAttribute('cy', from.y.toFixed(1));
+  if (!to) { // no room for a line: a ring round the thing itself
+    rig.dom.leaderPath.setAttribute('d', `M${(from.x - 11).toFixed(1)} ${from.y.toFixed(1)}a11 11 0 1 0 22 0a11 11 0 1 0-22 0`);
+    return;
+  }
+  // a straight run from the text, past the end of its column, then an angled run to the thing itself
+  const mx = Math.max(to.x + clamp(Math.abs(from.x - to.x) * 0.3, 14, 90), clear);
+  rig.dom.leaderPath.setAttribute('d', `M${to.x.toFixed(1)} ${to.y.toFixed(1)}L${mx.toFixed(1)} ${to.y.toFixed(1)}L${from.x.toFixed(1)} ${from.y.toFixed(1)}`);
 }
 
 /** Position of an element's anchor corner, read at most a few times a second. */
@@ -97,7 +100,8 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
   if (tick) slow = 0;
 
   // ── graduated ring
-  const cx = hero.cx * rig.w, cy = hero.cy * rig.h - rig.scrollY * 0, R = hero.rpx * 1.13;
+  const cx = hero.cx * rig.w, cy = hero.cy * rig.h, R = hero.rpx * 1.13;
+  Object.assign(rig.disc, { x: cx, y: cy, r: hero.rpx });
   const ringOn = rig.data * heroFade;
   fade(d.ring, ringOn);
   if (ringOn > 0.01) {
@@ -116,12 +120,19 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
     const on = heroFade * settle;
     fade(d.sunHandle, on);
     if (on > 0.01) {
-      const b = bearing * DEG;
-      d.sunHandle.style.transform = `translate(${(cx + Math.sin(b) * R).toFixed(1)}px, ${(cy - Math.cos(b) * R).toFixed(1)}px)`;
-      const east = Math.sin(b) > 0;
-      if (last.get('sunSide') !== east) { last.set('sunSide', east); d.sunHandle.dataset.side = east ? 'right' : 'left'; }
+      const b = bearing * DEG, sx = cx + Math.sin(b) * R, sy = cy - Math.cos(b) * R;
+      d.sunHandle.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+      // the label sits outside the ring, unless a line of the headline or the edge of the screen is there
+      const east = Math.sin(b) > 0, reach = world.locked ? 104 : 98; // room the label needs, in px
+      let taken = east ? sx + reach > rig.w : sx < reach;
+      if (!east && !L.stacked) {
+        if (s.site) taken ||= sx - reach < L.column;
+        else if (!s.zoomed) taken ||= L.slots.some((slot, i) => Math.abs(sy - slot.y) < L.font * 0.36 + 14 && sx - reach < L.right[i]);
+      }
+      const side = east === taken ? 'left' : 'right';
+      if (d.sunHandle.dataset.side !== side) d.sunHandle.dataset.side = side;
       if (tick) {
-        text(d.sunText, world.locked ? 'Sun, locked' : `Sun ${Math.round(bearing)}°`);
+        text(d.sunText, world.locked ? 'Sun fixed' : `Sun ${Math.round(bearing)}°`);
         if (!world.locked) d.sunHandle.setAttribute('aria-valuenow', Math.round(bearing));
       }
     }
@@ -129,11 +140,12 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
 
   // ── places on the surface
   let openAt = null;
-  if (d.markers && obj?.group.visible && state.quat) {
-    const show = heroFade * settle * smooth((state.stage - 0.8) / 0.2);
+  if (d.markers && obj && state.quat) {
+    const show = obj.group.visible ? heroFade * settle * smooth((state.stage - 0.8) / 0.2) : 0;
     for (const site of world.sites) {
       const el = d.markers[site.id];
       if (!el) continue;
+      if (!show) { fade(el, 0); continue; }
       lonLatToVec(site.lon, site.lat, n).applyQuaternion(state.quat);
       p.copy(n).multiplyScalar(1.004).add(obj.group.position);
       const facing = n.dot(c.copy(cur.p).sub(p).normalize());
@@ -142,6 +154,9 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
       if (show * front > 0.02) {
         project(p, cur, at);
         el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+        // names point towards the middle of the disc, so they stay clear of the ring
+        const off = at.x - cx;
+        if (Math.abs(off) > 14 || !el.dataset.side) el.dataset.side = off > 0 ? 'left' : 'right';
         if (site.id === s.site) openAt = { x: at.x, y: at.y, front: front * show };
       }
     }
@@ -151,20 +166,14 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
   if (rig.craft > 0.6 && rig.dest < 0.35 && ship) {
     const a = SHIP_ANCHORS[s.system];
     p.set(...a);
-    if (s.system === 'ring' && rig.obj.shipRing) { /* the ring turns, the label point on it does not */ }
     ship.localToWorld(p);
     project(p, cur, at);
-    const to = anchor('partAnchor', L.stacked ? 'left' : 'right');
-    if (to) {
-      const settled = 1 - clamp(Math.abs(rig.part - rig.partTo) * 1.4, 0, 1);
-      leader({ x: at.x, y: at.y }, { x: to.x + (L.stacked ? 0 : 10), y: to.y }, smooth((rig.craft - 0.86) / 0.14) * (1 - smooth(rig.dest * 6)) * settled, true);
-    }
+    const to = L.stacked ? null : anchor('partAnchor', 'right');
+    const settled = 1 - clamp(Math.abs(rig.part - rig.partTo) * 1.4, 0, 1);
+    leader({ x: at.x, y: at.y }, to && { x: to.x + 10, y: to.y }, smooth((rig.craft - 0.86) / 0.14) * (1 - smooth(rig.dest * 6)) * settled);
   } else if (openAt && !L.stacked) {
     const to = anchor('siteAnchor', 'right');
-    if (to) leader(openAt, { x: to.x + 12, y: to.y }, openAt.front * smooth((rig.dossier - 0.6) / 0.4), true);
-  } else if (openAt && L.stacked) {
-    const to = anchor('siteAnchor', 'left');
-    if (to) leader(openAt, { x: to.x + 1, y: to.y - 18 }, 0, true);
+    if (to) leader(openAt, { x: to.x + 12, y: to.y }, openAt.front * smooth((rig.dossier - 0.6) / 0.4), L.column + 8);
   } else fade(d.leader, 0);
 
   // ── read-outs
@@ -183,7 +192,7 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
       c.copy(cur.p).normalize();
       text(d.phase, `${Math.round(Math.acos(clamp(c.dot(obj.uniforms.uSun.value), -1, 1)) / DEG)}°`);
     }
-    text(d.range, `${int(((hero.range - 1) * world.radiusKm) / 10) * 1 ? int(Math.round(((hero.range - 1) * world.radiusKm) / 10) * 10) : 0} km`);
+    text(d.range, `${int(Math.round(((hero.range - 1) * world.radiusKm) / 10) * 10)} km`);
   }
 
   // ── telemetry: invented numbers around a real orbit
@@ -224,7 +233,7 @@ export function updateOverlay({ cur, hero, heroW, sceneSun, aim, s, project, shi
     const on = smooth((rig.deep - 0.82) / 0.18);
     fade(d.home, on);
     if (on > 0.01) {
-      project(HOME, cur, at);
+      project(rig.obj.sun.position, cur, at);
       d.home.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
     }
   }

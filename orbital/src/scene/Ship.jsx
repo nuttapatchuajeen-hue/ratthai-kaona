@@ -185,6 +185,8 @@ function buildDish() {
 
 function panelled(params, { lines = 0.2, grain = 0.12, crinkle = 0 } = {}) {
   const m = new THREE.MeshStandardMaterial(params);
+  // three.js tells shaders apart by the text of onBeforeCompile, which is the same for every panelled material
+  m.customProgramCacheKey = () => `panelled ${lines} ${grain} ${crinkle}`;
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position;');
     s.fragmentShader = s.fragmentShader
@@ -225,7 +227,7 @@ function radiatorMaterial() {
 export function Ship() {
   const kit = useMemo(() => {
     const mats = {
-      hull: panelled({ color: 0xd9dbdc, roughness: 0.58, metalness: 0.08 }),
+      hull: panelled({ color: 0xd4d7d9, roughness: 0.6, metalness: 0.06 }, { lines: 0.24, grain: 0.05 }),
       foil: panelled({ color: 0xb98a3c, roughness: 0.36, metalness: 0.55 }, { lines: 0.05, grain: 0.18, crinkle: 0.55 }),
       truss: new THREE.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.5, metalness: 0.35 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.55, metalness: 0.4 }),

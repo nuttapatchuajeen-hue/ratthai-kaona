@@ -28,7 +28,7 @@ export function orbitPose(out, radial, along, r, pitchDown, roll) {
   return out;
 }
 
-const pa = new THREE.Vector3(), pb = new THREE.Vector3();
+const pa = new THREE.Vector3(), pb = new THREE.Vector3(), part = new THREE.Quaternion();
 /** Moves `a` towards `b`. With `arc`, the path bends around the planet at the origin instead of cutting through it. */
 export function blendPose(a, b, t, arc = false) {
   if (t <= 0) return a;
@@ -38,8 +38,7 @@ export function blendPose(a, b, t, arc = false) {
     pa.copy(a.p).divideScalar(ra);
     pb.copy(b.p).divideScalar(rb);
     q1.setFromUnitVectors(pa, pb);
-    const half = new THREE.Quaternion().slerp(q1, k);
-    pa.applyQuaternion(half);
+    pa.applyQuaternion(part.identity().slerp(q1, k));
     a.p.copy(pa).multiplyScalar(Math.exp(lerp(Math.log(ra), Math.log(rb), k)));
   } else a.p.lerp(b.p, k);
   a.q.slerp(b.q, k);
@@ -58,7 +57,7 @@ export function flightPoint(u, out) {
 }
 
 const f0 = new THREE.Vector3(), f1 = new THREE.Vector3();
-export function flightPose(out, u) {
+export function flightPose(out, u, stacked) {
   flightPoint(u, f0);
   flightPoint(u + 0.03, f1);
   out.p.copy(f0);
@@ -67,10 +66,10 @@ export function flightPose(out, u) {
   q1.setFromAxisAngle(v3.set(0, 0, 1), bank * DEG);
   out.q.multiply(q1);
   out.fov = 46;
-  out.cx = 0.5;
+  out.cx = stacked ? 0.5 : 0.66; // on wide screens the text has the left side to itself
   out.cy = 0.5;
   return out;
 }
 
-export const AUBADE_FLYBY = new THREE.Vector3(3.5, -0.35, FLIGHT_START - FLIGHT_LENGTH - 7.5);
-export const HOME = new THREE.Vector3(0, 0, 0);
+export const AUBADE_FLYBY = new THREE.Vector3(1.6, 0.14, FLIGHT_START - FLIGHT_LENGTH - 7.5);
+

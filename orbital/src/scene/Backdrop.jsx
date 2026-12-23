@@ -29,7 +29,7 @@ function buildStars(count) {
     v.set(r * Math.cos(lon), y, r * Math.sin(lon)).applyQuaternion(galaxyTurn);
     pos.set([v.x, v.y, v.z], i * 3);
     // few bright stars, very many faint ones
-    const flux = Math.min(0.10 * Math.pow(1 - rnd(), -0.62), 5);
+    const flux = Math.min(0.15 * Math.pow(1 - rnd(), -0.62), 5);
     starColour(rnd(), c);
     const b = Math.min(flux, 1);
     col.set([c.r * b, c.g * b, c.b * b], i * 3);
@@ -61,7 +61,8 @@ export function Backdrop({ small }) {
           float a = exp(-d * d * 3.2) * (1.0 - smoothstep(0.8, 1.0, d));
           gl_FragColor = vec4(vC * a * uGain, 1.0);
         }`,
-      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      // drawn after the solid objects and as far away as possible, so worlds, ship and rocks hide the stars behind them
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     });
     const galaxyMat = new THREE.ShaderMaterial({
       uniforms: { tMap: { value: null }, uTurn: { value: new THREE.Matrix3() }, uGain: { value: 0 } },
@@ -106,7 +107,8 @@ export function Sun() {
         float disc = 1.0 - smoothstep(0.020, 0.030, d);
         float glare = 0.0042 / (d * d + 0.0032) * (1.0 - smoothstep(0.30, 1.0, d));
         vec3 c = vec3(disc * 1.2) + uTint * glare;
-        gl_FragColor = vec4(c * uShow, 1.0);
+        float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        gl_FragColor = vec4(max(c * uShow + (n - 0.5) / 255.0, 0.0), 1.0); // the noise hides banding in the glare
       }`,
     transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
   }), []);

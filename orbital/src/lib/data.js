@@ -13,19 +13,19 @@ export const WORLDS = {
   earth: {
     id: 'earth',
     name: 'Earth',
-    slotLabel: 'Earth',
+    note: 'Home. Every distance on this page is measured from here.',
     radiusKm: 6371,
     gm: 398600.4,
     rel: 1,
     dayHours: 23.934,
     lon: 74,
     lat: 16,
-    sunBearing: 292,
+    sunBearing: 280,
     phase: 80,
     craft: { name: 'Assembly dock', alt: 408 },
     orbits: [
       { a: 1.064, inc: 51.6, node: 20, phase: 0.1 },
-      { a: 1.33, inc: 97, node: 64, phase: 0.55 },
+      { a: 1.2, inc: 97, node: 64, phase: 0.55 },
       { a: 1.62, inc: 24, node: 200, phase: 0.8 },
     ],
     sites: [
@@ -75,18 +75,18 @@ export const WORLDS = {
   mars: {
     id: 'mars',
     name: 'Mars',
-    slotLabel: 'Mars',
+    note: 'Eight months away by ship. A message home takes 13 minutes.',
     radiusKm: 3390,
     gm: 42828.4,
     rel: 3390 / 6371,
     dayHours: 24.623,
     lon: 292,
     lat: 6,
-    sunBearing: 286,
+    sunBearing: 278,
     phase: 66,
     craft: { name: 'Kittiwake, parked', alt: 400 },
     orbits: [
-      { a: 1.118, inc: 74, node: 30, phase: 0.2 },
+      { a: 1.118, inc: 74, node: 78, phase: 0.2 },
       { a: 1.5, inc: 93, node: 118, phase: 0.62 },
     ],
     sites: [
@@ -136,7 +136,7 @@ export const WORLDS = {
   aubade: {
     id: 'aubade',
     name: 'Aubade',
-    slotLabel: 'Aubade',
+    note: 'Fifty-seven years away by sail. A message home takes 11.4 years.',
     radiusKm: 7700, // 1.21 Earth radii
     gm: 398600.4 * 1.6, // 1.6 Earth masses → 10.7 m/s² at the surface
     rel: 7700 / 6371,
@@ -168,8 +168,8 @@ export const WORLDS = {
         id: 'eye',
         name: 'The Eye',
         place: 'Noon ocean',
-        lat: -4,
-        lon: 6,
+        lat: 0,
+        lon: 0, // longitudes are counted from the point right under the star
         role: 'Storm watch',
         text: 'Open water under a star that is always overhead. The storm above it has nowhere to drift, so it turns in place.',
         facts: [['Temperature', '38 °C'], ['Storm width', '4,100 km']],

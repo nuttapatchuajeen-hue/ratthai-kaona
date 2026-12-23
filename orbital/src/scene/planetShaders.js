@@ -234,6 +234,7 @@ void main(){
   gl_FragColor = vec4(L, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   gl_FragColor.a = clamp(1.0 - dot(T, vec3(0.3333)), 0.0, 1.0);
 }
 `;
@@ -388,7 +389,7 @@ void main(){
   float clumps = 0.55 + 0.75 * fbm(q * 5.0 + 7.0, 6);
   float dust = smoothstep(-0.12, 0.42, fbm(vec3(q.x * 3.2, q.y * 11.0, q.z * 3.2) + 21.0, 7) + 0.34 * exp(-pow(b / 0.052, 2.0)));
   float glow = (disc * 0.55 * clumps + bulge * 0.95) * (1.0 - 0.80 * dust * smoothstep(0.42, 0.0, abs(b)));
-  vec3 col = mix(vec3(0.50, 0.62, 0.86), vec3(1.0, 0.86, 0.68), clamp(bulge * 1.5 + 0.12, 0.0, 1.0));
+  vec3 col = mix(vec3(0.46, 0.60, 0.90), vec3(0.86, 0.80, 0.80), clamp(bulge * 1.4 + 0.08, 0.0, 1.0));
   oCol = vec4(col * max(glow, 0.0), 1.0);
 }
 `;

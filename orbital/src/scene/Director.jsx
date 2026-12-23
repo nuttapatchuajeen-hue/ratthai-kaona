@@ -3,12 +3,12 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import * as THREE from 'three';
-import { rig, heroLayout } from '../lib/rig.js';
+import { rig } from '../lib/rig.js';
+import { relayout } from '../lib/story.js';
 import { useStore } from '../lib/store.js';
-import { WORLDS, ORDER, LINEUP, EVENTS, CLOCK } from '../lib/data.js';
-import { DEG, clamp, lerp, smooth, faceQuat, sunVector, lonLatToVec, vecToLonLat, wrap180, wrap360 } from '../lib/geo.js';
+import { WORLDS, ORDER, LINEUP, CLOCK } from '../lib/data.js';
+import { DEG, clamp, lerp, smooth, faceQuat, sunVector, vecToLonLat, wrap180 } from '../lib/geo.js';
 import { makePose, blendPose, orbitPose, lookQuat, flightPose, focal, AUBADE_FLYBY } from './poses.js';
-import { SHIP_ANCHORS } from './Ship.jsx';
 import { lineRes } from './lines.js';
 import { updateOverlay } from '../hud/overlay.js';
 
@@ -21,7 +21,9 @@ const cur = makePose(), hero = makePose(), mission = makePose(), craft = makePos
 const craftBase = makePose();
 const t0 = V(), t1 = V(), t2 = V(), t3 = V(), camInv = Q(), qa = Q(), qb = Q(), qc = Q();
 const mat4 = new THREE.Matrix4();
-const sceneSun = V(), sunHero = V(), sunNext = V();
+const sceneSun = V(), sunHero = V(), sunNext = V(), sunBefore = V();
+const lit = { world: null, k: 1 }; // hand-over of the light when the visitor changes worlds
+const tilt = new THREE.Euler();
 
 // ───────────────────────── fixed directions of the set
 const RADIAL = new THREE.Vector3(0, 0.70, 0.714).normalize();
@@ -61,8 +63,9 @@ export function turnWorld(s, dLon, dLat) {
 function poseHero(out) {
   const L = rig.hero;
   const inspect = smooth((rig.zoom - 1.12) / 0.9);
-  const cx = lerp(L.cx, rig.w * 0.5, inspect * (L.stacked ? 1 : 0.92));
-  const cy = lerp(L.cy, rig.h * (L.stacked ? 0.44 : 0.5), inspect);
+  const cx = lerp(L.cx, rig.w * 0.5, inspect * (L.stacked ? 1 : 0.92 * (1 - rig.dossier)));
+  let cy = lerp(L.cy, rig.h * (L.stacked ? 0.44 : 0.5), inspect);
+  if (L.stacked) cy -= rig.scrollY; // on a phone the headline sits under the planet, so they leave together
   out.fov = 28;
   const f = focal(out.fov, rig.h);
   const arrive = 1 - Math.pow(1 - rig.intro, 3);
@@ -89,27 +92,27 @@ function poseMission(out) {
 }
 
 function poseCraft(out) {
-  orbitPose(craftBase, CRAFT_RADIAL, CRAFT_ALONG, 2.05, 49, 0);
+  orbitPose(craftBase, CRAFT_RADIAL, CRAFT_ALONG, 2.05, rig.hero.stacked ? 18 : 49, 0); // on a phone the planet would be behind the text
   // the ship hangs at a fixed spot in front of this pose; the camera moves around it
   const ship = rig.obj.ship?.group;
   const i = clamp(rig.part, 0, FRAMING.length - 1), i0 = Math.floor(i), i1 = Math.min(i0 + 1, FRAMING.length - 1), k = i - i0;
   const F = (key) => lerp(FRAMING[i0][key], FRAMING[i1][key], k);
   const stacked = rig.hero.stacked;
   t0.set(0, 0, -1.9).applyQuaternion(craftBase.q).add(craftBase.p); // ship centre
-  qa.setFromEuler(new THREE.Euler(-0.10, 0.36, 0.10)); // nose towards the right and slightly towards us
+  qa.setFromEuler(tilt.set(-0.10, 0.36, 0.10, 'XYZ')); // nose towards the right and slightly towards us
   qb.copy(craftBase.q).multiply(qa);
   if (ship) { ship.position.copy(t0); ship.quaternion.copy(qb); ship.scale.setScalar(SHIP_SCALE); }
 
   const yaw = (F('yaw') + rig.px * 3.5) * DEG, pitch = (F('pitch') - rig.py * 2.5) * DEG;
-  qc.setFromEuler(new THREE.Euler(-pitch, yaw, 0, 'YXZ'));
-  const dist = F('dist') * (stacked ? 2.05 : 1.55);
+  qc.setFromEuler(tilt.set(-pitch, yaw, 0, 'YXZ'));
+  const dist = stacked ? lerp(F('dist'), 1.2, 0.5) * 2.15 : F('dist') * 1.55;
   t1.set(F('x') * SHIP_SCALE, 0, 0).applyQuaternion(qb).multiplyScalar(stacked ? 1 : 0.8).add(t0); // focus point
   t2.set(0, 0, dist).applyQuaternion(qc).applyQuaternion(craftBase.q);
   out.p.copy(t1).add(t2);
   out.q.copy(craftBase.q).multiply(qc);
   out.fov = 34;
-  out.cx = stacked ? 0.5 : 0.66;
-  out.cy = stacked ? 0.30 : 0.50;
+  out.cx = stacked ? 0.5 : 0.69;
+  out.cy = stacked ? 0.275 : 0.50;
   return out;
 }
 
@@ -121,13 +124,23 @@ function poseDest(out) {
   return out;
 }
 
+const HOME = new THREE.Vector3(0.055, 0.012, 1); // where the Sun lies, looking back from Aubade
+
 function poseDeep(out) {
-  out.p.set(0.4, 0.7, AUBADE_FLYBY.z - 5.4);
+  out.p.set(AUBADE_FLYBY.x - 3.1, AUBADE_FLYBY.y + 1.05, AUBADE_FLYBY.z - 5.4);
   qa.setFromAxisAngle(Y, Math.PI);
   out.q.copy(qa);
   out.fov = 44;
-  out.cx = rig.hero.stacked ? 0.5 : 0.36;
-  out.cy = rig.hero.stacked ? 0.16 : 0.30;
+  const f = focal(out.fov, rig.h), { left, top } = rig.join ?? { left: rig.w, top: 150 };
+  if (rig.hero.stacked) {
+    // half-way between the nav and the heading; the form needs the room, so home scrolls away with the page
+    out.cx = 0.5;
+    out.cy = ((60 + top) / 2 + HOME.y * f - rig.past) / rig.h;
+  } else {
+    // home and its label, 150 px together, stay clear of the text on their right
+    out.cx = Math.min(0.36, (left - 24 - 150 + HOME.x * f) / rig.w);
+    out.cy = 0.30;
+  }
   return out;
 }
 
@@ -153,14 +166,13 @@ const spot = { x: 0, y: 0, depth: 0 };
 
 /** Where each destination stands in the size comparison, in world units. */
 function lineupSlot(id, out) {
-  const L = rig.hero, cols = rig.columns, i = LINEUP.indexOf(id);
+  const cols = rig.columns, i = LINEUP.indexOf(id);
   const f = focal(24, rig.h);
   let sx, sy, px;
-  if (cols) { sx = cols.x[i]; sy = cols.y; px = cols.px; }
+  if (cols) { sx = cols.x[i]; sy = cols.y - rig.scrollY; px = cols.px; }
   else { sx = rig.w * (0.2 + 0.3 * i); sy = rig.h * 0.32; px = rig.h * 0.13; }
   poseDest(dest);
-  toWorld(sx, sy, f / px, dest, out);
-  return L;
+  return toWorld(sx, sy, f / px, dest, out);
 }
 
 // ───────────────────────── frame
@@ -169,16 +181,14 @@ const pick = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const aim = { lon: 0, lat: 0, on: 0, dir: V() };
 const hitBall = new THREE.Sphere(V(), 1);
+let ticks = 0;
 
 export function Director() {
   const { gl, size } = useThree();
 
   useEffect(() => {
-    rig.w = size.width; rig.h = size.height;
-    rig.hero = heroLayout(size.width, size.height);
     lineRes.value.set(size.width, size.height);
-    useStore.getState().set({ stacked: rig.hero.stacked });
-    window.dispatchEvent(new Event('orbital:layout'));
+    relayout(size.width, size.height);
   }, [size.width, size.height]);
 
   useFrame((state, delta) => {
@@ -227,7 +237,7 @@ export function Director() {
     if (rig.craft > 0) blendPose(cur, poseCraft(craft), rig.craft, true);
     if (rig.dest > 0) blendPose(cur, poseDest(dest), rig.dest);
     if (rig.belt > 0) {
-      flightPose(belt, rig.flight);
+      flightPose(belt, rig.flight, rig.hero.stacked);
       if (rig.belt < 1) {
         // slip through the gap between the first two worlds
         lineupSlot('earth', t0); lineupSlot('mars', t1);
@@ -240,7 +250,7 @@ export function Director() {
         cur.cx = lerp(cur.cx, belt.cx, k); cur.cy = lerp(cur.cy, belt.cy, k);
       } else { cur.p.copy(belt.p); cur.q.copy(belt.q); cur.fov = belt.fov; cur.cx = belt.cx; cur.cy = belt.cy; }
       if (!still) {
-        qa.setFromEuler(new THREE.Euler(rig.py * -0.035 * rig.belt, rig.px * -0.05 * rig.belt, 0));
+        qa.setFromEuler(tilt.set(rig.py * -0.035 * rig.belt, rig.px * -0.05 * rig.belt, 0, 'XYZ'));
         cur.q.multiply(qa);
       }
     }
@@ -253,7 +263,7 @@ export function Director() {
       cur.q.slerp(qb.identity(), Math.min(1, k * 3)).premultiply(qa);
       cur.fov = lerp(cur.fov, deep.fov, k);
       cur.cx = lerp(cur.cx, deep.cx, k); cur.cy = lerp(cur.cy, deep.cy, k);
-      if (!still) { qa.setFromEuler(new THREE.Euler(rig.py * -0.01, rig.px * -0.016, 0)); cur.q.multiply(qa); }
+      if (!still) { qa.setFromEuler(tilt.set(rig.py * -0.01, rig.px * -0.016, 0, 'XYZ')); cur.q.multiply(qa); }
     }
 
     camera.position.copy(cur.p);
@@ -270,13 +280,15 @@ export function Director() {
     faceQuat(chosen.lon, chosen.lat, qa);
     if (locked) sunHero.copy(X).applyQuaternion(qa);
     else sunVector(chosen.bearing, lerp(168, chosen.phase, rig.intro), sunHero);
+    if (lit.world !== s.world) { sunBefore.copy(sceneSun); lit.k = lit.world ? 0 : 1; lit.world = s.world; }
+    if (lit.k < 1) { lit.k = Math.min(1, lit.k + dt / (still ? 0.01 : 1.5)); sunHero.lerpVectors(sunBefore, sunHero, smooth(lit.k)).normalize(); }
     sceneSun.copy(sunHero);
     const towards = (v, k) => { if (k > 0) sceneSun.lerp(v, smooth(k)).normalize(); };
     // sunrise: just under the horizon at first, then clear of it
     {
       const down = lerp(47.6, 41.6, smooth(rig.sunrise * 1.25)) * DEG;
       sunNext.copy(ALONG).applyAxisAngle(SIDE, -2 * DEG).multiplyScalar(Math.cos(down)).addScaledVector(RADIAL, -Math.sin(down));
-      sunNext.applyAxisAngle(RADIAL, (rig.hero.stacked ? -5 : -13) * DEG);
+      sunNext.applyAxisAngle(RADIAL, (rig.hero.stacked ? -5 : -25) * DEG);
       towards(sunNext, rig.mission);
     }
     towards(t0.set(-0.62, 0.62, 0.46).normalize(), rig.craft);
@@ -285,6 +297,7 @@ export function Director() {
 
     // ── place the worlds
     const flying = rig.flight > 0.55 || rig.deep > 0;
+    const nearing = Math.max(Math.pow(clamp((rig.flight - 0.875) / 0.125, 0, 1), 2.2), rig.deep > 0 ? 1 : 0);
     for (const id of ORDER) {
       const o = rig.obj[id];
       if (!o) continue;
@@ -305,8 +318,11 @@ export function Director() {
           project(t0.set(0, 0, 0), cur, spot);
           const near = f / spot.depth;
           const size = lerp(rpx, near, k);
-          const bow = Math.sin(k * Math.PI) * rig.h * 0.10 * (s.world === id ? -1 : 1);
-          toWorld(lerp(slot.x, spot.x, k), lerp(slot.y - rig.scrollY, spot.y, k) + bow, f / size, cur, g.position);
+          const arriving = s.world === id ? 1 : 0;
+          w.arriving = damp(w.arriving ?? arriving, arriving, 7, dt);
+          const mid = Math.sin(k * Math.PI), bow = mid * rig.h * 0.10 * (1 - 2 * w.arriving);
+          scale = 1 + mid * 1.2 * (1 - w.arriving); // further away by the same factor: same size, but behind the one coming in
+          toWorld(lerp(slot.x, spot.x, k), lerp(slot.y - rig.scrollY, spot.y, k) + bow, (f / size) * scale, cur, g.position);
           show = rpx > 0.4 && slot.y - rig.scrollY > -80;
         }
       } else if (!flying) {
@@ -324,9 +340,10 @@ export function Director() {
           show = inn > 0;
         }
       } else if (id === 'aubade') {
+        // far away and small look the same from here, so scale does the work of distance
         g.position.copy(AUBADE_FLYBY);
-        scale = 1.75;
-        show = true;
+        scale = 1.75 * nearing;
+        show = nearing > 0.004;
         faceQuat(28, 12, qa);
         qb.setFromAxisAngle(Y, Math.PI * 0.62);
         qa.premultiply(qb);
@@ -335,7 +352,9 @@ export function Director() {
       g.visible = show;
       if (!show) continue;
       g.scale.setScalar(scale);
+      o.setTiny((focal(cur.fov, rig.h) * scale) / t3.copy(g.position).sub(cur.p).length() < 90);
       const u = o.uniforms;
+      if (id !== s.world) u.uAim.value.w = 0;
 
       if (d.locked) {
         // its star never moves over the ground, so once the set has its own sun, turn the whole world to match
@@ -407,19 +426,18 @@ export function Director() {
     const ship = rig.obj.ship?.group;
     const shipOn = rig.craft > 0.02 && rig.dest < 0.75;
     if (ship) {
-      if (shipOn && !(rig.craft > 0)) poseCraft(craft);
       ship.visible = shipOn;
       if (shipOn) {
         if (rig.obj.shipRing && !still) rig.obj.shipRing.rotation.x = rig.t * 0.3665; // 3.5 rpm, in real time
-        gl.shadowMap.needsUpdate = true;
+        gl.shadowMap.needsUpdate = ++ticks % 3 === 0; // the ring turns slowly: a third of the frames is plenty
       }
     }
 
     // ── belt and route
-    const beltOn = rig.belt > 0.05;
+    const beltOn = rig.belt > 0.05 && rig.deep < 0.02; // by then the rocks are behind us, and home should be a single light
     if (rig.obj.belt) {
       rig.obj.belt.group.visible = beltOn;
-      if (beltOn) rig.obj.belt.spin(still ? 0 : rig.t);
+      if (beltOn) rig.obj.belt.spin(still ? 0 : rig.t, cur.p.z);
     }
     if (rig.obj.route) {
       const r = rig.obj.route, show = smooth((rig.belt - 0.35) / 0.5) * (1 - smooth(rig.deep * 2.5));
@@ -452,7 +470,7 @@ export function Director() {
     const sun = rig.obj.sun;
     if (sun) {
       const world = chosenObj?.group;
-      const dir = rig.deep > 0.05 ? t1.set(0.055, 0.012, 1).normalize() : sceneSun;
+      const dir = rig.deep > 0.05 ? t1.copy(HOME).normalize() : sceneSun;
       let seen = 1;
       if (world?.visible && rig.dest <= 0) {
         t0.copy(world.position).sub(cur.p);
@@ -479,5 +497,3 @@ export function Director() {
 
   return null;
 }
-
-export { SHIP_ANCHORS, aim };
