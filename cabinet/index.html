@@ -909,11 +909,17 @@ const PHOTOS = {
   "พลพีร์ สุวรรณฉวี":"14-1.jpg","เจเศรษฐ์ ไทยเศรษฐ์":"14-2.jpg","วรศิษฎ์ เลียงประสิทธิ์":"14-3.jpg","รุทธพล เนาวรัตน์":"15-1.jpg","จุลพันธ์ อมรวิวัฒน์":"16-1.jpg",
   "ซาบีดา ไทยเศรษฐ์":"17-1.jpg","ยศชนัน วงศ์สวัสดิ์":"18-1.jpg","ประเสริฐ จันทรรวงทอง":"19-1.jpg","อัครนันท์ กัณณ์กิตตินันท์":"19-2.jpg","พัฒนา พร้อมพัฒน์":"21-1.jpg","วราวุธ ศิลปอาชา":"22-1.png"
 };
+/* ข้อมูลมาจากฐานข้อมูลที่แก้ผ่านหน้าแอดมินได้ → ต้องผ่าน cabEsc() ทุกครั้งก่อนใส่ใน innerHTML (กัน XSS) */
+function cabEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* ลิงก์แหล่งอ้างอิง: รับเฉพาะ http(s) — กัน javascript: */
+function cabUrl(u){ const s = String(u||"").trim(); return /^https?:\/\//i.test(s) ? s : ""; }
+/* ชื่อไฟล์รูป: รับเฉพาะชื่อไฟล์ล้วนใน cabinet/photos/ */
+function cabPhoto(f){ return /^[\w-]+\.(jpe?g|png|webp)$/i.test(f||"") ? f : ""; }
 function portrait(name){
   const f = PHOTOS[name];
   const cls = "portrait" + (f ? "" : " no-photo");
-  const img = f ? `<img class="pf" src="../cabinet/photos/${f}" alt="${name}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.classList.add('no-photo');this.remove()">` : "";
-  return `<div class="${cls}">${img}<span class="mono">${monogram(name)}</span></div>`;
+  const img = f ? `<img class="pf" src="../cabinet/photos/${cabEsc(f)}" alt="${cabEsc(name)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.classList.add('no-photo');this.remove()">` : "";
+  return `<div class="${cls}">${img}<span class="mono">${cabEsc(monogram(name))}</span></div>`;
 }
 /* รองนายกรัฐมนตรี 7 ท่านของ ครม.66 (2 ท่านหลังคุมเฉพาะรองนายกฯ ไม่มีกระทรวง) */
 const DEPUTY_PM = new Set(["พิพัฒน์ รัชกิจประการ","ทรงศักดิ์ ทองศรี","เอกนิติ นิติทัณฑ์ประภาศ","สีหศักดิ์ พวงเกตุแก้ว","ศุภจี สุธรรมพันธุ์","ปกรณ์ นิลประพันธ์","ยศชนัน วงศ์สวัสดิ์"]);
@@ -1003,8 +1009,8 @@ function renderPmCard(){
       ${portrait(pm.name)}
       <div class="pm-meta">
         <div class="role">นายกรัฐมนตรี · คนที่ ๓๒ · สมัยที่ ๒</div>
-        <div class="name">${pm.name}</div>
-        <div class="pos">${pmPos}</div>
+        <div class="name">${cabEsc(pm.name)}</div>
+        <div class="pos">${cabEsc(pmPos)}</div>
         <div class="pm-foot">
           <span class="pill">สำนักนายกรัฐมนตรี</span>
           <span class="mc-more">ดูประวัติ <span class="ar" aria-hidden="true">›</span></span>
@@ -1039,9 +1045,9 @@ function buildChips(){
     const pImg = svg ? `../hub/images/ministries/${svg}` : (lead && PHOTOS[lead] ? `../cabinet/photos/${PHOTOS[lead]}` : "");
     const pMode = svg ? "logo" : "portrait";
     const pAttrs = pImg
-      ? ` data-preview-img="${pImg}" data-preview-mode="${pMode}" data-preview-accent="gold" data-preview-tag="${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน" data-preview-title="${m.name}" data-preview-sub="${lead ? lead + " · " : ""}${m.desc}"`
+      ? ` data-preview-img="${cabEsc(pImg)}" data-preview-mode="${pMode}" data-preview-accent="gold" data-preview-tag="${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน" data-preview-title="${cabEsc(m.name)}" data-preview-sub="${cabEsc((lead ? lead + " · " : "") + m.desc)}"`
       : "";
-    html += `<div class="chip" data-f="${m.id}"${pAttrs}>${m.short}</div>`;
+    html += `<div class="chip" data-f="${cabEsc(m.id)}"${pAttrs}>${cabEsc(m.short)}</div>`;
   });
   chipsEl.innerHTML = html;
   chipsEl.querySelectorAll(".chip").forEach(c=>{
@@ -1083,17 +1089,17 @@ function renderRoster(){
   grid.innerHTML = list.map(r=>{
     const party = partyShort(r.name);
     return `
-    <div class="mcard ${r.role==="pm"?"is-pm":""}" data-nm="${r.name}" tabindex="0" role="button" aria-label="ดูประวัติ ${r.name}">
+    <div class="mcard ${r.role==="pm"?"is-pm":""}" data-nm="${cabEsc(r.name)}" tabindex="0" role="button" aria-label="ดูประวัติ ${cabEsc(r.name)}">
       <div class="mc-top">
         ${portrait(r.name)}
         <div class="mc-info">
-          <div class="nm">${r.name}</div>
-          <div class="rl">${roleShort(r.role, r.name)}</div>
-          <div class="mn">${r.mshort}</div>
+          <div class="nm">${cabEsc(r.name)}</div>
+          <div class="rl">${cabEsc(roleShort(r.role, r.name))}</div>
+          <div class="mn">${cabEsc(r.mshort)}</div>
         </div>
       </div>
       <div class="mc-foot">
-        ${party ? `<span class="mc-party ${partyClass(party)}"><i class="pdot" aria-hidden="true"></i>${party}</span>` : ""}
+        ${party ? `<span class="mc-party ${partyClass(party)}"><i class="pdot" aria-hidden="true"></i>${cabEsc(party)}</span>` : ""}
         <span class="mc-more">ดูประวัติ <span class="ar" aria-hidden="true">›</span></span>
       </div>
     </div>`;
@@ -1274,14 +1280,14 @@ function renderMinistryDirectory(){
     const leadRole = m.ministers[0] && m.ministers[0][1];
     const photo = lead && PHOTOS[lead];
     const pAttrs = photo
-      ? ` data-preview-img="../cabinet/photos/${photo}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${m.short}" data-preview-title="${lead}" data-preview-sub="${roleShort(leadRole, lead)} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
+      ? ` data-preview-img="../cabinet/photos/${cabEsc(photo)}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${cabEsc(m.short)}" data-preview-title="${cabEsc(lead)}" data-preview-sub="${cabEsc(roleShort(leadRole, lead))} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
       : "";
     return `
-    <div class="minrow" data-f="${m.id}"${pAttrs}>
-      <div class="mid">${m.id}</div>
+    <div class="minrow" data-f="${cabEsc(m.id)}"${pAttrs}>
+      <div class="mid">${cabEsc(m.id)}</div>
       <div>
-        <div class="mtitle">${m.name}</div>
-        <div class="mdesc">${m.desc}</div>
+        <div class="mtitle">${cabEsc(m.name)}</div>
+        <div class="mdesc">${cabEsc(m.desc)}</div>
       </div>
       <div class="mstat">
         <div class="a">${m.ministers.length}</div>
@@ -1422,7 +1428,6 @@ links.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{
   const headEl = ov.querySelector(".pf-head");
   const bodyEl = ov.querySelector(".pf-body");
 
-  function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
   function rows(b){
     const items = [
       ["พรรคการเมือง", b.party],
@@ -1433,7 +1438,7 @@ links.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{
       ["ประวัติ / ตำแหน่งที่ผ่านมา", b.exp]
     ];
     return items.filter(([k,v])=> v && v!=="ไม่ระบุ")
-      .map(([k,v])=>`<div class="pf-row"><div class="pf-k">${k}</div><div class="pf-v">${esc(v)}</div></div>`).join("");
+      .map(([k,v])=>`<div class="pf-row"><div class="pf-k">${k}</div><div class="pf-v">${cabEsc(v)}</div></div>`).join("");
   }
 
   let lastFocus = null;
@@ -1445,12 +1450,13 @@ links.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{
     const dispName = (b.rank ? b.rank+" " : "") + name;
     headEl.innerHTML = `${portrait(name)}
       <div class="pf-id">
-        <div class="pf-name">${dispName}</div>
-        <div class="pf-role">${fullRole}</div>
-        ${r ? `<span class="pf-pill">${r.mname}</span>` : ""}
+        <div class="pf-name">${cabEsc(dispName)}</div>
+        <div class="pf-role">${cabEsc(fullRole)}</div>
+        ${r ? `<span class="pf-pill">${cabEsc(r.mname)}</span>` : ""}
       </div>`;
     let html = rows(b) || `<div class="pf-note">ยังไม่มีข้อมูลประวัติเชิงลึกของบุคคลนี้</div>`;
-    if(b.src) html += `<a class="pf-src" href="${b.src}" target="_blank" rel="noopener">แหล่งอ้างอิง ↗</a>`;
+    const src = cabUrl(b.src);
+    if(src) html += `<a class="pf-src" href="${cabEsc(src)}" target="_blank" rel="noopener">แหล่งอ้างอิง ↗</a>`;
     html += `<div class="pf-note">ข้อมูลจากวิกิพีเดียภาษาไทย/สื่อสาธารณะ · อายุคำนวณ ณ พ.ศ. 2569</div>`;
     bodyEl.innerHTML = html;
     lastFocus = document.activeElement;
@@ -1507,7 +1513,7 @@ renderRoster();
         if (!byMin.has(p.ministry_id)) byMin.set(p.ministry_id, []);
         byMin.get(p.ministry_id).push([p.full_name, p.role_code]);
         if (p.is_deputy_pm) DEPUTY_PM.add(p.full_name);
-        if (p.photo_file) PHOTOS[p.full_name] = p.photo_file;
+        if (cabPhoto(p.photo_file)) PHOTOS[p.full_name] = p.photo_file;
         BIO[p.full_name] = {
           rank: p.rank_title || "",
           party: p.party || "",
