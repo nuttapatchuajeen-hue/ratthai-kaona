@@ -11,10 +11,10 @@
 (function () {
   'use strict';
 
-  /* ปิดบนอุปกรณ์สัมผัส (ไม่มี hover) และโหมดลดการเคลื่อนไหว */
+  /* ปิดบนอุปกรณ์สัมผัสล้วน (ไม่มีเมาส์) · โหมดลดการเคลื่อนไหวยังแสดงการ์ดได้แต่ปิดแอนิเมชันลอย */
   if (!window.matchMedia) return;
-  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) return;
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* หา path รากของโปรเจกต์จากสคริปต์นี้ เพื่ออ้างอิงตรากระทรวงจากทุกโฟลเดอร์ได้แม่นยำ */
   var me = document.currentScript || document.querySelector('script[src*="hover-preview.js"]');
@@ -108,6 +108,27 @@
       tag: 'OPEN SOURCE', color: '#6E5494',
       title: 'GitHub',
       sub: 'ซอร์สโค้ดและคลังข้อมูลเปิดของโครงงาน'
+    },
+    'simplemaps.com': {
+      tag: 'GIS MAP', color: '#00A8E8',
+      icon: '<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>',
+      title: 'SimpleMaps · Thailand GIS Map',
+      sub: 'แผนที่เวกเตอร์ SVG พิกัด 77 จังหวัดประเทศไทยสำหรับแสดงผลข้อมูล'
+    },
+    'ilaw.or.th': {
+      tag: 'องค์กรภาคประชาสังคม', color: '#FF6A13',
+      title: 'iLaw (โครงการอินเทอร์เน็ตเพื่อกฎหมายประชาชน)',
+      sub: 'ติดตามข้อมูลกฎหมาย รัฐธรรมนูญ ประชามติ และสถิติการเลือกตั้ง'
+    },
+    'sso.go.th': {
+      tag: 'ราชการ .GO.TH', color: '#0066B3',
+      title: 'สำนักงานประกันสังคม (สปส.)',
+      sub: 'ข้อมูลสิทธิประโยชน์และรายงานผลเลือกตั้งคณะกรรมการประกันสังคม'
+    },
+    'theyworkforus.elect.in.th': {
+      tag: 'OPEN PARLIAMENT', color: '#00B4D8',
+      title: 'They Work For Us · ELECT',
+      sub: 'ฐานข้อมูลเปิดติดตามการทำงาน ประวัติ และมติโหวตของนักการเมืองไทย'
     }
   };
 
@@ -238,15 +259,18 @@
       '<div class="hp-webbar">' +
         '<span class="hp-webdots" aria-hidden="true"><i></i><i></i><i></i></span>' +
         '<span class="hp-weburl">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
+          '<img class="hp-webfav" alt="" decoding="async" />' +
+          '<svg class="hp-weblock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
           '<span class="hp-webhost"></span>' +
         '</span>' +
         '<span class="hp-webext" aria-hidden="true">↗</span>' +
       '</div>' +
       '<div class="hp-media">' +
         '<span class="hp-tag"></span>' +
-        '<img alt="" decoding="async" />' +
+        '<img class="hp-img" alt="" decoding="async" />' +
         '<span class="hp-web-fallback" aria-hidden="true"></span>' +
+        '<img class="hp-webshot" alt="" decoding="async" referrerpolicy="no-referrer" />' +
+        '<span class="hp-webshot-load" aria-hidden="true"><i></i><span>กำลังโหลดพรีวิวเว็บจริง…</span></span>' +
       '</div>' +
       '<div class="hp-body">' +
         '<div class="hp-title"></div>' +
@@ -263,7 +287,10 @@
   if (document.body) mountCard();
   else document.addEventListener('DOMContentLoaded', mountCard);
 
-  var imgEl = card.querySelector('img');
+  var imgEl = card.querySelector('.hp-img');
+  var webShotEl = card.querySelector('.hp-webshot');
+  var webShotLoadText = card.querySelector('.hp-webshot-load span');
+  var webFavEl = card.querySelector('.hp-webfav');
   var tagEl = card.querySelector('.hp-tag');
   var titleEl = card.querySelector('.hp-title');
   var subEl = card.querySelector('.hp-sub');
@@ -279,6 +306,117 @@
   var rafId = 0;
   var isVisible = false;
   var currentSrc = '';
+  var currentFavSrc = '';
+  var shotCache = Object.create(null);
+  var shotFailed = Object.create(null);
+  var shotToken = 0;
+  var shotState = null;
+  var shotRetryTimer = 0;
+
+  var NON_HTML_RE = /\.(?:pdf|xlsx?|docx?|pptx?|zip|rar|7z|csv|json|xml|png|jpe?g|gif|webp|svg|mp3|mp4|wav|webm)(?:$|[?#])/i;
+
+  function canPreviewPage(url) {
+    if (!url || !/^https?:$/i.test(url.protocol)) return false;
+    if (NON_HTML_RE.test(url.pathname || '')) return false;
+    return true;
+  }
+
+  function mshotsUrl(targetUrl, retry) {
+    return 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(targetUrl) + '?w=600&h=375' + (retry ? '&r=' + retry : '');
+  }
+
+  function microlinkUrl(targetUrl) {
+    return 'https://api.microlink.io/?url=' + encodeURIComponent(targetUrl) + '&screenshot=true&meta=false&embed=screenshot.url';
+  }
+
+  function cancelWebShot() {
+    shotToken++;
+    shotState = null;
+    if (shotRetryTimer) {
+      clearTimeout(shotRetryTimer);
+      shotRetryTimer = 0;
+    }
+    card.classList.remove('has-shot', 'is-shot-loading');
+  }
+
+  function startWebShot(targetUrl) {
+    cancelWebShot();
+    if (!targetUrl || shotFailed[targetUrl]) return;
+    var token = shotToken;
+
+    if (shotCache[targetUrl]) {
+      shotState = { token: token, url: targetUrl, provider: 'cached', attempt: 0 };
+      if (webShotEl.src !== shotCache[targetUrl]) {
+        webShotEl.src = shotCache[targetUrl];
+      }
+      if (webShotEl.complete && webShotEl.naturalWidth > 0) {
+        card.classList.add('has-shot');
+      } else {
+        card.classList.add('is-shot-loading');
+      }
+      return;
+    }
+
+    card.classList.add('is-shot-loading');
+    shotState = { token: token, url: targetUrl, provider: 'mshots', attempt: 0 };
+    webShotEl.src = mshotsUrl(targetUrl, 0);
+  }
+
+  function advanceWebShot(st, isError) {
+    if (!st || st.token !== shotToken) return;
+    /* ถ้า mShots ยังเรนเดอร์ไม่เสร็จ (คืนภาพ placeholder 400x300) ให้ลองดึงซ้ำสูงสุด 3 ครั้ง */
+    if (!isError && st.provider === 'mshots' && st.attempt < 3) {
+      st.attempt++;
+      var delay = st.attempt === 1 ? 2000 : (st.attempt === 2 ? 2800 : 3500);
+      shotRetryTimer = setTimeout(function () {
+        if (!shotState || shotState.token !== st.token) return;
+        webShotEl.src = mshotsUrl(st.url, st.attempt + '_' + Date.now());
+      }, delay);
+      return;
+    }
+    /* ถ้า mShots ล้มเหลวหรือหมดรอบรอ ลองสลับไป Microlink screenshot */
+    if (st.provider === 'mshots') {
+      st.provider = 'microlink';
+      webShotEl.src = microlinkUrl(st.url);
+      return;
+    }
+    shotFailed[st.url] = true;
+    card.classList.remove('is-shot-loading', 'has-shot');
+  }
+
+  webShotEl.addEventListener('load', function () {
+    var st = shotState;
+    if (!st || st.token !== shotToken) return;
+    var w = webShotEl.naturalWidth || 0;
+    var h = webShotEl.naturalHeight || 0;
+    /* WordPress mShots คืน GIF ชั่วคราว 400x300 "Generating Preview" เมื่อยังไม่เคยแคช → รอแล้วดึงภาพจริงซ้ำ */
+    var isMshotsPlaceholder = st.provider === 'mshots' && w === 400 && h === 300;
+    if (w < 120 || h < 80 || isMshotsPlaceholder) {
+      advanceWebShot(st, false);
+      return;
+    }
+    shotCache[st.url] = webShotEl.src;
+    card.classList.remove('is-shot-loading');
+    card.classList.add('has-shot');
+    if (isVisible) {
+      computeTarget(mx, my);
+      scheduleTick();
+    }
+  });
+
+  webShotEl.addEventListener('error', function () {
+    var st = shotState;
+    if (!st || st.token !== shotToken) return;
+    advanceWebShot(st, true);
+  });
+
+  webFavEl.addEventListener('load', function () {
+    var tiny = webFavEl.naturalWidth <= 16 && webFavEl.naturalHeight <= 16 && card.getAttribute('data-local-img') !== '1';
+    card.classList.toggle('has-webfav', webFavEl.naturalWidth > 0 && !tiny);
+  });
+  webFavEl.addEventListener('error', function () {
+    card.classList.remove('has-webfav');
+  });
 
   function lookupWebMeta(host) {
     var clean = host.replace(/^www\./i, '').toLowerCase();
@@ -374,8 +512,12 @@
       else if (/\.ac\.th$/i.test(cleanHost)) crFallbackIcon = CAT_ICONS.edu;
       else if (/\.go\.th$/i.test(cleanHost)) crFallbackIcon = crFallbackIcon || CAT_ICONS.gov;
 
-      var crPath = (url.pathname && url.pathname !== '/') ? url.pathname.replace(/\/$/, '') : '';
-      if (crPath.length > 26) crPath = crPath.slice(0, 25) + '…';
+      var crPath = '';
+      if (url.pathname && url.pathname !== '/') {
+        try { crPath = decodeURIComponent(url.pathname).replace(/\/$/, ''); }
+        catch (e) { crPath = url.pathname.replace(/\/$/, ''); }
+        if (crPath.length > 26) crPath = crPath.slice(0, 25) + '…';
+      }
 
       return {
         img: crImg,
@@ -387,6 +529,7 @@
         color: crColor,
         side: el.getAttribute('data-preview-side') || '',
         host: cleanHost + crPath,
+        shotUrl: canPreviewPage(url) ? url.href : '',
         localImg: !!(crLocalImg || (crGovSvg && ROOT)),
         localSvg: !!(crGovSvg && ROOT),
         isAvatar: isAvatar,
@@ -419,6 +562,13 @@
       sub = meta.title + ' · ' + meta.sub;
     }
 
+    var displayPath = '';
+    if (url.pathname && url.pathname !== '/') {
+      try { displayPath = decodeURIComponent(url.pathname).replace(/\/$/, ''); }
+      catch (e) { displayPath = url.pathname.replace(/\/$/, ''); }
+      if (displayPath.length > 26) displayPath = displayPath.slice(0, 25) + '…';
+    }
+
     return {
       img: imgSrc,
       title: displayTitle,
@@ -428,7 +578,8 @@
       accent: el.getAttribute('data-preview-accent') || 'cyan',
       color: color,
       side: el.getAttribute('data-preview-side') || '',
-      host: url.hostname,
+      host: cleanHost + displayPath,
+      shotUrl: canPreviewPage(url) ? url.href : '',
       localImg: !!(govSvg && ROOT),
       localSvg: !!(govSvg && ROOT),
       isAvatar: false,
@@ -564,6 +715,12 @@
   }
 
   function scheduleTick() {
+    if (reducedMotion) {
+      curX = targetX;
+      curY = targetY;
+      applyTransform(curX, curY);
+      return;
+    }
     if (!rafId) rafId = requestAnimationFrame(tick);
   }
 
@@ -644,9 +801,27 @@
       }
     }
     if (webFootText) webFootText.textContent = tr('คลิกเพื่อเปิดเว็บไซต์ภายนอก');
+    if (webShotLoadText) webShotLoadText.textContent = tr('กำลังโหลดพรีวิวเว็บจริง…');
     tagEl.textContent = tr(info.tag);
     titleEl.textContent = tr(info.title);
     subEl.textContent = tr(info.sub);
+
+    if (info.mode === 'web') {
+      if (currentFavSrc !== info.img) {
+        currentFavSrc = info.img;
+        card.classList.remove('has-webfav');
+        webFavEl.src = info.img;
+      }
+      if (webFavEl.complete && webFavEl.naturalWidth > 0) {
+        var tinyFav = !info.localImg && webFavEl.naturalWidth <= 16 && webFavEl.naturalHeight <= 16;
+        card.classList.toggle('has-webfav', !tinyFav);
+      }
+      if (info.shotUrl) startWebShot(info.shotUrl);
+      else cancelWebShot();
+    } else {
+      card.classList.remove('has-webfav');
+      cancelWebShot();
+    }
 
     if (currentSrc !== info.img) {
       currentSrc = info.img;
@@ -681,6 +856,7 @@
 
   function hide() {
     restoreTitle();
+    cancelWebShot();
     activeEl = null;
     isVisible = false;
     card.classList.remove('is-visible');

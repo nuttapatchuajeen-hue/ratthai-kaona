@@ -51,15 +51,28 @@
 
   /* ── 2. Data Report Widget + Modal ── */
   var CSS = [
-    '#md-rep-fab{position:fixed;left:16px;bottom:16px;z-index:8800;display:inline-flex;align-items:center;gap:6px;',
-    'height:34px;padding:0 12px;border-radius:999px;cursor:pointer;font-family:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif;',
+    '#md-rep-fab{position:fixed;left:16px;bottom:16px;z-index:8800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;',
+    'height:34px;padding:0 12px;border-radius:999px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;',
+    'font-family:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif;',
     'font-size:12px;font-weight:600;letter-spacing:.01em;color:#CBE4F2;background:rgba(7,15,24,.78);',
     'border:1px solid rgba(0,229,255,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);',
-    'box-shadow:0 8px 24px -8px rgba(0,0,0,.65);transition:all .18s ease;opacity:.82}',
-    '#md-rep-fab:hover{opacity:1;color:#00E5FF;border-color:rgba(0,229,255,.75);transform:translateY(-1px);box-shadow:0 10px 26px -8px rgba(0,229,255,.28)}',
+    'box-shadow:0 8px 24px -8px rgba(0,0,0,.65);transition:color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease;opacity:.86}',
+    '#md-rep-fab:not(.md-rep-tuck):not(.md-rep-dragging):hover{opacity:1;color:#00E5FF;border-color:rgba(0,229,255,.75);box-shadow:0 10px 26px -8px rgba(0,229,255,.28)}',
+    '#md-rep-fab.md-rep-dragging{cursor:grabbing;opacity:1;border-color:rgba(0,229,255,.75)}',
+    '#md-rep-fab.md-rep-tuck{cursor:pointer;opacity:.92}',
+    '#md-rep-fab.md-rep-anim{transition:transform .26s cubic-bezier(.2,.8,.3,1.15),color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease}',
     'html[data-theme="light"] #md-rep-fab{background:rgba(248,251,255,.88);color:#1E3A4C;border-color:rgba(5,90,117,.26);box-shadow:0 8px 20px -8px rgba(15,23,42,.22)}',
-    'html[data-theme="light"] #md-rep-fab:hover{color:#055A75;border-color:#055A75}',
+    'html[data-theme="light"] #md-rep-fab:not(.md-rep-tuck):not(.md-rep-dragging):hover{color:#055A75;border-color:#055A75}',
     '#md-rep-fab svg{width:14px;height:14px;flex:none}',
+    '#md-rep-min{position:fixed;z-index:8801;width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;',
+    'cursor:pointer;background:rgba(13,23,34,.92);color:#9FB4C7;-webkit-tap-highlight-color:transparent;',
+    'box-shadow:0 4px 12px -4px rgba(0,0,0,.6),0 0 0 1px rgba(0,229,255,.24);transition:color .15s,background .15s}',
+    '#md-rep-min:hover{color:#00E5FF;background:rgba(22,36,52,.98)}',
+    'html[data-theme="light"] #md-rep-min{background:rgba(248,251,255,.95);color:#355164;box-shadow:0 4px 12px -4px rgba(15,23,42,.24),0 0 0 1px rgba(5,90,117,.24)}',
+    'html[data-theme="light"] #md-rep-min:hover{color:#055A75;background:#FFFFFF}',
+    '#md-rep-min svg{width:13px;height:13px;display:block}',
+    '#md-rep-min.md-hide{display:none}',
+    '#md-rep-min::after{content:"";position:absolute;inset:-4px;border-radius:50%}',
     '@media(max-width:640px){#md-rep-fab{left:10px;bottom:12px;height:31px;padding:0 10px;font-size:11.5px}#md-rep-fab span{display:none}}',
 
     '#md-rep-overlay{position:fixed;inset:0;z-index:2147483500;background:rgba(3,7,12,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);',
@@ -105,13 +118,191 @@
     var fab = document.createElement('button');
     fab.type = 'button';
     fab.id = 'md-rep-fab';
-    fab.title = 'แจ้งข้อมูลคลาดเคลื่อน / เสนอแก้ไข';
+    fab.title = 'แจ้งข้อมูลคลาดเคลื่อน / เสนอแก้ไข (ลากเพื่อย้ายตำแหน่งได้)';
     fab.setAttribute('aria-label', 'แจ้งข้อมูลผิดหรือเสนอแก้ไข');
     fab.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>' +
       '<span>แจ้งข้อมูลผิด</span>';
     document.body.appendChild(fab);
+
+    /* ── ปุ่มย่อไปขอบจอ + ลากย้ายตำแหน่ง (รูปแบบเดียวกับปุ่มสลับธีมและผู้ช่วย AI) ── */
+    var POS_KEY = 'md-rep-pos-v1';
+    var TUCK_KEY = 'md-rep-tuck-v1';
+    var GAP = 12;
+    var EDGE = 8;
+    var drag = { active: false, moved: false, touch: false, px: 0, py: 0, bx: 0, by: 0 };
+    var tucked = false, baseLeft = 0, skipClick = false;
+
+    var minBtn = document.createElement('button');
+    minBtn.type = 'button';
+    minBtn.id = 'md-rep-min';
+    minBtn.setAttribute('aria-label', 'ย่อปุ่มแจ้งข้อมูลผิดไปขอบจอ');
+    minBtn.title = 'ย่อไปขอบจอ';
+    minBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    document.body.appendChild(minBtn);
+
+    function peekOf(w) {
+      return Math.min(30, Math.max(18, Math.round(w * 0.52)));
+    }
+
+    function placeMin(finalLeft) {
+      if (tucked) return;
+      var r = fab.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      var left = typeof finalLeft === 'number' ? finalLeft : r.left;
+      var isL = left + r.width / 2 < vw / 2;
+      minBtn.style.top = Math.round(r.top + r.height / 2 - 11) + 'px';
+      minBtn.style.left = Math.round(isL ? left + r.width - 9 : left - 13) + 'px';
+      minBtn.firstChild.style.transform = isL ? 'rotate(180deg)' : '';
+    }
+
+    function tuck() {
+      if (tucked) return;
+      var r = fab.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      var isL = r.left + r.width / 2 < vw / 2;
+      var peek = peekOf(r.width);
+      var tx = isL ? peek - r.right : vw - peek - r.left;
+      baseLeft = r.left;
+      tucked = true;
+      fab.classList.add('md-rep-tuck');
+      fab.style.transform = 'translateX(' + tx + 'px)';
+      minBtn.classList.add('md-hide');
+      try { localStorage.setItem(TUCK_KEY, '1'); } catch (_) {}
+    }
+
+    function untuck() {
+      if (!tucked) return;
+      tucked = false;
+      fab.style.transform = '';
+      fab.classList.remove('md-rep-tuck');
+      minBtn.classList.remove('md-hide');
+      placeMin(baseLeft);
+      try { localStorage.setItem(TUCK_KEY, '0'); } catch (_) {}
+    }
+
+    function withUntucked(fn) {
+      if (!tucked) return fn();
+      fab.classList.remove('md-rep-anim');
+      fab.style.transform = '';
+      void fab.offsetWidth;
+      fn();
+      var r = fab.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      var isL = r.left + r.width / 2 < vw / 2;
+      var peek = peekOf(r.width);
+      baseLeft = r.left;
+      fab.style.transform = 'translateX(' + (isL ? peek - r.right : vw - peek - r.left) + 'px)';
+      void fab.offsetWidth;
+      fab.classList.add('md-rep-anim');
+    }
+
+    function setPos(l, t) {
+      var r = fab.getBoundingClientRect();
+      l = Math.min(Math.max(EDGE, l), window.innerWidth - r.width - EDGE);
+      t = Math.min(Math.max(EDGE, t), window.innerHeight - r.height - EDGE);
+      fab.style.left = l + 'px';
+      fab.style.top = t + 'px';
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+      placeMin();
+    }
+
+    function snap(animate) {
+      var r = fab.getBoundingClientRect(), W = window.innerWidth;
+      var l = r.left + r.width / 2 < W / 2 ? GAP : W - r.width - GAP;
+      if (animate) {
+        var glide = 'left .28s cubic-bezier(.2,.8,.3,1.15), top .28s ease';
+        fab.style.transition = glide;
+        minBtn.style.transition = glide;
+        setTimeout(function () {
+          fab.style.transition = '';
+          minBtn.style.transition = '';
+        }, 320);
+      }
+      fab.style.left = l + 'px';
+      fab.style.right = 'auto';
+      placeMin(l);
+    }
+
+    minBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      tuck();
+    });
+
+    fab.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      if (tucked) {
+        skipClick = true;
+        untuck();
+        setTimeout(function () { skipClick = false; }, 400);
+        return;
+      }
+      drag.active = true;
+      drag.moved = false;
+      drag.touch = e.pointerType === 'touch';
+      drag.px = e.clientX;
+      drag.py = e.clientY;
+      var r = fab.getBoundingClientRect();
+      drag.bx = r.left;
+      drag.by = r.top;
+      try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    fab.addEventListener('pointermove', function (e) {
+      if (!drag.active) return;
+      var dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+      var thr = drag.touch ? 144 : 25;
+      if (!drag.moved && dx * dx + dy * dy < thr) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        fab.classList.add('md-rep-dragging');
+      }
+      setPos(drag.bx + dx, drag.by + dy);
+    });
+
+    function endDrag() {
+      if (drag.active && drag.moved) {
+        fab.classList.remove('md-rep-dragging');
+        skipClick = true;
+        snap(true);
+        try {
+          localStorage.setItem(POS_KEY, JSON.stringify({ l: parseFloat(fab.style.left), t: parseFloat(fab.style.top) }));
+        } catch (_) {}
+        setTimeout(function () { skipClick = false; drag.moved = false; }, 120);
+      }
+      drag.active = false;
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+
+    // คืนตำแหน่งและสถานะย่อที่บันทึกไว้
+    try {
+      var savedPos = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (savedPos && typeof savedPos.l === 'number' && typeof savedPos.t === 'number') {
+        setPos(savedPos.l, savedPos.t);
+        snap(false);
+      }
+    } catch (_) {}
+    placeMin();
+    try {
+      if (localStorage.getItem(TUCK_KEY) === '1') tuck();
+    } catch (_) {}
+    setTimeout(function () { fab.classList.add('md-rep-anim'); }, 60);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { withUntucked(placeMin); });
+    }
+
+    window.addEventListener('resize', function () {
+      withUntucked(function () {
+        if (fab.style.left) {
+          setPos(parseFloat(fab.style.left), parseFloat(fab.style.top));
+          snap(false);
+        }
+        placeMin();
+      });
+    });
 
     var ov = document.createElement('div');
     ov.id = 'md-rep-overlay';
@@ -171,7 +362,16 @@
       ov.hidden = true;
     }
 
-    fab.addEventListener('click', function () { openModal(''); });
+    fab.addEventListener('click', function (e) {
+      if (skipClick || drag.moved) {
+        e.preventDefault();
+        e.stopPropagation();
+        skipClick = false;
+        drag.moved = false;
+        return;
+      }
+      openModal('');
+    });
     document.getElementById('mr-cancel').addEventListener('click', closeModal);
     ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !ov.hidden) closeModal(); });

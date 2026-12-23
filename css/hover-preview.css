@@ -145,7 +145,7 @@
 }
 
 .hp-card[data-mode="web"] .hp-card-inner {
-  width: 306px;
+  width: 320px;
   padding: 0;
 }
 
@@ -198,6 +198,25 @@
   opacity: 0.7;
 }
 
+.hp-webfav {
+  display: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  object-fit: contain;
+  flex: none;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 1px;
+}
+
+.hp-card.has-webfav .hp-webfav {
+  display: block;
+}
+
+.hp-card.has-webfav .hp-weblock {
+  display: none;
+}
+
 .hp-webext {
   font-size: 0.78rem;
   font-weight: 700;
@@ -207,8 +226,8 @@
 }
 
 .hp-card[data-mode="web"] .hp-media {
-  aspect-ratio: auto;
-  height: 112px;
+  aspect-ratio: 16 / 10;
+  height: auto;
   border-radius: 0;
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -222,7 +241,7 @@
   background-size: auto, 22px 22px, 22px 22px;
 }
 
-.hp-card[data-mode="web"] .hp-media img {
+.hp-card[data-mode="web"] .hp-media img.hp-img {
   width: 58px;
   height: 58px;
   padding: 9px;
@@ -245,6 +264,65 @@
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid rgba(var(--hp-accent), 0.72);
+}
+
+/* ภาพแคปหน้าเว็บไซต์จริงในโหมด web — ทับเต็มกรอบ 16:10 เมื่อโหลดเสร็จ */
+.hp-webshot {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  opacity: 0;
+  z-index: 1;
+  background: transparent;
+  transition: opacity 0.26s ease;
+}
+
+.hp-card[data-mode="web"] .hp-webshot {
+  display: block;
+}
+
+.hp-card[data-mode="web"].has-shot .hp-webshot {
+  opacity: 1;
+}
+
+.hp-webshot-load {
+  display: none;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: 'Sarabun', var(--font-sub, sans-serif);
+  font-size: 0.68rem;
+  color: #CFE4F0;
+  background: rgba(4, 10, 18, 0.82);
+  border: 1px solid rgba(var(--hp-accent), 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.hp-webshot-load i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.6px solid rgba(var(--hp-accent), 0.3);
+  border-top-color: rgb(var(--hp-accent));
+  animation: hpSpin 0.75s linear infinite;
+}
+
+@keyframes hpSpin {
+  to { transform: rotate(360deg); }
+}
+
+.hp-card[data-mode="web"].is-shot-loading:not(.has-shot) .hp-webshot-load {
+  display: inline-flex;
 }
 
 .hp-web-fallback {
@@ -274,7 +352,7 @@
   stroke-linejoin: round;
 }
 
-.hp-card[data-mode="web"].is-fallback .hp-media img { display: none; }
+.hp-card[data-mode="web"].is-fallback .hp-media img.hp-img { display: none; }
 .hp-card[data-mode="web"].is-fallback .hp-web-fallback { display: flex; }
 
 .hp-card[data-mode="web"] .hp-body {
@@ -561,7 +639,7 @@ html[data-theme="light"] .hp-card[data-mode="web"] .hp-media {
   background-size: auto, 22px 22px, 22px 22px;
 }
 
-html[data-theme="light"] .hp-card[data-mode="web"] .hp-media img {
+html[data-theme="light"] .hp-card[data-mode="web"] .hp-media img.hp-img {
   background: #FFFFFF;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14), 0 0 18px rgba(var(--hp-accent), 0.16);
 }
@@ -570,14 +648,20 @@ html[data-theme="light"] .hp-card[data-mode="web"] .hp-media img.hp-local-svg {
   background: #FFFFFF;
 }
 
+html[data-theme="light"] .hp-webshot-load {
+  color: #0F172A;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
 html[data-theme="light"] .hp-webfoot {
   border-top-color: rgba(15, 23, 42, 0.1);
   color: #0F172A;
   font-weight: 600;
 }
 
-/* ── ปิดการ์ดลอยบนอุปกรณ์สัมผัสและโหมดลดการเคลื่อนไหว ─────────── */
-@media (hover: none), (pointer: coarse) {
+/* ── ปิดการ์ดลอยบนอุปกรณ์สัมผัสล้วน (ไม่มีเมาส์) และโหมดลดการเคลื่อนไหว ── */
+@media (any-hover: none) {
   .hp-card { display: none !important; }
   .hp-editorial-hint { display: none; }
   .hp-link {
@@ -586,6 +670,11 @@ html[data-theme="light"] .hp-webfoot {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hp-card { display: none !important; }
+  .hp-card,
+  .hp-card-inner,
+  .hp-webshot,
   .hp-link::after { transition: none; }
+  .hp-card-inner,
+  .hp-card.is-below .hp-card-inner { transform: none; }
+  .hp-webshot-load i { animation: none; }
 }

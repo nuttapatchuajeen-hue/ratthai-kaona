@@ -133,8 +133,8 @@ html[data-theme="dark"] .smlink.cur,html[data-theme="dark"] .smlink.cur:hover{ba
     st.textContent = SITEMENU_CSS + SITEFOOT_CSS;
     document.head.appendChild(st);
 
-    /* โหลดระบบการ์ดพรีวิวติดตามเคอร์เซอร์ให้ทุกหน้าในชุดเลือกตั้ง (เฉพาะเดสก์ท็อปที่มีเมาส์) */
-    if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    /* โหลดระบบการ์ดพรีวิวติดตามเคอร์เซอร์ให้ทุกหน้าในชุดเลือกตั้ง (เฉพาะอุปกรณ์ที่มีเมาส์) */
+    if (window.matchMedia && window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) {
       if (!document.querySelector('link[href*="hover-preview.css"]')) {
         var hpCss = document.createElement('link');
         hpCss.rel = 'stylesheet';
