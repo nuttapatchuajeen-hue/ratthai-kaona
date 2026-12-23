@@ -67,9 +67,14 @@ export function Register() {
     blip('send');
   };
 
+  // The card is shorter than the form. In a low window its top would end up behind the bar, so both come back into view.
   useEffect(() => {
-    if (done) card.current?.focus({ preventScroll: true });
-    else if (returning.current) box.current?.querySelector('[name="name"]')?.focus({ preventScroll: true });
+    if (done || returning.current) {
+      const pane = done ? card.current : box.current;
+      (done ? pane : pane.querySelector('[name="name"]')).focus({ preventScroll: true });
+      const clear = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      if (pane.getBoundingClientRect().top < clear) pane.scrollIntoView();
+    }
     returning.current = done;
   }, [done]);
 
