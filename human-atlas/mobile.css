@@ -1,0 +1,356 @@
+/* ═══ mobile.css — ชั้นมือถือของ Bio-Atlas ทั้ง 5 หน้า ═══
+   โหลดเฉพาะจอแคบ/แนวนอนเตี้ย (ดู media ที่ <link>) คู่กับ js/mobile.js ที่ใส่ class m-on ให้ <html>
+   สีและฟอนต์ใช้ตัวแปรเดิมของ style.css ทั้งหมด · จอคอมไม่ถูกแตะ */
+
+:root {
+  --m-top: 52px;
+  --m-l: env(safe-area-inset-left, 0px); --m-r: env(safe-area-inset-right, 0px);
+  --m-t: env(safe-area-inset-top, 0px); --m-b: env(safe-area-inset-bottom, 0px);
+  --m-shade: rgba(0, 0, 0, 0.32);   /* เงาขอบแผ่น */
+}
+[data-theme="aurora"] { --m-shade: rgba(30, 64, 110, 0.14); }
+html, body { overscroll-behavior: none; }
+html:not(.m-on) :is(.drawer, .dossier) { visibility: hidden; }   /* ก่อน mobile.js ทำงาน: ไม่ให้แผงแวบทับโมเดล */
+.m-on :is(button, a, input, select, label, summary) { touch-action: manipulation; }
+.m-on .glass-spot { display: none; }
+/* ช่องพิมพ์/ตัวเลือกต่ำกว่า 16px → iPhone ซูมทั้งหน้าเองตอนแตะ */
+.m-on :is(select, input[type="search"], input[type="text"]) { font-size: 16px !important; }
+
+/* ── 1. หัวเว็บแถวเดียว ── */
+.m-on .topbar { height: calc(var(--m-top) + var(--m-t)); gap: 2px; padding: var(--m-t) calc(6px + var(--m-r)) 0 calc(6px + var(--m-l)); }
+.m-on .tb-left { flex: 1; min-width: 0; gap: 4px; }
+.m-on :is(.tb-divider, .tb-right, .brand-text small) { display: none; }
+.m-on .hub-back, .m-ico {
+  flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.m-on .hub-back:hover { box-shadow: none; }
+.m-on .hub-back svg, .m-ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.m-ico.on { color: rgb(var(--hud-rgb)); background: rgba(var(--hud-rgb), 0.14); }
+.m-on .brand { flex: 1; min-width: 0; min-height: 42px; }
+.m-on .brand-text { min-width: 0; }
+.m-on .brand-text strong { white-space: nowrap; }
+.m-page { font-size: 12px; font-weight: 500; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.m-menu {
+  position: absolute; z-index: 5; top: calc(100% + 6px); right: calc(8px + var(--m-r));
+  width: min(292px, calc(100vw - 16px)); max-height: calc(100vh - var(--m-top) - 16px); max-height: calc(100dvh - var(--m-top) - var(--m-t) - 14px); overflow-y: auto;
+  padding: 6px; border-radius: 14px; background: var(--bg-panel-solid);
+  border: 1px solid rgba(var(--hud-rgb), 0.34); box-shadow: var(--shadow-md), 0 0 24px rgba(var(--hud-rgb), 0.12);
+  animation: holoIn .18s cubic-bezier(.2, .8, .2, 1) both;
+}
+.m-line { display: block; height: 1px; margin: 6px 10px; background: var(--line); }
+.m-menu .mod-nav { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.m-menu .mod-nav .mod-pill, .m-menu > .icon-btn {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: auto; min-height: 44px; padding: 0 12px;
+  border-radius: 10px; font-size: 14px; font-weight: 500;
+}
+.m-menu .mod-nav .mod-pill:not(.on), .m-menu > .icon-btn { color: var(--ink); }
+.m-menu > .icon-btn { border: 0; background: none; box-shadow: none; }
+.m-menu > .icon-btn.on { background: rgba(var(--hud-rgb), 0.16); }
+.m-menu .mod-nav .mod-pill.on { font-weight: 600; }
+.m-on .m-menu svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.m-menu .btn-lbl { display: inline; }
+.m-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 4px 0 12px; font-size: 14px; color: var(--ink-2); }
+.m-row .seg-btn { min-height: 36px; padding: 0 13px; font-size: 13px; }
+.m-row .icon-btn { height: 38px; min-width: 62px; padding: 0 16px; justify-content: center; font-size: 13px; }
+
+/* ค้นหา: แตะ 🔍 แล้วช่องเต็มแถวหัว ผลเต็มความกว้างจอ */
+.m-on .tb-search { display: none; }
+.m-on .m-finding .tb-search {
+  display: block; position: absolute; z-index: 4; inset: var(--m-t) 0 0; max-width: none;
+  padding: 6px calc(52px + var(--m-r)) 6px calc(8px + var(--m-l)); background: var(--bg-panel-solid);
+}
+.m-on .tb-search input { height: 40px; padding: 0 12px 0 40px; }
+.m-on .tb-search input::-webkit-search-cancel-button { width: 18px; height: 18px; }
+.m-on .search-ico { left: calc(22px + var(--m-l)); width: 17px; height: 17px; }
+.m-on .search-kbd { display: none; }
+#mFindX { position: absolute; top: 5px; right: var(--m-r); width: 52px; height: 42px; border: 0; background: none; color: rgb(var(--hud-rgb)); font-size: 14px; font-weight: 600; }
+.m-on .search-pop {
+  top: calc(100% + 4px); left: calc(8px + var(--m-l)); right: calc(8px + var(--m-r)); width: auto; transform: none;
+  max-height: calc(var(--m-vh, 100vh) - var(--m-top) - var(--m-t) - 14px); background: var(--bg-panel-solid); overscroll-behavior: contain;
+}
+.m-on .sp-sec { font-size: 12px; letter-spacing: .04em; }
+.m-on .sp-item { min-height: 50px; }
+.m-on .sp-main b { font-size: 14px; }
+.m-on :is(.sp-main span, .sp-tag) { font-size: 12px; }
+
+/* ── 2. เวที + แผ่นครึ่งจอ ──
+   --sh / --sw = พื้นที่ที่แผ่นใช้ (แนวตั้งกินความสูง · แนวนอนกินความกว้าง) เวทีหดตามเอง */
+.m-on .workspace {
+  --sh: 0px; --sw: 0px; --half: 50%;
+  height: calc(100vh - var(--m-top)); height: calc(100dvh - var(--m-top) - var(--m-t));
+}
+.m-on .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden]))) { --sh: var(--half); }
+.m-on .workspace.drawer-closed:has(> .dossier[hidden]):has(> .lesson-hud.m-mini:not([hidden])) { --half: calc(126px + var(--m-b)); }
+.m-on .workspace:not(.drawer-closed):has(> .rail [data-panel="quiz"].on) { --half: 58%; }   /* ข้อสอบ: เห็นตัวเลือกเกือบครบโดยไม่ต้องเลื่อน */
+.m-on .stage-wrap { height: calc(100% - var(--sh)); }
+.m-on .viewport { isolation: isolate; }
+
+.m-on .workspace > :is(.drawer, .dossier, .lesson-hud) {
+  position: absolute; z-index: 32; inset: auto 0 0; width: auto !important; max-width: none; height: var(--half);
+  background: var(--bg-panel-solid); backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 0; border-top: 1px solid rgba(var(--hud-rgb), 0.38); border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 30px var(--m-shade), 0 60px 0 var(--bg-panel-solid);   /* เงาล่างทึบ: ปัดขึ้นแล้วไม่เห็นช่องโหว่ใต้แผ่น */
+  opacity: 1; overscroll-behavior: contain; transition: transform .18s ease;
+  animation: mSheet .22s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes mSheet { from { transform: translateY(36px); opacity: 0; } }
+.m-on .workspace > .lesson-hud { z-index: 31; }
+.m-on .workspace > .dossier { z-index: 33; }
+.m-on .workspace.drawer-closed > .drawer { display: none; }
+.m-on .workspace > .m-drag { transition: none; animation: none; }
+.m-on .workspace > .wide { height: 100%; }
+
+/* หัวแผ่น: ขีดจับ + ชื่อ + ปุ่ม · ปัดลง = ปิด ปัดขึ้น = เต็มจอ */
+.m-grab { flex: 0 0 100%; height: 20px; margin: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: grab; }
+.m-grab i { width: 42px; height: 4px; border-radius: 4px; background: var(--ink-3); opacity: .6; }
+.m-on :is(.drawer-head, .dos-head, .lh-top) { flex-wrap: wrap; gap: 0 6px; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg-panel-solid); }
+.m-on :is(.drawer-head, .dos-head, .lh-top) * { touch-action: none; }
+.m-on .drawer-head { padding: 0 8px 6px 14px; }
+.m-on .drawer-head > div { flex: 1; min-width: 0; }
+.m-on .drawer-kicker { display: none; }
+.m-on .drawer-title { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-on .workspace .icon-mini { width: 40px; height: 40px; font-size: 15px; flex: none; }
+.m-on .icon-mini svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.m-on .m-swap { min-height: 40px; padding: 0 14px; font-size: 13px; flex: none; }
+.m-on .drawer-body { padding-bottom: calc(24px + var(--m-b)); overscroll-behavior: contain; }
+
+/* แฟ้ม: เลื่อนทั้งแผ่น หัวกับแท็บติดบน เนื้อหาจึงได้พื้นที่เต็มครึ่งจอ */
+.m-on .dossier { display: block; overflow-y: auto; }
+.m-on .dos-head { position: sticky; top: 0; z-index: 4; min-height: 64px; padding: 0 8px 4px 14px; }
+/* ป้ายแถวเดียว: ชื่อหมวดย่อให้ก่อน รหัส/ลิงก์แหล่งข้อมูล (FMA, PDB) ต้องกดได้เสมอ */
+.m-on .dos-badges { flex: 1; min-width: 0; max-height: 34px; align-items: center; overflow: hidden; }
+.m-on .dos-badges > .sys-pill { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-on .dos-badges:has(> .fma-pill) > .sys-pill { max-width: calc(100% - 108px); }
+.m-on .fma-pill:is(a, button) { min-height: 34px; padding: 0 10px; display: inline-flex; align-items: center; }
+.m-on :is(.sys-pill, .fma-pill, .reg-pill) { font-size: 12px; }
+.m-on .dos-tabs { position: sticky; top: 64px; z-index: 3; background: var(--bg-panel-solid); }
+.m-on .dos-tabs button { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.m-on .dos-body { overflow: visible; padding-bottom: calc(28px + var(--m-b)); }
+
+/* บทเรียน: ปุ่มก่อนหน้า/ถัดไปติดล่างเสมอ */
+.m-on .lesson-hud { overflow-y: auto; padding: 0 14px; }
+.m-on .lesson-hud:not([hidden]) { display: flex; flex-direction: column; }
+.m-on .lh-top { position: sticky; top: 0; z-index: 2; margin: 0; }
+.m-on .lh-tag { font-size: 12.5px; }
+.m-on .lh-title { margin: 2px 0 6px; font-size: 16px; }
+.m-on .lh-body { font-size: 14px; }
+.m-on .lh-clinical { font-size: 13px; line-height: 1.55; }
+.m-on .lh-prompt { font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+.m-on .lh-nav { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 8px 0 calc(10px + var(--m-b)); background: var(--bg-panel-solid); border-top: 1px solid var(--line); }
+.m-on .lh-nav .btn-sm { min-height: 42px; padding: 0 16px; font-size: 14px; }
+.m-on .lesson-hud.m-mini :is(.lh-title, .lh-body, .lh-clinical, .lh-prompt) { display: none; }
+
+/* ── 3. แถบซ้าย ── */
+.m-on .rail { width: calc(56px + var(--m-l)); height: calc(100% - var(--sh)); padding: 6px 0 6px var(--m-l); gap: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.m-on .rail::-webkit-scrollbar { display: none; }
+.m-on .rail-btn { flex: none; width: 54px; min-height: 48px; padding: 6px 0; gap: 3px; }
+.m-on .rail-btn span { font-size: 11.5px; line-height: 1.15; }
+.m-on .rail-btn.on::before { left: -1px; }
+.m-on :is(.rail-spacer, .rail-collapse) { display: none; }
+
+/* ── 4. บนเวที ── */
+.m-on .stage-meta { top: 9px; left: 10px; right: 128px; }
+.m-on .meta-pill { min-height: 32px; padding: 3px 11px; font-size: 12px; max-width: 100%; }
+.m-on .meta-pill > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-on .height-gauge { display: none; }
+.m-on:not(.m-home) .stage-meta { right: 10px; }
+.m-on:not(.m-home) .meta-pill { white-space: nowrap; overflow: hidden; }
+.m-on:not(.m-home) .meta-sub { display: block; line-height: 24px; text-overflow: ellipsis; }
+.m-on .path-split-bar { top: 48px; left: 10px; right: 10px; gap: 8px; }
+.m-on .stage-meta:has(~ .path-split-bar:not([hidden])) .meta-sub { display: none; }   /* ป้ายแดงบอกระยะโรคอยู่แล้ว */
+/* เวทีครึ่งจอ: เหลือเฉพาะป้ายของชิ้นที่เลือก ไม่งั้นป้ายบังโมเดลหมด */
+.m-on .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden]))) .hist-pin:not(.on) { visibility: hidden; }
+.m-on:not(.m-home) .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden]))) .meta-pill + .meta-pill { display: none; }
+.m-on .toast { top: calc(var(--m-top) + var(--m-t) + 52px); bottom: auto; width: max-content; max-width: calc(100vw - 32px); border-radius: 14px; font-size: 13px; line-height: 1.45; text-align: center; pointer-events: none; }
+.m-home .toast { left: calc(50vw + 28px); max-width: calc(100vw - 72px); }   /* ไม่ทับแถบซ้าย */
+
+/* เครื่องมือ: ปุ่มเดียวมีชื่อ กดแล้วเป็นตารางไอคอนพร้อมชื่อ */
+.m-on #bioRightRail { inset: 8px 8px auto auto; transform: none; display: block; }
+.m-on #bioRrailToggle { width: auto !important; height: 36px !important; padding: 0 13px 0 11px; border-radius: 999px !important; gap: 7px; font-size: 13px; font-weight: 600; }
+.m-on #bioRightRail .rrail-items {
+  position: absolute; top: 42px; right: 0; width: min(280px, calc(100cqi - 16px)); max-height: none; padding: 6px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; border-radius: 14px;
+  background: var(--bg-panel-solid); border: 1px solid rgba(var(--hud-rgb), 0.34); box-shadow: var(--shadow-md); transition: none;
+}
+.m-on #bioRightRail.closed .rrail-items { display: none; }
+.m-on #bioRightRail .rrail-items button {
+  width: auto; height: 56px; padding: 0; border: 1px solid transparent; border-radius: 10px; flex-direction: column; gap: 5px;
+  background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; transform: none; color: var(--ink-2); font-size: 12px; font-weight: 500; line-height: 1.1;
+}
+.m-on #bioRightRail .rrail-items button svg { width: 19px; height: 19px; flex: none; }
+.m-on #bioRightRail .rrail-items button.on { background: rgba(var(--hud-rgb), 0.18); border-color: rgba(var(--hud-rgb), 0.45); color: rgb(var(--hud-rgb)); }
+.m-on :is(.hud-glow, .hud-comet) { display: none; }
+@container (max-width: 680px) { .m-on #rrRadial { display: none; } }   /* วงแหวนซ่อนอยู่ที่ความกว้างนี้ ปุ่มจึงไม่มีผล */
+
+/* แถบอวัยวะที่เลือก: แถวเดียวปัดซ้ายขวา ✕ ติดขวาเสมอ */
+.m-on .stage-bottom-stack { bottom: calc(8px + var(--m-b)); left: 8px; right: 8px; }
+.m-on .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden]))) .stage-bottom-stack { bottom: 6px; }
+.m-on .ctx-bar { flex-wrap: nowrap; justify-content: flex-start; gap: 2px; max-width: 100%; padding: 2px 0 2px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.m-on .ctx-bar::-webkit-scrollbar { display: none; }
+.m-on .ctx-bar > * { flex: none; }
+.m-on .ctx-name { max-width: 116px; padding: 0 10px 0 0; line-height: 38px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.m-on .ctx-bar button { min-height: 40px; padding: 0 11px; font-size: 13px; }
+.m-on .ctx-bar .m-info { color: rgb(var(--hud-rgb)); font-weight: 600; }
+.m-on .workspace:has(> .dossier:not([hidden])) .m-info { display: none; }
+.m-on .ctx-bar .ctx-x { position: sticky; right: 0; min-width: 42px; border-radius: 0 13px 13px 0; background: linear-gradient(90deg, transparent, var(--bg-panel-solid) 30%); }
+
+/* เปิดแผ่นอยู่ = เวทีเหลือครึ่งเดียว → เก็บคอนโซลกับกล่องเครื่องมือไว้ก่อน (ปิดแผ่นแล้วกลับมาเอง) */
+.m-on .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden]))) :is(#bioArcConsole, .dock, .m-switch) { display: none; }
+.m-on .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden], .m-mini))) .tool-hud-stack { display: none; }
+
+/* คอนโซลชีพจร: หน้าตาเดิม ตัวหนังสืออ่านออก และพื้นที่แตะโตขึ้น */
+.m-on :is(.tc-date, .tc-time, .live-dot, .tz-tag, #bioArcToggle, #bioArcMin) { position: relative; font-size: 12px; letter-spacing: 0; }
+.m-on #bcLeftStat::after { content: ""; position: absolute; inset: -14px 0 -2px -6px; }
+.m-on #bcRightStat::after { content: ""; position: absolute; inset: -14px -6px -2px 0; }
+.m-on :is(.live-dot, .tz-tag, #bioArcToggle, #bioArcMin)::after { content: ""; position: absolute; inset: -9px -3px; }
+.m-on .tc-rate span { font-size: 12px; letter-spacing: 0; }
+.m-on :is(.live-dot, #bioArcToggle, .tz-tag) { font-family: var(--font-sans); height: 26px; }
+.m-on #bioArcMin { width: 28px; height: 26px; }
+.m-on .bc-transport button { height: 34px; padding: 0 12px; font-size: 12.5px; }
+.m-on .tcg-tabs button { min-height: 42px; font-size: 13px; }
+.m-on .tcg .dock-btn { min-height: 40px; font-size: 13px; }
+.m-on .tcg .dock-select { height: 40px; }
+.m-on #bcMini { height: 42px; }
+.m-on :is(.tc-mini-txt, #bioArcExpand) { font-size: 12px; }
+.m-on #bioArcExpand { height: 40px; }
+
+/* กล่องเครื่องมือ (หูฟัง ผ่าลอก แพร่โรค): เต็มความกว้างอยู่ล่าง ลำตัวไม่ถูกบัง */
+.m-on .tool-hud-stack { position: static; transform: none; width: 100%; max-width: 480px; max-height: 58vh; overflow-y: auto; pointer-events: auto; }
+.m-on .stage-bottom-stack:has(.tool-hud:not([hidden])) #bioArcConsole { display: none; }
+.m-on .stage-bottom-stack:not(:has(.tool-hud:not([hidden]))) .tool-hud-stack { display: none; }
+.m-on .tool-hud, .m-on .tool-hud.spread-hud { width: 100%; padding: 4px 10px 9px 12px; }
+.m-on .th-row { gap: 4px 8px; }
+.m-on .th-badge { flex: 1; min-width: 0; min-height: 40px; font-size: 13.5px; }
+.m-on :is(.th-badge span, .sp-vitals) { font-size: 12px; }
+.m-on .th-row > .icon-mini { order: 1; margin: 0 !important; border: 0; background: none; }
+.m-on .th-row > :is(.st-valves, .ds-last, .sp-vitals) { order: 3; flex: 1 0 100%; max-width: none; }
+.m-on .th-row > :is(.th-chk, .th-vol, .btn-sm) { order: 4; }
+.m-on .st-valves { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.m-on :is(.st-valves, .sp-scenarios) button { height: 40px; padding: 0 12px; font-size: 13px; }
+.m-on .th-chk { min-height: 40px; font-size: 13px; }
+.m-on .th-chk input { width: 20px; height: 20px; }
+.m-on .th-vol { flex: 1; min-width: 0; }
+.m-on :is(.th-sub, .ds-last) { font-size: 12.5px; line-height: 1.45; white-space: normal; }
+.m-on .dissect-hud .btn-sm { flex: 1; height: 40px; font-size: 13px; }
+.m-on .sp-scenarios { flex-wrap: nowrap; margin-right: -10px; padding-right: 10px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.m-on .sp-scenarios button { flex: none; }
+.m-on .sp-ctrl-row .btn-sm { height: 40px; min-width: 44px; font-size: 13px; }
+.m-on .sp-range { min-width: 0; }
+
+/* หน้าย่อย: ปุ่มเปิดแผง 2 ปุ่ม + แถบเครื่องมือแถวเดียวปัดซ้ายขวา */
+.m-switch { display: flex; gap: 8px; pointer-events: auto; }
+.m-switch button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  background: var(--glass-strong); border: 1px solid rgba(var(--hud-rgb), 0.55); color: var(--ink); font-size: 14px; font-weight: 600; box-shadow: var(--shadow-sm);
+}
+.m-switch svg { width: 18px; height: 18px; fill: none; stroke: rgb(var(--hud-rgb)); stroke-width: 1.8; stroke-linecap: round; }
+.m-on .dock { flex-wrap: nowrap; justify-content: flex-start; gap: 4px; padding: 3px 8px; border-radius: 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.m-on .dock::-webkit-scrollbar { display: none; }
+.m-on .dock .dock-btn { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.m-on .dock .dock-select { height: 40px; }
+.m-on :is(.dock-slider, .dock .dock-slider) { font-size: 13px; min-height: 40px; padding: 0 4px; }
+.m-on .dock :is(input[type="range"], .dock-mini-range) { width: 104px; }
+.m-on .hist-pin { font-size: 12px; min-height: 26px; }
+
+/* เทียบสแกน: โมเดลบน ภาพสแกนล่าง */
+.m-on .stage-wrap:has(> .compare-pane:not([hidden])) { flex-direction: column; }
+.m-on .compare-pane { position: static; inset: auto; z-index: auto; width: auto; height: 62%; padding: 8px 10px calc(12px + var(--m-b)); gap: 8px; border-left: 0; border-top: 1px solid rgba(var(--hud-rgb), 0.38); overscroll-behavior: contain; }
+.m-on .stage-wrap:has(> .compare-pane:not([hidden])) :is(#bioArcConsole, .tool-hud-stack) { display: none; }
+.m-on .cp-title small { display: none; }
+.m-on .cp-title, .m-on .cp-title > div { flex: 1; min-width: 0; }
+.m-on .cp-badge { flex: none; }
+.m-on .cp-title strong { font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-on .cp-toolbar { flex: none; }
+.m-on .seg-sm button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.m-on .seg-sm:has([data-plane]) { flex: 1 1 200px; }
+.m-on .seg-sm [data-plane] { flex: 1; padding: 0 6px; }
+.m-on .cp-select { flex: 1 1 130px; min-width: 0; height: 40px; }
+.m-on .cp-chk { min-height: 40px; font-size: 13px; }
+.m-on .cp-chk input { width: 20px; height: 20px; }
+.m-on .cp-slider-row { order: 1; flex: none; font-size: 13px; }
+.m-on .cp-canvas-wrap { order: 2; flex: none; }
+.m-on #scanCanvas { width: min(100%, 44vh); width: max(190px, min(100%, (100dvh - var(--m-top)) * .62 - 198px)); margin: 0 auto; }
+.m-on .cp-presets { order: 3; flex: none; }
+.m-on .cp-note { order: 4; }
+.m-on .cp-presets button { min-height: 40px; font-size: 13px; }
+.m-on .cp-note { font-size: 12px; }
+
+/* ── 5. ขนาดนิ้วและตัวหนังสือในแผ่น ── */
+.m-on .sec-lbl { font-size: 12px; letter-spacing: .04em; }
+.m-on .drawer .chip-grid:not(:has([data-impres])) {
+  flex-wrap: nowrap; margin-right: -13px; padding-right: 30px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+}
+.m-on .drawer .chip-grid::-webkit-scrollbar { display: none; }
+.m-on .drawer .chip-grid > * { flex: none; }
+.m-on .drawer-body:has([data-qans]) { display: flex; flex-direction: column; }
+.m-on .drawer-body:has([data-qans]) > * { flex: none; }
+.m-on .drawer-body:has([data-qans]) > :is(:has(> #qSysSel), .sim-metrics) { order: 1; margin: 12px 0 0 !important; }
+.m-on .drawer-body label:has(> input) { min-height: 42px; gap: 8px !important; }
+.m-on .drawer-body input[type="checkbox"]:not(.sys-chk) { width: 20px; height: 20px; }
+.m-on .workspace :is([style*="font-size:10"], [style*="font-size:11"]) { font-size: 12px !important; }
+.m-on input[type="range"] { height: 36px; margin: 0; }
+.m-on .chip { min-height: 38px; padding: 0 13px; font-size: 13px; }
+.m-on :is(.s-link, .sys-exp-btn) { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.m-on .sys-row-top { min-height: 40px; gap: 10px; }
+.m-on .sys-chk { width: 22px; height: 22px; }
+.m-on .sys-nm { font-size: 14px; line-height: 40px; }
+.m-on .sys-cnt { font-size: 12px; }
+.m-on .sys-op-row { min-height: 36px; font-size: 12.5px; }
+.m-on .btn-sm { min-height: 40px; font-size: 13px; }
+.m-on .workspace .seg-btn { min-height: 40px; font-size: 13px; }
+.m-on .workspace .dock-select { height: 42px; }
+.m-on .quiz-choice { min-height: 46px; font-size: 14px; }
+.m-on :is(#quizFeedback, #mqFb, [id$="QuizExp"]) + * { scroll-margin-bottom: 12px; }
+.m-on :is(.card h4, .lesson-card h4) { font-size: 14px; }
+.m-on :is(.card p, .lesson-card p, .citizen-card small, .kv-list li, .kv-list li strong, .hist-spec-card small, .hist-part-info small, .stage-step p, .sim-status, .sim-ctrl-top) { font-size: 13px; }
+.m-on :is(.lc-num, .lc-meta, .sim-m small, .ref-badge, .ref-sub, .ref-cite-text, .x-scale-link small, .subpart-banner, .stage-step .st-top span) { font-size: 12px; }
+.m-on :is(.hist-spec-card strong, .hist-part-info strong, .stage-step .st-top, .ref-title, .x-scale-link) { font-size: 13.5px; }
+.m-on .hist-part-row { min-height: 48px; }
+.m-on .hist-eye { width: 40px; height: 40px; font-size: 15px; }
+.m-on :is(.x-scale-link, .stage-step) { min-height: 46px; }
+.m-on .mol-search-wrap input { height: 44px; }
+.m-on .pdb-custom-row input { height: 44px; min-width: 0; }
+.m-on .pdb-custom-row .btn-sm { flex: none; }
+
+/* ── 6. แนวนอน: แผ่นอยู่ขวาแทนล่าง เวทีเตี้ยอยู่แล้วจึงไม่แบ่งความสูงอีก ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --m-top: 46px; }
+  .m-on .hub-back, .m-ico { height: 40px; }
+  /* เมนู ⋯ สองคอลัมน์: ลิงก์ 5 หน้าซ้าย ตัวเลือกขวา เห็นครบโดยไม่ต้องเลื่อน */
+  .m-on .m-menu:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; align-content: start; width: min(540px, calc(100vw - 16px - var(--m-l) - var(--m-r))); }
+  .m-on .m-menu > .mod-nav { grid-row: 1 / span 9; align-self: start; }
+  .m-on .m-menu > :not(.mod-nav) { grid-column: 2; }
+  .m-on .m-menu > .mod-nav + .m-line { display: none; }
+  .m-on .m-row { min-height: 42px; }
+  .m-on .m-menu > .icon-btn { min-height: 40px; }
+  .m-on .rail { padding-block: 2px; gap: 0; }
+  .m-on .rail-btn { min-height: 44px; padding: 3px 0; gap: 2px; }
+  .m-on .workspace { --half: 100%; --side: calc(min(46vw, 390px) + var(--m-r)); }
+  .m-on .workspace:is(:not(.drawer-closed), :has(> .dossier:not([hidden])), :has(> .lesson-hud:not([hidden]))) { --sh: 0px; --sw: var(--side); }
+  .m-on .workspace.drawer-closed:has(> .dossier[hidden]):has(> .lesson-hud.m-mini:not([hidden])) { --half: 100%; }
+  .m-on .stage-wrap { margin-right: var(--sw); }
+  .m-on .workspace > :is(.drawer, .dossier, .lesson-hud) {
+    inset: 0 0 0 auto; width: var(--side) !important; height: 100%; padding-right: var(--m-r); border-top: 0; border-left: 1px solid rgba(var(--hud-rgb), 0.38); border-radius: 0; box-shadow: -10px 0 30px var(--m-shade);
+  }
+  .m-on .workspace > .lesson-hud { padding: 0 calc(14px + var(--m-r)) 0 14px; }
+  .m-on .workspace > .wide { width: 100% !important; }
+  .m-on .lesson-hud.m-mini :is(.lh-title, .lh-body, .lh-clinical, .lh-prompt) { display: block; }
+  .m-grab { height: 8px; visibility: hidden; }
+  .m-on .dos-head { min-height: 52px; }
+  .m-on .dos-tabs { top: 52px; }
+  @keyframes mSheet { from { transform: translateX(36px); opacity: 0; } }
+  .m-on .stage-bottom-stack { bottom: 6px; }
+  .m-on .stage-wrap:has(> .compare-pane:not([hidden])) { flex-direction: row; }
+  .m-on .compare-pane { width: 52%; height: auto; border-top: 0; border-left: 1px solid rgba(var(--hud-rgb), 0.38); padding-right: calc(10px + var(--m-r)); }
+  .m-on #scanCanvas { width: min(100%, 70vh); }
+  .m-on .tool-hud-stack { max-height: 74vh; }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .m-on .dos-badges:has(> .fma-pill) > .sys-pill { display: none; }   /* แผ่นข้างแคบมาก: เหลือลิงก์แหล่งข้อมูลไว้ก่อน */
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-on .workspace > :is(.drawer, .dossier, .lesson-hud), .m-menu { animation: none; transition: none; }
+}

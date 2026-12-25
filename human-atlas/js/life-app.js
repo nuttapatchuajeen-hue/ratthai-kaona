@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { createLifeStudio } from './life-engine.js?v=20261222_v3';
+import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -77,6 +78,15 @@ let needsRender = true;
 let lastDrawTs = 0;
 function markDirty() { needsRender = true; }
 
+// จอมือถือ: เวทีแคบกว่าสูง ภาพจึงโดนตัดข้างก่อน → ถอยกล้องตามสัดส่วนเวที (จอคอม = 1 เสมอ)
+let stageCut = 1;
+function fitStage() {
+  const cut = window.bioPhone?.on ? Math.max(1, 0.95 / camera.aspect) : 1;
+  cam.radius *= cut / stageCut;
+  cam.dRadius *= cut / stageCut;
+  stageCut = cut;
+}
+
 function updateCameraImmediate() {
   const sinPhi = Math.sin(cam.phi);
   camera.position.set(
@@ -98,16 +108,16 @@ function renderNow() {
 function setCamPreset(mode) {
   const base = SPECIMEN_VIEWS[state.specimen.id] || { theta: 0.48, phi: 1.24, radius: 5.6, y: -0.2 };
   if (mode === 'iso' || mode === 'fit') {
-    cam.dTheta = base.theta; cam.dPhi = base.phi; cam.dRadius = base.radius;
+    cam.dTheta = base.theta; cam.dPhi = base.phi; cam.dRadius = base.radius * stageCut;
     cam.dTarget.set(0, base.y, 0);
   } else if (mode === 'front') {
-    cam.dTheta = 0.0; cam.dPhi = 1.44; cam.dRadius = base.radius * 0.96;
+    cam.dTheta = 0.0; cam.dPhi = 1.44; cam.dRadius = base.radius * 0.96 * stageCut;
     cam.dTarget.set(0, base.y, 0);
   } else if (mode === 'side') {
-    cam.dTheta = Math.PI * 0.5; cam.dPhi = 1.40; cam.dRadius = base.radius * 0.96;
+    cam.dTheta = Math.PI * 0.5; cam.dPhi = 1.40; cam.dRadius = base.radius * 0.96 * stageCut;
     cam.dTarget.set(0, base.y, 0);
   } else if (mode === 'top') {
-    cam.dTheta = 0.0; cam.dPhi = 0.24; cam.dRadius = base.radius * 1.02;
+    cam.dTheta = 0.0; cam.dPhi = 0.24; cam.dRadius = base.radius * 1.02 * stageCut;
     cam.dTarget.set(0, base.y, 0);
   }
   $$('[data-lcam]').forEach(b => b.classList.toggle('on', b.dataset.lcam === mode));
@@ -118,7 +128,7 @@ function focusPart(partId) {
   const p = studio.getParts()[partId];
   if (!p) return;
   cam.dTarget.copy(studio.getPartWorldCenter(partId));
-  cam.dRadius = Math.max(2.4, Math.min(4.8, p.radius * 3.1));
+  cam.dRadius = Math.max(2.4, Math.min(4.8, p.radius * 3.1)) * stageCut;
   markDirty();
 }
 
@@ -127,6 +137,7 @@ function onResize() {
   const h = Math.max(1, viewport.clientHeight);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitStage();
   renderer.setSize(w, h, false);
   renderNow();
 }
@@ -183,7 +194,7 @@ function rebuildPinElements() {
     const shortLabel = part.th.replace(/\s*\([^)]*\)\s*/g, '').trim();
     btn.innerHTML = `<i style="background:${part.color}"></i><span>${esc(shortLabel)}</span>`;
     btn.title = `${part.th} — ${part.en}`;
-    btn.addEventListener('click', e => { e.stopPropagation(); selectPart(part.id, false); });
+    btn.addEventListener('click', e => { e.stopPropagation(); selectPart(part.id, false); window.bioPhone?.info(); });
     layer.appendChild(btn);
     pinEls.set(part.id, btn);
   });
@@ -289,7 +300,7 @@ async function loadSpecimen(spec) {
     const base = SPECIMEN_VIEWS[spec.id] || { theta: 0.48, phi: 1.24, radius: 5.6, y: -0.2 };
     cam.theta = cam.dTheta = base.theta;
     cam.phi = cam.dPhi = base.phi;
-    cam.radius = cam.dRadius = base.radius;
+    cam.radius = cam.dRadius = base.radius * stageCut;
     cam.target.set(0, base.y, 0);
     cam.dTarget.set(0, base.y, 0);
     $$('[data-lcam]').forEach(b => b.classList.toggle('on', b.dataset.lcam === 'iso'));
@@ -578,6 +589,34 @@ function pickPartAt(clientX, clientY) {
   return hits.length ? hits[0].object.userData.partId : null;
 }
 
+function orbitBy(dx, dy) {
+  cam.dTheta -= dx * 0.0072;
+  cam.dPhi = Math.max(0.14, Math.min(Math.PI - 0.14, cam.dPhi - dy * 0.0072));
+  markDirty();
+}
+function panBy(dx, dy) {
+  const s = cam.dRadius * 0.0014;
+  const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
+  cam.dTarget.addScaledVector(right, -dx * s);
+  cam.dTarget.y += dy * s;
+  markDirty();
+}
+function dollyBy(factor) {
+  cam.dRadius = Math.max(1.8, Math.min(12.0 * stageCut, cam.dRadius * factor));
+  markDirty();
+}
+function pickOrClearAt(clientX, clientY) {
+  if (state.specimen.kind !== 'diorama') return;
+  const pid = pickPartAt(clientX, clientY);
+  if (pid) { selectPart(pid, false); window.bioPhone?.info(); }
+  else if (state.selectedPartId) selectPart(null, false);
+}
+
+touchOrbit(viewport, canvas, {
+  start() { $('#lifeHoverTip').hidden = true; },
+  rotate: orbitBy, pan: panBy, zoom: dollyBy, tap: pickOrClearAt
+});
+
 canvas.addEventListener('pointerdown', e => {
   dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
   lastX = e.clientX; lastY = e.clientY; movedPx = 0;
@@ -590,17 +629,9 @@ canvas.addEventListener('pointermove', e => {
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
     movedPx += Math.hypot(dx, dy);
     lastX = e.clientX; lastY = e.clientY;
-    if (dragMode === 'orbit') {
-      cam.dTheta -= dx * 0.0072;
-      cam.dPhi = Math.max(0.14, Math.min(Math.PI - 0.14, cam.dPhi - dy * 0.0072));
-    } else {
-      const s = cam.dRadius * 0.0014;
-      const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
-      cam.dTarget.addScaledVector(right, -dx * s);
-      cam.dTarget.y += dy * s;
-    }
+    if (dragMode === 'orbit') orbitBy(dx, dy);
+    else panBy(dx, dy);
     $('#lifeHoverTip').hidden = true;
-    markDirty();
     return;
   }
 
@@ -630,17 +661,12 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   if (!dragMode) return;
   dragMode = null;
-  if (movedPx < 6 && state.specimen.kind === 'diorama') {
-    const pid = pickPartAt(e.clientX, e.clientY);
-    if (pid) selectPart(pid, false);
-    else if (state.selectedPartId) selectPart(null, false);
-  }
+  if (movedPx < 6) pickOrClearAt(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointerleave', () => { $('#lifeHoverTip').hidden = true; });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  cam.dRadius = Math.max(1.8, Math.min(12.0, cam.dRadius * (1 + e.deltaY * 0.0011)));
-  markDirty();
+  dollyBy(1 + e.deltaY * 0.0011);
 }, { passive: false });
 
 /* ── 8. Wire UI Controls ────────────────────────────────────────────────── */

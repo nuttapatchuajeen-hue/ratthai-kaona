@@ -6,9 +6,11 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { createRealisticStudio } from './realistic-engine.js?v=20261223_v24';
+import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
+const phone = () => !!window.bioPhone?.on; // js/mobile.js is running the phone layout
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
 /* ── 1. Application State ───────────────────────────────────────────────── */
@@ -176,17 +178,26 @@ async function boot() {
     requestRender();
   }
 
+  // On a phone the whole body stands a little further back and lower, so the head clears the status pill
+  function overviewCam(pos, tgt) {
+    if (phone()) {
+      pos = pos.map((v, i) => tgt[i] + (v - tgt[i]) * 1.1 + (i === 1 ? 0.06 : 0));
+      tgt = [tgt[0], tgt[1] + 0.06, tgt[2]];
+    }
+    setCameraPreset(pos, tgt);
+  }
+
   function applyStandardView(name) {
     state.autoSpin = false;
     state.zoomedKey = null;
     state.preZoomCam = null;
     $('#btnAutoSpin')?.classList.remove('on');
     $('#rrSpin')?.classList.remove('on');
-    if (name === 'front') setCameraPreset([0, 0.76, 3.44], [0, 0.72, 0]);
-    else if (name === 'back') setCameraPreset([0, 0.76, -3.44], [0, 0.72, 0]);
-    else if (name === 'side') setCameraPreset([3.28, 0.76, 0.1], [0, 0.72, 0]);
-    else if (name === 'top') setCameraPreset([0, 3.35, 0.35], [0, 0.92, 0]);
-    else setCameraPreset([0.46, 0.78, 3.42], [0, 0.72, 0]);
+    if (name === 'front') overviewCam([0, 0.76, 3.44], [0, 0.72, 0]);
+    else if (name === 'back') overviewCam([0, 0.76, -3.44], [0, 0.72, 0]);
+    else if (name === 'side') overviewCam([3.28, 0.76, 0.1], [0, 0.72, 0]);
+    else if (name === 'top') overviewCam([0, 3.35, 0.35], [0, 0.92, 0]);
+    else overviewCam([0.46, 0.78, 3.42], [0, 0.72, 0]);
     refreshBodyVisuals();
   }
 
@@ -216,7 +227,7 @@ async function boot() {
       camCtrl.goalPhi = prev.phi;
       camCtrl.goalRadius = prev.radius;
     } else {
-      setCameraPreset([0.46, 0.78, 3.42], [0, 0.72, 0]);
+      overviewCam([0.46, 0.78, 3.42], [0, 0.72, 0]);
     }
     refreshBodyVisuals();
     updateUrlHash();
@@ -243,7 +254,8 @@ async function boot() {
     }
     // Tight macro close-up distance calibrated to camera FOV (34 deg) so small individual parts sit cleanly above #ctxBar with breathing room!
     const tanHalf = Math.tan((camera.fov * 0.5) * Math.PI / 180);
-    const dist = Math.max(0.15, Math.min(0.98, (effRadius / tanHalf) * 1.48));
+    const narrow = phone() ? Math.min(1, camera.aspect) : 1; // a phone stage cuts the sides first
+    const dist = Math.max(0.15, Math.min(0.98 / narrow, (effRadius / (tanHalf * narrow)) * 1.48));
 
     // Approach from the user's current viewing hemisphere (front/back/side) with a slight clean 3/4 offset
     const curDir = new T.Vector3(
@@ -289,6 +301,50 @@ async function boot() {
     return firstValid;
   }
 
+  function orbitBy(dx, dy) {
+    camCtrl.goalTheta -= dx * 0.0075;
+    camCtrl.goalPhi = Math.max(0.10, Math.min(Math.PI - 0.10, camCtrl.goalPhi - dy * 0.0065));
+    requestRender();
+  }
+  function panBy(dx, dy) {
+    const panScale = camCtrl.radius * 0.0014;
+    const right = new T.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    const up = new T.Vector3().setFromMatrixColumn(camera.matrix, 1);
+    camCtrl.goalTarget.addScaledVector(right, -dx * panScale);
+    camCtrl.goalTarget.addScaledVector(up, dy * panScale);
+    requestRender();
+  }
+  function dollyBy(factor) {
+    camCtrl.goalRadius = Math.max(0.06, Math.min(4.5, camCtrl.goalRadius * factor));
+    requestRender();
+  }
+  function stopAutoSpin() {
+    state.autoSpin = false;
+    $('#btnAutoSpin')?.classList.remove('on');
+    $('#rrSpin')?.classList.remove('on');
+  }
+  function pickOrPeelAt(clientX, clientY) {
+    const hit = pickAt(clientX, clientY);
+    if (!hit) return;
+    if (state.dissectMode) {
+      peelPart(hit);
+      return;
+    }
+    const hitKey = hit.zaName || hit.canonId;
+    if (state.zoomedKey && state.zoomedKey === hitKey) {
+      zoomOutToOverview();
+    } else {
+      savePreZoomCam();
+      state.zoomedKey = hitKey;
+      selectStructure(hit.canonId, true, hit.zaName, hit.point);
+    }
+  }
+
+  touchOrbit($('#viewport3d'), canvas, {
+    start() { stopAutoSpin(); $('#hoverTip').hidden = true; },
+    rotate: orbitBy, pan: panBy, zoom: dollyBy, tap: pickOrPeelAt
+  });
+
   let hoverThrottle = 0;
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
@@ -297,9 +353,7 @@ async function boot() {
     camCtrl.moved = 0;
     camCtrl.lx = e.clientX;
     camCtrl.ly = e.clientY;
-    state.autoSpin = false;
-    $('#btnAutoSpin')?.classList.remove('on');
-    $('#rrSpin')?.classList.remove('on');
+    stopAutoSpin();
   });
 
   canvas.addEventListener('pointermove', e => {
@@ -310,17 +364,8 @@ async function boot() {
       camCtrl.moved += Math.hypot(dx, dy);
       camCtrl.lx = e.clientX;
       camCtrl.ly = e.clientY;
-      if (camCtrl.panning) {
-        const panScale = camCtrl.radius * 0.0014;
-        const right = new T.Vector3().setFromMatrixColumn(camera.matrix, 0);
-        const up = new T.Vector3().setFromMatrixColumn(camera.matrix, 1);
-        camCtrl.goalTarget.addScaledVector(right, -dx * panScale);
-        camCtrl.goalTarget.addScaledVector(up, dy * panScale);
-      } else {
-        camCtrl.goalTheta -= dx * 0.0075;
-        camCtrl.goalPhi = Math.max(0.10, Math.min(Math.PI - 0.10, camCtrl.goalPhi - dy * 0.0065));
-      }
-      requestRender();
+      if (camCtrl.panning) panBy(dx, dy);
+      else orbitBy(dx, dy);
       $('#hoverTip').hidden = true;
       return;
     }
@@ -362,31 +407,13 @@ async function boot() {
   canvas.addEventListener('pointerup', e => {
     const wasClick = camCtrl.moved < 6;
     camCtrl.dragging = false;
-    if (wasClick && e.button === 0) {
-      const hit = pickAt(e.clientX, e.clientY);
-      if (hit) {
-        if (state.dissectMode) {
-          peelPart(hit);
-          return;
-        }
-        const hitKey = hit.zaName || hit.canonId;
-        if (state.zoomedKey && state.zoomedKey === hitKey) {
-          zoomOutToOverview();
-        } else {
-          savePreZoomCam();
-          state.zoomedKey = hitKey;
-          selectStructure(hit.canonId, true, hit.zaName, hit.point);
-        }
-      }
-    }
+    if (wasClick && e.button === 0) pickOrPeelAt(e.clientX, e.clientY);
   });
 
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.11 : 0.90;
-    camCtrl.goalRadius = Math.max(0.06, Math.min(4.5, camCtrl.goalRadius * factor));
-    requestRender();
+    dollyBy(e.deltaY > 0 ? 1.11 : 0.90);
   }, { passive: false });
 
   /* ── 3. Theme, Slicing, & Visual Synchronization ──────────────────────── */
@@ -463,7 +490,7 @@ async function boot() {
   }
 
   function applyDockLang() {
-    $$('#bioArcConsole [data-en]').forEach(el => {
+    $$('[data-en]').forEach(el => {
       if (el.dataset.th === undefined) el.dataset.th = el.textContent;
       el.textContent = state.lang === 'en' ? el.dataset.en : el.dataset.th;
     });
@@ -534,7 +561,7 @@ async function boot() {
         mainSub.textContent = `${hr} BPM · คลิกเพื่อเริ่มเต้นต่อ`;
       } else {
         mainVal.textContent = `${Math.round(bpm.shown)} BPM`;
-        mainSub.textContent = `${zone.th} · หายใจ ${rr}/นาที`;
+        mainSub.textContent = phone() ? zone.th : `${zone.th} · หายใจ ${rr}/นาที`;
       }
     }
     if (miniTxt) {
@@ -822,7 +849,8 @@ async function boot() {
     const anyHidden = Object.values(engine.canonGroups).some(g => g.hidden) || engine.zaParts.some(p => p.hidden);
     $('#btnUnhideAll').hidden = !anyHidden && !state.isolateId;
     const st = engine.getStats();
-    $('#metaStats').textContent = `${state.sex === 'female' ? '♀ หญิง' : '♂ ชาย'} · ${st.onSys}/15 ระบบ · ${st.visCount.toLocaleString()} / ${st.totalParts.toLocaleString()} ชิ้นส่วนจริง`;
+    $('#metaStats').textContent = `${state.sex === 'female' ? '♀ หญิง' : '♂ ชาย'} · ${st.onSys}/15 ระบบ`
+      + (phone() ? '' : ` · ${st.visCount.toLocaleString()} / ${st.totalParts.toLocaleString()} ชิ้นส่วนจริง`);
     syncRadialHud();
     syncHudStatus();
     requestRender();
@@ -1331,7 +1359,8 @@ async function boot() {
     $('#ctxName').textContent = zaName ? `${meta.th} · ${zaName}` : (state.lang === 'en' ? meta.en : meta.th);
     updateCtxButtons();
 
-    $('#rightDossier').hidden = false;
+    // On a phone the dossier is a half-screen sheet: it never covers a lesson or a scan by itself
+    if (!(phone() && (state.lessonId || state.compareOpen))) $('#rightDossier').hidden = false;
     renderDossier();
     refreshBodyVisuals();
     if (state.compareOpen) renderScanCanvas();
@@ -1349,7 +1378,7 @@ async function boot() {
     state.dimOthers = false;
     $('#ctxBar').hidden = true;
     $('#rightDossier').hidden = true;
-    if (wasZoomed) setCameraPreset([0.46, 0.78, 3.42], [0, 0.72, 0]);
+    if (wasZoomed) overviewCam([0.46, 0.78, 3.42], [0, 0.72, 0]);
     refreshBodyVisuals();
     updateUrlHash();
     onResize();
@@ -1679,6 +1708,11 @@ async function boot() {
     state.activePanel = panelId;
     $('#workspace').classList.remove('drawer-closed');
     $$('#activityRail .rail-btn[data-panel]').forEach(b => b.classList.toggle('on', b.dataset.panel === panelId));
+    if (phone()) {
+      $('#rightDossier').hidden = true;
+      if (state.compareOpen) toggleComparePane(false);
+      onResize(); // the stage must have its final size before the quiz aims the camera
+    }
     renderDrawer();
     onResize();
   }
@@ -1866,10 +1900,16 @@ async function boot() {
 
     state.isolateId = null;
     state.dimOthers = false;
+    const hud = $('#lessonHud');
+    if (phone()) { // the lesson sheet shares the screen: open it first so the camera aims at the final stage
+      $('#rightDossier').hidden = true;
+      if (state.compareOpen) toggleComparePane(false);
+      hud.hidden = false;
+      onResize();
+    }
     if (step.focus) selectStructure(step.focus, true);
     if (step.cam && step.target) setCameraPreset(step.cam, step.target);
 
-    const hud = $('#lessonHud');
     hud.hidden = false;
     $('#lhTag').textContent = `บทเรียน ${les.num} · ขั้น ${state.lessonStep + 1}/${les.steps.length}`;
     $('#lhTitle').textContent = step.title;
@@ -2004,6 +2044,11 @@ async function boot() {
 
   function toggleComparePane(open) {
     state.compareOpen = open;
+    if (open && phone()) { // the scan needs the lower half to itself
+      $('#rightDossier').hidden = true;
+      $('#btnCloseDrawerMobile').click();
+      $('#lessonHud').classList.add('m-mini');
+    }
     $('#comparePane').hidden = !open;
     $('#btnCompareSplit').classList.toggle('on', open);
     if (open) {
@@ -2753,7 +2798,11 @@ async function boot() {
     state.dossierTab = 'refs';
     renderDossier();
   });
-  $('#btnCloseDossier').onclick = () => clearSelection();
+  $('#btnCloseDossier').onclick = () => {
+    if (!phone()) return clearSelection();
+    $('#rightDossier').hidden = true; // phone: only the sheet leaves; ✕ on the bottom bar clears the organ
+    onResize();
+  };
   $('#btnExpandDossier').onclick = () => { $('#rightDossier').classList.toggle('wide'); onResize(); };
   $('#btnSpeak').onclick = () => {
     const meta = window.ATLAS_STRUCT_MAP[state.selectedId];
@@ -2827,9 +2876,17 @@ async function boot() {
   });
 
   /* ResizeObserver & Smart On-Demand Render Loop (0% GPU Idle, 60fps Active!) */
+  let stageCut = 1; // phone: how much taller than wide the stage is (always 1 on a computer)
+  let wasPhone = phone();
   function onResize() {
     const vp = $('#viewport3d');
     const w = Math.max(100, vp.clientWidth), h = Math.max(100, vp.clientHeight);
+    const cut = phone() ? Math.max(1, h / w) : 1;
+    if (cut !== stageCut) { // a sheet opened or closed: a close-up keeps its size on screen
+      if (camCtrl.goalRadius < 2.2) { camCtrl.radius *= cut / stageCut; camCtrl.goalRadius *= cut / stageCut; }
+      stageCut = cut;
+    }
+    if (phone() !== wasPhone) { wasPhone = phone(); refreshBodyVisuals(); } // status lines have a shorter phone wording
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -2937,6 +2994,11 @@ async function boot() {
   refreshBodyVisuals();
   onResize();
   requestAnimationFrame(() => { BC.w = 0; layoutBioArc(); });
+  if (phone()) {
+    applyStandardView('fit');
+    camCtrl.target.copy(camCtrl.goalTarget);
+    camCtrl.theta = camCtrl.goalTheta; camCtrl.phi = camCtrl.goalPhi; camCtrl.radius = camCtrl.goalRadius;
+  }
   restoreFromHash();
   requestAnimationFrame(animate);
 }

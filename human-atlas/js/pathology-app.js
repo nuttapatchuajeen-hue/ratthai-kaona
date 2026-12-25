@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { createPathologyStudio } from './pathology-engine.js?v=20261222_v3';
+import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -65,11 +66,19 @@ function markDirty() { needsRender = true; }
 function computeFitRadius(isSplit) {
   const w = Math.max(1, viewport.clientWidth);
   const h = Math.max(1, viewport.clientHeight);
-  const aspect = Math.max(0.60, w / h);
+  const aspect = Math.max(window.bioPhone?.on ? 0.40 : 0.60, w / h);
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   // Guarantee full horizontal clearance in narrow 1280x720 stages while filling widescreens cleanly
   const targetHalfW = isSplit ? 2.38 : 1.24;
   return Math.max(isSplit ? 6.6 : 4.2, targetHalfW / (tanHalf * Math.min(1.18, aspect)));
+}
+
+// จอมือถือ: แผ่นครึ่งจอเปิด/ปิดแล้วเวทีเปลี่ยนสัดส่วน → ขยับกล้องตาม ให้อวัยวะเต็มเวทีเท่าเดิม
+let stageFit = 0;
+function fitStage() {
+  const fit = window.bioPhone?.on ? computeFitRadius(state.splitMode) : 0;
+  if (fit && stageFit) { cam.radius *= fit / stageFit; cam.dRadius *= fit / stageFit; }
+  stageFit = fit;
 }
 
 function updateCameraImmediate() {
@@ -90,7 +99,7 @@ function renderNow() {
 }
 
 function setCamPreset(mode) {
-  const dist = computeFitRadius(state.splitMode);
+  const dist = stageFit = computeFitRadius(state.splitMode);
   if (mode === 'front' || mode === 'fit') {
     cam.dTheta = 0.0; cam.dPhi = 1.44; cam.dRadius = dist;
     cam.dTarget.set(0, -0.06, 0);
@@ -110,6 +119,7 @@ function onResize() {
   const h = Math.max(1, viewport.clientHeight);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitStage();
   renderer.setSize(w, h, false);
   updateCameraImmediate();
   renderer.render(scene, camera);
@@ -215,7 +225,7 @@ async function loadDisease(entry) {
       xray: state.xray
     });
 
-    const dist = computeFitRadius(state.splitMode);
+    const dist = stageFit = computeFitRadius(state.splitMode);
     cam.theta = cam.dTheta = 0.0;
     cam.phi = cam.dPhi = 1.44;
     cam.radius = cam.dRadius = dist;
@@ -461,6 +471,28 @@ const raycaster = new THREE.Raycaster();
 const ptrNdc = new THREE.Vector2();
 let dragMode = null, lastX = 0, lastY = 0, hoverRaf = 0;
 
+function orbitBy(dx, dy) {
+  cam.dTheta -= dx * 0.0072;
+  cam.dPhi = Math.max(0.16, Math.min(Math.PI - 0.16, cam.dPhi - dy * 0.0072));
+  markDirty();
+}
+function panBy(dx, dy) {
+  const s = cam.dRadius * 0.0014;
+  const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
+  cam.dTarget.addScaledVector(right, -dx * s);
+  cam.dTarget.y += dy * s;
+  markDirty();
+}
+function dollyBy(factor) {
+  cam.dRadius = Math.max(2.2, Math.min(13.0, cam.dRadius * factor));
+  markDirty();
+}
+
+touchOrbit(viewport, canvas, {
+  start() { $('#pathHoverTip').hidden = true; },
+  rotate: orbitBy, pan: panBy, zoom: dollyBy, tap: nameAt // จอสัมผัสไม่มีการชี้ → แตะชิ้นส่วน = เห็นชื่อ
+});
+
 canvas.addEventListener('pointerdown', e => {
   dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
   lastX = e.clientX; lastY = e.clientY;
@@ -472,21 +504,15 @@ canvas.addEventListener('pointermove', e => {
   if (dragMode) {
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
-    if (dragMode === 'orbit') {
-      cam.dTheta -= dx * 0.0072;
-      cam.dPhi = Math.max(0.16, Math.min(Math.PI - 0.16, cam.dPhi - dy * 0.0072));
-    } else {
-      const s = cam.dRadius * 0.0014;
-      const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
-      cam.dTarget.addScaledVector(right, -dx * s);
-      cam.dTarget.y += dy * s;
-    }
+    if (dragMode === 'orbit') orbitBy(dx, dy);
+    else panBy(dx, dy);
     $('#pathHoverTip').hidden = true;
-    markDirty();
     return;
   }
+  nameAt(e.clientX, e.clientY);
+});
 
-  const cx = e.clientX, cy = e.clientY;
+function nameAt(cx, cy) {
   if (hoverRaf) return;
   hoverRaf = requestAnimationFrame(() => {
     hoverRaf = 0;
@@ -509,14 +535,13 @@ canvas.addEventListener('pointermove', e => {
       tip.hidden = true;
     }
   });
-});
+}
 
 canvas.addEventListener('pointerup', () => { dragMode = null; });
 canvas.addEventListener('pointerleave', () => { $('#pathHoverTip').hidden = true; });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  cam.dRadius = Math.max(2.2, Math.min(13.0, cam.dRadius * (1 + e.deltaY * 0.0011)));
-  markDirty();
+  dollyBy(1 + e.deltaY * 0.0011);
 }, { passive: false });
 
 /* ── 8. Wire UI Controls ────────────────────────────────────────────────── */

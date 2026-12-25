@@ -41,6 +41,25 @@
     antialias: true
   });
 
+  // สองนิ้ว: ซูมตามระยะนิ้วจริงและเลื่อนภาพ เหมือนอีก 4 หน้า · ของ 3Dmol เองกางสุดมือยังเข้าใกล้ได้แค่ราวหนึ่งในสาม
+  let pinch = null;
+  const twoFingers = e => {
+    if (e.targetTouches.length !== 2) return null;
+    const [a, b] = e.targetTouches;
+    return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, gap: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) };
+  };
+  viewerEl.addEventListener('touchstart', e => { pinch = twoFingers(e); }, { capture: true, passive: true });
+  viewerEl.addEventListener('touchend', () => { pinch = null; }, { capture: true, passive: true });
+  viewerEl.addEventListener('touchmove', e => {
+    const now = twoFingers(e);
+    if (!pinch || !now) return;
+    e.preventDefault();
+    e.stopPropagation(); // ไม่ให้ 3Dmol ซูมซ้ำ
+    viewer.zoom(now.gap / pinch.gap);
+    viewer.translateScene(now.x - pinch.x, now.y - pinch.y);
+    pinch = now;
+  }, { capture: true, passive: false });
+
   const pdbCache = new Map(); // pdb -> { data, fmt }
 
   function applyTheme(t) {

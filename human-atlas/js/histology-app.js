@@ -6,6 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { createHistologyStudio } from './histology-meshes.js?v=20261222_v3';
+import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -70,6 +71,15 @@ const SPECIMEN_VIEWS = {
 let needsRender = true;
 function markDirty() { needsRender = true; }
 
+// จอมือถือ: เวทีแคบกว่าสูง ภาพจึงโดนตัดข้างก่อน → ถอยกล้องตามสัดส่วนเวที (จอคอม = 1 เสมอ)
+let stageCut = 1;
+function fitStage() {
+  const cut = window.bioPhone?.on ? Math.max(1, 0.95 / camera.aspect) : 1;
+  cam.radius *= cut / stageCut;
+  cam.dRadius *= cut / stageCut;
+  stageCut = cut;
+}
+
 function updateCameraImmediate() {
   const sinPhi = Math.sin(cam.phi);
   camera.position.set(
@@ -83,16 +93,16 @@ function updateCameraImmediate() {
 function setCamPreset(mode) {
   const base = SPECIMEN_VIEWS[state.specimen.id] || { theta: 0.52, phi: 1.18, radius: 5.5, y: 0 };
   if (mode === 'iso' || mode === 'fit') {
-    cam.dTheta = base.theta; cam.dPhi = base.phi; cam.dRadius = base.radius;
+    cam.dTheta = base.theta; cam.dPhi = base.phi; cam.dRadius = base.radius * stageCut;
     cam.dTarget.set(0, base.y, 0);
   } else if (mode === 'front') {
-    cam.dTheta = 0.0; cam.dPhi = 1.46; cam.dRadius = base.radius * 0.94;
+    cam.dTheta = 0.0; cam.dPhi = 1.46; cam.dRadius = base.radius * 0.94 * stageCut;
     cam.dTarget.set(0, base.y, 0);
   } else if (mode === 'side') {
-    cam.dTheta = Math.PI * 0.5; cam.dPhi = 1.42; cam.dRadius = base.radius * 0.96;
+    cam.dTheta = Math.PI * 0.5; cam.dPhi = 1.42; cam.dRadius = base.radius * 0.96 * stageCut;
     cam.dTarget.set(0, base.y, 0);
   } else if (mode === 'top') {
-    cam.dTheta = 0.0; cam.dPhi = 0.24; cam.dRadius = base.radius * 1.02;
+    cam.dTheta = 0.0; cam.dPhi = 0.24; cam.dRadius = base.radius * 1.02 * stageCut;
     cam.dTarget.set(0, base.y, 0);
   }
   $$('[data-hcam]').forEach(b => b.classList.toggle('on', b.dataset.hcam === mode));
@@ -105,7 +115,7 @@ function focusPart(partId) {
   if (!p) return;
   const c = studio.getPartWorldCenter(partId);
   cam.dTarget.copy(c);
-  cam.dRadius = Math.max(2.3, Math.min(4.6, p.radius * 3.1));
+  cam.dRadius = Math.max(2.3, Math.min(4.6, p.radius * 3.1)) * stageCut;
   markDirty();
 }
 
@@ -114,6 +124,7 @@ function onResize() {
   const h = Math.max(1, viewport.clientHeight);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitStage();
   renderer.setSize(w, h, false);
   updateCameraImmediate();
   renderer.render(scene, camera);
@@ -177,6 +188,7 @@ function rebuildPinElements() {
     btn.addEventListener('click', e => {
       e.stopPropagation();
       selectPart(part.id, false);
+      window.bioPhone?.info();
     });
     layer.appendChild(btn);
     pinEls.set(part.id, btn);
@@ -264,7 +276,7 @@ function loadSpecimen(spec, initialPartId = null) {
   const base = SPECIMEN_VIEWS[spec.id] || { theta: 0.52, phi: 1.18, radius: 5.5, y: 0 };
   cam.theta = cam.dTheta = base.theta;
   cam.phi = cam.dPhi = base.phi;
-  cam.radius = cam.dRadius = base.radius;
+  cam.radius = cam.dRadius = base.radius * stageCut;
   cam.target.set(0, base.y, 0);
   cam.dTarget.set(0, base.y, 0);
   $$('[data-hcam]').forEach(b => b.classList.toggle('on', b.dataset.hcam === 'iso'));
@@ -572,6 +584,34 @@ function pickPartAt(clientX, clientY) {
   return null;
 }
 
+function orbitBy(dx, dy) {
+  cam.dTheta -= dx * 0.0072;
+  cam.dPhi = Math.max(0.14, Math.min(Math.PI - 0.14, cam.dPhi - dy * 0.0072));
+  markDirty();
+}
+function panBy(dx, dy) {
+  const panScale = cam.dRadius * 0.0014;
+  const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
+  const up = new THREE.Vector3(0, 1, 0);
+  cam.dTarget.addScaledVector(right, -dx * panScale);
+  cam.dTarget.addScaledVector(up, dy * panScale);
+  markDirty();
+}
+function dollyBy(factor) {
+  cam.dRadius = Math.max(1.8, Math.min(11.0 * stageCut, cam.dRadius * factor));
+  markDirty();
+}
+function pickOrClearAt(clientX, clientY) {
+  const pid = pickPartAt(clientX, clientY);
+  if (pid) { selectPart(pid, false); window.bioPhone?.info(); }
+  else if (state.selectedPartId) selectPart(null, false);
+}
+
+touchOrbit(viewport, canvas, {
+  start() { $('#histHoverTip').hidden = true; },
+  rotate: orbitBy, pan: panBy, zoom: dollyBy, tap: pickOrClearAt
+});
+
 canvas.addEventListener('pointerdown', e => {
   dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
   downX = lastX = e.clientX;
@@ -588,18 +628,9 @@ canvas.addEventListener('pointermove', e => {
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
     movedPx += Math.hypot(dx, dy);
     lastX = e.clientX; lastY = e.clientY;
-    if (dragMode === 'orbit') {
-      cam.dTheta -= dx * 0.0072;
-      cam.dPhi = Math.max(0.14, Math.min(Math.PI - 0.14, cam.dPhi - dy * 0.0072));
-    } else {
-      const panScale = cam.dRadius * 0.0014;
-      const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
-      const up = new THREE.Vector3(0, 1, 0);
-      cam.dTarget.addScaledVector(right, -dx * panScale);
-      cam.dTarget.addScaledVector(up, dy * panScale);
-    }
+    if (dragMode === 'orbit') orbitBy(dx, dy);
+    else panBy(dx, dy);
     $('#histHoverTip').hidden = true;
-    markDirty();
     return;
   }
 
@@ -633,11 +664,7 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   if (!dragMode) return;
   dragMode = null;
-  if (movedPx < 6) {
-    const pid = pickPartAt(e.clientX, e.clientY);
-    if (pid) selectPart(pid, false);
-    else if (state.selectedPartId) selectPart(null, false);
-  }
+  if (movedPx < 6) pickOrClearAt(e.clientX, e.clientY);
 });
 
 canvas.addEventListener('dblclick', e => {
@@ -656,8 +683,7 @@ canvas.addEventListener('pointerleave', () => {
 
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  cam.dRadius = Math.max(1.8, Math.min(11.0, cam.dRadius * (1 + e.deltaY * 0.0011)));
-  markDirty();
+  dollyBy(1 + e.deltaY * 0.0011);
 }, { passive: false });
 
 /* ── 9. Wire Up UI Buttons & Controls ───────────────────────────────────── */
