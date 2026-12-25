@@ -1688,6 +1688,9 @@ MDI18N.add("explore",{"d":{
 "สถิติการค้าระหว่างประเทศ":"International trade statistics",
 "ดูแหล่งที่มาข้อมูลและไอเดียทั้งหมด":"View all data sources and ideas",
 "ค้นหาหัวข้อ…":"Search topics…",
+"เปลี่ยนหัวข้อ":"Change topic",
+"เลือกหัวข้อ":"Choose a topic",
+"ปิดเมนูหัวข้อ":"Close topic menu",
 "ค้นหาหัวข้อในหน้านี้":"Search topics on this page",
 "ล้างคำค้นหา":"Clear search",
 "หมวดข้อมูลในหน้านี้":"Data categories on this page",
@@ -9055,5 +9058,6 @@ MDI18N.add("explore",{"d":{
 "เลือกกราฟแล้วถาม AI":"Select chart & ask AI",
 "เลือกกราฟหรือตัวเลขแล้วถาม AI (Select & Ask)":"Pick a chart or figure to ask AI about it (Select & Ask)",
 "✦ โหมดเลือกแล้วถาม — คลิกการ์ดกราฟหรือตัวเลข KPI เพื่อถาม AI ทันที":"✦ Select & Ask Mode — Click any chart or KPI card to ask AI immediately",
-"ยกเลิก (Esc)":"Cancel (Esc)"
+"ยกเลิก (Esc)":"Cancel (Esc)",
+"แสดง/ซ่อน ปุ่มกลับหน้าหลัก":"Show/hide Back to Home button"
 }});

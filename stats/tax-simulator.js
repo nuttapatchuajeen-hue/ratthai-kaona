@@ -115,9 +115,12 @@ window.TaxSimulator = (function () {
     var rect = svg.getBoundingClientRect();
     var width = rect.width || 600;
     var height = rect.height || 460;
+    // พิกัดที่วาดใช้หน่วยพิกเซลจริง → viewBox ต้องเท่าขนาดจริง ไม่งั้นมือถือถูกย่อซ้ำจนอ่านไม่ออก
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
 
     // ขอบเขต Padding
-    var pad = { top: 30, right: 30, bottom: 44, left: 62 };
+    var narrow = width < 420; // จอแคบ: เผื่อที่ด้านบนให้คำอธิบายไม่ทับป้ายขั้นภาษี
+    var pad = { top: narrow ? 44 : 30, right: 30, bottom: 44, left: 62 };
     var plotW = width - pad.left - pad.right;
     var plotH = height - pad.top - pad.bottom;
 
@@ -167,7 +170,7 @@ window.TaxSimulator = (function () {
 
     // 2. Legend มุมขวาบน (💵 = 1,000 บาท)
     var legX = pad.left + plotW - 130;
-    var legY = pad.top - 12;
+    var legY = narrow ? 4 : pad.top - 12;
     s += '<g class="ht-legend" transform="translate(' + legX + ',' + legY + ')">';
     s += '<rect x="0" y="0" width="20" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.6"/>';
     s += '<circle cx="10" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.6"/>';
@@ -368,6 +371,16 @@ window.TaxSimulator = (function () {
     window.addEventListener("resize", function () {
       update(container);
     });
+
+    // แท็บที่ซ่อนอยู่ตอนโหลดยังไม่มีความกว้างจริง → วาดใหม่เมื่อความกว้างเปลี่ยน
+    var svgEl = container.querySelector(".howtotax-svg");
+    if (svgEl && window.ResizeObserver) {
+      var lastW = 0;
+      new ResizeObserver(function (en) {
+        var w = Math.round(en[0].contentRect.width);
+        if (w && w !== lastW) { lastW = w; update(container); }
+      }).observe(svgEl.parentElement);
+    }
 
     // วาดครั้งแรก
     update(container);

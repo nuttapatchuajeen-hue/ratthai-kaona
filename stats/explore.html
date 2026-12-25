@@ -668,9 +668,25 @@
   .content{flex:1 1 auto;min-width:0;padding:26px 36px 60px 36px;max-width:1760px;margin:0 auto;width:100%}
 
   /* จอกว้าง: ซ่อนปุ่ม "กลับหน้าหลัก" แบบลอย (มีในแถบซ้ายแล้ว) */
-  @media(min-width:1025px){ #hub-back-btn{display:none!important} }
+  #hub-back-slot{position:fixed;left:16px;bottom:16px;z-index:99999;display:flex}
+  @media(min-width:1025px){ #hub-back-slot{display:none} }
   /* จอแท็บเล็ต/มือถือ: ปุ่มเพลงลอยจอดมุมซ้ายล่าง (bottom ~16px) ที่เดียวกับปุ่ม "กลับหน้าหลัก" → ยกปุ่มนี้ขึ้นเหนือ */
-  @media(max-width:1024px){ #hub-back-btn{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important} }
+  @media(max-width:1024px){ #hub-back-slot{bottom:calc(72px + env(safe-area-inset-bottom,0px));transition:transform .26s cubic-bezier(.4,0,.2,1)} }
+  /* ปุ่มเล็กกดเก็บปุ่ม "กลับหน้าหลัก" ไปขอบจอซ้าย (แบบเดียวกับ structure.html) · สถานะ = html.home-tucked */
+  #home-min{position:absolute;top:50%;right:-11px;z-index:2;transform:translateY(-50%);display:grid;place-items:center;width:22px;height:38px;padding:0;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;background:rgba(13,23,34,.94);color:#9FB4C7;box-shadow:0 4px 12px -4px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.18)}
+  #home-min::after{content:'';position:absolute;inset:-6px -4px}
+  #home-min:focus-visible{outline:2px solid #00e5ff;outline-offset:2px}
+  #home-min .mdico{width:12px;height:12px;margin:0}
+  #home-min .em-min{transform:rotate(180deg)}
+  #home-min .em-open{display:none}
+  .home-tucked #hub-back-slot{transform:translateX(calc(-100% - 16px))}
+  .home-tucked #hub-back-btn{visibility:hidden;transition:visibility 0s .26s!important}
+  .home-tucked #home-min{right:-30px;width:30px;height:40px;border-radius:0 14px 14px 0;border:1px solid rgba(0,229,255,.55);border-left:0;background:rgba(11,17,26,.92);color:#eafcff;box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 12px rgba(0,229,255,.2)}
+  .home-tucked #home-min .em-min{display:none}
+  .home-tucked #home-min .em-open{display:block;width:16px;height:16px}
+  @media(prefers-reduced-motion:reduce){ #hub-back-slot{transition:none} }
+  /* กล่อง PDPA (js/cookie-consent.js) เปิดอยู่ → ซ่อนทั้งปุ่มและแท็บเล็ก ไม่ให้ทับข้อความ */
+  body:has(> #cyber-cookie-banner.cyber-cookie-visible) #hub-back-slot{visibility:hidden}
   /* จอแท็บเล็ต/มือถือ: แถบซ้ายพับขึ้นบนสุด */
   @media(max-width:1024px){
     .shell{flex-direction:column;gap:14px;margin-top:0}
@@ -691,6 +707,47 @@
     .side-switch{flex-direction:column}
     .sn-tx small{white-space:normal}
   }
+
+  /* ===== มือถือ/แท็บเล็ต: เมนูหัวข้อพับเป็นแผ่นเต็มจอ + ปุ่ม "หัวข้อ" ลอยใต้แถบหัวเว็บ ===== */
+  .topic-open,.topic-fab,.topic-sheet-head{display:none}
+  @media(max-width:1024px){
+    :root{--fab-safe-top:116px} /* กันปุ่มเพลง/AI ที่ลากได้ ไม่ให้มาจอดทับปุ่ม "หัวข้อ" */
+    .topic-open{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--green);border-radius:12px;background:var(--green-soft);color:var(--ink);font-family:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+    .topic-open svg,.topic-fab svg{width:18px;height:18px;flex:none;color:var(--green)}
+    .topic-open .to-cur{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .topic-open .to-act{flex:none;font-size:12.5px;color:var(--green)}
+    .topic-fab.on{display:inline-flex;align-items:center;gap:7px;position:fixed;top:66px;right:12px;z-index:90;min-height:44px;padding:0 16px;border:1px solid var(--green);border-radius:999px;background:var(--paper-2);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:700;text-transform:capitalize;cursor:pointer;box-shadow:0 6px 20px -6px rgba(0,0,0,.6)}
+    .side-sec{display:none}
+    html.topics-open{overflow:hidden}
+    html.topics-open body>:not(:has(#topicSheet)){visibility:hidden} /* ปุ่มลอยทั้งหมดหลบตอนเปิดแผ่นเมนู */
+    html.topics-open .side-sec{display:block;position:fixed;inset:0;z-index:100000;overflow-y:auto;overscroll-behavior:contain;margin:0;border:0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px));background:var(--paper)}
+    .topic-sheet-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:3;margin:0 -16px 8px;padding:8px 10px 8px 18px;background:var(--paper);border-bottom:1px solid var(--rule)}
+    .topic-sheet-head b{font-size:17px;color:var(--ink)}
+    .topic-sheet-head button{width:44px;height:44px;border:0;border-radius:50%;background:var(--paper-3);color:var(--ink);font-size:17px;cursor:pointer}
+    .nav-search input{font-size:16px;min-height:44px} /* 16px = iOS ไม่ซูมหน้าเอง */
+    .nav-kbd{display:none}
+    .ng-head,.ng-sub{min-height:44px}
+    .nd-chip{min-height:36px;padding:4px 12px}
+  }
+
+  /* ===== กันหน้ากว้างเกินจอ: ให้การ์ดในกริดหดได้ · แถบเลื่อนปีหดได้ · ตารางกว้างเลื่อนในกรอบตัวเอง ===== */
+  .grid2>*,.grid3>*{min-width:0}
+  @media(max-width:720px){
+    .owid-tl{gap:9px;flex-wrap:wrap}
+    .owid-tl .owid-tl-range{min-width:40px}
+    .tabpane .tl-player{flex-wrap:wrap}
+    .tabpane select{max-width:100%;min-width:0}
+    .tabpane .gt-two-col{grid-template-columns:1fr}
+    .tabpane .gt-two-col>*{min-width:0}
+    .tabpane :has(> table){overflow-x:auto}
+    .mlab-input-row{flex-wrap:wrap}
+    .mlab-input-row .mlab-formula-input{flex:1 1 100%;min-width:0}
+    .mlab-input-row .mlab-btn{flex:1 1 auto}
+    .qlab-controls>*{min-width:0;max-width:100%}
+    .mlab-btn{max-width:100%;white-space:normal}
+    .tabpane div:has(> [id^="btnFlag"]){flex-wrap:wrap}
+  }
+  @media(max-width:520px){ .tabpane .es-row[style]{grid-template-columns:1fr!important} } /* ชนะค่า 3 คอลัมน์ที่เขียนไว้ใน style="" */
 
   /* ===== หัวเรื่องของ pane หัวข้อรอง (placeholder) ===== */
   .ph-head{margin-bottom:16px}
@@ -1513,7 +1570,21 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
   </script>
 
   <!-- ปุ่มกลับหน้าหลัก รัฐไทยก้าวหน้า (hub) -->
-  <a href="../hub/index.html" id="hub-back-btn" style="position:fixed;left:16px;bottom:16px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-family:'Prompt','Kanit','IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;color:#eafcff;text-decoration:none;background:rgba(11,17,26,0.92);border:1px solid rgba(0,229,255,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='';">← กลับหน้าหลัก</a>
+  <div id="hub-back-slot">
+  <a href="../hub/index.html" id="hub-back-btn" style="display:inline-flex;white-space:nowrap;align-items:center;gap:8px;padding:10px 16px;font-family:'Prompt','Kanit','IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;color:#eafcff;text-decoration:none;background:rgba(11,17,26,0.92);border:1px solid rgba(0,229,255,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='';">← กลับหน้าหลัก</a>
+  <button type="button" id="home-min" aria-controls="hub-back-btn" aria-expanded="true" title="แสดง/ซ่อน ปุ่มกลับหน้าหลัก" aria-label="แสดง/ซ่อน ปุ่มกลับหน้าหลัก"><svg class="mdico em-min"><use href="#i-chevron-right"></use></svg><svg class="mdico em-open"><use href="#i-house"></use></svg></button>
+  </div>
+  <script>
+  (function(){
+    var root=document.documentElement,btn=document.getElementById('home-min'),KEY='md-explore-home';
+    function set(t){root.classList.toggle('home-tucked',t);btn.setAttribute('aria-expanded',t?'false':'true');}
+    try{ if(localStorage.getItem(KEY)==='1') set(true); }catch(e){}
+    btn.addEventListener('click',function(){
+      var t=!root.classList.contains('home-tucked');set(t);
+      try{localStorage.setItem(KEY,t?'1':'0');}catch(e){}
+    });
+  })();
+  </script>
 
   <!-- แถบเมนูบนสุด (ลิงก์ชุดเดียวกับ hub) -->
   <header class="site-nav">
@@ -1552,7 +1623,16 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
             <span class="sn-tx"><b>ศูนย์ข้อมูลโลก</b><small>ภัยพิบัติ · อาเซียน · พลังงาน</small></span>
           </a>
         </nav>
-        <div class="side-sec">
+        <button type="button" class="topic-open" id="topicOpen" aria-controls="topicSheet" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span class="to-cur" id="topicCur">ศูนย์ข้อมูลโลก</span><span class="to-act">เปลี่ยนหัวข้อ</span>
+        </button>
+        <button type="button" class="topic-fab" id="topicFab" aria-controls="topicSheet" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>หัวข้อ</span>
+        </button>
+        <div class="side-sec" id="topicSheet">
+          <div class="topic-sheet-head"><b>เลือกหัวข้อ</b><button type="button" id="topicClose" aria-label="ปิดเมนูหัวข้อ">✕</button></div>
           <div class="side-label"><span>หมวดหมู่ข้อมูล</span><span class="sl-badge">175 หัวข้อ</span></div>
           <div class="nav-search">
             <svg class="ns-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -8908,7 +8988,7 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
           </div>
         </div>
         <!-- Stellaris Fleet Customization Deck (Categorized for Fleet A & Fleet B) -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-top:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px;margin-top:12px;">
           <!-- Fleet A (Federation) -->
           <div style="background:rgba(6,182,212,0.04);border:1px solid rgba(6,182,212,0.25);border-radius:10px;padding:10px 12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;border-bottom:1px solid rgba(6,182,212,0.18);padding-bottom:5px;">
@@ -35156,6 +35236,7 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       var fb=$('.ng-sub[data-pane="'+focus+'"]'); if(fb) fb.classList.add("active");
       // deep-link: อัปเดต URL hash ให้แชร์ลิงก์ตรงหัวข้อได้ (#pane-xxx)
       try{ if(("#pane-"+focus)!==location.hash) history.replaceState(null,"","#pane-"+focus); }catch(e){}
+      var cur=$("#topicCur"); if(cur) cur.textContent=g.label; // ปุ่มเปิดเมนูบนมือถือ: บอกหมวดที่เปิดอยู่
       // หัวหน้ากลุ่ม
       var hero=$("#groupHero");
       var dom=getNavDomain(g.domain);
@@ -35255,8 +35336,47 @@ html.v21-nofx .en-chip,html.v21-nofx .tl-btn{transition:none !important}
       });
     }
 
+    /* ---------- มือถือ: แผ่นเมนูหัวข้อ + ปุ่มลอย ---------- */
+    function initTopicSheet(){
+      var root=document.documentElement, openBtn=$("#topicOpen"), fab=$("#topicFab"), closeBtn=$("#topicClose"), sheet=$("#topicSheet");
+      if(!openBtn || !fab || !closeBtn || !sheet) return;
+      var from=null;
+      function set(on){
+        root.classList.toggle("topics-open", on);
+        [openBtn,fab].forEach(function(b){ b.setAttribute("aria-expanded", on?"true":"false"); });
+      }
+      function open(){
+        from=this; set(true);
+        var act=$(".nav-group.active-group");
+        sheet.scrollTop=0;
+        if(act) sheet.scrollTop=Math.max(0, act.getBoundingClientRect().top-sheet.getBoundingClientRect().top-120);
+        moveNavGlow();
+        closeBtn.focus({preventScroll:true});
+      }
+      function close(){
+        if(!root.classList.contains("topics-open")) return;
+        set(false);
+        if(from && from.offsetWidth) from.focus({preventScroll:true});
+      }
+      openBtn.addEventListener("click", open);
+      fab.addEventListener("click", open);
+      closeBtn.addEventListener("click", close);
+      // เลือกหัวข้อย่อย = ปิดแผ่น · กดหมวดหลัก = กางให้เลือกต่อ ยังไม่ปิด
+      $$(".ng-sub").forEach(function(b){ b.addEventListener("click", close); });
+      document.addEventListener("keydown", function(e){ if(e.key==="Escape") close(); });
+      function tick(){
+        var nav=$(".site-nav"), line=nav?nav.getBoundingClientRect().bottom:57;
+        fab.classList.toggle("on", openBtn.getBoundingClientRect().bottom < line);
+        fab.style.top=Math.round(Math.max(line,0)+9)+"px";
+      }
+      window.addEventListener("scroll", tick, {passive:true});
+      window.addEventListener("resize", tick);
+      tick();
+    }
+
     function initNav(){
       buildNav();
+      initTopicSheet();
       $$(".ng-sub").forEach(function(b){
         b.addEventListener("click", function(){ var pane=b.getAttribute("data-pane"); showGroup(PANE_GROUP[pane], pane); });
       });
