@@ -644,5 +644,7 @@ MDI18N.add("hub",{"d":{
 "คอนโด 35 ชั้น 3 มิติ":"35-Storey Condo in 3D",
 "หมุนดูรอบตึก เปิดดูโครงสร้าง ท่อน้ำ และไฟฟ้าทีละชั้น":"Turn the tower and see its structure, plumbing and wiring",
 "ช้างศึก 3D":"War Elephant 3D",
-"เกมรถถังกลางกรุง ลุย 5 ด่าน ปิดท้ายด้วยบอสยักษ์จักรกล":"A tank battle in Bangkok: 5 stages and a giant robot boss"
+"เกมรถถังกลางกรุง ลุย 5 ด่าน ปิดท้ายด้วยบอสยักษ์จักรกล":"A tank battle in Bangkok: 5 stages and a giant robot boss",
+"หุ่นยนต์ฮิวแมนนอยด์ 3 มิติ (Robo-Atlas)":"Humanoid Robot Atlas 3D (Robo-Atlas)",
+"โมเดลข้อต่อ URDF จริง Unitree G1 · H1-2 · NASA Valkyrie R5 เทียบกายวิภาคคน":"Official URDF models of Unitree G1, H1-2 & NASA Valkyrie R5 compared with human anatomy"
 }});

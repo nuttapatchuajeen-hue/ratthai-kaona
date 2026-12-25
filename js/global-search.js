@@ -18,6 +18,7 @@
     { title: "Bio-Atlas 3D — เนื้อเยื่อจุลภาคและเซลล์ 3 มิติ (Micro-Histology)", category: "จุลกายวิภาค", url: "human-atlas/histology.html" },
     { title: "Bio-Atlas 3D — คลังโรคและพยาธิสภาพ 3 มิติ (Pathology Atlas)", category: "พยาธิวิทยา", url: "human-atlas/pathology.html" },
     { title: "Bio-Atlas 3D — สิ่งมีชีวิตบนโลก พืช สัตว์ และวิวัฒนาการ (Smithsonian 3D)", category: "ชีววิทยาโลก", url: "human-atlas/life.html" },
+    { title: "Robo-Atlas 3D — หุ่นยนต์ฮิวแมนนอยด์จริง Unitree G1 · H1-2 · NASA Valkyrie R5 (URDF)", category: "วิศวกรรมหุ่นยนต์ 3D", url: "human-atlas/robot.html" },
     { title: "แผนที่ระบบสุริยะ 3 มิติ (Solar Atlas)", category: "ดาราศาสตร์", url: "solar-atlas/index.html" },
     { title: "เกี่ยวกับโครงการและวิสัยทัศน์", category: "เกี่ยวกับเรา", url: "hub/about.html" },
     { title: "แบบประเมินความพึงพอใจ", category: "ประเมิน", url: "hub/survey.html" },

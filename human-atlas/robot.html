@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="th" data-theme="cyber" data-bio-st="live">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Robo-Atlas 3D · แผนที่โครงสร้างหุ่นยนต์ฮิวแมนนอยด์จริง (Unitree G1 · H1-2 · NASA Valkyrie)</title>
+  <link rel="icon" type="image/svg+xml" href="images/robo-atlas-icon.svg" />
+  <link rel="apple-touch-icon" href="images/bio-atlas-icon.png" />
+  <meta name="description" content="แผนที่โครงสร้างและวิศวกรรมหุ่นยนต์ฮิวแมนนอยด์ 3 มิติจากไฟล์ URDF ทางการของ Unitree G1, Unitree H1-2 และ NASA Valkyrie R5 ครบ 9 ระบบ พร้อมเทียบกายวิภาคมนุษย์ บทเรียน ห้องจำลองฟิสิกส์ และสแกน CAD/IR" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="style.css?v=20261225_v21" />
+  <link rel="stylesheet" href="radial-clear.css?v=20261223_v1" />
+  <link rel="stylesheet" href="../css/hover-preview.css" />
+  <link rel="stylesheet" href="mobile.css?v=20261224_v1" media="(max-width: 900px), (max-height: 500px) and (max-width: 1000px)" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-atlas="robot">
+
+  <!-- ══ 1. TOP ARCHITECTURAL COMMAND HEADER ══════════════════════════════ -->
+  <header class="topbar" id="topbar">
+    <div class="tb-left">
+      <a class="hub-back" href="../hub/index.html" title="กลับหน้าหลัก รัฐไทยก้าวหน้า">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+        <span>รัฐไทยก้าวหน้า</span>
+      </a>
+      <span class="tb-divider" aria-hidden="true"></span>
+      <div class="brand" id="brandReset" title="รีเซ็ตมุมมองเริ่มต้น">
+        <img class="brand-logo" src="images/robo-atlas-icon.svg" alt="Robo-Atlas Logo" width="32" height="32" />
+        <div class="brand-text">
+          <strong>Robo-Atlas 3D</strong>
+          <small>หุ่นยนต์ฮิวแมนนอยด์จริง · URDF 3 รุ่น</small>
+        </div>
+      </div>
+      <nav class="mod-nav mod-nav-compact" aria-label="สลับโมดูล Bio-Atlas และหุ่นยนต์">
+        <a class="mod-pill" href="index.html"
+           data-preview-img="../hub/images/showcase/human-atlas.jpg" data-preview-accent="cyan"
+           data-preview-tag="15 ระบบ · 2,827 ชิ้น 3D" data-preview-title="กายวิภาคและสรีรวิทยามนุษย์ 3D"
+           data-preview-sub="โมเดล Z-Anatomy ครบ 15 ระบบ ชาย–หญิง พร้อมคลื่นหัวใจ ECG และสแกน CT/MRI">ร่างกาย 3D</a>
+        <a class="mod-pill" href="molecules.html"
+           data-preview-img="../hub/images/showcase/bio-molecules.jpg" data-preview-accent="violet"
+           data-preview-tag="RCSB PDB · 220,000+ โครงสร้าง" data-preview-title="ไวรัส &amp; DNA ระดับอะตอม"
+           data-preview-sub="หมุนดูไวรัส โปรตีน และเกลียวคู่ DNA จริงด้วย 3Dmol WebGL">ไวรัส &amp; DNA</a>
+        <a class="mod-pill" href="histology.html"
+           data-preview-img="../hub/images/showcase/bio-histology.jpg" data-preview-accent="emerald"
+           data-preview-tag="7 เนื้อเยื่อ · 67 โครงสร้างจุลภาค" data-preview-title="เนื้อเยื่อจุลภาค 3D"
+           data-preview-sub="ผ่าดูชั้นผิวหนัง หน่วยไต ถุงลมปอด ไซแนปส์ เซลล์ และวิลไลลำไส้">เนื้อเยื่อจุลภาค</a>
+        <a class="mod-pill" href="pathology.html"
+           data-preview-img="../hub/images/showcase/bio-pathology.jpg" data-preview-accent="orange"
+           data-preview-tag="8 โรคหลัก · เทียบปกติ ↔ โรค" data-preview-title="คลังโรค 3D"
+           data-preview-sub="เปรียบเทียบอวัยวะจริง Z-Anatomy ระหว่างปกติกับพยาธิสภาพ">คลังโรค 3D</a>
+        <a class="mod-pill" href="life.html"
+           data-preview-img="../hub/images/showcase/bio-life.jpg" data-preview-accent="gold"
+           data-preview-tag="Smithsonian 3D CC0" data-preview-title="พืช &amp; สัตว์ 3D"
+           data-preview-sub="พฤกษศาสตร์ผ่าซีกและฟอสซิลสแกนจริงจากพิพิธภัณฑ์ Smithsonian">พืช &amp; สัตว์</a>
+        <a class="mod-pill on" href="robot.html" aria-current="page">หุ่นยนต์ 3D</a>
+      </nav>
+    </div>
+
+    <!-- Center Omnibox Search -->
+    <div class="tb-search" id="searchBox">
+      <svg class="search-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 17 17"/></svg>
+      <input id="searchInput" type="search" autocomplete="off" placeholder="ค้นหาชิ้นส่วนหุ่นยนต์ URDF · มอเตอร์ · LiDAR · เทียบอวัยวะคน (กด /)" aria-label="ค้นหาชิ้นส่วนหุ่นยนต์" />
+      <kbd class="search-kbd">/</kbd>
+      <div class="search-pop" id="searchPop" hidden></div>
+    </div>
+
+    <!-- Right Segmented Controls (Academic/Citizen + Human / G1 / H1-2 / NASA R5) -->
+    <div class="tb-right">
+      <div class="seg" role="group" aria-label="โหมดคำอธิบาย">
+        <button class="seg-btn on" id="modeAcademic" type="button">วิศวกรรม</button>
+        <button class="seg-btn" id="modeCitizen" type="button">ประชาชน</button>
+      </div>
+      <div class="seg" id="robotVariantSeg" role="group" aria-label="สลับแบบคนและรุ่นหุ่นยนต์">
+        <a class="seg-btn" href="index.html" title="สลับไปดูร่างกายมนุษย์ 3 มิติ (Bio-Atlas)">👤 คน</a>
+        <button class="seg-btn on" data-model-btn="g1" type="button" title="Unitree G1 (43 DOF · 132 ซม. · URDF จริง)">G1</button>
+        <button class="seg-btn" data-model-btn="h1" type="button" title="Unitree H1-2 (51 DOF · 179 ซม. · 300 N·m)">H1-2</button>
+        <button class="seg-btn" data-model-btn="valkyrie" type="button" title="NASA Valkyrie R5 (44 DOF · 187 ซม. · อวกาศ)">NASA R5</button>
+      </div>
+      <button class="icon-btn" id="btnCompareSplit" type="button" title="เปิด/ปิดหน้าจอคู่ 3D + สแกน CAD / Thermal IR / FEA">
+        <svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/></svg>
+        <span class="btn-lbl">เทียบ CAD/IR</span>
+      </button>
+      <button class="icon-btn" id="btnLang" type="button" title="สลับภาษา TH / EN">TH</button>
+      <button class="icon-btn" id="btnTheme" type="button" title="สลับธีม Cyber-Lab มืด / Aurora สว่าง" aria-label="สลับธีม">
+        <svg class="ico-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v2.2M10 15.6v2.2M2.2 10h2.2M15.6 10h2.2M4.5 4.5l1.6 1.6M13.9 13.9l1.6 1.6M15.5 4.5l-1.6 1.6M6.1 13.9l-1.6 1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 20 20"><path d="M15.6 12.6A6.5 6.5 0 0 1 7.4 4.4a6.6 6.6 0 1 0 8.2 8.2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" type="button" title="เต็มจอ (F)">
+        <svg viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ 2. MAIN WORKSPACE GRID ═══════════════════════════════════════════ -->
+  <div class="workspace drawer-closed" id="workspace">
+
+    <!-- 2A. LEFT DOCKED ACTIVITY RAIL -->
+    <nav class="rail" id="activityRail" aria-label="พื้นที่ทำงานหลัก">
+      <button class="rail-btn" data-panel="systems" type="button" title="ระบบหุ่นยนต์ทั้ง 9 ระบบ & รุ่น URDF">
+        <svg viewBox="0 0 22 22"><path d="M11 3 3 7.4 11 11.8 19 7.4 11 3z"/><path d="M3 11.2 11 15.6 19 11.2"/><path d="M3 15 11 19.4 19 15"/></svg>
+        <span>ระบบ 9</span>
+      </button>
+      <button class="rail-btn" data-panel="lessons" type="button" title="บทเรียนวิศวกรรมหุ่นยนต์ 6 ชุด">
+        <svg viewBox="0 0 22 22"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5z"/><path d="M4 18h14"/><path d="M8 7.5h6M8 11h5"/></svg>
+        <span>บทเรียน</span>
+      </button>
+      <button class="rail-btn" data-panel="physiology" type="button" title="ห้องจำลองแรงบิด พลังงาน ความร้อน ZMP & VLA">
+        <svg viewBox="0 0 22 22"><path d="M2.5 12h3.8l2.2-6.2 3.2 11 2.4-6.8 1.8 2h3.6"/></svg>
+        <span>จำลองกล</span>
+      </button>
+      <button class="rail-btn" data-panel="imaging" type="button" title="สแกนตัดขวาง CAD / Thermal IR / FEA">
+        <svg viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16" rx="2"/><circle cx="11" cy="11" r="4.5"/><path d="M11 3v3.5M11 15.5V19M3 11h3.5M15.5 11H19"/></svg>
+        <span>CAD/IR</span>
+      </button>
+      <button class="rail-btn" data-panel="quiz" type="button" title="แบบทดสอบ 3D และโจทย์วิศวกรรม">
+        <svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.3.9-1.3 1.8v.5"/><circle cx="11" cy="15.8" r=".9" fill="currentColor" stroke="none"/></svg>
+        <span>ทดสอบ</span>
+      </button>
+      <button class="rail-btn" data-panel="reference" type="button" title="เทียบกายวิภาคคน ↔ หุ่นยนต์ และแหล่งอ้างอิง URDF">
+        <svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M11 10v5.2M11 7v.2"/></svg>
+        <span>อ้างอิง</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn rail-collapse" id="btnToggleDrawer" type="button" title="ย่อ/ขยายแผงซ้าย">
+        <svg viewBox="0 0 22 22"><path d="M14 5.5 8.5 11 14 16.5"/></svg>
+        <span>พับแผง</span>
+      </button>
+    </nav>
+
+    <!-- 2B. LEFT COLLAPSIBLE STRUCTURED DRAWER -->
+    <aside class="drawer" id="leftDrawer" aria-label="แผงควบคุมเนื้อหา">
+      <div class="glass-spot" aria-hidden="true"></div>
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <span class="drawer-kicker" id="drawerKicker">ROBOTICS LAYERS</span>
+          <h2 class="drawer-title" id="drawerTitle">ระบบหุ่นยนต์ 9 ระบบ &amp; URDF</h2>
+        </div>
+        <button class="icon-mini" id="btnCloseDrawerMobile" type="button" title="ปิดแผง" aria-label="ปิดแผง">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <!-- 2C. CENTRAL STAGE (3D VIEWPORT + OPTIONAL SPLIT CAD/IR SCANNER) -->
+    <main class="stage-wrap" id="stageWrap">
+      <section class="viewport" id="viewport3d">
+        <canvas id="glCanvas" role="application" aria-label="แบบจำลองหุ่นยนต์ฮิวแมนนอยด์ 3 มิติจากไฟล์ URDF จริง"></canvas>
+        <div id="pinLayer" class="pin-layer" aria-hidden="false"></div>
+
+        <!-- High-Res URDF Draco Model Loading Overlay -->
+        <div class="model-loader" id="modelLoader">
+          <div class="ml-card">
+            <img class="ml-logo" src="images/robo-atlas-icon.svg" alt="Robo-Atlas" />
+            <strong>Robo-Atlas 3D · แบบจำลองหุ่นยนต์ URDF จริง</strong>
+            <small id="mlText">กำลังโหลดโมเดลข้อต่อจริง Unitree G1 / H1-2 / NASA Valkyrie…</small>
+            <div class="ml-bar"><i id="mlFill" style="width:10%"></i></div>
+          </div>
+        </div>
+
+        <!-- Top-Left Viewport Live Telemetry Badge -->
+        <div class="stage-meta" id="stageMeta">
+          <span class="meta-pill"><i class="dot-live"></i><span id="metaStats">🤖 Unitree G1 · 9/9 ระบบ · 43 DOF</span></span>
+          <span class="meta-pill meta-sub" id="metaSliceBadge" hidden>AXIAL · 95 cm</span>
+        </div>
+
+        <!-- DUAL RADIAL ORBITAL SYSTEM ARCS (Flanking 3D Robot — 9 Core Engineering Systems) -->
+        <div class="radial-hud" id="radialHud" aria-label="วงแหวนระบบหุ่นยนต์ด่วน">
+          <!-- Left Orbital Arc: 4 Control & Structural Systems -->
+          <div class="radial-side radial-left">
+            <svg class="radial-arc-svg" viewBox="0 0 240 480" preserveAspectRatio="none" aria-hidden="true">
+              <path class="radial-arc-glow" d="M224 18 Q 140 240 224 462"/>
+              <path class="radial-arc-track" d="M224 18 Q 140 240 224 462"/>
+              <path class="radial-arc-dash" d="M212 28 Q 130 240 212 452"/>
+            </svg>
+            <div class="radial-nodes">
+              <button class="r-node on" type="button" data-rad-sys="neural" style="--ny:15%;--nx:14.2%;--nc:#a78bfa" title="เปิด/ปิด หน่วยประมวลผล AI Core & IMU">
+                <span class="r-node-lbl"><b>AI Core</b><small>Neural</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3.5v3M15 3.5v3M9 17.5v3M15 17.5v3M3.5 9h3M3.5 15h3M17.5 9h3M17.5 15h3"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="actuator" style="--ny:38.5%;--nx:23.1%;--nc:#fb7185" title="เปิด/ปิด มอเตอร์ข้อต่อ PMSM QDD / NASA SEA">
+                <span class="r-node-lbl"><b>มอเตอร์ข้อต่อ</b><small>Actuators</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/><circle cx="12" cy="12" r="7" stroke-dasharray="3.2 2.4"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="chassis" style="--ny:62%;--nx:23.0%;--nc:#2dd4bf" title="เปิด/ปิด โครงสร้างหลัก URDF (เชิงกราน ลำตัว ขา)">
+                <span class="r-node-lbl"><b>โครงสร้างหลัก</b><small>Chassis</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M6.5 7.5h11l-1.5 6h-8l-1.5-6Z"/><path d="M8.5 13.5 7 20M15.5 13.5 17 20"/><circle cx="12" cy="7.5" r="1.4"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="armor" style="--ny:85%;--nx:14.2%;--nc:#f472b6" title="เปิด/ปิด เกราะผิวหุ่นและเปลือกนอกโปร่งแสง">
+                <span class="r-node-lbl"><b>เกราะผิวหุ่น</b><small>Armor</small></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M12 3.5 5 6.5v5.2c0 4.6 3 7.8 7 9.1 4-1.3 7-4.5 7-9.1V6.5l-7-3Z"/><path d="M12 7.5v9M8.5 10.5h7"/></svg>
+                </span>
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Orbital Arc: 5 Power, Thermal, Hands, Sensors & Comms Systems -->
+          <div class="radial-side radial-right">
+            <svg class="radial-arc-svg" viewBox="0 0 240 480" preserveAspectRatio="none" aria-hidden="true">
+              <path class="radial-arc-glow" d="M16 18 Q 100 240 16 462"/>
+              <path class="radial-arc-track" d="M16 18 Q 100 240 16 462"/>
+              <path class="radial-arc-dash" d="M28 28 Q 110 240 28 452"/>
+            </svg>
+            <div class="radial-nodes">
+              <button class="r-node on" type="button" data-rad-sys="power" style="--ny:12%;--nx:12.3%;--nc:#f43f5e" title="เปิด/ปิด แกนพลังงาน แบตเตอรี่ BMS และสายไฟแรงดันสูง">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M13 3.5 6.5 13h5l-1 7.5L17.5 11h-5l.5-7.5Z"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>แกนพลังงาน</b><small>Power BMS</small></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="cooling" style="--ny:31%;--nx:21.2%;--nc:#38bdf8" title="เปิด/ปิด ระบบระบายความร้อนและกังหันพัดลมลำตัว">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c0-3.2 2.4-5.3 4.8-4.5 1.8.6 1.8 3.2-1 4.8"/><path d="M14.2 12c3.2 0 5.3 2.4 4.5 4.8-.6 1.8-3.2 1.8-4.8-1"/><path d="M12 14.2c0 3.2-2.4 5.3-4.8 4.5-1.8-.6-1.8-3.2 1-4.8"/><path d="M9.8 12c-3.2 0-5.3-2.4-4.5-4.8.6-1.8 3.2-1.8 4.8 1"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>ระบายความร้อน</b><small>Cooling</small></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="hands" style="--ny:50%;--nx:24.2%;--nc:#fb923c" title="เปิด/ปิด มือกลอัจฉริยะและข้อมือ 3 แกน (Dex3 · Inspire · Valkyrie)">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><path d="M7.5 12V6.5a1.2 1.2 0 0 1 2.4 0V11M9.9 11V5a1.2 1.2 0 0 1 2.4 0v6M12.3 11V5.5a1.2 1.2 0 0 1 2.4 0V11M14.7 11.5V7.5a1.2 1.2 0 0 1 2.4 0v6.5c0 3.5-2.3 6-5.6 6-3 0-4.9-1.8-5.9-4.7l-1.2-3.1a1.2 1.2 0 0 1 2.2-.9l.9 1.7"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>มือกล &amp; แขน</b><small>Hands</small></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="sensors" style="--ny:69%;--nx:21.2%;--nc:#facc15" title="เปิด/ปิด เซนเซอร์ 3D LiDAR 360° กล้อง Stereo และ F/T">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 1 8.4 0M5 5a10 10 0 0 1 14 0M16.2 16.2a6 6 0 0 1-8.4 0M19 19a10 10 0 0 1-14 0"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>เซนเซอร์</b><small>LiDAR/Vision</small></span>
+              </button>
+
+              <button class="r-node on" type="button" data-rad-sys="comms" style="--ny:88%;--nx:12.3%;--nc:#c084fc" title="เปิด/ปิด ระบบสื่อสาร EtherCAT 1 kHz & ไร้สาย">
+                <span class="r-node-stem"><i class="r-node-dot"></i></span>
+                <span class="r-node-orb">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4"/><path d="M12 4.5v4.5M12 15v4.5M4.5 12H9M15 12h4.5"/><circle cx="12" cy="4.5" r="1.4"/><circle cx="12" cy="19.5" r="1.4"/><circle cx="4.5" cy="12" r="1.4"/><circle cx="19.5" cy="12" r="1.4"/></svg>
+                </span>
+                <span class="r-node-lbl"><b>สื่อสาร Bus</b><small>EtherCAT</small></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Light beam from hovered orbital button to that subsystem on the 3D robot -->
+        <svg class="sys-beam" id="sysBeam" aria-hidden="true">
+          <path class="sb-line"/><path class="sb-light" pathLength="100"/><circle class="sb-end" r="4"/><circle class="sb-ring" r="9"/>
+        </svg>
+        <!-- RIGHT-EDGE VERTICAL CURVED FLOATING GLASS RAIL -->
+        <div id="bioRightRail" aria-label="เครื่องมือควบคุมมุมมองด่วน">
+          <div class="rrail-items" id="bioRrailItems">
+            <button id="rrRadial" class="on" type="button" title="แสดง/ซ่อน วงแหวนระบบหุ่นยนต์ 9 ปุ่ม">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" stroke-dasharray="3 2.2"/><circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button id="rrZoomIn" type="button" title="ซูมเข้า (+)">
+              <svg viewBox="0 0 20 20"><path d="M10 5.5v9M5.5 10h9"/></svg>
+            </button>
+            <button id="rrZoomOut" type="button" title="ซูมออก (-)">
+              <svg viewBox="0 0 20 20"><path d="M5.5 10h9"/></svg>
+            </button>
+            <button id="rrFit" type="button" title="จัดหุ่นยนต์พอดีจอ (R)">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><circle cx="10" cy="10" r="1.9" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button id="rrBloodFlow" class="on" type="button" title="เปิด/ปิด อนุภาคกระแสพลังงาน 3 มิติตามบัส HV">
+              <svg viewBox="0 0 20 20"><path d="M11 2.8 5.8 11h4l-.8 6.2L14.2 9h-4l.8-6.2Z"/></svg>
+            </button>
+            <button id="rrStetho" type="button" title="เปิด/ปิด เสียงวินิจฉัยมอเตอร์และแกนพลังงาน (S)">
+              <svg viewBox="0 0 20 20"><path d="M4.5 3.5v4.8a4.2 4.2 0 0 0 8.4 0V3.5"/><path d="M3.2 3.5h2.6M11.6 3.5h2.6"/><path d="M8.7 12.5v1.6a3.4 3.4 0 0 0 6.8 0v-2.6"/><circle cx="15.5" cy="9.8" r="1.7"/></svg>
+            </button>
+            <button id="rrDissect" type="button" title="เปิด/ปิด โหมดถอดชิ้นส่วน URDF ทีละชิ้น (X · Ctrl+Z ย้อนกลับ)">
+              <svg viewBox="0 0 20 20"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><path d="M7.8 7.4 16.5 15M7.8 12.6 16.5 5"/></svg>
+            </button>
+            <button id="rrSpread" type="button" title="เปิด/ปิด จำลองความผิดปกติ/โอเวอร์โหลด 3 มิติ (D)">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="4.2"/><path d="M10 2.5v3.3M10 14.2v3.3M2.5 10h3.3M14.2 10h3.3M4.7 4.7l2.3 2.3M13 13l2.3 2.3M15.3 4.7 13 7M7 13l-2.3 2.3"/></svg>
+            </button>
+            <button id="rrXray" type="button" title="สลับโหมด X-Ray มองทะลุโครงสร้างภายใน">
+              <svg viewBox="0 0 20 20"><path d="M2.5 10s3-5.2 7.5-5.2S17.5 10 17.5 10s-3 5.2-7.5 5.2S2.5 10 2.5 10Z"/><circle cx="10" cy="10" r="2.2"/></svg>
+            </button>
+            <button id="rrSlice" type="button" title="เปิด/ปิด ระนาบเลเซอร์ตัดขวาง Axial 3D">
+              <svg viewBox="0 0 20 20"><path d="M3 10h14"/><path d="M6 6.2 10 3.5l4 2.7M6 13.8 10 16.5l4-2.7"/></svg>
+            </button>
+            <button id="rrSpin" type="button" title="หมุนโมเดลอัตโนมัติ 360°">
+              <svg viewBox="0 0 20 20"><path d="M16.2 10a6.2 6.2 0 1 1-1.8-4.4"/><path d="M16.5 3.6v3.2h-3.2"/></svg>
+            </button>
+            <button id="rrPng" type="button" title="บันทึกภาพหน้าจอ PNG">
+              <svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="11" rx="2"/><circle cx="10" cy="10.5" r="2.6"/><path d="M7.2 5 8.4 3.5h3.2L12.8 5"/></svg>
+            </button>
+          </div>
+          <button id="bioRrailToggle" type="button" aria-expanded="true" title="ย่อ/ขยายแถบเครื่องมือขวา" aria-label="ย่อ/ขยายแถบเครื่องมือขวา">
+            <svg viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/><circle cx="7" cy="6" r="1.7" fill="currentColor"/><circle cx="13" cy="10" r="1.7" fill="currentColor"/><circle cx="8.5" cy="14" r="1.7" fill="currentColor"/></svg>
+          </button>
+          <svg class="hud-glow" id="bioRrailGlow" aria-hidden="true">
+            <defs>
+              <filter id="bioHudBloom" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+              <linearGradient id="bioRrGrad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-10" y2="432">
+                <stop class="g0" offset="0"/><stop class="g1" offset=".2"/><stop class="g1" offset=".8"/><stop class="g0" offset="1"/>
+              </linearGradient>
+            </defs>
+            <path class="hud-halo" stroke="url(#bioRrGrad)" d="M42 -10A1180 1180 0 0 0 42 432"/>
+            <path class="hud-line" stroke="url(#bioRrGrad)" d="M42 -10A1180 1180 0 0 0 42 432"/>
+          </svg>
+          <i class="hud-comet" id="bioRrailComet" aria-hidden="true"></i>
+        </div>
+
+        <!-- Active Guided Engineering Lesson HUD -->
+        <div class="lesson-hud" id="lessonHud" hidden>
+          <div class="lh-top">
+            <span class="lh-tag" id="lhTag">บทเรียน 01 · ขั้น 1/4</span>
+            <button class="icon-mini" id="lhClose" type="button" title="ออกจากบทเรียน">✕</button>
+          </div>
+          <h3 class="lh-title" id="lhTitle"></h3>
+          <p class="lh-body" id="lhBody"></p>
+          <div class="lh-clinical" id="lhClinical"></div>
+          <div class="lh-prompt" id="lhPrompt"></div>
+          <div class="lh-nav">
+            <button class="btn-sm" id="lhPrev" type="button">← ก่อนหน้า</button>
+            <span class="lh-dots" id="lhDots"></span>
+            <button class="btn-sm primary" id="lhNext" type="button">ถัดไป →</button>
+          </div>
+        </div>
+
+        <!-- Top-Center Stacked Tool HUDs (Acoustic Servo · Dissect Peel · 3D Fault Cascade) -->
+        <div class="tool-hud-stack" id="toolHudStack">
+          <div class="tool-hud stetho-hud" id="stethoHud" hidden role="region" aria-label="เสียงวินิจฉัยมอเตอร์และแกนพลังงาน">
+            <div class="th-row">
+              <span class="th-badge"><i class="st-dot" id="stBeatDot"></i><strong>ฟังเสียงระบบกล</strong><span id="stBpmLbl">60 Hz</span></span>
+              <div class="st-valves" role="group" aria-label="จุดฟังเสียงวิศวกรรม">
+                <button type="button" class="on" data-valve="core">⚡ Power Core</button>
+                <button type="button" data-valve="neural">🧠 AI Core</button>
+                <button type="button" data-valve="knee">⚙️ Knee QDD</button>
+                <button type="button" data-valve="fan">🌀 Cooling</button>
+              </div>
+              <label class="th-chk"><input type="checkbox" id="stBreathChk" checked /> ฮาร์มอนิกพัดลม</label>
+              <input class="th-vol" id="stVolRange" type="range" min="10" max="100" value="65" aria-label="ระดับเสียง" />
+              <button class="icon-mini" id="btnCloseStetho" type="button" title="ปิดเสียงวินิจฉัย">✕</button>
+            </div>
+            <div class="th-sub" id="stValveNote">Power Core (48–67V BMS) — เสียงความถี่ต่ำจากอินเวอร์เตอร์จ่ายกำลังหลัก</div>
+          </div>
+
+          <div class="tool-hud dissect-hud" id="dissectHud" hidden role="region" aria-label="โหมดถอดชิ้นส่วน URDF">
+            <div class="th-row">
+              <span class="th-badge dissect"><i class="ds-dot"></i><strong>โหมดถอดประกอบ</strong><span id="dsCountLbl">ถอดแล้ว 0 ชิ้น</span></span>
+              <span class="ds-last" id="dsLastLbl">คลิกชิ้นส่วนบนหุ่น 3D เพื่อถอดออกทีละชิ้น</span>
+              <button class="btn-sm" id="btnDissectUndo" type="button" disabled title="ย้อนกลับ 1 ชิ้น (Ctrl+Z)">↩ ย้อนกลับ</button>
+              <button class="btn-sm" id="btnDissectReset" type="button" disabled title="คืนชิ้นส่วนทั้งหมด">คืนทั้งหมด</button>
+              <button class="icon-mini" id="btnCloseDissect" type="button" title="ออกจากโหมดถอดประกอบ (X)">✕</button>
+            </div>
+          </div>
+
+          <div class="tool-hud spread-hud" id="spreadHud" hidden role="region" aria-label="จำลองความผิดปกติและโอเวอร์โหลด 3 มิติ">
+            <div class="th-row">
+              <span class="th-badge spread"><i class="sp-dot" id="spPulseDot"></i><strong>จำลองเหตุขัดข้อง 3D</strong><span id="spPctLbl">0%</span></span>
+              <div class="sp-vitals" id="spVitals">240 W · 54.0 V · 36°C</div>
+              <button class="icon-mini" id="btnCloseSpread" type="button" title="ปิดโหมดจำลองเหตุขัดข้อง (D)" style="margin-left:auto">✕</button>
+            </div>
+            <div class="sp-scenarios" role="group" aria-label="เลือกสถานการณ์ความผิดปกติ">
+              <button type="button" class="on" data-spread="thermal">🔥 Thermal Runaway</button>
+              <button type="button" data-spread="jitter">⚡ EtherCAT Jitter</button>
+              <button type="button" data-spread="sag">🔋 48V Voltage Sag</button>
+              <button type="button" data-spread="overload">⚙️ Torque Overload</button>
+            </div>
+            <div class="sp-ctrl-row">
+              <button class="btn-sm primary" id="btnSpreadPlay" type="button">⏸ หยุด</button>
+              <input class="sp-range" id="spProgressRange" type="range" min="0" max="100" value="0" aria-label="ความคืบหน้าเหตุขัดข้อง" />
+              <button class="btn-sm" id="btnSpreadReset" type="button" title="เริ่มใหม่">↺</button>
+            </div>
+            <div class="th-sub sp-stage" id="spStageDesc">ระยะ 1/4 · เซลล์แบต 54V ร้อนเกิน 65°C</div>
+          </div>
+        </div>
+
+        <!-- Anthropometric / Robot Height Gauge (0 – Model Height cm) -->
+        <div class="height-gauge" id="heightGauge" aria-hidden="true">
+          <span id="hgTop">132</span>
+          <div class="hg-track"><div class="hg-marker" id="hgMarker"></div></div>
+          <span>0 cm</span>
+        </div>
+
+        <!-- Hover Engineering Tooltip -->
+        <div class="hover-tip" id="hoverTip" hidden>
+          <i class="ht-dot" id="htDot"></i>
+          <div>
+            <strong id="htTh"></strong>
+            <small id="htEn"></small>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Stack: Context Bar + Glowing Curved Arc Console -->
+        <div class="stage-bottom-stack">
+          <div class="ctx-bar" id="ctxBar" hidden>
+            <span class="ctx-name" id="ctxName"></span>
+            <button type="button" data-ctx="focus">โฟกัส</button>
+            <button type="button" data-ctx="isolate">แยกเดี่ยว</button>
+            <button type="button" data-ctx="dim">หรี่ส่วนอื่น</button>
+            <button type="button" data-ctx="hide">ถอดซ่อน</button>
+            <button type="button" data-ctx="scan">เทียบ CAD/IR</button>
+            <button type="button" data-ctx="clear" class="ctx-x" title="ยกเลิกการเลือก">✕</button>
+          </div>
+
+          <div id="bioArcConsole" class="is-live" aria-label="คอนโซลโดมพลังงานและลูปควบคุมหุ่นยนต์ 3 มิติ">
+            <div class="bc-transport" role="group" aria-label="มุมกล้องมาตรฐาน">
+              <button type="button" data-cam="front">หน้า</button>
+              <button type="button" data-cam="back">หลัง</button>
+              <button type="button" data-cam="side">ข้าง</button>
+              <button type="button" data-cam="top">บน</button>
+              <button type="button" data-cam="fit" title="จัดพอดีจอ (R)">พอดีจอ</button>
+            </div>
+
+            <div class="tc-dome" id="bioDome">
+              <i class="tc-beat" id="tcBeat" aria-hidden="true"></i>
+              <div class="tc-arc" id="bioArcBox">
+                <svg id="bcSvg" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="bcGrad" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-opacity=".95"/><stop offset=".5" stop-opacity=".62"/><stop offset=".84" stop-opacity=".2"/><stop offset="1" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="bcLitGrad" gradientUnits="userSpaceOnUse">
+                      <stop class="l0" offset="0"/><stop class="l1" offset=".42"/><stop class="l1" offset="1" stop-opacity="0"/>
+                    </radialGradient>
+                    <filter id="bcGlow" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+                  </defs>
+                  <g class="tc-ticks"></g>
+                  <path class="tc-track"/>
+                  <path class="tc-fill"/>
+                  <g class="tc-lit"><path class="glow"/><path/></g>
+                  <path class="tc-hit"><title>ลากซ้าย = Eco (20 Hz) · กลาง = ปกติ (60 Hz) · ขวา = Overdrive (160 Hz)</title></path>
+                </svg>
+                <input id="pulseRange" type="range" min="20" max="160" value="60" aria-label="รอบการทำงานและโหลดระบบ 20 ถึง 160 เฮิรตซ์" />
+                <span class="tc-knob" id="bcKnob" aria-hidden="true"><i class="tc-flare"></i><i class="tc-ripple"></i><i class="tc-ripple"></i></span>
+              </div>
+
+              <div class="tc-head">
+                <button class="tc-date" id="bcLeftStat" type="button" title="เปิดห้องจำลองแรงบิดและกำลังไฟฟ้า">PWR 240 W</button>
+                <button class="tc-rate" id="bcCenterBtn" type="button" title="คลิกเพื่อหยุด / เริ่มการทำงาน (Space)">
+                  <b id="bcMainVal">60 Hz</b>
+                  <span id="bcMainSub">สถานะปกติ (Nominal 1kHz) · 54.0V</span>
+                </button>
+                <button class="tc-time" id="bcRightStat" type="button" title="เปิดห้องจำลองความร้อนและพัดลม">TEMP 36 °C</button>
+              </div>
+
+              <div class="tc-foot">
+                <button class="live-dot on" id="bcPulseDot" type="button" title="กลับสู่โหมดปกติ 60 Hz"><i></i><span>ปกติ 60</span></button>
+                <div class="tc-foot-mid">
+                  <button id="bioArcToggle" type="button" aria-expanded="false" aria-controls="bottomDock">
+                    <span>ควบคุมหุ่นยนต์ &amp; ถอดประกอบ</span>
+                    <svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg>
+                  </button>
+                  <button id="bioArcMin" type="button" title="ย่อคอนโซล" aria-label="ย่อคอนโซล">
+                    <svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg>
+                  </button>
+                </div>
+                <button class="tz-tag" id="bcModeTag" type="button" title="คลิกสลับโหมด (สมจริง / X-Ray / โครงเส้น)">สมจริง</button>
+              </div>
+            </div>
+
+            <!-- Expandable 4-Group Robotics Control Drawer -->
+            <div class="tc-drawer" id="bottomDock" data-tab="pulse">
+              <div class="tcg-wrap">
+                <div class="tcg-tabs" role="tablist" aria-label="หมวดเครื่องมือ">
+                  <button type="button" role="tab" data-tcg="pulse" aria-selected="true">พลังงาน</button>
+                  <button type="button" role="tab" data-tcg="view" aria-selected="false">ท่าทาง</button>
+                  <button type="button" role="tab" data-tcg="surgery" aria-selected="false">ถอดประกอบ</button>
+                  <button type="button" role="tab" data-tcg="tissue" aria-selected="false">เทียบคน</button>
+                </div>
+                <section class="tcg" data-grp="pulse" aria-label="พลังงานและจังหวะ">
+                  <h4>พลังงาน &amp; รอบลูปควบคุม</h4>
+                  <div class="tcg-row">
+                    <div class="seg-slide" role="group">
+                      <button class="dock-btn" data-hr-preset="25" type="button">Eco 25</button>
+                      <button class="dock-btn on" data-hr-preset="60" type="button">ปกติ 60</button>
+                      <button class="dock-btn" data-hr-preset="110" type="button">ทำงาน 110</button>
+                      <button class="dock-btn" data-hr-preset="155" type="button">พีค 155</button>
+                    </div>
+                    <button class="dock-btn on" id="btnAnimPulse" type="button"><i class="pulse-dot"></i>ทำงาน</button>
+                    <button class="dock-btn on" id="btnBloodFlow" type="button">⚡ กระแสไฟ</button>
+                    <button class="dock-btn" id="btnStetho" type="button">🔊 เสียงกล</button>
+                  </div>
+                </section>
+                <section class="tcg" data-grp="view" aria-label="มุมมองและท่าทาง URDF">
+                  <h4>มุมมอง &amp; ท่าทางข้อต่อ URDF</h4>
+                  <div class="tcg-row">
+                    <div class="seg-slide" role="group">
+                      <button class="dock-btn on" data-pose="idle" type="button">ยืน</button>
+                      <button class="dock-btn" data-pose="walk" type="button">เดิน Walk</button>
+                      <button class="dock-btn" data-pose="tpose" type="button">กางแขน</button>
+                    </div>
+                    <div class="seg-slide" role="group">
+                      <button class="dock-btn on" data-render="anatomical" type="button">สมจริง</button>
+                      <button class="dock-btn" data-render="xray" type="button">X-Ray</button>
+                      <button class="dock-btn" data-render="wireframe" type="button">โครงเส้น</button>
+                    </div>
+                    <button class="dock-btn" id="btnAutoSpin" type="button">หมุน</button>
+                    <button class="dock-btn" id="btnSnapshot" type="button">PNG</button>
+                    <button class="dock-btn" id="btnShareLink" type="button">ลิงก์</button>
+                  </div>
+                </section>
+                <section class="tcg" data-grp="surgery" aria-label="ถอดประกอบและผ่าตัดขวาง">
+                  <h4>ถอดประกอบ &amp; สแกนตัดขวาง</h4>
+                  <div class="tcg-row">
+                    <div class="dock-slider ex-slider" title="แยกชิ้นส่วน CAD ออกรอบทิศทาง">
+                      <label for="explodeRange">แยกชิ้น</label>
+                      <span class="ex-track"><input id="explodeRange" type="range" min="0" max="100" value="0" /><span class="ex-bubble" id="exBubble" aria-hidden="true">0%</span></span>
+                      <button class="ex-val" id="explodeVal" type="button" title="กลับเป็น 0%">0%</button>
+                    </div>
+                    <select id="sliceAxisSel" class="dock-select" aria-label="ระนาบตัดขวาง 3 มิติ">
+                      <option value="none">ไม่ตัดระนาบ</option>
+                      <option value="axial">ตัด Axial</option>
+                      <option value="sagittal">ตัด Sagittal</option>
+                      <option value="coronal">ตัด Coronal</option>
+                    </select>
+                    <input id="slicePosRange" class="dock-mini-range" type="range" min="5" max="98" value="72" hidden aria-label="ตำแหน่งระนาบตัด" />
+                    <button class="dock-btn" id="btnSliceFlip" type="button" hidden title="กลับด้านการตัด">⇄</button>
+                    <button class="dock-btn" id="btnDissect" type="button">✂️ ถอดชิ้น</button>
+                    <button class="dock-btn on" id="btnHeadlamp" type="button">ไฟส่อง</button>
+                    <button class="dock-btn" id="btnSpread" type="button">🔥 โอเวอร์โหลด</button>
+                    <button class="dock-btn" id="btnUnhideAll" type="button" hidden>คืนที่ซ่อน</button>
+                  </div>
+                </section>
+                <section class="tcg" data-grp="tissue" aria-label="เทียบสัดส่วนคนและชั้นเซนเซอร์">
+                  <h4>เทียบสัดส่วนคน &amp; ชั้นแสดงผล</h4>
+                  <div class="tcg-row">
+                    <button class="dock-btn" id="btnHumanGhost" type="button" title="วางโครงสัดส่วนมนุษย์ 175 ซม. เทียบข้างตัวหุ่นยนต์">👤 เทียบคน 175 ซม.</button>
+                    <button class="dock-btn on" id="btnLidarCones" type="button" title="แสดง/ซ่อน รัศมีเลเซอร์สแกน 3D LiDAR 360°">📡 รัศมี LiDAR</button>
+                    <button class="dock-btn on" id="btnArmorGhost" type="button" title="สลับความโปร่งใสของเปลือกเกราะภายนอก">🛡️ เกราะโปร่งใส</button>
+                    <a class="dock-btn" href="index.html" title="สลับไปยัง Bio-Atlas ร่างกายมนุษย์ 3 มิติ">👤 เปิดร่างคน 3D →</a>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- Minimized Floating Telemetry Capsule -->
+            <div class="tc-mini" id="bcMini">
+              <button class="live-dot on" id="bcMiniPulse" type="button"><i></i><span>ลูป</span></button>
+              <span class="tc-mini-sep" aria-hidden="true">·</span>
+              <span class="tc-mini-txt" id="bcMiniTxt">60 Hz · 240W · 36°C</span>
+              <button id="bioArcExpand" type="button"><span>คอนโซล</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SPLIT-SCREEN SYNCHRONIZED CAD / THERMAL IR / FEA SCANNER -->
+      <section class="compare-pane" id="comparePane" hidden aria-label="หน้าจอภาพตัดขวาง CAD และ Thermal IR">
+        <div class="cp-head">
+          <div class="cp-title">
+            <span class="cp-badge" id="cpModBadge">CAD</span>
+            <div>
+              <strong>ภาพตัดขวางวิศวกรรม (ซิงก์ 3D เรียลไทม์)</strong>
+              <small id="cpWindowDesc">CAD Cross-Section · Vector Blueprint</small>
+            </div>
+          </div>
+          <button class="icon-mini" id="btnCloseCompare" type="button" title="ปิดหน้าจอเทียบสแกน">✕</button>
+        </div>
+        <div class="cp-toolbar">
+          <div class="seg-sm">
+            <button class="on" data-mod="cad" type="button">CAD</button>
+            <button data-mod="thermal" type="button">Thermal IR</button>
+            <button data-mod="fea" type="button">FEA</button>
+          </div>
+          <div class="seg-sm">
+            <button class="on" data-plane="axial" type="button">Axial</button>
+            <button data-plane="sagittal" type="button">Sagittal</button>
+            <button data-plane="coronal" type="button">Coronal</button>
+          </div>
+          <label class="cp-chk"><input type="checkbox" id="cpLabelsChk" checked /> ป้ายชื่อ</label>
+        </div>
+        <div class="cp-canvas-wrap">
+          <canvas id="scanCanvas" width="420" height="420"></canvas>
+        </div>
+        <div class="cp-slider-row">
+          <span>ระดับตัด</span>
+          <input id="cpLevelRange" type="range" min="0" max="100" value="72" />
+          <b id="cpLevelVal">95 cm</b>
+        </div>
+        <div class="cp-presets">
+          <button type="button" data-preset-lvl="92">LiDAR/หัว</button>
+          <button type="button" data-preset-lvl="74">อก/แบต</button>
+          <button type="button" data-preset-lvl="52">เชิงกราน</button>
+          <button type="button" data-preset-lvl="27">ข้อเข่า</button>
+          <button type="button" data-preset-lvl="8">ข้อเท้า</button>
+        </div>
+        <p class="cp-note">คลิกจุดสีเขียวมิ้นต์บนภาพตัดขวางเพื่อโฟกัสชิ้นส่วนบนหุ่นยนต์ 3D ทันที · อ้างอิงสัดส่วนจาก URDF ทางการ</p>
+      </section>
+    </main>
+
+    <!-- 2D. RIGHT COLLAPSIBLE ENGINEERING DOSSIER -->
+    <aside class="dossier" id="rightDossier" hidden aria-label="แฟ้มข้อมูลชิ้นส่วนวิศวกรรมหุ่นยนต์">
+      <div class="glass-spot" aria-hidden="true"></div>
+      <div class="dos-head">
+        <div class="dos-badges">
+          <span class="sys-pill" id="dosSysPill">มอเตอร์ข้อต่อ</span>
+          <button class="fma-pill is-link" id="dosFma" type="button">ACT-KNE-01</button>
+          <span class="reg-pill" id="dosRegion">ข้อเข่า</span>
+        </div>
+        <div class="dos-actions">
+          <button class="icon-mini" id="btnSpeak" type="button" title="ฟังเสียงอ่านข้อมูล">🔊</button>
+          <button class="icon-mini" id="btnExpandDossier" type="button" title="ขยายอ่านกว้าง">⤢</button>
+          <button class="icon-mini" id="btnCloseDossier" type="button" title="ปิดแผงข้อมูล">✕</button>
+        </div>
+      </div>
+
+      <div class="dos-title-block">
+        <div class="subpart-banner" id="dosSubpart" hidden></div>
+        <h2 id="dosTh">มอเตอร์ข้อเข่ากำลังสูงสุด</h2>
+        <div class="dos-en" id="dosEn">Peak-Torque Knee Pitch Actuator</div>
+        <div class="dos-la" id="dosLa">URDF Link: left_knee_link</div>
+      </div>
+
+      <div class="dos-tabs" id="dosTabs" role="tablist">
+        <button class="on" data-dtab="overview" role="tab" type="button">ภาพรวม</button>
+        <button data-dtab="vascular" role="tab" type="button">ไฟ/บัส</button>
+        <button data-dtab="physio" role="tab" type="button">จลนศาสตร์</button>
+        <button data-dtab="clinical" role="tab" type="button">เทียบคน/ซ่อม</button>
+        <button data-dtab="etym" role="tab" type="button">คำศัพท์</button>
+        <button data-dtab="refs" role="tab" type="button">URDF</button>
+      </div>
+
+      <div class="dos-body" id="dosBody"></div>
+    </aside>
+
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/mobile.js?v=20261225_v2"></script>
+  <script src="js/robot-data.js?v=20261225_v2"></script>
+  <script src="js/robot-scan.js?v=20261225_v2"></script>
+  <script type="module" src="js/robot-app.js?v=20261225_v8"></script>
+  <script src="js/radial-clear.js?v=20261223_v1" defer></script>
+  <script src="../js/hover-preview.js" defer></script>
+</body>
+</html>

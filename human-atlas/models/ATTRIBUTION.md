@@ -12,3 +12,8 @@ The realistic 3D anatomical models in `human-atlas/models/` (`skeletal.glb`, `vi
 5. **Google Draco 1.5.7 Decoder** (`human-atlas/draco/`) — Apache License 2.0.
 
 Educational use only. Not certified for clinical diagnosis or medical treatment.
+
+## Humanoid Robotics 3D Models (`human-atlas/models/robots/`)
+
+6. **Unitree G1 & Unitree H1-2 Official URDF / CAD Meshes** — by Unitree Robotics (`https://github.com/unitreerobotics/unitree_ros`), licensed under **BSD-3-Clause**. Converted from `g1_29dof_with_hand_rev_1_0.urdf` and `h1_2.urdf` into Draco-compressed GLB with real joint hierarchies preserved.
+7. **NASA Valkyrie (R5) Official URDF / CAD Meshes & Textures** — by NASA Johnson Space Center (`val_description` via `https://github.com/gkjohnson/nasa-urdf-robots`). Converted from `valkyrie_A.urdf` into Draco-compressed GLB with original textures packed.

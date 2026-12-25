@@ -10,7 +10,8 @@
 
   const $ = (s, el = document) => el.querySelector(s);
   const root = document.documentElement, mq = matchMedia(css.media);
-  const home = !!$('#activityRail');            // index.html มีแถบซ้าย + สลับภาษา · อีก 4 หน้าเป็นไทยล้วน
+  const home = !!$('#activityRail');
+  const isRobot = document.body?.dataset?.atlas === 'robot';            // index.html มีแถบซ้าย + สลับภาษา · อีก 4 หน้าเป็นไทยล้วน
   const drawer = $('.drawer', ws), dossier = $('.dossier', ws), lesson = $('#lessonHud');
   const stack = $('.stage-bottom-stack', ws), ctx = $('.ctx-bar', ws);
   let on = false, ctl = null;
@@ -33,7 +34,8 @@
     'molecules.html': '<circle cx="10" cy="10" r="3.8"/><path d="M10 2.6v3.6M10 13.8v3.6M2.6 10h3.6M13.8 10h3.6M4.8 4.8l2.5 2.5M12.7 12.7l2.5 2.5M15.2 4.8l-2.5 2.5M7.3 12.7l-2.5 2.5"/>',
     'histology.html': '<path d="M3 5.8c2.3-1.7 4.7-1.7 7 0s4.7 1.7 7 0M3 10.3c2.3-1.7 4.7-1.7 7 0s4.7 1.7 7 0M3 14.8c2.3-1.7 4.7-1.7 7 0s4.7 1.7 7 0"/>',
     'pathology.html': '<path d="M2.6 10.6h3.2l1.9-5.2 3.3 9.6 2-4.4h4.4"/>',
-    'life.html': '<path d="M5.4 14.6C3 9 7.6 3.8 16.6 3.6c.2 8.6-4.6 13.4-11.2 11z"/><path d="M3.4 17c1.6-4 4.4-6.8 8-8.6"/>'
+    'life.html': '<path d="M5.4 14.6C3 9 7.6 3.8 16.6 3.6c.2 8.6-4.6 13.4-11.2 11z"/><path d="M3.4 17c1.6-4 4.4-6.8 8-8.6"/>',
+    'robot.html': '<rect x="5" y="4.5" width="10" height="8" rx="2.5"/><path d="M10 2v2.5M7.8 8.5h.1M12.2 8.5h.1M6.5 12.5v4.5M13.5 12.5v4.5M4 15h12"/>'
   };
 
   /* ── หัวเว็บ: เมนู ⋯ และช่องค้นหาเต็มแถว ── */
@@ -66,7 +68,7 @@
       find = add(bar, make(`<button class="m-ico" id="mFind" type="button" title="ค้นหาอวัยวะ" aria-label="ค้นหาอวัยวะ">${svg(ICON.find)}</button>`));
       find.onclick = () => { showMenu(false); showFind(true); };
       const input = $('#searchInput'), hint = input.placeholder;
-      input.placeholder = 'ค้นหาอวัยวะ ไทย · อังกฤษ · ละติน';
+      input.placeholder = isRobot ? 'ค้นหาชิ้นส่วนหุ่นยนต์ URDF · มอเตอร์' : 'ค้นหาอวัยวะ ไทย · อังกฤษ · ละติน';
       undo.push(() => { input.placeholder = hint; });
       add($('#searchBox'), make(`<button id="mFindX" type="button">${say('ปิด', 'Close')}</button>`)).onclick = () => showFind(false);
       $('#searchPop').addEventListener('click', e => { if (e.target.closest('.sp-item')) showFind(false); }, { signal: ctl.signal });
@@ -85,7 +87,8 @@
     line();
     if (home) {
       row('โหมด', 'Mode', $('#modeAcademic').parentElement);
-      row('แบบจำลอง', 'Body', $('#sexMale').parentElement);
+      const bodySeg = $('#sexMale')?.parentElement || $('#robotVariantSeg');
+      if (bodySeg) row(isRobot ? 'คน / หุ่นยนต์' : 'แบบจำลอง', isRobot ? 'Model' : 'Body', bodySeg);
       row('ภาษา', 'Language', $('#btnLang'));
       line();
       item($('#btnCompareSplit'));
@@ -222,7 +225,8 @@
     rrXray: ['X-Ray', 'X-Ray'], rrSlice: ['ตัดขวาง', 'Slice'], rrSpin: ['หมุน', 'Spin'], rrPng: ['บันทึกภาพ', 'Save PNG']
   };
   function buildTools() {
-    Object.entries(TOOLS).forEach(([id, [th, eng]]) => add($('#' + id), make(say(th, eng))));
+    const robLbl = { rrBloodFlow: ['กระแสไฟ', 'Power'], rrStetho: ['เสียงกล', 'Audio'], rrDissect: ['ถอดชิ้น', 'Strip'], rrSpread: ['โอเวอร์โหลด', 'Fault'] };
+    Object.entries(TOOLS).forEach(([id, [th, eng]]) => { const el = $('#' + id); if (!el) return; const [t, e] = (isRobot && robLbl[id]) || [th, eng]; add(el, make(say(t, e))); });
     add($('#bioRrailToggle'), make(say('เครื่องมือ', 'Tools')));
     showTools(false);
     undo.push(() => showTools(true));
