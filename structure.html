@@ -149,9 +149,8 @@ body::before {
 
 /* ═══ MOBILE RESPONSIVE ═══ */
 @media (max-width: 640px) {
-  /* 96px = แถวปุ่ม 40 + ช่องค้นหาที่ absolute อยู่ top:48 สูง ~40 + เว้นล่าง 8
-     (เดิม 138 เพราะมีแถวปุ่มสลับมุมมองเป็นแถวที่ 2 — ย้ายไป #fx-toolbar แล้ว) */
-  :root { --header-h: 96px; --sidebar-w: 0px; }
+  /* หัวเว็บแถวเดียว สูง 56px เท่าจอคอม (24 ธ.ค. 2569 · เดิม 96px = 2 แถว ก่อนหน้านั้น 138px) */
+  :root { --sidebar-w: 0px; }
   /* z-index:auto บนมือถือ: ไม่งั้น z-index:1 ของ #app ขัง #sidebar(z200) ไว้ในกล่องตัวเอง
      แล้ว #mob-overlay(z190) ที่อยู่นอก #app เลยทับ sidebar ทั้งแถบ → กดฟิลเตอร์/รายการไม่ได้ */
   #app { grid-template-columns: 0 1fr; z-index: auto; }
@@ -218,29 +217,12 @@ body::before {
   .action-btn, .fp, button { min-height: 38px; }
   .filter-row { gap: 6px; padding: 10px 12px; }
 
-  /* ── header: row 1 = [menu · search · actions], row 2 = full-width view switch ── */
-  #header {
-    align-items: flex-start !important;
-    height: var(--header-h);
-    padding: 8px 10px 0;
-    gap: 6px;
-    position: relative;
-  }
+  /* ── header แถวเดียว: ☰ · ค้นหา · TH/EN · ⋯ (หน้าตาแต่ละชิ้นอยู่ในบล็อกมือถือของ <style> ชุดที่ 2) ── */
+  #header { height: var(--header-h); padding: 0 10px; gap: 6px; }
   /* !important needed: this @media block sits before the base rules, which would otherwise win on equal specificity */
   .hd-brand { display: none !important; }      /* drop brand+title (it overlapped); menu button anchors the left */
-  .hd-center { flex: 1 !important; gap: 6px; padding: 0 !important; min-width: 0; }
-  /* ค้นหา = แถวเต็มความกว้างของตัวเอง (เดิมแย่งที่กับปุ่มขวาจนแคบเกินไป) */
-  .search-wrap {
-    position: absolute !important;
-    left: 10px; right: 10px; top: 48px;
-    flex: none !important; min-width: 0; max-width: none !important; z-index: 60;
-  }
-  .search-wrap input { font-size: 15px !important; padding: 9px 12px 9px 36px !important; }
-  .search-icon { font-size: 16px; }
+  .hd-center { flex: 1 1 auto !important; gap: 6px; padding: 0 !important; min-width: 0; }
   .stat-chip { display: none !important; }
-  .hd-right { gap: 6px; align-items: center; }
-  #mob-menu-btn { flex-shrink: 0; }
-  #btn-cabinet { font-size: 12.5px; padding: 4px 10px; min-height: 32px; flex-shrink: 0; }
 
   /* ปุ่มสลับมุมมองย้ายออกจาก header ไปอยู่แถบลอย #fx-toolbar บนแคนวาสแล้ว
      (เดิมเป็นแถวที่ 2 ของ header จึงต้องใช้ --header-h 138px) */
@@ -724,7 +706,7 @@ body::before {
 
 /* เดสก์ท็อป: ปุ่ม "← กลับหน้าหลัก" อยู่ซ้ายล่าง · เว้นระยะให้ #ministry-list เลื่อนพ้นปุ่มได้ */
 @media (min-width: 641px) {
-  #hub-back-btn { bottom: 16px !important; }
+  #hub-back-slot { bottom: 16px !important; }
   body.sb-collapsed #coords { left: 176px; }
   body #cyber-bgm-slot { bottom: 68px !important; }
 }
@@ -1316,8 +1298,8 @@ canvas:active { cursor: grabbing; }
 #btn-hd-more.active { color: var(--gold); border-color: var(--gold-dim); background: var(--gold-glow); }
 #hd-more-menu {
   position: fixed; top: calc(var(--header-h) + 8px); right: 8px; z-index: 100000;
-  min-width: 220px; max-width: calc(100vw - 16px); box-sizing: border-box;
-  padding: 6px; display: none;
+  min-width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box;
+  padding: 6px; display: none; white-space: nowrap;
   background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg);
   box-shadow: 0 14px 38px rgba(0,0,0,.45), 0 0 0 1px var(--gold-glow);
 }
@@ -1325,7 +1307,9 @@ canvas:active { cursor: grabbing; }
 #hd-more-menu .hdm-item {
   width: 100%; min-height: 40px; border: 0; background: none; cursor: pointer; text-align: left;
 }
+#hd-more-menu .hdm-sep { height: 1px; margin: 5px 8px; background: var(--border); }
 #hd-more-menu .sitenav-ico { display: inline-flex; align-items: center; justify-content: center; }
+#hd-more-menu .bb8-toggle { position: static; --toggle-size: 4.6px; flex: none; margin-left: auto; pointer-events: none; }
 
 /* ═══ แถบเตือนใต้หัวเว็บ (ปิดได้) — จุดที่ 2 ═══ */
 #data-notice {
@@ -2897,17 +2881,23 @@ body {
   /* ===== มือถือ ≤640px — จัดปุ่มไม่ให้ทับกัน (ตรวจ UI มือถือ 30 ก.ย. 2569) =====
      บล็อกนี้อยู่หลังกฎหลักทั้งหมด → ชนะด้วยลำดับ ใส่ !important เฉพาะที่ต้องทับกฎ !important เดิม */
   @media (max-width: 640px) {
-    /* แถวหัว: .hd-center ถูกบีบเหลือ 2px → ปุ่ม "เมนู" ล้นไปทับปุ่ม "สุ่มสำรวจ" (แตะครึ่งขวาของเมนู = สุ่มหน่วยงาน)
-       → ให้ปุ่มเมนูกินที่ของตัวเอง ปุ่มขวาเบียดช่องไฟลง และปัดเลื่อนแนวนอนได้ถ้ายังไม่พอ (จอ 320px) */
-    .hd-center { flex: 0 0 auto !important; }
-    .hd-right { flex: 1 1 auto; min-width: 0; gap: 4px !important; overflow-x: auto; scrollbar-width: none; justify-content: flex-start !important; }
-    .hd-right::-webkit-scrollbar { display: none; }
-    /* overflow-x:auto ทำให้ overflow-y ตัดขอบด้วย → หัว/เสาอากาศ BB-8 ที่โผล่เหนือกล่อง ~8px โดนตัด
-       ขยายกล่องขึ้นไปในช่องว่างบนของหัวเว็บ (padding-top 8px) โดยไม่ขยับตำแหน่งปุ่ม */
-    .hd-right { padding-top: 8px; margin-top: -8px; }
-    .hd-right > * { flex-shrink: 0; }
-    /* ชิดขวาด้วย margin-left:auto แทน justify-content:flex-end — ถ้าล้น (จอ 320px) ส่วนเกินจะไปทางขวาที่ปัดเลื่อนได้ ไม่ล้นซ้ายไปใต้ปุ่มเมนู */
-    .hd-right > :first-child { margin-left: auto; }
+    /* แถวหัวแถวเดียว (ผู้ใช้เลือก "แบบ ค" 24 ธ.ค. 2569): ☰ · ค้นหา · TH/EN · ⋯ ทุกชิ้นสูง 40px ไม่มีกรอบแข่งกัน
+       ธีม / ครม. / ? และปุ่มรองอื่น ๆ อยู่ในเมนู ⋯ (#hd-more-menu) */
+    #mob-menu-btn, #btn-hd-more { width: 40px; height: 40px; flex: none; border-color: transparent; border-radius: 10px; background: none; color: var(--text-mid); }
+    .search-wrap { position: static; display: flex; align-items: center; min-width: 0; max-width: none; }
+    .search-icon { position: relative; left: auto; top: auto; transform: none; flex: none; width: 16px; margin: 0 -28px 0 12px; font-size: 16px; }
+    .search-wrap input { flex: 1; min-width: 0; height: 40px; padding: 0 10px 0 38px; border-radius: 10px; font-size: 16px; text-overflow: ellipsis; }   /* 16px = iPhone ไม่ซูมหน้าเองตอนแตะ */
+    .search-wrap input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-glow); }
+    /* สบายตา: ไม่มีแสงทองวิ่งรอบช่องค้นหา และไม่มีเส้นทองวิ่งใต้หัวเว็บ (สคริปต์ --sb-a พักบนจอแคบด้วย) */
+    .search-wrap::before, .search-wrap::after, #header::after { display: none; }
+    #search-results { left: 10px; right: 10px; }   /* กว้างเต็มจอ: อิง #header เพราะ .search-wrap เป็น static */
+    /* หัวเว็บ (z 50) อยู่ใต้แถบเครื่องมือ (90) และปุ่มซูม (105) → ยกขึ้นตอนมีผลค้นหา ไม่ให้ปุ่มทับรายการ */
+    #header:has(#search-results.show) { z-index: 100000; }
+    .hd-right { flex: none; gap: 2px; padding: 0; max-width: 160px; transition: max-width .2s ease, opacity .15s; }
+    .hd-right > * { flex: none; }
+    .hd-right > .md-lang { --md-lang-w: 32px; --md-lang-h: 40px; }
+    /* แตะค้นหา → ช่องยืดเต็มแถว ให้มีที่พิมพ์บนจอเล็ก */
+    #header:has(.search-wrap:focus-within) .hd-right { max-width: 0; opacity: 0; overflow: hidden; margin-left: -6px; }
     /* แท็บ "คำอธิบายสัญลักษณ์": กฎ button{min-height:38px} ทำให้สูง 38px ล้นขึ้นไปทับปุ่มกลับหน้าหลัก → คืนเป็นแท็บเตี้ย */
     #leg-toggle { min-height: 0 !important; }
     /* ผู้ช่วย AI เคยทับแถบคำอธิบายล่าง (48px) + ปุ่มกรองพื้นที่ → ยกขึ้นแถวเดียวกับปุ่มกลับหน้าหลัก (bottom 72px) ชิดขวา */
@@ -2919,7 +2909,6 @@ body {
     /* ปุ่มเพลง: ค่าเริ่มต้นซ้ายล่าง (bottom 16px) ทับแถบคำอธิบาย + ปุ่มกลับหน้าหลัก → เหนือปุ่มกลับหน้าหลัก
        (ถ้าผู้ใช้ลากไปไว้เอง สคริปต์กันไม่ให้ขึ้นไปทับหัวเว็บ + แถบเครื่องมือบนแคนวาสด้วย --fab-safe-top) */
     body #cyber-bgm-slot { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
-    :root { --fab-safe-top: 208px; }
     /* เมนูหลัก ▤ ที่กางลงมา ต้องอยู่เหนือปุ่มเพลง/ผู้ช่วย AI (z 99990–99998) ไม่ให้ปุ่มลอยทับขอบขวาของเมนู */
     #sitenav-menu { z-index: 100000; }
     /* ปุ่มซูมขยับขึ้นพ้นแถวปุ่มลอย — ระยะจริงตั้งใน resize() (inline !important ตามความสูงแถบคำอธิบาย)
@@ -2927,12 +2916,9 @@ body {
     #terr-menu { bottom: 188px !important; }
 
     /* ===== จัด UI จอแคบ (16 ธ.ค. 2569) ===== */
-    /* แถวหัว: ปุ่มเกินหนึ่งแถว ปุ่ม ▤ ขวาสุดโดนตัด → ปุ่มรอง 5 ตัวย้ายเข้าเมนู ⋯ (#hd-more-menu)
-       เหลือ ☰ · TH/EN · ธีม · ครม. · ? · ⋯ พอดีหนึ่งแถว */
-    #btn-lucky, #btn-compare-min, #btn-export, #btn-reset, #btn-sitenav { display: none !important; }
-    #btn-hd-more { display: flex; flex-shrink: 0; }
-    /* ชิดขวาด้วย margin-left:auto ที่ลูกตัวแรก — ตัวแรก (ปุ่มสุ่ม) ถูกซ่อนแล้ว → ให้ปุ่มภาษาเป็นตัวดันแทน */
-    .hd-right > .md-lang { margin-left: auto; }
+    /* ปุ่มที่ไม่อยู่ในแถวหัว → กดได้จากเมนู ⋯ (#hd-more-menu แสดงเฉพาะปุ่มที่ถูกซ่อนตรงนี้) */
+    #btn-lucky, #btn-compare-min, #btn-export, #btn-reset, #btn-sitenav, #btn-cabinet, #btn-help, #header .bb8-toggle { display: none !important; }
+    #btn-hd-more { display: flex; }
     /* แถบคำอธิบายล่าง: กฎหลัก scrollbar-width:thin อยู่หลังบล็อกมือถือชุดแรก จึงทับ none
        → แถบเลื่อนโผล่ (Windows มีลูกศรด้วย) กินความสูง 48px ตัดตัวหนังสือแถวล่าง
        ซ่อนแถบเลื่อน แล้วบอกว่ายังมีต่อด้วยขอบจางซ้าย/ขวา (--lb-l/--lb-r ตั้งตามตำแหน่งเลื่อนในสคริปต์) */
@@ -2946,10 +2932,117 @@ body {
   @media (max-width: 360px) {
     /* จอแคบมาก: ปุ่มสีหมวดเหลือแค่จุดสี กันชนแถบลอยสลับมุมมอง */
     #ring-leg-btn .rlb-tx { display: none; }
-    /* แถวหัวยังล้น (จอ 320px เกิน ~53px) → ปุ่ม ครม. เหลือไอคอนมงกุฎ · ปุ่ม ? ย้ายเข้าเมนู ⋯ */
-    #btn-cabinet { font-size: 0 !important; padding: 4px 9px !important; }
-    #btn-cabinet .mdico { width: 16px; height: 16px; }
-    #btn-help { display: none !important; }
+    .hd-right > .md-lang { --md-lang-w: 28px; }
+    .search-icon { margin: 0 -26px 0 10px; }
+    .search-wrap input { padding: 0 6px 0 34px; }
+    .search-wrap input::placeholder { font-size: 14px; }   /* ตัวที่พิมพ์ยัง 16px */
+  }
+  /* ===== ตรวจ UI มือถือ 24 ธ.ค. 2569 ===== */
+  /* แถบน้อมรำลึก (js/mourning.js) ตรึงบนสุดทับแถวปุ่มหัวเว็บ → เลื่อนทั้งหน้าลงตามความสูงจริง
+     --mourn-h ตั้งโดยสคริปต์ syncMournBar ท้ายไฟล์ · ไม่มีแถบ = 0 */
+  :root { --mourn-h: 0px; }
+  /* ลงทะเบียนเป็นความยาว → calc() ถูกคิดเป็น px ก่อนที่ ai-chat.js / cyber-audio.js จะ parseFloat (ไม่งั้นอ่านได้ NaN) */
+  @property --fab-safe-top { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  #app { margin-top: var(--mourn-h); height: calc(100vh - var(--mourn-h)); }
+  #sitenav-menu, #hd-more-menu { top: calc(var(--mourn-h) + var(--header-h) + 8px); }
+  #hd-more-menu { max-height: calc(100vh - var(--mourn-h) - var(--header-h) - 16px); overflow-y: auto; }   /* มือถือแนวนอน: เมนูยาวกว่าจอ → เลื่อนในเมนู */
+  /* ไอคอนแว่นขยายเคยถูกช่องกรอก (z-index:0 มาทีหลัง) ทับจนมองไม่เห็น */
+  .search-icon { z-index: 1; }
+  /* กล่อง Privacy ต้องอยู่เหนือปุ่มกลับหน้าหลัก (z 99999) */
+  body #cyber-cookie-banner { z-index: 100001; }
+  /* หน้า ครม. เป็นรายการ ไม่ต้องใช้ปุ่มซูม (showCorruptView(false) เปิดกลับมาหลัง showGridView(true)) */
+  body:has(#grid-overlay.show) :is(#zoom-ctrl, #coords) { display: none !important; }
+  @media (max-width: 640px) {
+    :root { --fab-safe-top: calc(168px + var(--mourn-h)); }
+    #sidebar { top: calc(var(--mourn-h) + var(--header-h)); height: calc(100vh - var(--mourn-h) - var(--header-h)); }
+    /* แผงรายละเอียด: หัว + แท็บอยู่กับที่ เนื้อหาเลื่อนในช่องเดียว (กล่องเส้นทางอำนาจถูกย้ายเข้า .ip-body โดยสคริปต์ท้ายไฟล์) */
+    #info-panel { overflow: hidden; }
+    #info-panel .ip-header, #info-panel .ip-tabs { flex-shrink: 0; }
+    #info-panel .ip-body { flex: 1 1 auto; min-height: 0; max-height: none; overscroll-behavior: contain; }
+    #info-panel .ip-body > #ip-oversight-card { margin-left: 0; margin-right: 0; }
+    /* เปิดแผงอยู่ → ซ่อนปุ่มลอยทั้งหมด ไม่ให้บังเนื้อหา (ใช้ visibility: สคริปต์ปุ่มยังวัดขนาดได้) */
+    body:has(#info-panel.show, #cab-panel:not(.hidden), #sidebar.mob-open, #sector-tags-menu:not([hidden]))
+      :is(#zoom-ctrl, #terr-menu, #hub-back-slot, #mdai-fab-slot, #cyber-bgm-slot, #md-rep-fab, #md-rep-min),
+    body:has(#info-panel.show, #cab-panel:not(.hidden), #sidebar.mob-open, #sector-tags-menu:not([hidden]))
+      :is(#zoom-ctrl, #hub-back-slot, #mdai-fab-slot, #cyber-bgm-slot) * { visibility: hidden !important; pointer-events: none !important; }
+    /* ผลค้นหา: พื้นทึบ ไม่ให้ตัวหนังสือซ้อนกับแถบ "ข้อมูล ณ" ข้างหลัง */
+    #search-results { background: var(--bg2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    /* การ์ดนายกฯ: ปุ่มดูกระทรวงลงบรรทัดใหม่ใต้ชื่อ */
+    .grid-pm-card { flex-wrap: wrap; padding: 14px; }
+    .grid-pm-info { flex: 1 1 0; min-width: calc(100% - 80px); }
+    .grid-pm-card > .grid-card-min-btn { margin-left: 76px; }
+    /* หัวข้อหน้า ครม./ทุจริต เริ่มใต้แถบสลับมุมมอง · หน้าทุจริตอยู่ใน #main เหมือนหน้า ครม. (เดิมทับแถบ "ข้อมูล ณ") */
+    #corrupt-overlay { position: absolute; top: 0; }
+    .grid-topbar, #corrupt-topbar { padding-top: 64px; }
+    /* ท้ายรายการเว้นที่ให้ปุ่มลอยด้านล่าง */
+    #grid-scroll, #corrupt-scroll { padding-bottom: 120px; }
+    /* ปุ่มธงแจ้งข้อมูลคลาดเคลื่อน: เหนือปุ่มเพลง ไม่ทับแถบคำอธิบาย */
+    body #md-rep-fab { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
+  }
+
+  /* ===== ปุ่มเล็กกดเก็บไปขอบจอ (จอแคบเท่านั้น) 24 ธ.ค. 2569 =====
+     #home-min  = ปุ่มกลับหน้าหลัก → เก็บซ้าย   (body.home-tucked)
+     #tools-min = แถบสลับมุมมอง + ปุ่มซูม → เก็บขวาพร้อมกัน (body.tools-tucked)
+     เก็บแล้วเหลือแท็บเล็กที่ขอบจอให้กดเรียกกลับ · สลับ/จำสถานะโดย PANEL_TOG + togglePanel() ท้ายไฟล์ */
+  #hub-back-slot { position: fixed; left: 16px; bottom: 72px; z-index: 99999; display: flex; }
+  .edge-min { display: none; }
+  @media (max-width: 640px) {
+    #hub-back-slot, #fx-toolbar, #zoom-ctrl { transition: transform .26s cubic-bezier(.4, 0, .2, 1); }
+    /* หน้าตาเดียวกับปุ่มย่อของเพลง/ผู้ช่วย AI */
+    .edge-min {
+      position: absolute; top: 50%; z-index: 2; transform: translateY(-50%);
+      display: grid; place-items: center; width: 22px; height: 38px; padding: 0;
+      border: 0; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      background: rgba(13, 23, 34, .94); color: #9FB4C7;
+      box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .18);
+    }
+    .edge-min::after { content: ''; position: absolute; inset: -6px -4px; }   /* พื้นที่แตะใหญ่กว่าที่เห็น */
+    .edge-min:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .edge-min .mdico { width: 12px; height: 12px; }
+    .edge-min .em-open { display: none; }
+    #home-min { right: -11px; }
+    #home-min .em-min { transform: rotate(180deg); }
+    #tools-min { left: -11px; }
+    html[data-theme="light"] #tools-min {
+      background: rgba(248, 251, 255, .97); color: #355164;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, .24), 0 0 0 1px rgba(5, 90, 117, .24);
+    }
+    #fx-toolbar { padding-left: 14px; }
+
+    /* เก็บอยู่ */
+    body.home-tucked #hub-back-slot { transform: translateX(calc(-100% - 16px)); }
+    body.tools-tucked #fx-toolbar { transform: translateX(calc(100% + 10px)); }
+    body.tools-tucked #zoom-ctrl { transform: translateX(calc(100% + 16px)); visibility: hidden; transition: transform .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s; }
+    body.tools-tucked #fx-toolbar > :not(#tools-min) { visibility: hidden; transition: visibility 0s .26s; }
+    body.home-tucked #hub-back-btn { visibility: hidden; transition: visibility 0s .26s !important; }
+    body.home-tucked #home-min, body.tools-tucked #tools-min { width: 30px; height: 40px; }
+    body.home-tucked #home-min {
+      right: -30px; border-radius: 0 14px 14px 0; border: 1px solid rgba(0, 229, 255, .55); border-left: 0;
+      background: rgba(11, 17, 26, .92); color: #eafcff; box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 12px rgba(0, 229, 255, .2);
+    }
+    body.tools-tucked #tools-min {
+      left: -31px; border-radius: 14px 0 0 14px; border: 1px solid var(--border2); border-right: 0;
+      background: var(--bg2); color: var(--gold); box-shadow: 0 3px 14px rgba(0, 0, 0, .22);
+    }
+    body.home-tucked #home-min .em-min, body.tools-tucked #tools-min .em-min { display: none; }
+    body.home-tucked #home-min .em-open, body.tools-tucked #tools-min .em-open { display: block; width: 16px; height: 16px; }
+    /* แถบสลับมุมมองถูกเก็บ → หน้า ครม./ทุจริตไม่ต้องเว้นที่ด้านบนให้ (เว้นขวาให้แท็บเล็ก) */
+    body.tools-tucked .grid-topbar { padding-top: 14px; padding-right: 38px; }
+    body.tools-tucked #corrupt-topbar { padding-top: 14px; }
+    body.tools-tucked .corrupt-title { padding-right: 24px; min-height: 36px; }
+    /* ปิดการเลื่อนชั่วขณะ: คืนสถานะตอนโหลดหน้า + ตอน fitAvoidRects() วัดตำแหน่งสุดท้ายของปุ่ม */
+    body.tuck-still :is(#hub-back-slot, #hub-back-btn, #fx-toolbar, #zoom-ctrl, #leg-toggle, #canvas-hint) { transition: none !important; }
+  }
+  @media (max-width: 400px) {
+    /* จอแคบ: บีบแถวบนเล็กน้อย ให้ปุ่มเล็กไม่เกยปุ่มสีหมวด (ภาษาอังกฤษ "Categories" ยาวกว่าไทย) */
+    #fx-toolbar .view-btn { padding: 5px 8px; }
+    #ring-leg-btn { gap: 5px; padding: 0 8px 0 9px; }
+  }
+  @media (max-width: 370px) { #ring-leg-btn .rlb-tx { display: none; } }
+  @media (max-width: 340px) {
+    /* ภาษาอังกฤษ: ปุ่มกลับหน้าหลัก + ปุ่มเล็ก ไม่เกยปุ่มผู้ช่วย AI */
+    #hub-back-slot { left: 12px; }
+    #hub-back-btn { padding: 10px 14px 10px 12px !important; }
   }
 </style>
 <script>
@@ -2957,8 +3050,11 @@ function bb8SetTheme(dark){var h=document.documentElement,t=dark?'dark':'light';
 document.addEventListener('DOMContentLoaded',function(){var cb=document.querySelector('.bb8-toggle__checkbox');if(cb)cb.checked=document.documentElement.getAttribute('data-theme')==='dark';});
 </script>
 
-<!-- ปุ่มกลับหน้าหลัก รัฐไทยก้าวหน้า (hub) -->
-<a href="hub/index.html" id="hub-back-btn" style="position:fixed;left:16px;bottom:72px;z-index:99999;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-family:'Prompt','Kanit','IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;color:#eafcff;text-decoration:none;background:rgba(11,17,26,0.92);border:1px solid rgba(0,229,255,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 26px rgba(0,0,0,.5),0 0 26px rgba(0,229,255,.5)';" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25)';">← กลับหน้าหลัก</a>
+<!-- ปุ่มกลับหน้าหลัก รัฐไทยก้าวหน้า (hub) · จอแคบมีปุ่มเล็กกดเก็บไปขอบจอซ้าย -->
+<div id="hub-back-slot">
+<a href="hub/index.html" id="hub-back-btn" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-family:'Prompt','Kanit','IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;color:#eafcff;text-decoration:none;background:rgba(11,17,26,0.92);border:1px solid rgba(0,229,255,0.55);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 26px rgba(0,0,0,.5),0 0 26px rgba(0,229,255,.5)';" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 22px rgba(0,0,0,.4),0 0 16px rgba(0,229,255,.25)';">← กลับหน้าหลัก</a>
+<button type="button" class="edge-min" id="home-min" aria-controls="hub-back-btn" aria-expanded="true" title="แสดง/ซ่อน ปุ่มกลับหน้าหลัก" aria-label="แสดง/ซ่อน ปุ่มกลับหน้าหลัก" onclick="togglePanel('home')"><svg class="mdico em-min"><use href="#i-chevron-right"></use></svg><svg class="mdico em-open"><use href="#i-house"></use></svg></button>
+</div>
 
 <div id="app">
 
@@ -3091,13 +3187,18 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     if (!btn || !menu) return;
     // [id ปุ่มเดิม, ชื่อในเมนู] — กดรายการ = กดปุ่มเดิมที่ถูกซ่อน (ตัวจัดการของปุ่มเดิมทำงานครบเหมือนเดิม)
     // ปุ่มสุ่ม/เปรียบเทียบ ถูกใส่เพิ่มทีหลังโดย js/structure-toolkit.js → สร้างรายการใหม่ทุกครั้งที่เปิดเมนู
-    // แสดงเฉพาะปุ่มที่ถูกซ่อนจากแถวหัวจริง ๆ (จอ ≤360px ซ่อนปุ่ม ? เพิ่มอีกตัว) — ปุ่มที่ยังเห็นอยู่ไม่ซ้ำในเมนู
+    // แสดงเฉพาะปุ่มที่ถูกซ่อนจากแถวหัวจริง ๆ (ดู @media ≤640px ใน <style> ชุดที่ 2)
+    // null = เส้นคั่นกลุ่ม · 'bb8' = สวิตช์ธีมของแถวหัว
     var ITEMS = [
+      ['btn-cabinet',     'คณะรัฐมนตรี'],
+      ['bb8',             'สลับธีมสว่าง/มืด'],
+      ['btn-help',        'วิธีใช้งาน'],
+      null,
       ['btn-lucky',       'สุ่มสำรวจหน่วยงาน'],
       ['btn-compare-min', 'เปรียบเทียบกระทรวง'],
       ['btn-export',      'บันทึกภาพ PNG'],
       ['btn-reset',       'รีเซตมุมมอง'],
-      ['btn-help',        'วิธีใช้งาน'],
+      null,
       ['btn-sitenav',     'หน้าอื่น ๆ ของเว็บ']
     ];
     var tr = function(s){ return (window.MDI18N && MDI18N.t) ? MDI18N.t(s) : s; };
@@ -3105,7 +3206,9 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     function build(){
       menu.textContent = '';
       ITEMS.forEach(function(it){
-        var src = document.getElementById(it[0]);
+        if (!it) { var hr = document.createElement('div'); hr.className = 'hdm-sep'; menu.appendChild(hr); return; }
+        var isTheme = it[0] === 'bb8';
+        var src = isTheme ? document.querySelector('#header .bb8-toggle') : document.getElementById(it[0]);
         if (!src || getComputedStyle(src).display !== 'none') return;
         var b = document.createElement('button');
         b.type = 'button';
@@ -3113,14 +3216,31 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
         b.setAttribute('role', 'menuitem');
         var ico = document.createElement('span');
         ico.className = 'sitenav-ico';
-        // ไอคอนเดิมของปุ่ม (svg หรืออักษร) — ไม่เอาคำว่า " เมนู" ที่ซ่อนไว้ของปุ่ม ▤
-        [].forEach.call(src.childNodes, function(n){
+        // ไอคอนเดิมของปุ่ม (svg หรืออักษร) — ไม่เอาคำว่า " เมนู" ของปุ่ม ▤ และ " ครม." ของปุ่มที่มี svg แล้ว
+        if (!isTheme) [].forEach.call(src.childNodes, function(n){
           if (n.nodeType === 1 && n.classList.contains('snv-txt')) return;
+          if (n.nodeType === 3 && src.querySelector('svg')) return;
           ico.appendChild(n.cloneNode(true));
         });
         b.appendChild(ico);
         b.appendChild(document.createTextNode(tr(it[1])));
         b.onclick = function(e){ e.stopPropagation(); close(); src.click(); };
+        if (src.classList.contains('active')) b.classList.add('current');   // แผงที่เปิดอยู่ (ครม.) = สีทอง กดซ้ำเพื่อปิด
+        if (isTheme) {
+          // สวิตช์ BB-8 ตัวจริงอยู่ในแถวหัว (ซ่อน) → ในเมนูเป็นสำเนาไว้แสดงสถานะ · กดแล้วเมนูไม่ปิด จะได้เห็นผลและกดกลับได้
+          var real = src.querySelector('input'), copy = src.cloneNode(true), shown = copy.querySelector('input');
+          copy.inert = true; copy.removeAttribute('title'); shown.removeAttribute('onchange');
+          var sync = function(){
+            shown.checked = real.checked;
+            b.setAttribute('aria-checked', real.checked ? 'true' : 'false');
+            ico.innerHTML = '<svg class="mdico"><use href="#i-' + (real.checked ? 'moon' : 'sun') + '"></use></svg>';
+          };
+          b.setAttribute('role', 'menuitemcheckbox');
+          b.appendChild(copy);
+          sync();
+          // ไม่ใช้ real.click() — คลิกจะเด้งถึง document แล้วตัวดัก "คลิกนอกเมนู" ปิดเมนูทันที
+          b.onclick = function(e){ e.stopPropagation(); real.checked = !real.checked; real.dispatchEvent(new Event('change')); sync(); };
+        }
         menu.appendChild(b);
       });
     }
@@ -3148,19 +3268,30 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
     var box = document.querySelector('.search-wrap');
     if(!box || !window.requestAnimationFrame) return;
     var SLOW = 40, FAST = 120;                 // องศา/วินาที: ปกติ ~9วิ/รอบ · โฟกัส/hover ~3วิ/รอบ
-    var root = document.documentElement, angle = 0, last = 0;
+    var root = document.documentElement, angle = 0, last = 0, raf = 0;
+    var narrow = window.matchMedia('(max-width: 640px)');   // จอแคบไม่มีแสงวิ่ง (แถวหัวแบบเรียบ)
     function active(){ return box.matches(':focus-within') || box.matches(':hover'); }
+    function start(){ if(!raf) raf = requestAnimationFrame(tick); }
     function tick(now){
-      if(document.hidden){ last = 0; return; }  // แท็บซ่อน → พัก (ประหยัดแบต)
+      raf = 0;
+      if(document.hidden || narrow.matches){ last = 0; return; }  // แท็บซ่อน/จอแคบ → พัก (ประหยัดแบต)
       if(!last) last = now;
       var dt = (now - last) / 1000; last = now;
       if(dt > 0.1) dt = 0.1;                    // กันกระโดดตอนสลับแท็บกลับมา
       angle = (angle + (active() ? FAST : SLOW) * dt) % 360;
       root.style.setProperty('--sb-a', angle.toFixed(1) + 'deg');
-      requestAnimationFrame(tick);
+      start();
     }
-    document.addEventListener('visibilitychange', function(){ if(!document.hidden) requestAnimationFrame(tick); });
-    requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', start);
+    narrow.addEventListener('change', start);
+    start();
+  })();
+  // จอแคบ: ช่องค้นหาอยู่แถวเดียวกับปุ่มอื่น → ใช้ข้อความสั้น
+  (function(){
+    var el = document.getElementById('search'), narrow = window.matchMedia('(max-width: 640px)'), full = el.placeholder;
+    function sync(){ el.placeholder = narrow.matches ? 'ค้นหาหน่วยงาน' : full; }
+    narrow.addEventListener('change', sync);
+    sync();
   })();
   </script>
 
@@ -3227,6 +3358,7 @@ document.addEventListener('DOMContentLoaded',function(){var cb=document.querySel
 
     <!-- แถบลอยสลับมุมมอง (แบบ machineryofgovernment.uk) — ย้ายออกจาก header มารวมไว้ที่เดียว -->
     <div id="fx-toolbar" role="group" aria-label="สลับมุมมองแผนผัง">
+      <button type="button" class="edge-min" id="tools-min" aria-controls="fx-toolbar zoom-ctrl" aria-expanded="true" title="แสดง/ซ่อน แถบเครื่องมือ" aria-label="แสดง/ซ่อน แถบเครื่องมือ" onclick="togglePanel('tools')"><svg class="mdico em-min"><use href="#i-chevron-right"></use></svg><svg class="mdico em-open"><use href="#i-sliders-horizontal"></use></svg></button>
       <button class="view-btn active" id="btn-view-radial"  type="button" title="ผังรวม — เห็นทุกหน่วยงานพร้อมกันเป็นวงแหวนรอบนายกฯ">
         <span class="vb-ico">◎</span><span class="vb-tx">ผังรวม</span></button>
       <button class="view-btn"        id="btn-view-focus"   type="button" title="ผังเจาะจง — โหนดที่เลือกอยู่กลาง กางเฉพาะสายของมัน">
@@ -4595,10 +4727,11 @@ function syncRingLegBtn(){
 // ── จอแคบ ผังรวม: ปุ่มลอยบนแคนวาสบังขอบวงล้อและป้ายวงนอก ──
 // แถวบน = ปุ่มสีหมวด + แถบสลับมุมมอง · ขวา = ปุ่มซูม · ล่าง = แท็บคำอธิบาย + กลับหน้าหลัก + ผู้ช่วย AI
 // → หาวงกลมใหญ่สุด (เลื่อนศูนย์กลางได้เล็กน้อย) ที่ไม่ชนปุ่มเหล่านี้ แล้ววางวงล้อลงวงนั้น
-const FIT_AVOID_IDS = ['ring-leg-btn', 'fx-toolbar', 'zoom-ctrl', 'leg-toggle', 'hub-back-btn', 'mdai-fab-slot'];
+const FIT_AVOID_IDS = ['ring-leg-btn', 'fx-toolbar', 'tools-min', 'zoom-ctrl', 'leg-toggle', 'hub-back-btn', 'home-min', 'mdai-fab-slot', 'canvas-hint'];
 function fitAvoidRects(){
   const cv = canvas.getBoundingClientRect();
   const out = [];
+  document.body.classList.add('tuck-still');          // ปุ่มที่กำลังเลื่อนอยู่ → วัดตำแหน่งสุดท้าย ไม่ใช่กลางทาง
   FIT_AVOID_IDS.forEach(id => {
     const el = document.getElementById(id);
     if(!el || el.hidden) return;
@@ -4606,8 +4739,10 @@ function fitAvoidRects(){
     if(cs.display === 'none' || cs.visibility === 'hidden') return;
     const r = el.getBoundingClientRect();
     if(r.width < 2 || r.height < 2) return;
+    if(r.right <= cv.left || r.left >= cv.right) return;   // เก็บไปนอกขอบจอแล้ว
     out.push({ l: r.left - cv.left, t: r.top - cv.top, r: r.right - cv.left, b: r.bottom - cv.top });
   });
+  document.body.classList.remove('tuck-still');
   return out;
 }
 function circleHitsRect(cx, cy, R, q){
@@ -4638,7 +4773,16 @@ function mobileFitCircle(dFull){
   return null;
 }
 
+let lastFit = null;   // กล้องล่าสุดที่จัด "พอดีจอ" → camIsFit() ใช้ดูว่าผู้ใช้ซูม/เลื่อนเองไปแล้วหรือยัง
 function fitView() {
+  fitViewCalc();
+  lastFit = { s: scale, x: offsetX, y: offsetY };
+}
+function camIsFit() {
+  return !!lastFit && Math.abs(scale - lastFit.s) < lastFit.s * 0.001
+    && Math.abs(offsetX - lastFit.x) < 1 && Math.abs(offsetY - lastFit.y) < 1;
+}
+function fitViewCalc() {
   if(!nodes.length) return;
   if(W <= 0 || H <= 0) return;      // ผืนผ้าใบยังไม่มีขนาด — คำนวณต่อได้ scale ติดลบ
   const isMob = window.innerWidth <= 640;
@@ -5388,14 +5532,17 @@ function drawGravity(){
   ctx.restore();
 
   // ── 6) แคปซูลสรุปความสัมพันธ์เชิงอำนาจ 1 บรรทัดมุมซ้ายบน (ปุ่มจริง คลิกเปิดใน #info-panel ได้) ──
-  drawRelPill(relInfo, 36);
+  const _gvMob = window.innerWidth <= 640;   // จอแคบ: แถบสลับมุมมองกินแถวบน → หมายเหตุ/แคปซูลลงมาใต้แถบ (เก็บแถบไปขอบจอแล้ว = แถวแรก)
+  const _gvTop = _gvMob && !document.body.classList.contains('tools-tucked') ? 62 : 14;
+  drawRelPill(relInfo, _gvTop + (_gvMob ? 20 : 22));
 
   // ── 7) หมายเหตุมุมบนซ้าย ──
   ctx.save();
   ctx.font = '600 12px Sarabun, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.fillStyle = dim;
-  ctx.fillText('ผังกลุ่ม · ขนาดกล่อง = จำนวนหน่วยงานในสังกัด · ชี้/กดโหนดเพื่อแสดงเส้นความสัมพันธ์เชิงอำนาจ', 16, 14);
+  if(_gvMob) ctx.fillText(window.MDI18N && MDI18N.lang === 'en' ? 'Box size = number of agencies' : 'ขนาดกล่อง = จำนวนหน่วยงานในสังกัด', 16, _gvTop);
+  else ctx.fillText('ผังกลุ่ม · ขนาดกล่อง = จำนวนหน่วยงานในสังกัด · ชี้/กดโหนดเพื่อแสดงเส้นความสัมพันธ์เชิงอำนาจ', 16, 14);
   ctx.restore();
 }
 
@@ -6287,11 +6434,17 @@ function draw() {
       const wy = uniCy + labelR*Math.sin(gMid);
       const sx = wx*scale + offsetX;
       const sy = wy*scale + offsetY;
-      ctx.textAlign = Math.cos(gMid) >= 0 ? 'left' : 'right';
+      const toRight = Math.cos(gMid) >= 0, txt = `${g.label} ${g.count}`;
+      ctx.textAlign = toRight ? 'left' : 'right';
+      let tx = sx;
+      if(W <= 640 && sx > 0 && sx < W){   // จอแคบ: จุดเกาะยังอยู่ในจอ → เลื่อนป้ายเข้ามาไม่ให้ตัวหนังสือล้นขอบ
+        const tw = ctx.measureText(txt).width + 4;
+        tx = toRight ? Math.min(sx, W - tw) : Math.max(sx, tw);
+      }
       ctx.shadowColor = isDkU ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.85)';
       ctx.shadowBlur = 3;
       ctx.fillStyle = g.color;
-      ctx.fillText(`${g.label} ${g.count}`, sx, sy);
+      ctx.fillText(txt, tx, sy);
       ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     });
   }
@@ -6505,16 +6658,11 @@ canvas.addEventListener('touchend', e => {
 });
 
 // ── Mobile: tap canvas to close cab-panel ──
-canvas.addEventListener('touchstart', e => {
-  const cp = document.getElementById('cab-panel');
-  if (cabVisible && window.innerWidth <= 640 && e.touches.length === 1) {
-    const rect = cp.getBoundingClientRect();
-    const t = e.touches[0];
-    if (t.clientY < rect.top) {
-      toggleCabinet();
-    }
-  }
-}, { passive: true, capture: true });
+// pointerdown = ทั้งนิ้วและเมาส์ (ปุ่ม ครม. ย้ายจากแถวหัวเข้าเมนู ⋯ แล้ว จึงไม่มีปุ่มค้างไว้ให้กดปิด)
+canvas.addEventListener('pointerdown', e => {
+  if (cabVisible && e.isPrimary && window.innerWidth <= 640 &&
+      e.clientY < document.getElementById('cab-panel').getBoundingClientRect().top) toggleCabinet();
+}, true);
 
 // ── MOBILE SIDEBAR TOGGLE ──
 function toggleMobSidebar() {
@@ -7255,7 +7403,7 @@ searchEl.addEventListener('input',()=>{
     const div=document.createElement('div'); div.className='sr-item';
     div.innerHTML=`<div class="sr-name">${r.name}</div><div class="sr-sub">${r.sub}</div>`;
     div.onclick=()=>{
-      srEl.classList.remove('show'); searchEl.value='';
+      srEl.classList.remove('show'); searchEl.value=''; searchEl.blur();
       const MAIN=document.getElementById('main');
       const found=nodes.find(n=>r.isMin?(n.isMinistry&&n.data?.id===r.id):(n.data&&n.data.no===r.no));
       if(found){ flyTo(MAIN.clientWidth/2-found.x*scale, MAIN.clientHeight/2-found.y*scale, scale); showPanel(found); }
@@ -7264,7 +7412,12 @@ searchEl.addEventListener('input',()=>{
   });
   srEl.classList.add('show');
 });
-document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))srEl.classList.remove('show');});
+// แตะนอกช่องค้นหา = ปิดผลค้นหา + ปล่อยโฟกัส (จอแคบ: แถวหัวกลับมาครบ)
+// ใช้ pointerdown ไม่ใช่ click: ผัง preventDefault ตอน touchstart มือถือจึงไม่ยิง click และไม่ blur ให้เอง
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.search-wrap')) return;
+  srEl.classList.remove('show'); searchEl.blur();
+},true);
 
 // ── VIEW SWITCH ──
 // เลนส์ "นายกฯ สั่งตรง" ใช้ได้เฉพาะมุมมอง radial → ออกจาก radial เมื่อไหร่ให้ปิดเลนส์+ซ่อนปุ่ม
@@ -9025,9 +9178,13 @@ function showCorruptView(on) {
 // ═══════════════════════════════════════
 const PANEL_TOG = {
   sb:  { cls: 'sb-collapsed',  key: 'md-struct-sb',  btn: 'sb-toggle'  },
-  leg: { cls: 'leg-collapsed', key: 'md-struct-leg', btn: 'leg-toggle' }
+  leg: { cls: 'leg-collapsed', key: 'md-struct-leg', btn: 'leg-toggle' },
+  // จอแคบ: ปุ่มลอยที่เก็บไปขอบจอได้ (CSS .edge-min)
+  home:  { cls: 'home-tucked',  key: 'md-struct-home',  btn: 'home-min'  },
+  tools: { cls: 'tools-tucked', key: 'md-struct-tools', btn: 'tools-min' }
 };
 let panelTogT = null;
+let tuckRefit = false;   // ก่อนกดเก็บปุ่มลอย ผังยังพอดีจออยู่ → เลื่อนเสร็จแล้วขยายวงใช้ที่ว่างใหม่
 
 // ปุ่มแถบล่างเลื่อนตามความสูงจริงของ legend (72px หรือสูงกว่าเมื่อขึ้นบรรทัดใหม่)
 function syncLegToggleBtn() {
@@ -9045,7 +9202,7 @@ function syncLegToggleBtn() {
     // (เทียบเฉพาะแนวนอน: บนจอแคบทั้งสามอยู่แถวล่างเสมอ และ bottom ของข้อความมี transition ทำให้ค่าแนวตั้งตอนนี้ยังไม่นิ่ง)
     if (window.innerWidth <= 640) {
       const h = hint.getBoundingClientRect();
-      const hit = ['hub-back-btn', 'mdai-fab-slot'].some(id => {
+      const hit = ['hub-back-btn', 'home-min', 'mdai-fab-slot'].some(id => {
         const el = document.getElementById(id);
         if (!el) return false;
         const r = el.getBoundingClientRect();
@@ -9119,22 +9276,34 @@ function applyPanelState(which, collapsed, save) {
 }
 
 function togglePanel(which) {
+  const floating = which === 'home' || which === 'tools';
+  tuckRefit = floating && (tuckRefit || (currentView === 'radial' && camIsFit()));
   applyPanelState(which, !document.body.classList.contains(PANEL_TOG[which].cls), true);
   // รออนิเมชันจบก่อนค่อยคำนวณผืนผ้าใบใหม่ — resize() อ่านขนาดจริงของ #main
   clearTimeout(panelTogT);
-  panelTogT = setTimeout(resize, 300);
+  panelTogT = setTimeout(floating ? settleTuck : resize, 300);
+}
+
+// ปุ่มลอยเลื่อนเสร็จ: ผืนผ้าใบขนาดเท่าเดิม จึงไม่ต้อง resize() — ถ้าผู้ใช้ซูม/เลื่อนผังเองอยู่ ห้ามขยับกล้อง
+function settleTuck() {
+  syncLegToggleBtn();
+  if (!tuckRefit) { draw(); return; }
+  flyFitCurrent(300);
+  panelTogT = setTimeout(() => { tuckRefit = false; }, 320);   // กดซ้ำระหว่างกล้องเคลื่อน = ยังนับว่าพอดีจอ
 }
 
 // คืนค่าที่เคยพับไว้ ก่อน resize() ครั้งแรก (ปิด transition ชั่วคราวเพื่อให้ #main ได้ความกว้างจริงทันที ไม่ค้างแคนวาสแคบกว่าจอ)
 (function(){
   const appEl = document.getElementById('app');
   if (appEl) appEl.style.transition = 'none';
-  ['sb','leg'].forEach(w => {
+  document.body.classList.add('tuck-still');
+  Object.keys(PANEL_TOG).forEach(w => {
     let v = null;
     try { v = localStorage.getItem(PANEL_TOG[w].key); } catch(e) {}
     if (v === '1') applyPanelState(w, true, false);
   });
   if (appEl) { void appEl.offsetWidth; appEl.style.transition = ''; }
+  document.body.classList.remove('tuck-still');
 })();
 
 // ═══════════════════════════════════════════════════════════
@@ -9265,6 +9434,34 @@ function toggleInfoAudio(){   // กดปุ่ม: ไฟล์เดิม→
 }
 (function(){ var b = document.getElementById('info-audio'); if(b) b.addEventListener('click', toggleInfoAudio); })();
 
+// มือถือ: กล่อง "เส้นทางอำนาจ" (structure-toolkit.js ต่อท้ายแผง) ย้ายเข้า .ip-body → เลื่อนรวมกับเนื้อหา ไม่แย่งความสูง
+new MutationObserver(() => {
+  const card = document.getElementById('ip-oversight-card');
+  if (card && card.parentNode === panel && window.innerWidth <= 640) panel.querySelector('.ip-body').appendChild(card);
+}).observe(panel, { childList: true });
+
+// แถบน้อมรำลึก: วัดความสูงจริงแล้วเลื่อนหน้าลง (ปิดแถบ = 0) — mourning.js สร้างแถบตอน DOMContentLoaded
+(function syncMournBar(){
+  let prev = 0;
+  function apply(bar){
+    const h = bar.hidden ? 0 : bar.offsetHeight;
+    if (h === prev) return;
+    document.documentElement.style.setProperty('--mourn-h', h + 'px');
+    const cab = document.getElementById('cab-panel'), t = parseInt(cab.style.top, 10);
+    if (!isNaN(t)) cab.style.top = (t + h - prev) + 'px';   // แผง ครม. (จอคอม) เลื่อนตาม
+    prev = h;
+    window.dispatchEvent(new Event('resize'));
+  }
+  function start(){
+    const bar = document.getElementById('md-mourn-bar');
+    if (!bar || typeof ResizeObserver === 'undefined') return;
+    apply(bar);
+    new ResizeObserver(() => apply(bar)).observe(bar);
+  }
+  if (document.getElementById('md-mourn-bar')) start();
+  else document.addEventListener('DOMContentLoaded', start);
+})();
+
 // ── INIT ──
 window.addEventListener('resize',resize);
 if (typeof ResizeObserver !== 'undefined') {
@@ -9282,6 +9479,10 @@ if (typeof ResizeObserver !== 'undefined') {
 }
 refreshThemeCache();   // prime colour cache before the first paint
 resize();
+// จอแคบ: ปุ่มผู้ช่วย AI เกิดหลังการจัดวงครั้งแรก → จัดซ้ำตอนโหลดเสร็จ (ฉากโหลดยังบังอยู่) เฉพาะเมื่อผังยังพอดีจอ
+window.addEventListener('load', () => {
+  if (window.innerWidth <= 640 && currentView === 'radial' && camIsFit()) { fitView(); draw(); }
+});
 buildCabPanel();
 // On mobile the cabinet is a full bottom sheet — start it closed so the diagram is visible on load
 if (window.matchMedia('(max-width: 640px)').matches) {

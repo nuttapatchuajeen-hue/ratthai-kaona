@@ -1272,5 +1272,10 @@ MDI18N.add("structure",{"d":{
 "บันทึกภาพ PNG":"Save as PNG",
 "หน้าอื่น ๆ ของเว็บ":"Other pages",
 "สีหมวด":"Categories",
-"แสดง/ซ่อน สีของแต่ละวง":"Show/hide ring colours"
+"แสดง/ซ่อน สีของแต่ละวง":"Show/hide ring colours",
+"แสดง/ซ่อน ปุ่มกลับหน้าหลัก":"Show/hide Back to Home button",
+"แสดง/ซ่อน แถบเครื่องมือ":"Show/hide toolbar",
+"ค้นหาหน่วยงาน":"Search agencies",
+"แตะโหนดเพื่อดูข้อมูล · จีบนิ้วเพื่อซูม":"Tap a node for details · Pinch to zoom",
+"ชี้เพื่อดูข้อมูล · คลิกเพื่อเจาะลึก · เลื่อนลูกกลิ้งเพื่อซูม · ลากเพื่อเลื่อนผัง":"Hover for details · Click to explore · Scroll to zoom · Drag to pan"
 }});
