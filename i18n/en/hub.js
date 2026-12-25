@@ -642,5 +642,7 @@ MDI18N.add("hub",{"d":{
 "รถถังสไนเปอร์ 3 มิติ":"Tank Sniper 3D",
 "ยิงไกล 200–1,000 ม. กล้องซูมวัดระยะและวิถีกระสุนตก":"Long-range 200–1,000m tank combat with ballistic scope & bullet drop",
 "คอนโด 35 ชั้น 3 มิติ":"35-Storey Condo in 3D",
-"หมุนดูรอบตึก เปิดดูโครงสร้าง ท่อน้ำ และไฟฟ้าทีละชั้น":"Turn the tower and see its structure, plumbing and wiring"
+"หมุนดูรอบตึก เปิดดูโครงสร้าง ท่อน้ำ และไฟฟ้าทีละชั้น":"Turn the tower and see its structure, plumbing and wiring",
+"ช้างศึก 3D":"War Elephant 3D",
+"เกมรถถังกลางกรุง ลุย 5 ด่าน ปิดท้ายด้วยบอสยักษ์จักรกล":"A tank battle in Bangkok: 5 stages and a giant robot boss"
 }});
