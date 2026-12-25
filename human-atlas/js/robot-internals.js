@@ -31,6 +31,36 @@ function makeMaterials() {
   };
 }
 
+// Multi-axis joints put 2-3 URDF joints on (almost) the same point, so full-size drums would cut through each other.
+// Slide each drum along its OWN rotation axis (kinematically neutral) and/or shrink it.
+// [joint pattern, slide in metres, size]; slide is + forward / + up / + outward from the body.
+const DRUM_LAYOUT = {
+  g1: [
+    [/waist_pitch/, 0, 0.75], [/waist_roll/, 0.021, 0.75], [/ankle_roll/, 0.025, 1]
+  ],
+  h1: [
+    [/hip_pitch/, 0, 0.8], [/hip_roll/, -0.049, 0.7], [/ankle_roll/, 0.043, 1], [/wrist_yaw/, 0.032, 1]
+  ],
+  valkyrie: [
+    [/^torsoYaw/, -0.042, 1], [/^torsoPitch/, 0, 0.48], [/^torsoRoll/, -0.038, 0.68],
+    [/HipYaw/, 0.047, 1], [/HipRoll/, 0, 0.58], [/HipPitch/, 0, 0.73],
+    [/AnklePitch/, 0, 0.5], [/AnkleRoll/, 0.036, 0.5],
+    [/ShoulderPitch/, 0.160, 1], [/ShoulderRoll/, 0, 0.8], [/ShoulderYaw/, 0.054, 1],
+    [/ForearmYaw/, 0.046, 1], [/WristRoll/, 0, 0.6], [/WristPitch/, 0.021, 0.6]
+  ]
+};
+
+function placeDrum(modelId, jObj, group) {
+  const rule = (DRUM_LAYOUT[modelId] || []).find(r => r[0].test(jObj.name));
+  if (!rule) return;
+  const dir = jObj.axis.clone().normalize();
+  const lateral = Math.abs(dir.z) > 0.7;
+  const want = lateral ? (/^right/i.test(jObj.name) ? 1 : -1) : 1;   // link frame: +Z is the robot's right
+  if ((lateral ? dir.z : dir.x + dir.y) * want < 0) dir.negate();
+  group.position.addScaledVector(dir, rule[1]);
+  group.scale.setScalar(rule[2]);
+}
+
 // Build a precision QDD PMSM / NASA SEA Mechanical Joint Actuator Drum!
 function buildActuatorAssembly(jObj, sc, isValkyrie, mats, regMesh) {
   const grp = new THREE.Group();
@@ -272,6 +302,7 @@ export function mountRobotInternals(modelId, heightM, rig) {
     // Skip tiny individual finger phalanx micro-joints so hands stay sleek
     if (/thumb|index|middle|ring|pinky|finger/i.test(jName)) continue;
     const { group, rotor } = buildActuatorAssembly(jObj, sc, isValkyrie, mats, regMesh);
+    placeDrum(modelId, jObj, group);
     jObj.node.add(group);
     motorRotors.push({ rotor, jObj });
 
