@@ -970,7 +970,7 @@
 
   function getYtSearchUrl(query) {
     // API ค้นหาคลิปมีที่ Vercel ที่เดียว (ตอบ CORS *) — โฮสต์อื่นต้องเรียกด้วย URL เต็ม
-    // ห้ามชี้กลับไป thaigovernmentdata.netlify.app: ไซต์นั้นปิดทั้งเว็บ (404 ทุกพาธ) ตั้งแต่ ก.ย. 2026
+    // ไม่ชี้ไป thaigovernmentdata.netlify.app: ที่นั่นแค่ส่งต่อมา Vercel อีกที และเคยถูกพักเพราะเครดิตหมด (ก.ย.–ธ.ค. 2026)
     var base = location.hostname === 'ratthai-kaona.vercel.app' ? '' : 'https://ratthai-kaona.vercel.app';
     return base + '/api/yt-search?q=' + encodeURIComponent(query);
   }
