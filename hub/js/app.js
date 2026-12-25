@@ -14,6 +14,7 @@ const HERO_SCROLL  = 0.10;  // hero fades out by this scroll %
 const frames = new Array(FRAME_COUNT).fill(null);
 let loadedCount = 0;
 let currentFrame = 0;
+let shownFrame = -1;          // ภาพที่วาดอยู่จริง (อาจเก่ากว่า currentFrame ถ้าภาพนั้นยังโหลดไม่ถึง)
 let bgColor = '#020508';
 let canvasReady = false;
 let appReady = false;
@@ -53,8 +54,12 @@ function sampleBgColor(img) {
 }
 
 function drawFrame(index) {
-  const img = frames[index];
+  // ภาพนี้ยังโหลดไม่ถึง (เน็ตช้า/เลื่อนเร็ว) → ใช้ภาพก่อนหน้าที่ใกล้สุด พื้นหลังจะไม่ว่าง
+  let i = index;
+  while (i > 0 && !frames[i]) i--;
+  const img = frames[i];
   if (!img) return;
+  shownFrame = i;
 
   const cw = canvas.width  / (window.devicePixelRatio || 1);
   const ch = canvas.height / (window.devicePixelRatio || 1);
@@ -87,15 +92,34 @@ function loadFrame(i) {
       frames[i] = img;
       loadedCount++;
       if (loadedCount % 20 === 0) bgColor = sampleBgColor(img);
-      const pct = Math.round((loadedCount / FRAME_COUNT) * 100);
+      const pct = Math.min(100, Math.round((loadedCount / PRELOAD_FAST) * 100));
       loaderBar.style.width = pct + '%';
       loaderPct.textContent = pct + '%';
+      // มาทีหลัง แต่ใกล้ตำแหน่งที่เลื่อนอยู่กว่าภาพที่โชว์ → วาดใหม่
+      if (canvasReady && i > shownFrame && i <= currentFrame) requestAnimationFrame(() => drawFrame(currentFrame));
       resolve();
     };
     img.onerror = resolve;
     const n = String(i + 1).padStart(4, '0');
     img.src = `frames/frame_${n}.webp`;
   });
+}
+
+// ลำดับโหลดเบื้องหลัง: ภาพสุดท้ายก่อน (เป็นฉากของครึ่งหลังทั้งหน้า) แล้วหยาบ → ละเอียด ทุก 8, 4, 2, 1 ภาพ
+// เลื่อนเร็วตอนเน็ตช้าจึงยังมีภาพใกล้เคียงให้เห็นตลอดช่วง ไม่ต้องรอไล่ทีละภาพ
+function backgroundOrder() {
+  const order = new Set([FRAME_COUNT - 1]);
+  for (const step of [8, 4, 2, 1]) {
+    for (let i = 0; i < FRAME_COUNT; i += step) if (i >= PRELOAD_FAST) order.add(i);
+  }
+  return [...order];
+}
+
+// ทีละ 6 ภาพ ไม่แย่งเน็ตกับข่าว/รูปอื่นของหน้า
+function loadRest() {
+  const queue = backgroundOrder();
+  const worker = async () => { while (queue.length) await loadFrame(queue.shift()); };
+  return Promise.all(Array.from({ length: 6 }, worker));
 }
 
 async function preloadFrames() {
@@ -110,14 +134,7 @@ async function preloadFrames() {
   canvasReady = true;
   drawFrame(0);
 
-  // Phase 2: load remaining in background
-  const phase2 = [];
-  for (let i = PRELOAD_FAST; i < FRAME_COUNT; i++) {
-    phase2.push(loadFrame(i));
-  }
-  await Promise.all(phase2);
-
-  // All loaded — fade out loader
+  // พอแล้วสำหรับเปิดหน้า — เดิมรอครบ 240 ภาพ (11 MB) เน็ตมือถือค้างหน้าโหลดนาน
   gsap.to(loader, {
     opacity: 0,
     duration: 0.7,
@@ -127,6 +144,9 @@ async function preloadFrames() {
       appReady = true;
     }
   });
+
+  // Phase 2: load remaining in background
+  await loadRest();
 }
 
 // ── LENIS ─────────────────────────────────────────────────
@@ -296,22 +316,29 @@ function buildTimeline(type, children) {
 }
 
 function initSections() {
-  const totalH = scrollCont.offsetHeight;
+  // วางแต่ละช่วงให้อยู่กลางจอ "พอดี" ตอน progress ถึงกึ่งกลางของช่วงนั้น
+  // (คิดจากความสูงของ scroll-container จริง ไม่ใช่ 100vh — ไม่งั้นจะเลื่อนพ้นจอก่อนโผล่)
+  // และวางใหม่ทุกครั้งที่ ScrollTrigger คำนวณใหม่ คือตอนย่อ/ขยายหน้าต่างหรือหมุนจอ
+  // เดิมวางครั้งเดียวตอนโหลด จอสูงเปลี่ยนแค่ 70px ข้อความก็หลุดไปอยู่ใต้จอ ไม่โผล่ให้เห็นอีก
+  const placeSections = () => {
+    const scrollable = scrollCont.offsetHeight - window.innerHeight;
+    document.querySelectorAll('.scroll-section').forEach((section) => {
+      const midPct = (parseFloat(section.dataset.enter) + parseFloat(section.dataset.leave)) / 200;
+      section.style.top = (midPct * scrollable + window.innerHeight / 2) + 'px';
+    });
+  };
+  placeSections();
+  ScrollTrigger.addEventListener('refreshInit', placeSections);
+
   // มือถือใช้ระบบเดียวกับเดสก์ท็อปทุกอย่าง (absolute + GSAP timeline + persist)
   // ให้เนื้อหาเลื่อนขึ้นมาตามการเลื่อนจริง ไม่ใช่ "โผล่กลางจอ"
 
   document.querySelectorAll('.scroll-section').forEach((section) => {
     const enterPct = parseFloat(section.dataset.enter) / 100;
     const leavePct = parseFloat(section.dataset.leave) / 100;
-    const midPct   = (enterPct + leavePct) / 2;
     const persist  = section.dataset.persist === 'true';
     const animType = section.dataset.animation || 'fade-up';
 
-    // Position section at the midpoint of its scroll range
-    // วางตามความสูงของ scroll-container จริง (ไม่ใช่ 100vh) เพื่อให้ section
-    // อยู่กลางจอ "พอดี" ตอนที่ progress ถึงช่วง reveal — ไม่งั้นจะเลื่อนพ้นจอก่อนโผล่
-    const scrollable = totalH - window.innerHeight;
-    section.style.top = (midPct * scrollable + window.innerHeight / 2) + 'px';
     section.style.transform = 'translateY(-50%)';
 
     const children = section.querySelectorAll(

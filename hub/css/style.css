@@ -62,10 +62,11 @@ body {
   color: var(--text-muted);
 }
 
-/* ── HEADER ── */
+/* ── HEADER ──
+   แถบน้อมรำลึก: เลื่อนหัวเว็บลงตามความสูงแถบ (js/mourn-offset.js ตั้ง --mourn-h · ปิดแถบ = 0) */
 .site-header {
   position: fixed;
-  top: 0; left: 0; right: 0;
+  top: var(--mourn-h, 0px); left: 0; right: 0;
   z-index: 100;
   background: linear-gradient(to bottom, rgba(2,5,8,0.92) 0%, rgba(2,5,8,0) 100%);
   padding: 0 5vw;
@@ -137,11 +138,17 @@ body {
 /* ── HERO ── */
 .hero-standalone {
   position: relative;
-  height: 100vh;
+  min-height: 100vh;   /* ไม่ใช่ height: มือถือแนวนอนเนื้อหาสูงเกินจอ → ช่วงนี้ยืดออก หัวเรื่องไม่ถูกตัด */
   background: var(--bg-deep);
   display: flex;
   align-items: flex-end;
-  padding: 0 6vw 9vh;
+  /* ปุ่มล่างสุดต้องอยู่เหนือแถบเพลงมุมซ้ายล่าง (ขอบบนของแถบห่างจากขอบล่าง 66px) */
+  --hero-pad: max(9vh, 84px);
+  /* หัวเรื่อง 3 บรรทัดใหญ่ได้ไม่เกินที่ว่างใต้หัวเว็บ — จอเตี้ยเดิมบรรทัดแรกมุดใต้หัวเว็บ
+     --hero-rest = ความสูงของทุกอย่างในกล่องที่ไม่ใช่หัวเรื่อง · 5rem = หัวเว็บ + ระยะหายใจ · 3.24 = 3 × line-height 1.08 */
+  --hero-rest: 248px;
+  --hero-fit: max(2.6rem, calc((100vh - var(--hero-pad) - var(--hero-rest) - 5rem - var(--mourn-h, 0px)) / 3.24));
+  padding: calc(5rem + var(--mourn-h, 0px)) 6vw var(--hero-pad);
   overflow: hidden;
   z-index: 10;
 }
@@ -150,7 +157,7 @@ body {
 
 .hero-heading {
   font-family: var(--font-display);
-  font-size: clamp(5rem, 13.5vw, 13rem);
+  font-size: min(clamp(5rem, 13.5vw, 13rem), var(--hero-fit));
   /* 0.87 ตั้งไว้ตามหน้าตาของ Bebas Neue (ละติน) แต่ตัวไทยใช้ Prompt ซึ่งหมึกสูง ~1.0 เท่า
      ของ font-size (สระบน+วรรณยุกต์+หาง ฐ/ญ) → 0.87 ทำให้บรรทัดทับกันจริง ~23px */
   line-height: 1.08;
@@ -299,11 +306,11 @@ body {
   border-style: solid;
 }
 .hero-standalone::before {
-  top: 6rem; left: 6vw;
+  top: calc(4.5rem + var(--mourn-h, 0px)); left: calc(6vw - 12px);   /* กรอบมุมอยู่นอกตัวหนังสือเสมอ (ข้อความเริ่มที่ 5rem) */
   border-width: 1px 0 0 1px;
 }
 .hero-standalone::after {
-  bottom: 9vh; right: 6vw;
+  bottom: var(--hero-pad); right: 6vw;
   border-width: 0 1px 1px 0;
 }
 
@@ -383,6 +390,9 @@ body {
   position: relative;
   height: 800vh;
   z-index: 4;
+  /* ชิ้นที่รอสไลด์เข้าจากขวา (x: 80px ใน app.js) ยื่นพ้นจอ → มือถือกาง viewport กว้างตาม ปุ่มเมนูหลุดขอบ
+     ใช้ clip ไม่ใช่ hidden: ไม่สร้างกล่องเลื่อนซ้อน การเลื่อนและการสไลด์เข้ายังเหมือนเดิม */
+  overflow-x: clip;
 }
 
 /* ── SCROLL SECTIONS (absolute, positioned by JS) ── */
@@ -971,9 +981,27 @@ body {
   justify-content: center;
   width: 100%;
   text-align: center;
+  /* เว้นหัวเว็บ 4rem + แถบน้อมรำลึก: เนื้อหาอยู่กลางพื้นที่ที่เหลือ ป้าย 008 ไม่ซ้อนกับเมนู */
+  padding-top: calc(4rem + var(--mourn-h, 0px));
+  /* หัวเรื่อง 3 บรรทัดใหญ่ได้ไม่เกินที่ว่าง — หน้าต่างเตี้ยเดิมหัวทับเมนูและปุ่มตกจอ
+     275px = ป้าย + ข้อความ + ปุ่ม + ช่องไฟ · 3.24 = 3 × line-height 1.08 */
+  --cta-fit: max(1.9rem, calc((100vh - 4rem - var(--mourn-h, 0px) - 275px) / 3.24));
+}
+
+/* เงาดำนุ่มหลังข้อความ แนวเดียวกับช่วงอื่น (.section-inner::before) — ฉากท้ายหน้าสว่าง ตัวหนังสือเคยกลืนหาย */
+.cta-inner::before {
+  content: '';
+  position: absolute;
+  inset: -2.2rem -2.6rem -1.8rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(rgba(2,5,8,0.76), rgba(2,5,8,0.82) 62%);
+  border-radius: 2.5rem;
+  filter: blur(22px);
 }
 
 .cta-inner {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -982,24 +1010,24 @@ body {
 
 .cta-heading {
   font-family: var(--font-display);
-  font-size: clamp(4rem, 9.5vw, 10rem);
+  font-size: min(clamp(4rem, 9.5vw, 10rem), var(--cta-fit));
   line-height: 1.08;   /* was 0.88 — ตัวไทยทับกัน */
   letter-spacing: 0.04em;
   color: var(--text-primary);
 }
 
+/* ตัวหนังสือแบบเดียวกับ .section-body ของช่วงอื่น (เดิมตัวเทาเล็ก 12px) */
 .cta-sub {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  max-width: 44ch;
-  line-height: 1.8;
+  font-family: var(--font-sub);
+  font-size: clamp(0.9rem, 1.1vw, 1rem);
+  font-weight: 500;
+  color: #C4D6E2;
+  max-width: 42ch;
+  line-height: 1.75;
 }
 
 .cta-button {
   display: inline-block;
-  margin-top: 0.5rem;
   padding: 1rem 3.2rem;
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -1028,8 +1056,9 @@ body {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--text-muted);
-  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text-primary);
+  background: rgba(2,5,8,0.5);
+  border: 1px solid rgba(255,255,255,0.34);
   transition: border-color 0.25s, color 0.25s;
 }
 
@@ -1451,7 +1480,9 @@ body {
   box-shadow:
     0 0 16px rgba(0,229,255,0.18),
     inset 0 0 12px rgba(0,229,255,0.05);
-  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+  /* ห้ามใส่ transform ใน transition: GSAP อ่านตำแหน่งปลายทางตอนเริ่มเล่น จะได้ค่าที่ยังเคลื่อนไม่เสร็จ
+     → ปุ่มจอดเยื้อง 40–80px จากที่ควรอยู่ */
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
   white-space: nowrap;
 }
 .dash-link:hover {
@@ -1499,8 +1530,9 @@ body::before {
      — เดิมมือถือตรึง fixed กลางจอแล้วสลับ opacity จึงดู "โผล่กลางจอ" ไม่เหมือนคอม */
 
   .align-left, .align-right {
-    /* เผื่อพื้นที่บน 5.5rem ให้พ้น header (4rem) เสมอ */
-    padding: 5.5rem 6vw 3rem;
+    /* บน = ล่าง เหมือนเดสก์ท็อป: ข้อความโผล่ที่ระดับเดียวกับบนคอม
+       (เดิมบนมากกว่าล่าง ข้อความต่ำลงราว 40px หัวเรื่องโผล่มาหลังแถบเพลงพอดี) */
+    padding: 5rem 6vw;
   }
 
   .align-left .section-inner,
@@ -1540,16 +1572,33 @@ body::before {
   .align-right .section-body { margin-left: auto; }
   .section-body { max-width: none; }
 
-  /* ── STATS: การ์ด 2×2 จัดกึ่งกลาง ตัวเลขไม่ถูกตัดขอบ ป้ายไม่ขึ้นบรรทัดมั่ว ── */
+  /* ปุ่มคู่ (hero / ท้ายหน้า): คำไทยไม่ขาดกลางปุ่ม และไม่ชิดขอบจอ */
+  .hero-btn-primary, .hero-btn-ghost,
+  .cta-button, .cta-button-ghost {
+    padding: 1rem clamp(0.9rem, 5vw, 1.6rem);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .hero-actions { gap: 0.75rem; flex-wrap: wrap; }
+  .section-cta { padding: calc(4rem + var(--mourn-h, 0px)) 16px 4.6rem; }   /* ล่าง = พ้นแถบเพลง/ปุ่ม AI */
+  .cta-actions { gap: 0.75rem; flex-wrap: wrap; }
+
+  /* ── STATS: ตัวเลข + ปุ่มลิงก์ 2 คอลัมน์ ให้ทั้งช่วงพอดีจอเดียว ──
+     จอสูง → ตัวเลข 2×2 ตัวใหญ่ · จอเตี้ย → 4 ช่องแถวเดียว
+     --tall เป็นบวกหรือลบมาก ๆ ให้ clamp() เลือกสุดขั้วฝั่งเดียว · ไม่ใช้ @media height เพราะค่านั้นเปลี่ยน
+     ทุกครั้งที่แถบเบราว์เซอร์ยุบ/กาง ตารางจะกระโดดระหว่างเลื่อน (svh ไม่เปลี่ยน — ตั้งไว้ใน @supports ท้ายบล็อก) */
   .section-stats {
+    --tall: calc((100vh - 820px) * 999);
     flex-direction: column;
-    gap: 1.8rem;
-    padding: 5.5rem 5vw 3rem;
+    gap: 0.8rem;
+    padding: calc(4.6rem + var(--mourn-h, 0px)) 16px 5rem;   /* ล่าง 5rem = พ้นแถบเพลง/ปุ่ม AI */
   }
   .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+    /* ห้ามหด: overflow:hidden ทำให้ความสูงขั้นต่ำเป็น 0 — เดิมปุ่ม 10 ปุ่มเบียดจนตัวเลขเหลือ 1px */
+    flex-shrink: 0;
+    grid-template-columns: repeat(auto-fit, minmax(clamp(4rem, var(--tall), 40%), 1fr));
     width: 100%;
-    max-width: 420px;
+    max-width: 440px;
     gap: 1px;
     background: rgba(0,229,255,0.08);
     border: 1px solid rgba(0,229,255,0.08);
@@ -1557,21 +1606,39 @@ body::before {
     overflow: hidden;
   }
   .stat {
-    padding: 1.4rem 0.6rem;
+    padding: clamp(0.75rem, var(--tall), 1rem) 0.2rem;
     border-left: none;
     background: rgba(2,5,8,0.86);
     align-items: center;
     text-align: center;
   }
   .stat:first-child { border-left: none; }
-  .stat-number { font-size: clamp(2.4rem, 12vw, 3.2rem); }
+  .stat-number { font-size: clamp(1.75rem, var(--tall), clamp(2.4rem, 12vw, 3.2rem)); }
   .stat-label {
-    font-size: 0.75rem;
-    margin-top: 0.5rem;
-    line-height: 1.4;
+    font-size: clamp(0.69rem, var(--tall), 0.75rem);
+    letter-spacing: clamp(0px, var(--tall), 0.14em);
+    margin-top: clamp(0.3rem, var(--tall), 0.5rem);
+    line-height: 1.35;
     text-align: center;
   }
-  .stats-cta { width: 100%; text-align: center; }
+  .stats-cta {
+    display: grid !important;   /* ทับ inline style ใน index.html (จอคอมยังเป็นแถวเหมือนเดิม) */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(5px, var(--tall), 7px) !important;
+    flex-shrink: 0;
+    max-width: 440px;
+    margin-top: 0;
+  }
+  .stats-cta .dash-link {
+    margin-top: 0;
+    min-height: clamp(44px, var(--tall), 46px);
+    padding: 0.4rem 0.55rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-wrap: pretty;   /* ไม่ให้คำสุดท้ายตกไปอยู่บรรทัดเดียวลำพัง */
+  }
+  .stats-cta .dash-link .arrow { display: none; }
 
   /* ตัวบอกให้เลื่อน (ข้อความแนวตั้ง) — ซ่อนบนมือถือ กันล้นทับเนื้อหา */
   .scroll-indicator { display: none; }
@@ -1581,6 +1648,71 @@ body::before {
     font-size: clamp(3rem, 14vw, 5.5rem);
     line-height: 1.1;
   }
+
+  /* มือถือจริงมีแถบเบราว์เซอร์กินจอ 100vh จึงสูงกว่าที่เห็น → svh = ความสูงที่เห็นจริง ปุ่มไม่ไปอยู่ใต้แถบเพลง
+     จอเตี้ย: บีบช่องไฟก่อน แล้วค่อยย่อหัวเรื่อง · จอที่เห็นสูงตั้งแต่ 740px หน้าตาเท่าเดิม */
+  @supports (height: 100svh) {
+    .hero-standalone { min-height: 100svh; }
+    .hero-tagline { margin-top: clamp(14px, calc(11svh - 46px), 2.2rem); }
+    .hero-actions { margin-top: clamp(18px, calc(14svh - 58px), 2.8rem); }
+    .hero-heading { font-size: min(clamp(3rem, 14vw, 5.5rem), max(2.6rem, calc((75svh - 234px - var(--mourn-h, 0px)) / 3.3))); }
+    .section-stats { --tall: calc((100svh - 740px) * 999); }
+    .section-cta { --cta-fit: max(1.9rem, calc((100svh - 4rem - var(--mourn-h, 0px) - 300px) / 3.24)); }
+  }
+}
+
+/* มือถือแนวนอน (จอสูงราว 375px): ตัวเลขกับป้ายอยู่บรรทัดเดียวกันแถวเดียว ปุ่มลิงก์เป็นตาราง 4–5 คอลัมน์
+   เดิมกองปุ่มสูงกว่าจอสองเท่า บางปุ่มอยู่ใต้หัวเว็บ/แถบเพลงตลอด กดไม่ได้ */
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 1023px) {
+  .section-stats {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: calc(4.4rem + var(--mourn-h, 0px)) 16px 4.6rem;
+  }
+  .section-stats .stats-grid { flex-shrink: 0; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 860px; }   /* ชนะกฎแท็บเล็ตด้านล่างที่ตั้ง 2 คอลัมน์ */
+  .stat {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.3rem;
+  }
+  .stat-number { font-size: 1.5rem; }
+  .stat-label { margin-top: 0; font-size: 0.72rem; letter-spacing: 0; line-height: 1.3; }
+  .stats-cta {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 6px !important;
+    flex-shrink: 0;
+    max-width: 860px;
+    margin-top: 0;
+  }
+  .stats-cta .dash-link {
+    justify-content: center;
+    margin-top: 0;
+    min-height: 44px;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-align: center;
+    text-wrap: pretty;
+    white-space: normal;
+  }
+  .stats-cta .dash-link .arrow { display: none; }
+
+  /* ท้ายหน้า: หัวเรื่องซ้าย ข้อความ + ปุ่มขวา */
+  .section-cta { padding: calc(4rem + var(--mourn-h, 0px)) 16px 4.4rem; }
+  .cta-inner {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.5rem 2.2rem;
+    text-align: left;
+  }
+  .cta-inner .section-label { grid-area: 1 / 1 / 2 / 3; margin: 0; }
+  .cta-heading { grid-area: 2 / 1 / 4 / 2; font-size: 2.2rem; }
+  .cta-sub { grid-area: 2 / 2; align-self: end; }
+  .cta-actions { grid-area: 3 / 2; align-self: start; justify-content: flex-start; flex-wrap: nowrap; }
 }
 
 /* ===========================================================================
@@ -1590,7 +1722,7 @@ body::before {
 /* 🖥️ 1. DESKTOP MONITOR (Widescreen >= 1440px) */
 @media (min-width: 1440px) {
   .hero-heading {
-    font-size: clamp(6.5rem, 12vw, 12rem);
+    font-size: min(clamp(6.5rem, 12vw, 12rem), var(--hero-fit));
     line-height: 1.05;
   }
   #hero-globe {
@@ -1605,7 +1737,7 @@ body::before {
 /* 💻 2. NOTEBOOK / LAPTOP (1024px - 1439px) */
 @media (min-width: 1024px) and (max-width: 1439px) {
   .hero-heading {
-    font-size: clamp(4rem, 10vw, 8.5rem);
+    font-size: min(clamp(4rem, 10vw, 8.5rem), var(--hero-fit));
     line-height: 1.05;
   }
   #hero-globe {
@@ -1621,10 +1753,10 @@ body::before {
 /* 💻 2.1 NOTEBOOK HEIGHT-AWARE BREAKPOINT (max-height <= 800px on Notebooks) */
 @media (max-height: 800px) and (min-width: 1024px) {
   .hero-standalone {
-    padding-bottom: 5vh;
+    --hero-rest: 192px;
   }
   .hero-heading {
-    font-size: clamp(3.5rem, 8vw, 6.8rem);
+    font-size: min(clamp(3.5rem, 8vw, 6.8rem), var(--hero-fit));
     line-height: 1.08;
   }
   .hero-tagline {
@@ -1639,10 +1771,18 @@ body::before {
   }
 }
 
+/* หน้าต่างเตี้ยมาก (โน้ตบุ๊ก 1366×768 หักแถบเบราว์เซอร์เหลือ ~630) → บีบระยะห่างก่อน หัวเรื่องจะได้ไม่ต้องย่อมาก */
+@media (max-height: 700px) and (min-width: 1024px) {
+  .hero-standalone { --hero-rest: 172px; }
+  .hero-tagline { margin-top: 1rem; }
+  .hero-note { margin-top: 0.5rem; }
+  .hero-actions { margin-top: 1.3rem; }
+}
+
 /* 📲 3. TABLET (768px - 1023px) */
 @media (min-width: 768px) and (max-width: 1023px) {
   .hero-heading {
-    font-size: clamp(3.8rem, 12vw, 7rem);
+    font-size: min(clamp(3.8rem, 12vw, 7rem), var(--hero-fit));
   }
   #hero-globe {
     right: -10vw;
@@ -1753,12 +1893,12 @@ netlify-feedback,
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
   gap: 4vw;
-  padding: 136px 6vw 56px;
+  padding: calc(136px + var(--mourn-h, 0px)) 6vw 56px;
 }
 
 .works-head {
   position: absolute;
-  top: 96px; left: 6vw; right: 6vw;
+  top: calc(96px + var(--mourn-h, 0px)); left: 6vw; right: 6vw;
   z-index: 3;
   display: flex;
   justify-content: space-between;
@@ -1936,9 +2076,9 @@ netlify-feedback,
     grid-template-rows: minmax(0, 1fr) auto;
     align-items: stretch;
     gap: 0.75rem;
-    padding: 120px 16px 20px;
+    padding: calc(120px + var(--mourn-h, 0px)) 16px 20px;
   }
-  .works-head { top: 82px; left: 16px; right: 16px; }
+  .works-head { top: calc(82px + var(--mourn-h, 0px)); left: 16px; right: 16px; }
   .works-stage::after { right: 0; }
   .works-item a { font-size: clamp(1.25rem, 7vw, 2.2rem); font-size: clamp(1.25rem, min(7vw, 5.6svh), 2.2rem); gap: 0.6rem; }
   .works-num { font-size: 0.7rem; }
@@ -1960,14 +2100,14 @@ netlify-feedback,
 
 /* จอเตี้ย: มือถือแนวนอน/หน้าต่างเตี้ย → ซ่อนคำอธิบาย เหลือที่ให้กระบอก · โน้ตบุ๊กเตี้ย → ลดระยะบน */
 @media (max-width: 768px) and (max-height: 640px) {
-  .works-pin { padding-top: 104px; padding-bottom: 14px; }
-  .works-head { top: 72px; }
+  .works-pin { padding-top: calc(104px + var(--mourn-h, 0px)); padding-bottom: 14px; }
+  .works-head { top: calc(72px + var(--mourn-h, 0px)); }
   .works-card-desc { display: none; }
   .works-card-meta { padding: 0.6rem 0.9rem 0.75rem; }
   .works-card-go { margin-top: 0.3rem; }
 }
 @media (min-width: 769px) and (max-height: 700px) {
-  .works-pin { padding-top: 116px; padding-bottom: 36px; }
-  .works-head { top: 82px; }
+  .works-pin { padding-top: calc(116px + var(--mourn-h, 0px)); padding-bottom: 36px; }
+  .works-head { top: calc(82px + var(--mourn-h, 0px)); }
   .works-hint { bottom: 12px; }
 }

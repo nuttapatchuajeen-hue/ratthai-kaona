@@ -27,43 +27,38 @@
   let autoRotate = true;
   let dragging = false;
 
-  /* ── geometry helpers (point-in-polygon land sampling) ── */
-  function pointInPolygon(point, polygon) {
-    const [x, y] = point;
-    let inside = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const [xi, yi] = polygon[i];
-      const [xj, yj] = polygon[j];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  /* ── geometry helpers (point-in-polygon land sampling) ──
+     ไล่ทีละแถวละติจูด: หาจุดที่แถวนั้นตัดขอบแผ่นดินครั้งเดียว แล้วนับขอบที่อยู่ขวามือ (คี่ = อยู่บนบก)
+     เดิมไล่ขอบทุกเส้นซ้ำทุกจุด หน้าค้าง 1–5 วินาทีตอนเปิดเว็บ (แล้วแต่ความแรงเครื่อง) · ผลที่ได้เท่ากันทุกจุด */
+  function crossings(ring, y) {
+    const xs = [];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y)) xs.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
     }
-    return inside;
+    return xs;
   }
 
-  function pointInFeature(point, feature) {
-    const g = feature.geometry;
-    if (g.type === "Polygon") {
-      if (!pointInPolygon(point, g.coordinates[0])) return false;
-      for (let i = 1; i < g.coordinates.length; i++) if (pointInPolygon(point, g.coordinates[i])) return false;
-      return true;
-    }
-    if (g.type === "MultiPolygon") {
-      for (const poly of g.coordinates) {
-        if (pointInPolygon(point, poly[0])) {
-          let inHole = false;
-          for (let i = 1; i < poly.length; i++) if (pointInPolygon(point, poly[i])) { inHole = true; break; }
-          if (!inHole) return true;
-        }
-      }
-    }
-    return false;
+  function inRing(x, xs) {
+    let inside = false;
+    for (let i = 0; i < xs.length; i++) if (x < xs[i]) inside = !inside;
+    return inside;
   }
 
   function buildDots(feature, spacing) {
     const [[minLng, minLat], [maxLng, maxLat]] = d3.geoBounds(feature);
     const step = spacing * 0.08;
+    const g = feature.geometry;
+    const polys = g.type === "MultiPolygon" ? g.coordinates : g.type === "Polygon" ? [g.coordinates] : [];
+    const rows = [];
+    for (let lat = minLat; lat <= maxLat; lat += step) {
+      rows.push({ lat, polys: polys.map((rings) => rings.map((ring) => crossings(ring, lat))) });
+    }
+    // วงแรก = ขอบนอก วงถัดไป = รู (ทะเลสาบ)
+    const onLand = (x, rings) => inRing(x, rings[0]) && !rings.some((xs, k) => k > 0 && inRing(x, xs));
     for (let lng = minLng; lng <= maxLng; lng += step) {
-      for (let lat = minLat; lat <= maxLat; lat += step) {
-        if (pointInFeature([lng, lat], feature)) allDots.push({ lng, lat });
+      for (const row of rows) {
+        if (row.polys.some((rings) => onLand(lng, rings))) allDots.push({ lng, lat: row.lat });
       }
     }
   }

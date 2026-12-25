@@ -66,9 +66,9 @@
       }
     });
 
-    // ขยายจอกลับเป็นเดสก์ท็อป → รีเซ็ตสถานะ ไม่ให้ค้างเปิด
+    // ขยายจอจนเมนูเต็มกลับมา (ปุ่ม ☰ ถูกซ่อน) → รีเซ็ตสถานะ ไม่ให้ค้างเปิด
     window.addEventListener("resize", function () {
-      if (window.innerWidth > 768 && isOpen()) setOpen(false);
+      if (isOpen() && getComputedStyle(btn).display === "none") setOpen(false);
     });
   }
 
