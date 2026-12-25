@@ -65,8 +65,11 @@
   :focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 3px; }
 
   /* ── HEADER / NAV ── */
+  /* แถบน้อมรำลึก: เลื่อนหัวเว็บลงตามความสูงแถบ (js/mourn-offset.js ตั้ง --mourn-h · ปิดแถบ = 0) */
+  html { scroll-padding-top: var(--mourn-h, 0px); }
+  body { padding-top: var(--mourn-h, 0px); }
   .site-header {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    position: fixed; top: var(--mourn-h, 0px); left: 0; right: 0; z-index: 100;
     background: linear-gradient(to bottom, rgba(2,5,8,0.94) 0%, rgba(2,5,8,0.6) 70%, rgba(2,5,8,0) 100%);
     padding: 0 5vw;
     backdrop-filter: blur(4px);
@@ -98,7 +101,7 @@
   .wrap { max-width: 980px; margin: 0 auto; padding-inline: 6vw; }
 
   /* ── HERO ── */
-  .hero { padding: 9.5rem 0 3.2rem; position: relative; }
+  .hero { padding-block: 9.5rem 3.2rem; position: relative; }   /* ไม่ใช้ padding รวม — จะล้างระยะขอบซ้ายขวาของ .wrap */
   .hero h1 {
     font-family: var(--font-display); font-weight: 400;
     font-size: clamp(3rem, 9vw, 7rem); line-height: 0.9; letter-spacing: 0.01em;
@@ -334,9 +337,13 @@
   }
   @media (max-width: 760px) {
     .demo-grid { grid-template-columns: 1fr; }
-    .likert-head, .likert-row { grid-template-columns: 1fr repeat(5, 38px); gap: 0 3px; }
-    .likert-head .col { font-size: 0.75rem; }
-    .likert-cell .dot { width: 26px; height: 26px; font-size: 0.75rem; }
+    /* คำถามเต็มความกว้างบรรทัดบน · ปุ่ม 5–1 เรียงแถวล่าง */
+    .likert-head, .likert-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem 2px; }
+    .likert-head > div:first-child { display: none; }
+    .likert-head .col { font-size: min(0.75rem, 3.2vw); letter-spacing: 0; display: flex; flex-direction: column; align-items: center; }
+    .likert-row { padding: 0.9rem 0; }
+    .likert-row .item-text { grid-column: 1 / -1; padding-right: 0; }
+    .likert-cell .dot { width: 44px; height: 44px; font-size: 0.95rem; }
     .stat-band { grid-template-columns: 1fr; }
     .bar-row { grid-template-columns: 1fr; gap: 0.3rem; }
     .bar-row .val { text-align: left; }
@@ -350,6 +357,7 @@
   <script src="../js/preloader.js"></script>
 <script src="../js/disclaimer.js"></script>
 <script src="../js/mourning.js"></script>
+<script src="../js/mourn-offset.js"></script>
 </head>
 <body>
 

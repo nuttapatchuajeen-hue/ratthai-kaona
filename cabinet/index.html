@@ -109,8 +109,11 @@ img{max-width:100%;display:block}
 
 /* ============ TOPBAR + NAV ============ */
 .topline{height:3px;background:linear-gradient(90deg,var(--gold-deep),var(--gold-bright) 45%,var(--gold) 60%,var(--steel));position:relative;z-index:50}
+/* แถบน้อมรำลึก: เลื่อนหัวเว็บลงตามความสูงแถบ (js/mourn-offset.js ตั้ง --mourn-h · ปิดแถบ = 0) */
+html{scroll-padding-top:var(--mourn-h,0px)}
+body{padding-top:var(--mourn-h,0px)}
 .site-header{
-  position:sticky;top:0;z-index:40;
+  position:sticky;top:var(--mourn-h,0px);z-index:40;
   background:linear-gradient(to bottom,rgba(7,8,16,.94),rgba(7,8,16,.72) 70%,rgba(7,8,16,0));
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border-bottom:1px solid rgba(255,255,255,.06);
@@ -566,12 +569,14 @@ html[data-theme="light"] .oc-chip:hover{color:#F5F0E3}
   .hero{padding:40px 0 20px}
   .wrap{padding:0 20px}
   .nav{padding:0 18px}
+  .search input{font-size:16px}   /* ต่ำกว่า 16px → iPhone ซูมหน้าเองตอนแตะ */
 }
 </style>
   <script src="../js/icons.js"></script>
   <script src="../js/preloader.js"></script>
 <script src="../js/disclaimer.js"></script>
 <script src="../js/mourning.js"></script>
+<script src="../js/mourn-offset.js"></script>
 </head>
 <body>
 <!-- theme toggle (shared across all md sites · จำค่าไว้ที่ localStorage 'md-theme') -->

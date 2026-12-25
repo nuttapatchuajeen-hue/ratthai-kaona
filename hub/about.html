@@ -80,7 +80,7 @@
 
   /* ── FIXED SCROLLY HUD ── */
   .scrolly-hud {
-    position: fixed; top: 4.8rem; right: 2rem; z-index: 90;
+    position: fixed; top: calc(4.8rem + var(--mourn-h, 0px)); right: 2rem; z-index: 90;
     display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem;
     pointer-events: none;
   }
@@ -105,7 +105,7 @@
 
   /* Top Global Progress Bar */
   .scrolly-top-bar {
-    position: fixed; top: 0; left: 0; height: 3px; z-index: 1001;
+    position: fixed; top: var(--mourn-h, 0px); left: 0; height: 3px; z-index: 1001;
     background: linear-gradient(90deg, var(--accent-cyan), #6df3ff, var(--accent-orange));
     width: 0%; box-shadow: 0 0 10px var(--accent-cyan);
     pointer-events: none;
@@ -146,8 +146,11 @@
   }
 
   /* ── HEADER / NAV ── */
+  /* แถบน้อมรำลึก: เลื่อนหัวเว็บลงตามความสูงแถบ (js/mourn-offset.js ตั้ง --mourn-h · ปิดแถบ = 0) */
+  html { scroll-padding-top: var(--mourn-h, 0px); }
+  body { padding-top: var(--mourn-h, 0px); }
   .site-header {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    position: fixed; top: var(--mourn-h, 0px); left: 0; right: 0; z-index: 100;
     background: linear-gradient(to bottom, rgba(2,5,8,0.95) 0%, rgba(2,5,8,0.7) 70%, rgba(2,5,8,0) 100%);
     padding: 0 5vw;
     backdrop-filter: blur(8px);
@@ -805,6 +808,12 @@
     .lm-chip { height: 56px; padding: 0 1.2rem; }
     .lm-chip img { height: 32px; }
   }
+  @media (max-width: 400px) {   /* จอแคบ: การ์ดตั๋วผู้จัดทำเคยดันหน้ากว้างเกินจอ */
+    .tk-stub { gap: 0.8em; padding: 1.4em 1.2em; }
+    .tk-barcode { width: 100%; }
+    .tk-barcode-id, .tk-admit-text { letter-spacing: 0.04em; }
+    .tk-admit { flex-shrink: 1; min-width: 0; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
@@ -825,6 +834,7 @@
   <script src="../js/preloader.js"></script>
   <script src="../js/disclaimer.js"></script>
   <script src="../js/mourning.js"></script>
+<script src="../js/mourn-offset.js"></script>
 </head>
 <body>
 
