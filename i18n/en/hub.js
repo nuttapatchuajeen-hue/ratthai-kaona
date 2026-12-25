@@ -641,8 +641,6 @@ MDI18N.add("hub",{"d":{
 "โครงการอวกาศสมมติ หมุนดาว 3 มิติได้":"A made-up space mission with 3D planets you can turn",
 "รถถังสไนเปอร์ 3 มิติ":"Tank Sniper 3D",
 "ยิงไกล 200–1,000 ม. กล้องซูมวัดระยะและวิถีกระสุนตก":"Long-range 200–1,000m tank combat with ballistic scope & bullet drop",
-"ศึกเกราะเหล็ก 3D":"Iron Bastion 3D",
-"เกมรถถังมุมมองที่ 3 เต็มรูปแบบ ตัวถังเอียงรับเนิน เกราะแฉลบ และบอสพญาเหล็ก":"Full 3rd-person tank combat with slope physics, armor ricochet & boss battle",
 "คอนโด 35 ชั้น 3 มิติ":"35-Storey Condo in 3D",
 "หมุนดูรอบตึก เปิดดูโครงสร้าง ท่อน้ำ และไฟฟ้าทีละชั้น":"Turn the tower and see its structure, plumbing and wiring"
 }});
