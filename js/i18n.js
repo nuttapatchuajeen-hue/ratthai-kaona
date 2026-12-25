@@ -517,7 +517,7 @@
     ".md-lang:has(button[data-l=en][aria-pressed=true])::after{transform:translateX(var(--md-lang-w,35px))}" +
     ":where(html[data-theme=light]) .md-lang{--md-lang-accent:#007A99}" +
     ".md-lang-li{display:flex;align-items:center;list-style:none;margin-left:.75rem}" +
-    ".md-lang--float{position:fixed;top:12px;right:12px;z-index:2147483000}" +
+    ".md-lang--float{position:fixed;top:calc(12px + var(--mourn-h,0px));right:12px;z-index:2147483000}" +
     "@media (pointer:coarse){:where(.md-lang){--md-lang-w:42px;--md-lang-h:36px}}" +
     "@media (prefers-reduced-motion:reduce){.md-lang::after{transition:none}}" +
     "html.md-i18n-pending body{visibility:hidden!important}";

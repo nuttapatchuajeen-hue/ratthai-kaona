@@ -1145,11 +1145,14 @@
   }
 
   /* ── กล้องและการเคลื่อนที่ของแผนที่ ── */
+  // ความสูงพื้นที่แผนที่จริง (จอลบแถบน้อมรำลึกด้านบน)
+  function appH() { return $("#app").clientHeight || window.innerHeight; }
+
   function mapPadding() {
     var desk = window.matchMedia("(min-width:820px),(min-width:560px) and (max-height:520px)").matches;
     if (desk) return { top: 76, bottom: 32, left: Math.min(410, Math.round(window.innerWidth * 0.44)) + 20, right: 74 };
     var sh = $("#sheet");
-    var bh = sh ? Math.min(sh.offsetHeight, window.innerHeight * 0.52) : 200;
+    var bh = sh ? Math.min(sh.offsetHeight, appH() * 0.52) : 200;
     return { top: 72, bottom: bh + 18, left: 20, right: 68 };
   }
 
@@ -1961,14 +1964,14 @@
     });
     grab.addEventListener("pointermove", function (e) {
       if (!dragging) return;
-      var nh = Math.max(74, Math.min(window.innerHeight - 66, startH + (startY - e.clientY)));
+      var nh = Math.max(74, Math.min(appH() - 66, startH + (startY - e.clientY)));
       sh.style.height = nh + "px";
     });
     function endDrag(e) {
       if (!dragging) return;
       dragging = false;
       sh.classList.remove("drag");
-      var pct = sh.offsetHeight / window.innerHeight;
+      var pct = sh.offsetHeight / appH();
       sh.style.height = "";
       var best = snaps[0], bestD = 99;
       snaps.forEach(function (sn) {

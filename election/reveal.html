@@ -27,6 +27,7 @@ body{
     radial-gradient(1100px 620px at 50% -12%,#16294a 0%,transparent 62%),
     linear-gradient(180deg,var(--bg2),var(--bg) 60%);
   color:var(--ink);min-height:100vh;overflow-x:hidden;
+  padding-top:var(--mourn-h,0px);   /* ความสูงแถบน้อมรำลึก (js/mourn-offset.js) */
 }
 
 /* ---------- หัวเรื่อง ---------- */
@@ -39,7 +40,7 @@ body{
 .stagewrap{display:grid;grid-template-columns:262px minmax(0,1fr) 262px;gap:16px;
   max-width:1400px;margin:10px auto 0;padding:0 16px 130px;align-items:start}
 .rail{background:linear-gradient(180deg,rgba(21,36,60,.9),rgba(13,22,38,.9));
-  border:1px solid var(--line);border-radius:16px;padding:14px;position:sticky;top:14px}
+  border:1px solid var(--line);border-radius:16px;padding:14px;position:sticky;top:calc(14px + var(--mourn-h,0px))}
 .rail h3{font-size:.74rem;font-weight:500;color:var(--muted);letter-spacing:.06em;margin-bottom:10px}
 
 /* แถบที่นั่งรายพรรค (ซ้าย) */
@@ -95,10 +96,10 @@ button.ctl.on{border-color:var(--gold);color:var(--gold)}
 .grow{flex:1}
 
 /* ---------- ปุ่มกลับแดชบอร์ด (มุมซ้ายบน) ---------- */
-.backbtn{position:fixed;top:14px;left:14px;z-index:59;display:inline-flex;align-items:center;gap:8px;
+.backbtn{position:fixed;top:calc(14px + var(--mourn-h,0px));left:14px;z-index:59;display:inline-flex;align-items:center;gap:8px;
   font-family:Kanit,sans-serif;font-size:.84rem;font-weight:500;color:var(--ink);text-decoration:none;
   background:rgba(22,36,60,.92);border:1px solid var(--line);border-radius:14px;
-  box-shadow:0 12px 30px -14px rgba(0,0,0,.9);padding:9px 13px;transition:.14s}
+  box-shadow:0 12px 30px -14px rgba(0,0,0,.9);padding:9px 13px;transition:color .14s,border-color .14s}
 .backbtn:hover{border-color:var(--gold);color:var(--gold)}
 .backbtn .bk{font-size:1rem;line-height:1;margin-top:-1px}
 .backbtn .bl{font-size:.7rem;color:var(--muted)}
@@ -107,11 +108,11 @@ button.ctl.on{border-color:var(--gold);color:var(--gold)}
 /* ปุ่ม/เมนู "เลือกตั้ง 25xx" มาจาก year-switch.js ซึ่งเป็นธีมสว่างของหน้าอื่น
    หน้านี้พื้นมืด จึงย้อมทับ + ยกขึ้นมาอยู่แถวเดียวกับปุ่มกลับ (หน้านี้ไม่มีแถบเมนูด้านบน)
    ใช้ตัวเลือก body ... เพื่อให้ชนะ CSS ของ year-switch.js ที่ฉีดทีหลัง */
-body .yearbtn{top:14px;right:14px;color:var(--ink);background:rgba(22,36,60,.92);
+body .yearbtn{top:calc(14px + var(--mourn-h,0px));right:14px;color:var(--ink);background:rgba(22,36,60,.92);
   border-color:var(--line);box-shadow:0 12px 30px -14px rgba(0,0,0,.9)}
 body .yearbtn:hover{border-color:var(--gold)}
 body .yearbtn .yl{color:var(--muted)}
-body .yearmenu{top:62px;right:14px;background:var(--panel);border-color:var(--line);
+body .yearmenu{top:calc(62px + var(--mourn-h,0px));right:14px;background:var(--panel);border-color:var(--line);
   box-shadow:0 18px 44px -16px rgba(0,0,0,.85)}
 body .yearmenu .yhead{color:var(--muted)}
 body .yearmenu .yb{color:var(--ink)}
@@ -132,9 +133,9 @@ body .yearmenu .y1 em,body .yearmenu .y2{color:var(--muted)}
   .top .yr{font-size:1.9rem}
   .backbtn{padding:8px 11px}
   .backbtn .bl{display:none}
-  body .yearbtn{top:14px;right:10px;padding:8px 11px}
+  body .yearbtn{top:calc(14px + var(--mourn-h,0px));right:10px;padding:8px 11px}
   /* แถบควบคุมอยู่ล่างจอ → เมนูปีต้องกางลงจากข้างบน ไม่ใช่ชีตล่าง */
-  body .yearmenu{top:62px;bottom:auto;left:10px;right:10px;width:auto;max-height:60vh}
+  body .yearmenu{top:calc(62px + var(--mourn-h,0px));bottom:auto;left:10px;right:10px;width:auto;max-height:60vh}
 }
 @media(prefers-reduced-motion:reduce){
   .card,.card.in,.card.outL,.card.outR{transition-duration:.01ms!important;transform:none!important}
@@ -174,6 +175,7 @@ body .yearmenu .y1 em,body .yearmenu .y2{color:var(--muted)}
 </style>
   <script src="../js/icons.js"></script>
   <script src="../js/mourning.js"></script>
+  <script src="../js/mourn-offset.js"></script>
 </head>
 <body>
 

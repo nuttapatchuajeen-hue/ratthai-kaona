@@ -85,7 +85,7 @@
   /* ---------- 2) ปุ่มย่อ + เมนูปี ---------- */
   var CSS = ''
     /* ปุ่มย่อมุมขวาบน (ใต้เมนูหลัก) */
-    + '.yearbtn{position:fixed;top:78px;right:14px;z-index:59;display:flex;align-items:center;gap:7px;'
+    + '.yearbtn{position:fixed;top:calc(78px + var(--mourn-h,0px));right:14px;z-index:59;display:flex;align-items:center;gap:7px;'
     + 'font-family:Kanit,sans-serif;font-size:.86rem;font-weight:500;color:var(--ink,#16323f);'
     + 'background:var(--paper,#fff);border:1px solid var(--line,#dbe4ea);border-radius:14px;'
     + 'box-shadow:var(--shadow-lg,0 12px 30px -12px rgba(10,40,60,.3));padding:9px 12px;cursor:pointer;transition:.14s}'
@@ -97,7 +97,7 @@
     + '.yearbtn[aria-expanded="true"] .yc{transform:rotate(-135deg) translate(-3px,-3px)}'
     /* เมนูปี */
     /* z สูงกว่าปุ่มลอยเพลง/AI (99990–99998) — เมนูเปิดอยู่ต้องไม่มีอะไรลอยทับ */
-    + '.yearmenu{position:fixed;top:124px;right:14px;z-index:100001;width:250px;max-height:min(72vh,520px);overflow:auto;'
+    + '.yearmenu{position:fixed;top:calc(124px + var(--mourn-h,0px));right:14px;z-index:100001;width:250px;max-height:min(72vh,520px);overflow:auto;'
     + 'background:var(--paper,#fff);border:1px solid var(--line,#dbe4ea);border-radius:16px;'
     + 'box-shadow:var(--shadow-lg,0 18px 44px -16px rgba(10,40,60,.45));padding:7px;display:none}'
     + '.yearmenu.open{display:block}'
@@ -119,7 +119,7 @@
     + 'padding:12px 16px;margin:2px 0 20px;font-size:.86rem;color:var(--ink-2,#2C4356);line-height:1.6}'
     + '.eybanner a{color:var(--orange-deep);text-decoration:underline;font-weight:500}'
     /* มือถือ: การ์ดค้นหากินพื้นที่บนสุด (สูง ~116px) → วางปุ่มใต้การ์ด บนพื้นที่แผนที่ */
-    + '@media(max-width:860px){.yearbtn{top:134px;right:10px;padding:8px 11px}'
+    + '@media(max-width:860px){.yearbtn{top:calc(134px + var(--mourn-h,0px));right:10px;padding:8px 11px}'
     + '.yearbtn .yl{display:none}'
     /* หน้าลูก: ปุ่มอยู่ในแถวหัวหน้า (ไม่ลอยทับหัวข้อ/กล่องตัวเลขตอนเลื่อน) · ซ่อนป้ายบัตร "เลือกตั้ง ✕" ที่เป็นแค่ของตกแต่ง */
     + '.yearbtn.yb-inhead{position:static;margin-left:auto;flex:0 0 auto}'

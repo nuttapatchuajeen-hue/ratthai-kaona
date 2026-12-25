@@ -134,7 +134,8 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .lbl.dim{opacity:.45}
 
 /* ── แถบบน ─────────────────────────────────────────────────────────── */
-#topbar{position:fixed; top:0; left:0; right:0; height:46px; display:flex; align-items:center; gap:14px;
+/* --mourn-h = ความสูงแถบน้อมรำลึกของเว็บแม่ (js/mourn-offset.js) · ปิดแถบแล้ว หรือไฟล์ standalone = 0 */
+#topbar{position:fixed; top:var(--mourn-h,0px); left:0; right:0; height:46px; display:flex; align-items:center; gap:14px;
   padding:0 12px; background:linear-gradient(180deg,rgba(5,7,12,.94),rgba(5,7,12,0)); z-index:30}
 .brand{display:flex; align-items:center; gap:9px; flex:none}
 .brand .mark{width:17px; height:17px; border-radius:50%; border:1.5px solid var(--amber); position:relative}
@@ -156,7 +157,7 @@ button{background:none; border:0; cursor:pointer; padding:0}
 .tbtn svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.6}
 
 /* ── แผงซ้าย (กระจกเบลอ 1 ชั้น + ไล่เฉดขอบนุ่ม ลด GPU readback บน WebGL) ── */
-#rail{position:fixed; left:12px; top:56px; bottom:16px; width:344px; z-index:25;
+#rail{position:fixed; left:12px; top:calc(56px + var(--mourn-h,0px)); bottom:16px; width:344px; z-index:25;
   display:flex; flex-direction:column; border-radius:0;
   border:0; box-shadow:none; will-change:transform, opacity;
   transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .22s ease}
@@ -204,7 +205,7 @@ button{background:none; border:0; cursor:pointer; padding:0}
   text-transform:uppercase; color:var(--muted); font-weight:500}
 
 /* แคปซูลลอยมุมซ้ายบนตอนย่อแผง (จอคอม): กดเพื่อขยายแผงกลับมา */
-#railPill{position:fixed; left:12px; top:56px; z-index:26;
+#railPill{position:fixed; left:12px; top:calc(56px + var(--mourn-h,0px)); z-index:26;
   height:34px; max-width:220px; padding:0 11px 0 12px; border-radius:999px;
   display:inline-flex; align-items:center; gap:8px;
   background:rgba(8,14,26,.22);
@@ -257,7 +258,7 @@ button{background:none; border:0; cursor:pointer; padding:0}
 @media (prefers-reduced-motion:reduce){ .hud-comet{display:none} }
 
 /* โหมด Zen (ซ่อน HUD ทั้งหมดชั่วคราว — กด H หรือปุ่มมุมขวาบน) */
-#zenRestore{position:fixed; right:12px; top:10px; z-index:35;
+#zenRestore{position:fixed; right:12px; top:calc(10px + var(--mourn-h,0px)); z-index:35;
   height:30px; padding:0 12px; border-radius:999px;
   display:inline-flex; align-items:center; gap:6px;
   background:rgba(9,14,23,.72); backdrop-filter:blur(12px);
@@ -275,7 +276,7 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
 /* เครื่องเล่นเพลงเว็บแม่ (#cyber-bgm-slot): ถ้าผู้ใช้ยังไม่ลากไปวางเอง ให้เริ่มที่มุมขวาบนใต้แถบหัว จะได้ไม่ทับแผงซ้าย */
 @media (min-width:901px){
   #cyber-bgm-slot:not([style*="top"]):not([style*="left"]){
-    left:auto !important; right:14px !important; top:54px !important; bottom:auto !important;
+    left:auto !important; right:14px !important; top:calc(54px + var(--mourn-h,0px)) !important; bottom:auto !important;
     align-items:flex-end !important;
   }
 }
@@ -697,8 +698,8 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
   #railToggle .rt-mob{display:block; transform:rotate(0deg)}
   #rail.closed #railToggle .rt-mob{transform:rotate(180deg)}
   /* แถบเวลาบนมือถืออยู่ใต้แถบหัว → ลิ้นชักกางลงล่าง (ปุ่ม ⏪⏯⏩ ย้ายเข้าไปอยู่ในลิ้นชัก) */
-  #console{bottom:auto; top:52px; width:min(560px,calc(100vw - 20px)); padding:0 4px}
-  #console.minimized{bottom:auto; top:52px}
+  #console{bottom:auto; top:calc(52px + var(--mourn-h,0px)); width:min(560px,calc(100vw - 20px)); padding:0 4px}
+  #console.minimized{bottom:auto; top:calc(52px + var(--mourn-h,0px))}
   #console::before{top:-10px; bottom:-16px}
   .tc-head{padding-top:32px}
   .tc-rate b{font-size:19px}
@@ -776,7 +777,7 @@ body.zen #cyber-bgm-root, body.zen #cyber-bgm-slot{
   box-shadow:var(--shadow); color:var(--ink); font-size:12.5px; text-align:center;
   pointer-events:none; opacity:0; transform:translate(-50%,8px); transition:opacity .2s, transform .2s}
 #toast.on{opacity:1; transform:translate(-50%,0)}
-@media (max-width:900px){ #toast{bottom:auto; top:160px} }
+@media (max-width:900px){ #toast{bottom:auto; top:calc(160px + var(--mourn-h,0px))} }
 
 /* ── แท็บท้องฟ้า: วงกลมท้องฟ้าทั้งใบ + ปฏิทินเหตุการณ์ ─────────────────── */
 .dome{width:100%; max-width:206px; display:block; margin:2px auto 10px}
@@ -10787,7 +10788,8 @@ function refreshHudRects() {
     boxes.push((r.left + r.right) * 0.5, (r.top + r.bottom) * 0.5, r.width * 0.5 + padX, r.height * 0.5 + padY);
     return r;
   };
-  addRect($('#topbar'), 4, 4);
+  const tb = addRect($('#topbar'), 4, 4);
+  if (tb) hudRects.topSafe = tb.bottom + 20;   // แถบหัวสูง 46 → 66 เท่าเดิม · แถบน้อมรำลึกเปิดอยู่ = เลื่อนลงตามหัวเว็บ
   const cr = addRect($('#console'), 8, 6);
   if (cr && cr.height > 10) {
     if (cr.top < H * 0.45) hudRects.topSafe = Math.max(hudRects.topSafe, cr.bottom + 14);

@@ -82,7 +82,7 @@
 .navpill .smbtn[aria-expanded="true"]{background:var(--orange-soft);color:var(--orange-deep)}
 .smveil{position:fixed;inset:0;z-index:125;background:transparent;opacity:0;transition:opacity .18s}
 .smveil.open{opacity:1}
-.smpop{position:fixed;top:68px;right:14px;z-index:130;width:264px;
+.smpop{position:fixed;top:calc(68px + var(--mourn-h,0px));right:14px;z-index:130;width:264px;
   background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);
   padding:8px;opacity:0;transform:translateY(-8px) scale(.98);transform-origin:top right;
   transition:opacity .18s,transform .18s}

@@ -4647,7 +4647,8 @@ function refreshHudRects() {
     boxes.push((r.left + r.right) * 0.5, (r.top + r.bottom) * 0.5, r.width * 0.5 + padX, r.height * 0.5 + padY);
     return r;
   };
-  addRect($('#topbar'), 4, 4);
+  const tb = addRect($('#topbar'), 4, 4);
+  if (tb) hudRects.topSafe = tb.bottom + 20;   // แถบหัวสูง 46 → 66 เท่าเดิม · แถบน้อมรำลึกเปิดอยู่ = เลื่อนลงตามหัวเว็บ
   const cr = addRect($('#console'), 8, 6);
   if (cr && cr.height > 10) {
     if (cr.top < H * 0.45) hudRects.topSafe = Math.max(hudRects.topSafe, cr.bottom + 14);

@@ -609,10 +609,10 @@
     var drag = { active: false, moved: false, touch: false, px: 0, py: 0, bx: 0, by: 0 };
 
     /* ขอบบนสุดที่ปุ่มจอดได้ = ใต้แถบหัวเว็บที่ตรึงอยู่ด้านบน (ไม่ให้ลากไปทับปุ่มเมนู ☰ บนมือถือ) */
-    /* รวมแถบที่ซ้อนต่อใต้หัวเว็บ (แถบ ⓘ) · หน้าไหนมีของลอยใต้หัวอีก ตั้ง --fab-safe-top ใน CSS เอง (ใช้ร่วมกับ cyber-audio.js) */
+    /* รวมแถบน้อมรำลึกเหนือหัวเว็บ และแถบที่ซ้อนต่อใต้หัวเว็บ (แถบ ⓘ) · หน้าไหนมีของลอยใต้หัวอีก ตั้ง --fab-safe-top ใน CSS เอง (ใช้ร่วมกับ cyber-audio.js) */
     function headerBottom() {
       var W = window.innerWidth, best = 0, grew = true;
-      var els = document.querySelectorAll('header, nav, [class*="header"], [id*="header"], [class*="navbar"], #md-data-notice');
+      var els = document.querySelectorAll('#md-mourn-bar, header, nav, [class*="header"], [id*="header"], [class*="navbar"], #md-data-notice');
       while (grew) {
         grew = false;
         for (var i = 0; i < els.length; i++) {

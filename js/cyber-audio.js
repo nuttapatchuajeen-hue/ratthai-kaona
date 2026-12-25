@@ -2034,10 +2034,10 @@
        เดิม clamp แค่ margin 12px → ปุ่มเพลงที่ลาก/ดูดไปมุมขวาบนจอดทับปุ่มเมนู ☰ ของหัวเว็บพอดี
        บนมือถือจึงเปิดเมนูไม่ได้ (แตะแล้วกลายเป็นเปิดเครื่องเล่นเพลง)
        นับเฉพาะแถบกว้าง ≥60% จอ สูง ≤160px ที่ตรึงอยู่ (fixed/sticky) หรืออยู่ชิดขอบบนตอนนี้
-       รวมแถบที่ซ้อนต่อใต้หัวเว็บ (เช่นแถบ ⓘ #md-data-notice) · หน้าไหนมีของลอยใต้หัวอีก ตั้ง --fab-safe-top ใน CSS เอง */
+       รวมแถบน้อมรำลึกเหนือหัวเว็บ (#md-mourn-bar) และแถบที่ซ้อนต่อใต้หัวเว็บ (เช่นแถบ ⓘ #md-data-notice) · หน้าไหนมีของลอยใต้หัวอีก ตั้ง --fab-safe-top ใน CSS เอง */
     function headerBottom() {
       var W = window.innerWidth, best = 0, grew = true;
-      var els = document.querySelectorAll('header, nav, [class*="header"], [id*="header"], [class*="navbar"], #md-data-notice');
+      var els = document.querySelectorAll('#md-mourn-bar, header, nav, [class*="header"], [id*="header"], [class*="navbar"], #md-data-notice');
       while (grew) {
         grew = false;
         for (var i = 0; i < els.length; i++) {
@@ -2141,8 +2141,9 @@
       }
     } catch(e) {}
 
-    window.addEventListener('resize', function () {
+    window.addEventListener('resize', function (e) {
       if (!dom.slot) return;
+      if (e.mournBar && !dom.slot.style.top) return;   // แค่เปิด/ปิดแถบน้อมรำลึก (js/mourn-offset.js): ปุ่มที่ยังไม่เคยลากให้อยู่มุมล่างตาม CSS ต่อไป
       var rect = dom.slot.getBoundingClientRect();
       snapToEdge(rect.left, rect.top, false);
     });
