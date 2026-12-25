@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>คอนโด 35 ชั้น กรุงเทพฯ | โมเดล 3 มิติ</title>
+<meta name="description" content="หมุนดูคอนโด 35 ชั้นแบบ 3 มิติ เปิดดูโครงสร้าง ท่อน้ำ ไฟฟ้า และภายในห้องได้ทีละชั้น">
+<meta name="theme-color" content="#D6D3CD">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top"><a href="#story" class="brand">คอนโด 35 ชั้น</a>
+<nav><a href="#story">ตัวตึก</a><a href="#compare">โมเดลกับภาพจริง</a><a href="#rooms">ในห้อง</a><button data-open>สำรวจ 3 มิติ</button></nav></header>
+<main>
+<section id="story" aria-label="ตัวตึก 3 มิติ">
+  <div id="stage">
+    <canvas id="gl" aria-label="โมเดล 3 มิติของคอนโด 35 ชั้น ลากเพื่อหมุน"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div class="load"><span>กำลังประกอบตึก</span></div>
+    <div class="nogl-msg">เครื่องนี้เปิดภาพ 3 มิติไม่ได้ ลองเปิดด้วย Chrome หรือ Edge รุ่นใหม่ และเปิดใช้การเร่งด้วยการ์ดจอ</div>
+    <button id="close" class="x3">กลับหน้าเว็บ</button>
+    <aside id="panel" aria-label="เครื่องมือสำรวจตึก">
+      <div class="ph"><h2>สำรวจตึก</h2><button id="fold" aria-expanded="true" aria-controls="pbody"><span>ย่อแผง</span><span>เปิดแผง</span></button></div>
+      <div id="views" role="group" aria-label="มุมกล้อง"></div>
+      <div id="pbody">
+        <h3>ชั้นข้อมูล</h3>
+        <div class="lay">
+          <button data-layer="arch"><i style="--c:#cbb391"></i>ผิวอาคาร</button><button data-layer="fit"><i style="--c:#7b4f33"></i>ภายในห้อง</button>
+          <button data-layer="struct"><i style="--c:#8f8d88"></i>โครงสร้าง</button><button data-layer="water"><i style="--c:#1f7fe0"></i>ประปา</button>
+          <button data-layer="drain"><i style="--c:#2f9a78"></i>ระบายน้ำ</button><button data-layer="fire"><i style="--c:#d8261c"></i>ดับเพลิง</button>
+          <button data-layer="elec"><i style="--c:#f2a900"></i>ไฟฟ้า</button><button data-layer="hvac"><i style="--c:#c9793d"></i>ปรับอากาศ</button>
+        </div>
+        <div class="tg"><button id="t-ghost">มองทะลุตึก</button><button id="t-flow">ทิศทางการไหล</button><button id="t-lv">ระดับความสูง</button><button id="t-clay">โมเดลสีขาว</button></div>
+        <label for="r-f">ตัดดูทีละชั้น <output id="o-f">ไม่ตัด</output></label><input id="r-f" type="range" min="1" max="36" value="36">
+        <label for="r-d">ผ่าตึกจากด้านหน้า <output id="o-d">ไม่ผ่า</output></label><input id="r-d" type="range" min="15" max="100" value="100">
+        <h3>แสง</h3>
+        <div class="tg three"><button data-mood="day">กลางวัน</button><button data-mood="dusk">เย็น</button><button data-mood="night">กลางคืน</button></div>
+        <button id="reset">เริ่มใหม่ทั้งหมด</button>
+      </div>
+    </aside>
+    <div id="card" hidden aria-live="polite"><button id="c-x" aria-label="ปิดข้อมูล">✕</button><h3 id="c-t"></h3><p id="c-m"></p><p id="c-d"></p></div>
+    <p class="hint">ลากเพื่อหมุน เลื่อนล้อเพื่อซูม กดที่ชิ้นส่วนเพื่อดูข้อมูล</p>
+  </div>
+  <div class="steps">
+    <div class="step on"><div class="hero"><h1><b>35</b><span>คอนโด 35 ชั้น<br>กลางกรุงเทพฯ</span></h1><p>หมุนดูรอบตึก เปิดผิวอาคารออก แล้วไล่ดูโครงสร้าง ท่อน้ำ และสายไฟได้ถึงในห้อง</p><button class="cta" data-open>สำรวจตึกเอง</button></div></div>
+    <div class="step"><div><h2>ฐานหินซ้อนชั้น</h2><p>แนวหินทราเวอร์ทีนซ้อนเป็นเส้นนอน เว้นช่องให้ลมผ่านที่จอดรถ 5 ชั้น ด้านบนเป็นสระไร้ขอบและสวน</p></div></div>
+    <div class="step"><div><h2>กระจกกับครีบสีแชมเปญ</h2><p>ครีบตั้งยาวต่อเนื่องตลอดชั้น 8–33 คั่นด้วยระเบียงที่มุมตึก แต่ละบานกระจกมีกรอบแบ่งสูงต่ำไม่เท่ากัน</p></div></div>
+    <div class="step"><div><h2>เลานจ์ลอยเหนือตึก</h2><p>ถาดชั้น 35 ยื่นเลยแนวทาวเวอร์ มีหลังคาแผ่นบางและช่องแสง ชั้น 34 ด้านล่างซ่อนถังน้ำและเครื่องปรับอากาศไว้หลังผนังต้นไม้</p></div></div>
+    <div class="step"><div><h2>โครงสร้างลงไปถึงเสาเข็ม</h2><p>แกนคอนกรีตกลางตึกหุ้มลิฟต์และบันไดหนีไฟ รับแรงลมคู่กับเสาที่ซ่อนในผนังระหว่างห้อง</p></div></div>
+    <div class="step"><div><h2>น้ำขึ้นยอดก่อน แล้วค่อยลงมาทุกห้อง</h2><p>น้ำประปาพักในถังใต้ดิน สูบขึ้นถังชั้น 34 แล้วจ่ายลงเป็น 3 โซน ชั้นล่างมีวาล์วลดแรงดันเพื่อไม่ให้น้ำแรงเกินไป</p></div></div>
+    <div class="step"><div><h2>น้ำทิ้งแยกท่อของตัวเอง</h2><p>ท่อโสโครก ท่อน้ำทิ้ง และท่ออากาศวิ่งตรงกันทุกชั้น รวมกันใต้ชั้น 8 แล้วลงบ่อบำบัด ส่วนน้ำฝนแยกไปบ่อหน่วง</p></div></div>
+    <div class="step"><div><h2>ไฟฟ้าจากเสาริมถนนถึงปลั๊กในห้อง</h2><p>ไฟแรงสูงเข้าหม้อแปลงชั้น 2 ซึ่งยกหนีน้ำท่วม แล้วขึ้นรางไฟหลักไปทุกชั้น มีเครื่องปั่นไฟสำรองแยกอีกเส้น</p></div></div>
+    <div class="step"><div><h2>ผ่าดูชั้น 20</h2><p>หนึ่งชั้นมี 10 ห้อง ห้องน้ำอยู่ชิดช่องท่อ และงานระบบทั้งหมดเดินเหนือฝ้าทางเดินก่อนแยกเข้าห้อง</p><button class="cta" data-open>เลือกดูชั้นอื่น</button></div></div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="ct"><h2>โมเดลกับภาพจริง</h2><p>ภาพเรนเดอร์สองภาพจากมุมเดียวกัน ลากเส้นเพื่อเทียบรูปทรงเปล่ากับวัสดุจริง</p></div>
+  <div class="cmp" style="--x:50%"><img src="img/photo.webp" width="1272" height="1896" loading="lazy" alt="ภาพเรนเดอร์คอนโดพร้อมวัสดุจริงริมถนนในกรุงเทพฯ"><img class="b" src="img/clay.webp" width="848" height="1264" loading="lazy" alt="ภาพเรนเดอร์คอนโดแบบโมเดลสีขาว"><span class="ln"></span><input type="range" min="0" max="100" value="50" aria-label="เลื่อนเทียบโมเดลสีขาวกับภาพจริง"></div>
+</section>
+
+<section id="rooms">
+  <div class="pin"><div class="track">
+    <article class="intro"><h2>เดินเข้าไปในห้อง</h2><p>กดห้องบนผังเพื่อดูภาพ ผังนี้วาดขึ้นตามโมเดล 3 มิติ ไม่ใช่แบบขายจริง</p>
+      <svg id="plan" viewBox="-14 -14 628 1130" role="group" aria-label="ผังห้องจำลอง 6 คูณ 11 เมตร">
+        <g class="rm" data-go="r-bath"><rect x="0" y="0" width="255" height="290"/><text x="128" y="150">ห้องน้ำ</text></g>
+        <g class="rm" data-go="r-kit"><rect x="0" y="290" width="320" height="300"/><text x="170" y="450">ครัว</text></g>
+        <g class="rm" data-go="r-liv"><path d="M320 290H600V530H295V1070H0V590H320Z"/><text x="148" y="975">นั่งเล่น</text><text x="455" y="425">ทานข้าว</text></g>
+        <g class="rm" data-go="r-bed"><rect x="295" y="530" width="305" height="540"/><text x="448" y="940">ห้องนอน</text></g>
+        <path class="w" d="M0 0H280M380 0H600V1070M0 0V1070M255 0V100M255 185V290H0M295 1070V530H500"/><path class="g" d="M0 1070H600"/>
+        <path class="t" d="M255 185A85 85 0 0 0 340 100M380 0A100 100 0 0 1 280 100V0M500 530A100 100 0 0 0 600 630M75 14H240V95H75ZM10 305H70V570H10ZM118 235H238V283H118ZM205 640H285V880H205ZM395 660H588V850H395ZM10 600H42V880H10Z"/><circle class="t" cx="54" cy="215" r="20"/>
+      </svg></article>
+    <article id="r-liv" class="big"><figure><img src="img/living-day.webp" width="1800" height="1208" loading="lazy" alt="ห้องนั่งเล่นและโต๊ะอาหารช่วงเย็น เห็นวิวกรุงเทพฯ"><figcaption>ห้องนั่งเล่นและโต๊ะอาหาร</figcaption></figure>
+      <div class="sw" role="group" aria-label="เปลี่ยนบรรยากาศห้องนั่งเล่น"><button aria-pressed="true" data-img="living-day">โทนสว่าง</button><button aria-pressed="false" data-img="living-night">กลางคืน</button><button aria-pressed="false" data-img="living-dark">โทนเข้ม</button></div></article>
+    <article id="r-kit" class="mid"><figure><img src="img/kitchen.webp" width="1264" height="848" loading="lazy" alt="ครัวไม้วอลนัทหลังบานเลื่อนกระจก"><figcaption>ครัวหลังบานเลื่อนกระจก</figcaption></figure></article>
+    <article id="r-bed" class="big low"><figure><img src="img/bed.webp" width="1264" height="848" loading="lazy" alt="ห้องนอนใหญ่และตู้เสื้อผ้าเปิดไฟ"><figcaption>ห้องนอนใหญ่</figcaption></figure></article>
+    <article id="r-bath" class="mid"><figure><img src="img/bath.webp" width="1264" height="848" loading="lazy" alt="ห้องน้ำหินอ่อนพร้อมอ่างลอยริมหน้าต่างเห็นแม่น้ำ"><figcaption>ห้องน้ำริมหน้าต่าง</figcaption></figure></article>
+    <article class="mat"><h2>วัสดุ</h2><ul><li><img src="img/m-marble.webp" width="400" height="400" loading="lazy" alt="">หินอ่อนลายเทา</li><li><img src="img/m-wood.webp" width="400" height="400" loading="lazy" alt="">ไม้ลายก้างปลา</li><li><img src="img/m-louvre.webp" width="400" height="400" loading="lazy" alt="">หินทราเวอร์ทีน</li><li><img src="img/m-facade.webp" width="400" height="400" loading="lazy" alt="">กระจกและครีบโลหะ</li></ul></article>
+  </div><div class="map" aria-hidden="true"><i></i></div></div>
+</section>
+</main>
+<footer><p>โมเดล 3 มิติปั้นตามภาพเรนเดอร์ ด้านหลังตึก ผังห้อง และงานระบบเป็นการจำลองเพื่อให้เห็นหลักการ ใช้ก่อสร้างหรือคำนวณจริงไม่ได้</p><button class="cta" data-open>สำรวจตึกอีกครั้ง</button></footer>
+<script type="module" src="js/main.js"></script><script src="js/ui.js" defer></script>
+</body></html>
