@@ -211,4 +211,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
+  /* ที่ย่อของปุ่มปี — ต้องโหลดหลังบรรทัดบน (mount ของไฟล์นั้นต้องมาทีหลัง ปุ่มปีถึงจะมีแล้ว) */
+  document.write('<script src="year-tuck.js"><' + '/script>');
 })();
