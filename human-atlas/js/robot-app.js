@@ -5,7 +5,7 @@
    6 guided engineering lessons, 4 simulators, 3D quiz, and Human comparison!
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRobotStudio } from './robot-engine.js?v=20261225_v6';
+import { createRobotStudio } from './robot-engine.js?v=20261226_v7';
 import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);

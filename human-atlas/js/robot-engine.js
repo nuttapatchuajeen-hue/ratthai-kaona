@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mountRobotInternals } from './robot-internals.js?v=20261225_v8';
+import { mountRobotInternals } from './robot-internals.js?v=20261226_v9';
 
 export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
   const report = (pct, msg) => { if (onProgress) onProgress(pct, msg); };
