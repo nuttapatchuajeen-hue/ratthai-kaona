@@ -18,7 +18,7 @@ MDI18N.add("d-election-bkk-2528",{"d":{
 "กลุ่มปากหมาเพื่อประชาชน":"Pak Ma Phuea Prachachon Group",
 "อนันต์ ภักดิ์ประไพ":"Anan Phakpraphai",
 "กลุ่มรัตนโกสินทร์ 28":"Rattanakosin 28 Group",
-"(พิเศษ) เขียน รัตนสุวรรณ":"(Special) Khian Rattanasuwan",
+"เขียน รัตนสุวรรณ":"Khian Rattanasuwan",
 "กลุ่มสยามก้าวหน้า":"Siam Kao Na Group",
 "สุนารี สันติธนารักษ์":"Sunari Santithanarak",
 "อิสระ":"Independent",

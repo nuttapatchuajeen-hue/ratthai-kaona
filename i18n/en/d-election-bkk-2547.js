@@ -26,5 +26,5 @@ MDI18N.add("d-election-bkk-2547",{"d":{
 "วรา บัณฑุนาค":"Wara Banthunak",
 "โชคชัย เลาหชินบัญชร":"Chokchai Laohachinbanchon",
 "วีระศักดิ์ อุปถัมภ์":"Wirasak Uppatham",
-"''ลีนา จังจรรจา''":"''Leena Jangjanja''"
+"ลีนา จังจรรจา":"Leena Jangjanja"
 },"w":1});

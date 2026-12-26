@@ -257,7 +257,7 @@ html[data-theme="dark"] #bkkyt .ythead{background:linear-gradient(180deg,rgba(25
   border:1px solid var(--line);border-radius:10px;padding:7px 11px;outline:none}
 .mapside .mssearch input:focus{border-color:var(--orange)}
 .mapside .msbody{overflow:auto;padding:5px}
-.mapside .msrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;
+.mapside .msrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:var(--ink);
   border:0;border-radius:10px;padding:7px 8px;cursor:pointer;font-family:'Kanit';transition:.12s}
 .mapside .msrow:hover{background:var(--wash)}
 .mapside .msrow.on{background:var(--orange-soft)}
@@ -310,6 +310,9 @@ html[data-theme="dark"] #bkkyt .ythead{background:linear-gradient(180deg,rgba(25
 /* จุดเขต: ไม่มีรูปแล้วจึงแสดงอักษรย่อของผู้ชนะกลางวง (รูปถ้ามีจะซ้อนทับเอง) */
 .dotgrid .dot.ava{cursor:pointer;overflow:visible;display:grid;place-items:center;text-decoration:none;transition:transform .13s ease;
   font-family:'Kanit';font-weight:700;font-size:clamp(9px,1.5vw,14px);line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+/* ปีที่มีแต่ผล ส.ก. การ์ดกินเต็มความกว้าง วงใหญ่ขึ้นเท่าตัว → ตัวอักษรโตตามความกว้างของตาราง (ไม่เล็กกว่าค่าด้านบน) */
+.dotgrid{container-type:inline-size}
+.dotgrid .dot.ava{font-size:max(clamp(9px,1.5vw,14px),min(2.7cqi,30px))}
 .dotgrid .dot.ava img{object-position:50% 12%;border-radius:50%}
 .dotgrid .dot.ava:hover{transform:translateY(-2px) scale(1.14);z-index:6}
 .dotgrid .dot.ava:focus-visible{transform:translateY(-2px) scale(1.14);z-index:6;outline:3px solid var(--orange-deep);outline-offset:2px}
@@ -714,12 +717,16 @@ const PH=window.BKKPHOTOS||{gov:{},sk:{}};
    ใช้แทนรูปที่ยังพิสูจน์แหล่งที่มาไม่ได้ */
 const LEAD_VOWELS=/[เแโใไ]/;   /* สระนำหน้าเขียนก่อนพยัญชนะต้น — "เอกนัฏ" ต้องได้ "อ" ไม่ใช่ "เ" */
 const firstLetter=s=>(LEAD_VOWELS.test(s.charAt(0))&&s.length>1)?s.charAt(1):s.charAt(0);
-const initialOf=name=>{const t=String(name||'').replace(/^(นางสาว|นาง|นาย|ว่าที่ร้อยตรีหญิง|ว่าที่ร้อยตรี|ว่าที่|ดร\.|ผศ\.|รศ\.|ศ\.|พล[^ ]*|พ\.[^ ]*|ร\.[^ ]*|น\.[^ ]*|จ\.[^ ]*)\s*/,'').trim();return firstLetter(t)||firstLetter(String(name||'').replace(/\s/g,''))||'•';};
+const initialOf=name=>{const t=String(name||'').replace(/^(นางสาว|นาง|นาย|ว่าที่ร้อยตรีหญิง|ว่าที่ร้อยตรี|ว่าที่|ดร\.|ผศ\.|รศ\.|ศ\.|พล\.[^ ]*|พลเอก|พลโท|พลตรี|พลตำรวจ[^ ]*|พลเรือ[^ ]*|พลอากาศ[^ ]*|พ\.[^ ]*|ร\.[^ ]*|น\.[^ ]*|จ\.[^ ]*)\s*/,'').trim();return firstLetter(t)||firstLetter(String(name||'').replace(/\s/g,''))||'•';};
+/* รูป ส.ก. — คีย์เป็นชื่อเขต จึงใช้ได้เฉพาะปีที่มีชุดรูปของตัวเอง
+   ⚠ ปีอื่นโหลดชุดของ 2569 มา เขตเดียวกันแต่ผู้ชนะคนละคน → ไม่มีรูป ขึ้นอักษรย่อแทน */
+const skPhoto=dist=>((YEAR===2569||YEAR===2565)&&PH.sk&&PH.sk[dist])||'';
+/* รูปผู้ว่าฯ — ใครใช้รูปไหนตัดสินที่ bkkGovPhoto (bkk-gov-profiles.js) ที่เดียว
+   ⚠ อย่าหยิบ PH.gov ด้วยเบอร์ตรง ๆ: เบอร์ซ้ำกันข้ามปี เคยทำให้ปีเก่า 9 ปีขึ้นรูปผู้สมัครปี 2569 แทนผู้ชนะ */
+const govImg=c=>{const f=window.bkkGovPhoto?bkkGovPhoto(c,YEAR):'';return f?`<img src="${f}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';};
 function govAvatar(c,cls){
-  const f=(YEAR===2569||YEAR===2565)&&c.no!=null&&PH.gov&&PH.gov[c.no];
-  const leader=(!f&&c.name==='จำลอง ศรีเมือง')?'leaders/จำลอง ศรีเมือง.jpg':'';
   const face=c.no!=null?c.no:((c.name||'?').trim().charAt(0)||'?');   // ปีเก่าไม่มีเบอร์ผู้สมัคร
-  return `<div class="${cls} ava">${face}${f?`<img src="bkk-photos/${f}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:(leader?`<img src="${leader}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'')}</div>`;
+  return `<div class="${cls} ava">${face}${govImg(c)}</div>`;
 }
 
 /* ---------- เพลงหาเสียง 2569 — การ์ด YouTube แบบลอย ----------
@@ -1254,6 +1261,11 @@ function renderPanel(){
   if(state.sel){
     const name=state.sel, d=SK.districts[name], col=skColor(name);
     const back=`<button class="dback" onclick="bkkClearSel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>กลับทุกเขต</button>`;
+    if(!d){                               // ปีเก่า (2528/2533/2537) กรุงเทพฯ ยังไม่ครบ 50 เขต — เขตสีเทาไม่มีผลให้แสดง
+      panel.innerHTML=back+`<div class="ddet"><div class="ddn">เขต${name}</div>`+
+        `<div style="font-size:.84rem;color:var(--muted);margin-top:10px;line-height:1.65">ปี ${YEAR} ยังไม่มีเขตนี้ (แยกออกมาทีหลัง)</div></div>`;
+      return;
+    }
     if(d.seats&&d.seats.length>1){        // เขตที่มีมากกว่า 1 ที่นั่ง — โชว์ทุกเขตเลือกตั้ง
       panel.innerHTML=back+`<div class="ddet"><div class="ddn">เขต${name} <small style="font-size:.7rem;opacity:.7">· ${d.seats.length} ที่นั่ง</small></div>`+
         d.seats.map(s=>{const c=SK.colors[s.party]||'#9AA3AE';
@@ -1268,7 +1280,7 @@ function renderPanel(){
     }
     panel.innerHTML=back+
       `<div class="ddet"><div class="ddn">เขต${name}</div>`+
-      `<div class="ddwin" style="background:linear-gradient(135deg,${col},${shade(col)})"><div class="dva ava">${initialOf(d.winner)}${(PH.sk&&PH.sk[name])?`<img src="bkk-photos/${PH.sk[name]}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</div>`+
+      `<div class="ddwin" style="background:linear-gradient(135deg,${col},${shade(col)})"><div class="dva ava" translate="no">${initialOf(d.winner)}${skPhoto(name)?`<img src="bkk-photos/${skPhoto(name)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</div>`+
       `<div><div class="dvn">${d.winner||'—'}</div><div class="dvm">${d.grp||d.party}</div></div></div>`+
       `<div class="ddrows">`+
       `<div class="ddr"><span>คะแนนที่ได้</span><b>${fmt(d.votes)}</b></div>`+
@@ -1318,10 +1330,10 @@ function renderSummary(){
     : [];
   let dots=''; if(HASSK) SK.parties.forEach(p=>{
     dotList.filter(([,d])=>d.party===p.key).forEach(([name,d])=>{
-      const f=PH.sk&&PH.sk[name];
+      const f=skPhoto(name);
       const wn=d.winner||'—', sub=`เขต${name}${d.zone?' เขตเลือกตั้งที่ '+d.zone:''} · ${d.grp||d.party}`;
       const q=encodeURIComponent(d.winner?`${d.winner} สมาชิกสภากรุงเทพมหานคร เขต${name}`:`ส.ก. เขต${name} กรุงเทพมหานคร ${YEAR}`);
-      dots+=`<a class="dot ava" data-dist="${name}" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener noreferrer" style="background:${p.color};box-shadow:0 0 0 2px ${p.color}" aria-label="${wn} — ${sub} · กดเพื่อดูการ์ดประวัติ">${initialOf(d.winner)}${f?`<img src="bkk-photos/${f}" alt="${d.winner||''}" decoding="async" onerror="this.remove()">`:''}<span class="dtip"><b>${wn}</b><small>${sub}</small></span></a>`;
+      dots+=`<a class="dot ava" data-dist="${name}" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener noreferrer" style="background:${p.color};box-shadow:0 0 0 2px ${p.color}" aria-label="${wn} — ${sub} · กดเพื่อดูการ์ดประวัติ"><span translate="no">${initialOf(d.winner)}</span>${f?`<img src="bkk-photos/${f}" alt="${d.winner||''}" decoding="async" onerror="this.remove()">`:''}<span class="dtip"><b>${wn}</b><small>${sub}</small></span></a>`;
     });
   });
   const legend=HASSK?SK.parties.map(p=>`<span class="lchip" style="cursor:default"><span class="sw" style="background:${p.color}"></span>${p.key} <b>${p.seats}</b></span>`).join(''):'';
@@ -1392,12 +1404,12 @@ function renderCouncil(){
   var members=(SK.members&&SK.members.length)
     ? SK.members.map(function(m){
         return {dist:m.dist,zone:m.zone||null,party:m.party,grp:m.grp,winner:m.winner,votes:m.votes,pct:m.pct,
-                color:(SK.colors[m.party]||'#8A94A6'),photo:(PH.sk&&PH.sk[m.dist])||null};
+                color:(SK.colors[m.party]||'#8A94A6'),photo:skPhoto(m.dist)||null};
       })
     : Object.keys(SK.districts).map(function(dist){
         var d=SK.districts[dist];
         return {dist:dist,zone:null,party:d.party,grp:d.grp,winner:d.winner,votes:d.votes,pct:d.pct,
-                color:(SK.colors[d.party]||'#8A94A6'),photo:(PH.sk&&PH.sk[dist])||null};
+                color:(SK.colors[d.party]||'#8A94A6'),photo:skPhoto(dist)||null};
       });
   var NSEAT=members.length;
   var oidx=function(p){var i=SK.order.indexOf(p);return i<0?99:i;};
@@ -1456,11 +1468,11 @@ function renderCouncil(){
   }).join('');
   var roster=members.map(function(m){
     var q=encodeURIComponent(m.winner?(m.winner+' สมาชิกสภากรุงเทพมหานคร เขต'+m.dist):('ส.ก. เขต'+m.dist+' กรุงเทพมหานคร '+YEAR));
-    var av=m.photo?('<img src="bkk-photos/'+m.photo+'" alt="" decoding="async" onerror="this.remove()">'):((m.winner||'?').trim().charAt(0)||'?');
+    var av=m.photo?('<img src="bkk-photos/'+m.photo+'" alt="" decoding="async" onerror="this.remove()">'):initialOf(m.winner);
     var srch=((m.winner||'')+' '+m.dist+' '+(m.grp||m.party)).toLowerCase().replace(/"/g,'');
     return '<a class="ritem" data-dist="'+m.dist+'" data-party="'+m.party+'" data-search="'+srch+'" '
       +'href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer" aria-label="'+(m.winner||'')+' — เขต'+m.dist+' · กดดูการ์ดประวัติ">'
-      +'<span class="rav ava">'+av+'</span>'
+      +'<span class="rav ava" translate="no">'+av+'</span>'
       +'<span class="rinfo"><span class="rname">'+(m.winner||'—')+'</span>'
         +'<span class="rmeta"><i class="pdot" style="background:'+m.color+'"></i><span class="rmt">'+(m.grp||m.party)+' · เขต'+m.dist+(m.zone?' เขตเลือกตั้งที่ '+m.zone:'')+'</span></span></span>'
       +(m.votes!=null?'<span class="rvotes">'+fmt(m.votes)+'<small>คะแนน</small></span>':'')+'</a>';
@@ -1471,14 +1483,14 @@ function renderCouncil(){
   var LEADERS=SK.leaders||[];
   var leadersHTML=LEADERS.map(function(L){
     var d=SK.districts[L.dist]; if(!d)return '';
-    var color=(SK.colors[d.party]||'#8A94A6'), f=PH.sk&&PH.sk[L.dist];
-    var av=f?('<img src="bkk-photos/'+f+'" alt="" decoding="async" onerror="this.remove()">'):((d.winner||'?').trim().charAt(0)||'?');
+    var color=(SK.colors[d.party]||'#8A94A6'), f=skPhoto(L.dist);
+    var av=f?('<img src="bkk-photos/'+f+'" alt="" decoding="async" onerror="this.remove()">'):initialOf(d.winner);
     var q=encodeURIComponent((d.winner||'')+' สมาชิกสภากรุงเทพมหานคร เขต'+L.dist);
     return '<a class="leader'+(L.chair?' lead-chair':'')+'" data-dist="'+L.dist+'" data-party="'+d.party+'" '
       +'href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer" '
       +'style="--lc:'+color+(L.chair?';--acc:'+color:'')+'" aria-label="'+L.role+' '+(d.winner||'')+' เขต'+L.dist+' · กดดูการ์ดประวัติ">'
       +'<span class="lrole">'+L.role+'</span>'
-      +'<span class="lav ava">'+av+'</span>'
+      +'<span class="lav ava" translate="no">'+av+'</span>'
       +'<span class="lname">'+(d.winner||'—')+'</span>'
       +'<span class="lparty" style="background:'+color+'">'+(d.grp||d.party)+' · เขต'+L.dist+'</span></a>';
   }).join('');
@@ -1575,7 +1587,7 @@ window.setView=function(v){
     if(D.meta&&D.meta.caveat) el('mapNote').innerHTML+='<br><span style="opacity:.8"><svg class="mdico"><use href="#i-triangle-alert"></use></svg> '+D.meta.caveat+'</span>';
     // badge
     el('mapBadge').style.display=v==='gov'?'':'none';
-    if(v==='gov'){const pf=(PH.gov&&PH.gov[GWIN.no])?`<img src="bkk-photos/${PH.gov[GWIN.no]}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
+    if(v==='gov'){const pf=govImg(GWIN);
       const nWin=GDIST?(GOV.mapWins||{})[(GOV.mapCands||[]).find(c=>c.name===GWIN.name)?((GOV.mapCands||[]).find(c=>c.name===GWIN.name).key):'']:null;
       const sub=GDIST?(nWin?`ชนะ ${nWin} / ${Object.keys(GDIST).length} เขต`:'ผู้ชนะรวมทั้ง กทม.'):(SWEEP?'ชนะ 50 / 50 เขต':'ผู้ชนะทั้ง กทม.');
       el('mapBadge').innerHTML=`<div class="mv ava" style="color:${GOV.winnerColor}">${GWIN.no!=null?GWIN.no:((GWIN.name||'?').trim().charAt(0))}${pf}</div><div class="mt"><b>${GWIN.name}</b><small>${sub}${GWIN.pct!=null?' · '+GWIN.pct+'%':' · '+fmt(GWIN.votes)+' คะแนน'}</small></div>`;}
@@ -1596,10 +1608,10 @@ function closeSKCard(){ if(skOv){ skOv.classList.remove('on'); document.body.sty
 function openSKCard(dist){
   var d=SK.districts[dist]; if(!d) return;
   var color=(SK.colors&&SK.colors[d.party])||'#8A94A6', acc2=shade(color);
-  var f=PH.sk&&PH.sk[dist];
+  var f=skPhoto(dist);
   var pObj=SK.parties.find(function(p){return p.key===d.party;});
   var pSeats=pObj?pObj.seats:'—';
-  var initial=(d.winner||'?').trim().charAt(0)||'?';
+  var initial=initialOf(d.winner);
   var q=encodeURIComponent(d.winner?(d.winner+' สมาชิกสภากรุงเทพมหานคร เขต'+dist):('ส.ก. เขต'+dist+' กรุงเทพมหานคร '+YEAR));
   var photo=f?('<img src="bkk-photos/'+f+'" alt="'+(d.winner||'')+'" decoding="async" onerror="this.remove()">'):initial;
   if(!skOv){
@@ -1610,7 +1622,7 @@ function openSKCard(dist){
   skOv.innerHTML=
     '<div class="skcard" role="dialog" aria-modal="true" aria-labelledby="skcName" style="--acc:'+color+';--acc2:'+acc2+'">'
     +'<button class="skcard-x" type="button" aria-label="ปิด">✕</button>'
-    +'<div class="skcard-hero"><div class="skcard-photo">'+photo+'</div></div>'
+    +'<div class="skcard-hero"><div class="skcard-photo" translate="no">'+photo+'</div></div>'
     +'<div class="skcard-body">'
     +'<span class="skcard-party" style="background:'+color+'">'+(d.grp||d.party)+'</span>'
     +'<h3 id="skcName">'+(d.winner||'—')+'</h3>'

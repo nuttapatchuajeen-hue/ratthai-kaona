@@ -611,6 +611,29 @@ window.getGovProfile = function (name, no) {
   }
   window.closeGovCard = closeGovCard;
 
+  /* ---------- รูปผู้สมัครผู้ว่าฯ ----------
+     ที่เดียวที่ตัดสินว่า "ใครใช้รูปไหน" — ป้ายบนแผนที่ รายชื่อผู้สมัคร และการ์ดประวัติ เรียกตัวนี้ร่วมกัน
+     ⚠ เบอร์ผู้สมัครซ้ำกันข้ามปี → หยิบรูปด้วยเบอร์ได้เฉพาะปีที่มีชุดรูปของตัวเอง (OWN_SET) และกำลังเปิดปีนั้นอยู่
+       ปีอื่นจับคู่ด้วย "ชื่อ" เท่านั้น · ไม่มีชื่อในรายการ = ไม่มีรูป (หน้าเว็บขึ้นเบอร์/อักษรย่อแทน)
+     ⚠ ก่อนเพิ่มชื่อใน BY_NAME ต้องมีเครดิตใน credits.json ของโฟลเดอร์รูปนั้นแล้ว */
+  var OWN_SET = { 2569: 1, 2565: 1 };
+  var BY_NAME = {
+    'จำลอง ศรีเมือง': 'leaders/จำลอง ศรีเมือง.jpg',
+    'สมัคร สุนทรเวช': 'leaders/สมัคร สุนทรเวช.jpg',
+    'สุขุมพันธุ์ บริพัตร': 'bkk-photos/sukhumbhand.jpg',
+    'สุชัชวีร์ สุวรรณสวัสดิ์': 'bkk-photos/suchatvee.jpg'
+  };
+  window.bkkGovPhoto = function (cand, year) {
+    if (!cand) return '';
+    var y = Number(year), set = window.BKKPHOTOS && window.BKKPHOTOS.gov;
+    if (OWN_SET[y] && y === Number(window.BKKYEAR || 2569) && cand.no != null && set && set[cand.no]) {
+      return 'bkk-photos/' + set[cand.no];
+    }
+    var name = String(cand.name || '');
+    for (var k in BY_NAME) { if (name.indexOf(k) !== -1) return BY_NAME[k]; }
+    return '';
+  };
+
   function openGovCard(candInput, optYear) {
     if (!candInput) return;
     var y = optYear || window.BKKYEAR || 2569;
@@ -647,20 +670,15 @@ window.getGovProfile = function (name, no) {
     }
     var acc2 = shadeColor(color);
 
-    // รูปผู้สมัคร (2569 และ 2565 มีไฟล์รูปเฉพาะปีใน bkk-photos)
+    // รูปผู้สมัคร (ไม่มีรูป → อักษรย่อ: ข้ามสระนำ "โฆสิต" → "ฆ" · translate="no" กันโหมดอังกฤษแปลตัวอักษรเดี่ยว "ส" → "M")
     var photoHtml = '';
-    var photoFile = null;
-    var yNum = Number(y);
-    if ((yNum === 2569 || yNum === 2565) && no != null && window.BKKPHOTOS && window.BKKPHOTOS.gov && window.BKKPHOTOS.gov[no]) {
-      photoFile = 'bkk-photos/' + window.BKKPHOTOS.gov[no];
-    } else if (name.indexOf('จำลอง ศรีเมือง') !== -1) {
-      photoFile = 'leaders/จำลอง ศรีเมือง.jpg';
-    }
-    var initial = (name || '?').replace(/^(นาย|นางสาว|นาง|ดร\.|พล\.ต\.อ\.|พล\.ต\.ท\.|พล\.ต\.|รศ\.ดร\.|ม\.ร\.ว\.|ม\.ล\.|ร\.ต\.อ\.|น\.ต\.|พ\.ต\.อ\.|ศ\.|ศ\.ดร\.|คุณหญิง)\s*/, '').trim().charAt(0) || '?';
+    var photoFile = window.bkkGovPhoto({ name: name, no: no }, y);
+    var bare = (name || '?').replace(/^(นาย|นางสาว|นาง|ดร\.|พล\.ต\.อ\.|พล\.ต\.ท\.|พล\.ต\.|พลอากาศตรี|ว่าที่พันตรี|รศ\.ดร\.|ม\.ร\.ว\.|ม\.ล\.|ร\.ต\.อ\.|น\.ต\.|พ\.ต\.อ\.|ศ\.|ศ\.ดร\.|คุณหญิง)\s*/, '').trim();
+    var initial = bare.replace(/^[เแโใไ](?=.)/, '').charAt(0) || '?';
     if (photoFile) {
       photoHtml = '<img src="' + photoFile + '" alt="' + name + '" decoding="async" onerror="this.remove()">';
     } else {
-      photoHtml = initial;
+      photoHtml = '<span translate="no">' + initial + '</span>';
     }
 
     var q = encodeURIComponent(prof && prof.search ? prof.search : (name + ' ผู้ว่าฯ กทม. ' + y));
