@@ -46,7 +46,7 @@
   var matPaint = null, matRoofTop = null, matGlass = null, matLouvre = null, matStair = null, matPSD = null, matGirder = null;
   var TEX = {}, texList = [];
   var hoverKey = null, selKey = null, hoverMesh = null, selMesh = null;
-  var baseLayersHidden = false, savedVis = {};
+  var baseLayersHidden = false, flatOn = true;   // flatOn = ปุ่ม "รถไฟฟ้า 10 สาย" เปิดอยู่ (หน้าแผนที่บอกผ่าน setFlat)
 
   function $(s, r) { return (r || document).querySelector(s); }
   function ico(n) { return '<svg class="mdico"><use href="#i-' + n + '"></use></svg>'; }
@@ -2516,18 +2516,22 @@
   /* ------------------------------------------------- ซ่อนชั้น 2D ที่ซ้ำกัน */
   var BASE_LAYERS = ["transit-casing", "transit-line", "station-wall-osm", "station-roof-osm",
     "station-wall-generated", "station-roof-generated"];
+  // เส้นแบนแสดงเมื่อปุ่มเปิดอยู่และราง 3 มิติไม่ได้ทับอยู่ — คิดใหม่ทุกครั้ง ไม่จำค่าเดิมจากแผนที่
+  // (mount ถูกเรียกซ้ำได้ ค่าที่จำเลยกลายเป็น "ซ่อน" แล้วเส้นหายตอนซูมออก)
+  function applyBaseLayers() {
+    var v = flatOn && !baseLayersHidden ? "visible" : "none";
+    BASE_LAYERS.forEach(function (id) {
+      if (map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") !== v) map.setLayoutProperty(id, "visibility", v);
+    });
+  }
   function hideBaseLayers(hide) {
     if (!map || hide === baseLayersHidden) return;
-    BASE_LAYERS.forEach(function (id) {
-      if (!map.getLayer(id)) return;
-      if (hide) {
-        savedVis[id] = map.getLayoutProperty(id, "visibility") || "visible";
-        map.setLayoutProperty(id, "visibility", "none");
-      } else {
-        map.setLayoutProperty(id, "visibility", savedVis[id] || "visible");
-      }
-    });
     baseLayersHidden = hide;
+    applyBaseLayers();
+  }
+  function setFlat(on) {
+    flatOn = !!on;
+    if (map) applyBaseLayers();
   }
 
   function updateBaseVis() {
@@ -2871,7 +2875,7 @@
     H.attach(m);
     if (lsGet(LS_KEY) === "0") visible = false;
     if (lsGet(LS_TRAIN) === "0") trainsOn = false;
-    baseLayersHidden = false;          // style ใหม่ = ชั้นเดิมกลับมาแสดงเอง
+    baseLayersHidden = null;           // style ใหม่ = ชั้นเดิมกลับมาแสดงเอง ให้ updateBaseVis สั่งใหม่เสมอ
     buildUI();
     // ซ่อนเส้นรถไฟฟ้า 2 มิติกับกล่องสถานีเดิมเฉพาะตอนที่ชั้น 3 มิติแสดงอยู่จริง (ซูมออกไกล ๆ ยังต้องเห็นเส้น)
     // ⚠ อย่าเรียกใน render loop — setLayoutProperty ระหว่างวาดทำให้วนซ้ำ
@@ -2892,6 +2896,7 @@
   window.BKK_RAIL3D = {
     mount: mount,
     setVisible: setVisible,
+    setFlat: setFlat,
     setTrains: setTrains,
     debug: function () {
       return {

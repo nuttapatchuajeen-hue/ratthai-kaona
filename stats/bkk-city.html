@@ -3032,7 +3032,7 @@
           <span>แลนด์มาร์กเด่น</span>
           <span class="chip-count" id="landmarkCountChip">16</span>
         </button>
-        <button type="button" class="chip" id="chipTransit">
+        <button type="button" class="chip active" id="chipTransit">
           <span>รถไฟฟ้า 10 สาย</span>
           <span class="chip-count">181</span>
         </button>
@@ -4462,6 +4462,19 @@
     }
   }
 
+  // เส้นและสถานีรถไฟฟ้าแบบแบน: ให้ตรงกับปุ่ม "รถไฟฟ้า 10 สาย" เสมอ
+  // เรียกทั้งตอนกดปุ่มและตอนวาดชั้นใหม่ เพราะเปลี่ยนธีมแล้วแผนที่สร้างทุกชั้นกลับมาเป็น "แสดง"
+  var TRANSIT_LAYERS = ["transit-casing", "transit-line", "station-dot", "station-badge", "station-label",
+    "station-wall-osm", "station-roof-osm", "station-wall-generated", "station-roof-generated"];
+  function syncTransitLayers() {
+    var map = STATE.map;
+    TRANSIT_LAYERS.forEach(function(id) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", STATE.transit ? "visible" : "none");
+    });
+    // ราง 3 มิติซ่อนเส้นแบนไว้ตอนซูมใกล้ จึงต้องรู้ว่าปุ่มเปิดหรือปิดอยู่
+    if (window.BKK_RAIL3D && window.BKK_RAIL3D.setFlat) window.BKK_RAIL3D.setFlat(STATE.transit);
+  }
+
   function addMapLayers() {
     var map = STATE.map;
     var vsrc = null;
@@ -5025,6 +5038,7 @@
     }
 
     // 🚈 รางรถไฟฟ้า สถานี และขบวนรถ 3 มิติ — โมดูลแยกใน bkk-rail3d.js (ใช้ฉากกลางร่วมกับทางด่วน)
+    syncTransitLayers();
     if (window.BKK_RAIL3D) {
       try { window.BKK_RAIL3D.mount(map); } catch (e) { console.warn("rail 3D layer:", e); }
     }
@@ -7347,11 +7361,7 @@
       STATE.transit = !STATE.transit;
       $("#chipTransit").classList.toggle("active", STATE.transit);
       $("#btnTransitToggle").classList.toggle("active", STATE.transit);
-      ["transit-casing", "transit-line", "station-dot", "station-badge", "station-label",
-       "station-wall-osm", "station-roof-osm",
-       "station-wall-generated", "station-roof-generated"].forEach(function(id) {
-        if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", STATE.transit ? "visible" : "none");
-      });
+      syncTransitLayers();
     }
     $("#chipTransit").addEventListener("click", toggleTransitLayer);
     $("#btnTransitToggle").addEventListener("click", toggleTransitLayer);
