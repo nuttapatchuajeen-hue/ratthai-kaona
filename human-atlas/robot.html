@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&display=swap" />
   <link rel="stylesheet" href="style.css?v=20261225_v21" />
   <link rel="stylesheet" href="radial-clear.css?v=20261223_v1" />
+  <link rel="stylesheet" href="robot-glass.css?v=20261225_v5" />
   <link rel="stylesheet" href="../css/hover-preview.css" />
   <link rel="stylesheet" href="mobile.css?v=20261224_v1" media="(max-width: 900px), (max-height: 500px) and (max-width: 1000px)" />
   <script type="importmap">
@@ -81,7 +82,7 @@
         <button class="seg-btn" id="modeCitizen" type="button">ประชาชน</button>
       </div>
       <div class="seg" id="robotVariantSeg" role="group" aria-label="สลับแบบคนและรุ่นหุ่นยนต์">
-        <a class="seg-btn" href="index.html" title="สลับไปดูร่างกายมนุษย์ 3 มิติ (Bio-Atlas)">👤 คน</a>
+        <a class="seg-btn" href="index.html" title="สลับไปดูร่างกายมนุษย์ 3 มิติ (Bio-Atlas)"><svg style="width:13px;height:13px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6" r="3"/><path d="M4.5 16.5a5.5 5.5 0 0 1 11 0"/></svg>คน</a>
         <button class="seg-btn on" data-model-btn="g1" type="button" title="Unitree G1 (43 DOF · 132 ซม. · URDF จริง)">G1</button>
         <button class="seg-btn" data-model-btn="h1" type="button" title="Unitree H1-2 (51 DOF · 179 ซม. · 300 N·m)">H1-2</button>
         <button class="seg-btn" data-model-btn="valkyrie" type="button" title="NASA Valkyrie R5 (44 DOF · 187 ซม. · อวกาศ)">NASA R5</button>
@@ -168,7 +169,7 @@
 
         <!-- Top-Left Viewport Live Telemetry Badge -->
         <div class="stage-meta" id="stageMeta">
-          <span class="meta-pill"><i class="dot-live"></i><span id="metaStats">🤖 Unitree G1 · 9/9 ระบบ · 43 DOF</span></span>
+          <span class="meta-pill"><i class="dot-live"></i><span id="metaStats">Unitree G1 · 9/9 ระบบ · 49 ชิ้นส่วนจริง · 43 DOF</span></span>
           <span class="meta-pill meta-sub" id="metaSliceBadge" hidden>AXIAL · 95 cm</span>
         </div>
 
@@ -350,10 +351,10 @@
             <div class="th-row">
               <span class="th-badge"><i class="st-dot" id="stBeatDot"></i><strong>ฟังเสียงระบบกล</strong><span id="stBpmLbl">60 Hz</span></span>
               <div class="st-valves" role="group" aria-label="จุดฟังเสียงวิศวกรรม">
-                <button type="button" class="on" data-valve="core">⚡ Power Core</button>
-                <button type="button" data-valve="neural">🧠 AI Core</button>
-                <button type="button" data-valve="knee">⚙️ Knee QDD</button>
-                <button type="button" data-valve="fan">🌀 Cooling</button>
+                <button type="button" class="on" data-valve="core">Power Core</button>
+                <button type="button" data-valve="neural">AI Core</button>
+                <button type="button" data-valve="knee">Knee Drive</button>
+                <button type="button" data-valve="fan">Cooling</button>
               </div>
               <label class="th-chk"><input type="checkbox" id="stBreathChk" checked /> ฮาร์มอนิกพัดลม</label>
               <input class="th-vol" id="stVolRange" type="range" min="10" max="100" value="65" aria-label="ระดับเสียง" />
@@ -379,10 +380,10 @@
               <button class="icon-mini" id="btnCloseSpread" type="button" title="ปิดโหมดจำลองเหตุขัดข้อง (D)" style="margin-left:auto">✕</button>
             </div>
             <div class="sp-scenarios" role="group" aria-label="เลือกสถานการณ์ความผิดปกติ">
-              <button type="button" class="on" data-spread="thermal">🔥 Thermal Runaway</button>
-              <button type="button" data-spread="jitter">⚡ EtherCAT Jitter</button>
-              <button type="button" data-spread="sag">🔋 48V Voltage Sag</button>
-              <button type="button" data-spread="overload">⚙️ Torque Overload</button>
+              <button type="button" class="on" data-spread="thermal">ความร้อนสะสม</button>
+              <button type="button" data-spread="jitter">ความหน่วงบัส 1 kHz</button>
+              <button type="button" data-spread="sag">แรงดันไฟตก</button>
+              <button type="button" data-spread="overload">แรงบิดเกินพิกัด</button>
             </div>
             <div class="sp-ctrl-row">
               <button class="btn-sm primary" id="btnSpreadPlay" type="button">⏸ หยุด</button>
@@ -457,7 +458,7 @@
                 <button class="tc-date" id="bcLeftStat" type="button" title="เปิดห้องจำลองแรงบิดและกำลังไฟฟ้า">PWR 240 W</button>
                 <button class="tc-rate" id="bcCenterBtn" type="button" title="คลิกเพื่อหยุด / เริ่มการทำงาน (Space)">
                   <b id="bcMainVal">60 Hz</b>
-                  <span id="bcMainSub">สถานะปกติ (Nominal 1kHz) · 54.0V</span>
+                  <span id="bcMainSub">ทำงานปกติ · บัส 1 kHz · 54.0 V</span>
                 </button>
                 <button class="tc-time" id="bcRightStat" type="button" title="เปิดห้องจำลองความร้อนและพัดลม">TEMP 36 °C</button>
               </div>
@@ -496,8 +497,8 @@
                       <button class="dock-btn" data-hr-preset="155" type="button">พีค 155</button>
                     </div>
                     <button class="dock-btn on" id="btnAnimPulse" type="button"><i class="pulse-dot"></i>ทำงาน</button>
-                    <button class="dock-btn on" id="btnBloodFlow" type="button">⚡ กระแสไฟ</button>
-                    <button class="dock-btn" id="btnStetho" type="button">🔊 เสียงกล</button>
+                    <button class="dock-btn on" id="btnBloodFlow" type="button"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2.8 5.8 11h4l-.8 6.2L14.2 9h-4l.8-6.2Z"/></svg>กระแสไฟ</button>
+                    <button class="dock-btn" id="btnStetho" type="button"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 8v4h3l4 3.5v-11L7.5 8h-3Z"/><path d="M14.5 7.5a3.5 3.5 0 0 1 0 5"/></svg>เสียงกล</button>
                   </div>
                 </section>
                 <section class="tcg" data-grp="view" aria-label="มุมมองและท่าทาง URDF">
@@ -505,7 +506,7 @@
                   <div class="tcg-row">
                     <div class="seg-slide" role="group">
                       <button class="dock-btn on" data-pose="idle" type="button">ยืน</button>
-                      <button class="dock-btn" data-pose="walk" type="button">เดิน Walk</button>
+                      <button class="dock-btn" data-pose="walk" type="button">เดิน</button>
                       <button class="dock-btn" data-pose="tpose" type="button">กางแขน</button>
                     </div>
                     <div class="seg-slide" role="group">
@@ -534,19 +535,19 @@
                     </select>
                     <input id="slicePosRange" class="dock-mini-range" type="range" min="5" max="98" value="72" hidden aria-label="ตำแหน่งระนาบตัด" />
                     <button class="dock-btn" id="btnSliceFlip" type="button" hidden title="กลับด้านการตัด">⇄</button>
-                    <button class="dock-btn" id="btnDissect" type="button">✂️ ถอดชิ้น</button>
+                    <button class="dock-btn" id="btnDissect" type="button"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="14" r="2.2"/><path d="M7.8 7.4 16.5 15M7.8 12.6 16.5 5"/></svg>ถอดชิ้น</button>
                     <button class="dock-btn on" id="btnHeadlamp" type="button">ไฟส่อง</button>
-                    <button class="dock-btn" id="btnSpread" type="button">🔥 โอเวอร์โหลด</button>
+                    <button class="dock-btn" id="btnSpread" type="button"><svg class="dk-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4.2"/><path d="M10 2.5v3.3M10 14.2v3.3M2.5 10h3.3M14.2 10h3.3"/></svg>เหตุขัดข้อง</button>
                     <button class="dock-btn" id="btnUnhideAll" type="button" hidden>คืนที่ซ่อน</button>
                   </div>
                 </section>
                 <section class="tcg" data-grp="tissue" aria-label="เทียบสัดส่วนคนและชั้นเซนเซอร์">
                   <h4>เทียบสัดส่วนคน &amp; ชั้นแสดงผล</h4>
                   <div class="tcg-row">
-                    <button class="dock-btn" id="btnHumanGhost" type="button" title="วางโครงสัดส่วนมนุษย์ 175 ซม. เทียบข้างตัวหุ่นยนต์">👤 เทียบคน 175 ซม.</button>
-                    <button class="dock-btn on" id="btnLidarCones" type="button" title="แสดง/ซ่อน รัศมีเลเซอร์สแกน 3D LiDAR 360°">📡 รัศมี LiDAR</button>
-                    <button class="dock-btn on" id="btnArmorGhost" type="button" title="สลับความโปร่งใสของเปลือกเกราะภายนอก">🛡️ เกราะโปร่งใส</button>
-                    <a class="dock-btn" href="index.html" title="สลับไปยัง Bio-Atlas ร่างกายมนุษย์ 3 มิติ">👤 เปิดร่างคน 3D →</a>
+                    <button class="dock-btn" id="btnHumanGhost" type="button" title="วางโครงสัดส่วนมนุษย์ 175 ซม. เทียบข้างตัวหุ่นยนต์">เทียบคน 175 ซม.</button>
+                    <button class="dock-btn" id="btnLidarCones" type="button" title="แสดง/ซ่อน รัศมีเลเซอร์สแกน 3D LiDAR 360°">รัศมี LiDAR</button>
+                    <button class="dock-btn on" id="btnArmorGhost" type="button" title="สลับความโปร่งใสของเปลือกภายนอก">เปลือกโปร่งใส</button>
+                    <a class="dock-btn" href="index.html" title="สลับไปยัง Bio-Atlas ร่างกายมนุษย์ 3 มิติ">เปิดกายวิภาคคน →</a>
                   </div>
                 </section>
               </div>
@@ -613,11 +614,11 @@
       <div class="dos-head">
         <div class="dos-badges">
           <span class="sys-pill" id="dosSysPill">มอเตอร์ข้อต่อ</span>
-          <button class="fma-pill is-link" id="dosFma" type="button">ACT-KNE-01</button>
+          <button class="fma-pill is-link" id="dosFma" type="button">URDF: torso</button>
           <span class="reg-pill" id="dosRegion">ข้อเข่า</span>
         </div>
         <div class="dos-actions">
-          <button class="icon-mini" id="btnSpeak" type="button" title="ฟังเสียงอ่านข้อมูล">🔊</button>
+          <button class="icon-mini" id="btnSpeak" type="button" title="ฟังเสียงอ่านข้อมูล" aria-label="ฟังเสียงอ่านข้อมูล"><svg viewBox="0 0 20 20" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 8v4h3l4 3.5v-11L7 8H4Z"/><path d="M14 7.5a3.5 3.5 0 0 1 0 5"/></svg></button>
           <button class="icon-mini" id="btnExpandDossier" type="button" title="ขยายอ่านกว้าง">⤢</button>
           <button class="icon-mini" id="btnCloseDossier" type="button" title="ปิดแผงข้อมูล">✕</button>
         </div>
@@ -634,9 +635,9 @@
         <button class="on" data-dtab="overview" role="tab" type="button">ภาพรวม</button>
         <button data-dtab="vascular" role="tab" type="button">ไฟ/บัส</button>
         <button data-dtab="physio" role="tab" type="button">จลนศาสตร์</button>
-        <button data-dtab="clinical" role="tab" type="button">เทียบคน/ซ่อม</button>
+        <button data-dtab="clinical" role="tab" type="button">เทียบมนุษย์</button>
         <button data-dtab="etym" role="tab" type="button">คำศัพท์</button>
-        <button data-dtab="refs" role="tab" type="button">URDF</button>
+        <button data-dtab="refs" role="tab" type="button">อ้างอิง</button>
       </div>
 
       <div class="dos-body" id="dosBody"></div>
@@ -649,7 +650,7 @@
   <script src="js/mobile.js?v=20261225_v2"></script>
   <script src="js/robot-data.js?v=20261225_v2"></script>
   <script src="js/robot-scan.js?v=20261225_v2"></script>
-  <script type="module" src="js/robot-app.js?v=20261225_v9"></script>
+  <script type="module" src="js/robot-app.js?v=20261225_v7"></script>
   <script src="js/radial-clear.js?v=20261223_v1" defer></script>
   <script src="../js/hover-preview.js" defer></script>
 </body>

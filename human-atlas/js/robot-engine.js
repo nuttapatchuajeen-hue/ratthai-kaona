@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mountRobotInternals } from './robot-internals.js?v=20261225_v7';
+import { mountRobotInternals } from './robot-internals.js?v=20261225_v8';
 
 export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
   const report = (pct, msg) => { if (onProgress) onProgress(pct, msg); };
@@ -152,7 +152,7 @@ export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
   // So EVERY copper QDD/SEA motor, gear, inner bone, red/blue HV cable, and EtherCAT bus shines clearly inside!
   const systemState = {};
   window.ROBO_SYSTEMS.forEach(s => {
-    systemState[s.id] = { visible: true, opacity: s.id === 'armor' ? 0.32 : 1.0 };
+    systemState[s.id] = { visible: true, opacity: s.id === 'armor' ? 0.22 : 1.0 };
   });
 
   const stageRoot = new THREE.Group();
@@ -165,7 +165,7 @@ export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
   let poseMode = 'idle';
   let explodeAmt = 0;
   let showPowerFlow = true;
-  let showLidarCones = true;
+  let showLidarCones = false;
   let showHumanGhost = false;
   let headlampOn = true;
   let selectedKey = null, hoveredKey = null, isolateId = null, dimOthers = false;
@@ -200,7 +200,7 @@ export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
 
     const rig = {
       id: modelId, root, glbScene, heightM,
-      parts: [], joints: {}, systemParts: {}, centerY: heightM * 0.52
+      parts: [], urdfMeshCount: 0, joints: {}, systemParts: {}, centerY: heightM * 0.52
     };
     window.ROBO_SYSTEMS.forEach(s => { rig.systemParts[s.id] = []; });
 
@@ -264,9 +264,12 @@ export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
           origMat: mat,
           origColor: mat && mat.color ? mat.color.clone() : new THREE.Color(0x99aabb),
           origEmissive: mat && mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
-          origEmissiveInt: mat ? (mat.emissiveIntensity ?? 0) : 0
+          origEmissiveInt: mat ? (mat.emissiveIntensity ?? 0) : 0,
+          origRoughness: mat ? (mat.roughness ?? 0.32) : 0.32,
+          origMetalness: mat ? (mat.metalness ?? 0.55) : 0.55
         };
         rig.parts.push(obj);
+        rig.urdfMeshCount++;
       }
     });
 
@@ -329,7 +332,7 @@ export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
       if (isXray) targetOp = u.isInternal ? Math.min(0.96, targetOp) : Math.min(0.16, targetOp * 0.45);
       if (dimByFocus) targetOp *= 0.14;
       else if (dimBySel) targetOp *= 0.16;
-      if (isSel || isHov) targetOp = Math.max(targetOp, u.isShell ? 0.65 : 0.96);
+      if (isSel || isHov) targetOp = Math.max(targetOp, u.isShell ? 0.34 : 0.96);
 
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const sysColorHex = window.ROBO_SYS_MAP[u.system]?.color || '#38f2c8';
@@ -341,11 +344,16 @@ export async function createRobotStudio(canvas, activeClipPlanes, onProgress) {
         mt.transparent = mt.opacity < 0.98 || isXray;
         // Internal motors/cables ALWAYS write depth cleanly; translucent outer shell never blocks internal visibility!
         mt.depthWrite = u.isInternal ? true : (mt.opacity > 0.86 && !isXray);
+        if (u.isShell && 'roughness' in mt) {
+          const isGlass = mt.opacity < 0.85 || isXray;
+          mt.roughness = isGlass ? 0.08 : (u.origRoughness ?? 0.32);
+          mt.metalness = isGlass ? 0.30 : (u.origMetalness ?? 0.55);
+        }
         mesh.renderOrder = u.isShell && mt.opacity < 0.86 ? 2 : 0;
 
         if (mt.emissive) {
-          if (isSel) { mt.emissive.set(sysColorHex); mt.emissiveIntensity = 0.78; }
-          else if (isHov) { mt.emissive.set('#38f2c8'); mt.emissiveIntensity = 0.58; }
+          if (isSel) { mt.emissive.set(sysColorHex); mt.emissiveIntensity = u.isShell ? 0.26 : 0.76; }
+          else if (isHov) { mt.emissive.set('#38f2c8'); mt.emissiveIntensity = u.isShell ? 0.20 : 0.55; }
           else if (isFocusedSys) { mt.emissive.copy(focusColor); mt.emissiveIntensity = 0.56; }
           else if (isXray) { mt.emissive.set(sysColorHex); mt.emissiveIntensity = u.isInternal ? 0.95 : 0.28; }
           else { mt.emissive.copy(u.origEmissive || tmpColor.set(0x000000)); mt.emissiveIntensity = u.origEmissiveInt || 0; }

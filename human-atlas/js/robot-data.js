@@ -69,7 +69,7 @@ window.ROBO_MODELS = {
   },
   valkyrie: {
     id: 'valkyrie',
-    nameTh: 'NASA Valkyrie (R5)',
+    nameTh: 'NASA Valkyrie R5',
     nameEn: 'NASA JSC Valkyrie R5 (Space Humanoid)',
     badge: 'NASA R5 · 44 DOF',
     maker: 'NASA Johnson Space Center (JSC)',
@@ -78,6 +78,7 @@ window.ROBO_MODELS = {
     heightCm: 187,
     weightKg: 134.4,
     activeDof: 44,      // NASA R5 fact sheet
+    bodyDof: 44,
     urdfJoints: 58,     // every finger joint counted separately in the URDF
     handDof: '4-Finger Underactuated + Forearm Tendon',
     maxKneeTorqueNm: 350,
@@ -106,15 +107,15 @@ window.ROBO_SYSTEMS = [
   { id: 'armor',    th: 'เกราะและเปลือกหุ่น',     en: 'Exoshell & Fairing',   shortTh: 'เกราะผิวหุ่น',  shortEn: 'Armor',      color: '#f472b6', side: 'left',  desc: 'เปลือกป้องกันภายนอก หน้ากากเซนเซอร์ และแผ่นคอนทัวร์ลดแรงกระแทก (ปรับความโปร่งแสงได้เหมือนชั้นผิวหนัง)' },
   { id: 'power',    th: 'แกนพลังงาน & แบต',      en: 'Power Core & BMS',     shortTh: 'แกนพลังงาน',    shortEn: 'Power',      color: '#f43f5e', side: 'right', desc: 'ชุดแบตเตอรี่ลิเธียมแรงดันสูง (48V–67.2V), บอร์ด BMS และบัสบาร์จ่ายไฟพร้อมระบบคืนพลังงานเบรก (Regen) เทียบเท่าหัวใจและหลอดเลือด' },
   { id: 'cooling',  th: 'ระบายความร้อน',         en: 'Thermal & Cooling',    shortTh: 'ระบายความร้อน', shortEn: 'Cooling',    color: '#38bdf8', side: 'right', desc: 'กังหันดูดอากาศ ช่องระบายความร้อนลำตัว และท่อนำความร้อนจากมอเตอร์แรงบิดสูงและชิป AI เทียบเท่าปอดและการหายใจ' },
-  { id: 'hands',    th: 'มือกล & ปลายแขน',       en: 'Dexterous Hands',      shortTh: 'มือกล 22-DOF',  shortEn: 'Hands',      color: '#fb923c', side: 'right', desc: 'ชุดข้อมือ 3 แกนและนิ้วมือกล (Dex3 / Inspire 5-Finger / Valkyrie Hand) พร้อมตัวส่งกำลังเส้นเอ็นและเซนเซอร์ปลายนิ้ว' },
+  { id: 'hands',    th: 'มือกล & ปลายแขน',       en: 'Dexterous Hands',      shortTh: 'มือกล',  shortEn: 'Hands',      color: '#fb923c', side: 'right', desc: 'ชุดข้อมือ 3 แกนและนิ้วมือกล (Dex3 / Inspire 5-Finger / Valkyrie Hand) พร้อมตัวส่งกำลังเส้นเอ็นและเซนเซอร์ปลายนิ้ว' },
   { id: 'sensors',  th: 'เซนเซอร์ & LiDAR',      en: 'LiDAR & Sensors',      shortTh: 'เซนเซอร์',      shortEn: 'Sensors',    color: '#facc15', side: 'right', desc: '3D LiDAR 360° (Livox Mid-360 / MultiSense SL), กล้อง Depth Stereo, IMU และ Load Cell 6 แกนที่ข้อมือ-ข้อเท้า เทียบเท่าตาและประสาทสัมผัส' },
   { id: 'comms',    th: 'สื่อสาร & Bus 1kHz',    en: 'EtherCAT & Comms',     shortTh: 'สื่อสาร Bus',   shortEn: 'Comms',      color: '#c084fc', side: 'right', desc: 'บัสสื่อสารเรียลไทม์ 1 kHz (EtherCAT / CAN-FD) เดินสายผ่านรูแกนกลางข้อต่อ, Wi-Fi 6 และชุดควบคุมความปลอดภัย E-Stop' }
 ];
 window.ROBO_SYS_MAP = Object.fromEntries(window.ROBO_SYSTEMS.map(s => [s.id, s]));
 window.ROBO_PARTS = [
   {
-    id: 'head_sensor_pod', th: 'ศีรษะและชุดเซนเซอร์ 3D LiDAR / Stereo', en: 'Head & 3D Perception Pod', code: 'SENS-HEAD-01',
-    system: 'sensors', region: 'ศีรษะ (Head)', heightCm: 162,
+    id: 'head_sensor_pod', th: 'ศีรษะและชุดเซนเซอร์ 3 มิติ', en: 'Head & 3D Perception Pod', code: 'SENS-HEAD-01',
+    system: 'sensors', region: 'ศีรษะ', heightCm: 162,
     bioEq: 'ศีรษะ ดวงตา และหูชั้นใน (Cranium, Eyes & Vestibular)',
     bioNote: 'สร้างแผนที่ 3 มิติและรับรู้ทิศทางคล้ายดวงตา 2 ข้างผสานระบบการทรงตัวในหูชั้นในของมนุษย์',
     overview: 'ชุดหัวเซนเซอร์หลัก — Unitree G1/H1-2 ติดตั้ง 3D LiDAR Livox Mid-360 ร่วมกับกล้องความลึก Intel RealSense D435i และไมโครโฟน 4 ตัว ส่วน NASA Valkyrie ใช้หัว Carnegie Robotics MultiSense SL หมุนสแกนเลเซอร์และภาพสเตอริโอความละเอียดสูง',
@@ -125,8 +126,8 @@ window.ROBO_PARTS = [
     etym: 'LiDAR = Light Detection and Ranging · MultiSense SL = Stereo + Laser'
   },
   {
-    id: 'ai_compute_core', th: 'หน่วยประมวลผลหลัก AI Core & Real-Time Controller', en: 'Onboard AI Compute & Control Core', code: 'NEUR-CPU-01',
-    system: 'neural', region: 'ทรวงอกบน (Upper Torso)', heightCm: 132,
+    id: 'ai_compute_core', th: 'หน่วยประมวลผลกลางและคอนโทรลเลอร์', en: 'Onboard AI Compute & Control Core', code: 'NEUR-CPU-01',
+    system: 'neural', region: 'ทรวงอกบน', heightCm: 132,
     bioEq: 'สมองใหญ่และสมองน้อย (Cerebrum & Cerebellum)',
     bioNote: 'แยกประมวลผล 2 ชั้นคล้ายมนุษย์: AI ระดับสูงวางแผนและมองเห็น (ซีรีบรัม) + ลูปควบคุมความถี่สูง 1 kHz รักษาสมดุล (ซีรีเบลลัม)',
     overview: 'สมองกล 2 ชั้นในแกนอก: (1) High-Level AI Computer เช่น NVIDIA Jetson Orin NX/AGX (100–275 TOPS) รันโมเดล VLA, SLAM และ RL Policy และ (2) Low-Level Real-Time MCU/FPGA รัน Whole-Body Control ที่ความถี่ 500–1,000 Hz',
@@ -137,8 +138,8 @@ window.ROBO_PARTS = [
     etym: 'VLA = Vision-Language-Action · WBC = Whole-Body Control'
   },
   {
-    id: 'neural_spine_bus', th: 'แกนสัญญาณประสาทและ IMU กลางลำตัว', en: 'Spinal Data Trunk & Core IMU', code: 'NEUR-SPN-02',
-    system: 'neural', region: 'แกนลำตัว (Spine)', heightCm: 112,
+    id: 'neural_spine_bus', th: 'แกนสายสัญญาณและเซนเซอร์ความเฉื่อย IMU', en: 'Spinal Data Trunk & Core IMU', code: 'NEUR-SPN-02',
+    system: 'neural', region: 'แกนลำตัว', heightCm: 112,
     bioEq: 'ไขสันหลังและเส้นประสาท (Spinal Cord)',
     bioNote: 'ลำเลียงคำสั่งจากสมองลงไปยังข้อต่อขาและส่งสัญญาณความรู้สึกกลับขึ้นบนแบบเรียลไทม์',
     overview: 'ชุดเซนเซอร์วัดความเฉื่อยความแม่นยำสูง (6/9-Axis IMU: Gyroscope + Accelerometer) ใกล้จุดศูนย์ถ่วง คู่กับสายสัญญาณความเร็วสูงที่วิ่งผ่านรูแกนกลวง (Hollow-Shaft) ลงสู่ขาทั้งสองข้าง',
@@ -149,8 +150,8 @@ window.ROBO_PARTS = [
     etym: 'IMU = Inertial Measurement Unit'
   },
   {
-    id: 'torso_chassis', th: 'โครงลำตัวและอกหลัก (Torso Structure)', en: 'Main Torso Chassis & Frame', code: 'CHAS-TOR-01',
-    system: 'chassis', region: 'ลำตัว (Torso)', heightCm: 126,
+    id: 'torso_chassis', th: 'โครงลำตัวและอก', en: 'Main Torso Chassis & Frame', code: 'CHAS-TOR-01',
+    system: 'chassis', region: 'ลำตัว', heightCm: 126,
     bioEq: 'กระดูกซี่โครงและกระดูกสันหลังอก (Thoracic Cage)',
     bioNote: 'ปกป้องอวัยวะสำคัญภายใน (แบตเตอรี่ ชิป AI ระบบระบายความร้อน) และเป็นจุดยึดฐานของแขนทั้งสองข้าง',
     overview: 'โครงสร้างอะลูมิเนียมอัลลอย CNC และคอมโพสิตความแข็งแรงสูง เป็นแกนกลางยึดหัวไหล่ แบตเตอรี่ บอร์ดประมวลผล และระบบระบายความร้อน รับแรงบิดปฏิกิริยาเมื่อแขนยกน้ำหนักและเมื่อขาออกแรงกระโดด',
@@ -161,8 +162,8 @@ window.ROBO_PARTS = [
     etym: 'Chassis (ฝรั่งเศส: châssis) = โครงรับน้ำหนักหลัก'
   },
   {
-    id: 'waist_gimbal', th: 'ชุดข้อต่อเอว (Waist Yaw / Roll / Pitch)', en: 'Articulated Waist Gimbal Assembly', code: 'ACT-WST-01',
-    system: 'actuator', region: 'เอว (Waist)', heightCm: 98,
+    id: 'waist_gimbal', th: 'ชุดข้อต่อเอว', en: 'Articulated Waist Gimbal Assembly', code: 'ACT-WST-01',
+    system: 'actuator', region: 'เอว', heightCm: 98,
     bioEq: 'กระดูกสันหลังส่วนเอวและกล้ามเนื้อแกนกลาง (Lumbar Spine & Core)',
     bioNote: 'ให้หุ่นยนต์บิดเอว ก้มโค้ง และเอียงตัวได้เหมือนแกนกลางลำตัวมนุษย์',
     overview: 'ชุดข้อต่อเอว 1–3 แกนอิสระ (G1 29-DOF มีครบ 3 แกน Yaw/Roll/Pitch แรงบิด 50–88 N·m · NASA Valkyrie มี 3 แกนสูงสุด 190 N·m · H1-2 เอว Yaw 200 N·m) ช่วยขยายระยะเอื้อมมือและปรับจุดศูนย์ถ่วง (CoM)',
@@ -173,8 +174,8 @@ window.ROBO_PARTS = [
     etym: 'Gimbal = กลไกหมุนหลายแกนตัดกันที่จุดเดียว'
   },
   {
-    id: 'pelvis_chassis', th: 'โครงเชิงกรานศูนย์ถ่วง (Pelvis Root Link)', en: 'Pelvis Structural Base (URDF Root)', code: 'CHAS-PLV-01',
-    system: 'chassis', region: 'เชิงกราน (Pelvis)', heightCm: 88,
+    id: 'pelvis_chassis', th: 'โครงเชิงกรานศูนย์ถ่วง', en: 'Pelvis Structural Base (URDF Root)', code: 'CHAS-PLV-01',
+    system: 'chassis', region: 'เชิงกราน', heightCm: 88,
     bioEq: 'กระดูกเชิงกราน (Pelvic Girdle)',
     bioNote: 'เป็นศูนย์กลางทางคณิตศาสตร์ (Root Link) ของหุ่นยนต์ทั้งตัว เช่นเดียวกับเชิงกรานที่เป็นจุดศูนย์ถ่วงร่างกายมนุษย์',
     overview: 'จุด Root Link หลักในโมเดล URDF ของทั้ง Unitree G1, H1-2 และ NASA Valkyrie ทำหน้าที่เชื่อมข้อสะโพกทั้งสองข้างเข้ากับลำตัวส่วนบน และรับแรงกระแทกจากการลงน้ำหนักเท้าทุกก้าว',
@@ -185,8 +186,8 @@ window.ROBO_PARTS = [
     etym: 'Pelvis (ละติน) = อ่างเชิงกราน'
   },
   {
-    id: 'power_core_battery', th: 'ชุดแบตเตอรี่ลิเธียมและระบบ BMS (Power Core)', en: 'High-Voltage Battery Pack & BMS', code: 'PWR-BAT-01',
-    system: 'power', region: 'แกนลำตัว (Chest / Dorsal)', heightCm: 122,
+    id: 'power_core_battery', th: 'ชุดแบตเตอรี่ลิเธียมและระบบจัดการพลังงาน', en: 'High-Voltage Battery Pack & BMS', code: 'PWR-BAT-01',
+    system: 'power', region: 'แกนลำตัว', heightCm: 122,
     bioEq: 'หัวใจและพลังงานเมแทบอลิซึม (Heart & ATP Energy)',
     bioNote: 'สูบฉีดพลังงานไฟฟ้าแรงดันสูงไปยังมอเตอร์ทั่วร่างและรับไฟย้อนกลับตอนชะลอตัว คล้ายหัวใจสูบฉีดเลือด',
     overview: 'แหล่งพลังงานหลักแบบถอดเปลี่ยนเร็ว: Unitree G1 แพ็ก 13S 9Ah (~54V / 486 Wh), H1-2 แพ็ก 15Ah (67.2V / 864 Wh) และ NASA Valkyrie เป้หลัง 48V 1.8 kWh พร้อมวงจร BMS ป้องกันกระแสเกินและรองรับ Regenerative Braking',
@@ -197,8 +198,8 @@ window.ROBO_PARTS = [
     etym: 'BMS = Battery Management System · Regen = Regenerative Braking'
   },
   {
-    id: 'hv_power_bus', th: 'บัสบาร์และสายไฟแรงดันสูง (HV Power Harness)', en: 'Internal 48–67V HV Power Distribution', code: 'PWR-BUS-02',
-    system: 'power', region: 'ทั่วร่าง (Full Body)', heightCm: 108,
+    id: 'hv_power_bus', th: 'บัสบาร์และสายไฟแรงดันสูง', en: 'Internal 48–67V HV Power Distribution', code: 'PWR-BUS-02',
+    system: 'power', region: 'ทั่วร่าง', heightCm: 108,
     bioEq: 'หลอดเลือดแดงใหญ่เอออร์ตาและแขนง (Aorta & Arteries)',
     bioNote: 'แตกแขนงจากแหล่งพลังงานกลางอกส่งกระแสไฟสูงไปเลี้ยงมอเตอร์แขน ขา และข้อเข่าทั่วร่างกาย',
     overview: 'โครงข่ายจ่ายไฟ DC บัสหลักพร้อม DC-DC Converter แปลงแรงดันลง 24V/12V/5V สำหรับคอมพิวเตอร์และเซนเซอร์ แยกกราวด์จากสายกำลังมอเตอร์ และเดินสายร้อยผ่านแกนข้อต่อกลวงลดการขาดจากการงอซ้ำ',
@@ -209,8 +210,8 @@ window.ROBO_PARTS = [
     etym: 'Busbar = แท่ง/รางจ่ายไฟฟ้ากำลังหลัก'
   },
   {
-    id: 'thermal_cooling_loop', th: 'ระบบระบายความร้อนลำตัวและมอเตอร์ (Thermal Loop)', en: 'Forced-Air & Heat-Pipe Cooling System', code: 'THM-CLG-01',
-    system: 'cooling', region: 'ทรวงอกและหลัง (Thorax)', heightCm: 128,
+    id: 'thermal_cooling_loop', th: 'ระบบระบายความร้อนลำตัว', en: 'Forced-Air & Heat-Pipe Cooling System', code: 'THM-CLG-01',
+    system: 'cooling', region: 'ทรวงอกและหลัง', heightCm: 128,
     bioEq: 'ปอดและระบบขับเหงื่อระบายความร้อน (Lungs & Thermoregulation)',
     bioNote: 'ดูดลมเย็นเข้าและถ่ายเทความร้อนออกจากแกนอกและมอเตอร์ คล้ายการหายใจและระบายความร้อนของร่างกาย',
     overview: 'ชุดพัดลมโบลเวอร์คู่และฮีตซิงก์ครีบอะลูมิเนียมภายในลำตัว ช่วยระบายความร้อนจากชิป AI (Jetson Orin / Core i7), อินเวอร์เตอร์ และขดลวดสเตเตอร์ของข้อต่อสะโพก/เข่าที่ทำงานภายใต้แรงบิดต่อเนื่อง',
@@ -221,8 +222,8 @@ window.ROBO_PARTS = [
     etym: 'Thermal Derating = การลดกำลังอัตโนมัติเมื่ออุณหภูมิสูง'
   },
   {
-    id: 'armor_shell', th: 'เกราะเปลือกนอกและหน้ากาก (Exoshell Armor)', en: 'Protective Composite Exoshell & Visor', code: 'ARM-SHL-01',
-    system: 'armor', region: 'ภายนอกทั่วร่าง (Outer Shell)', heightCm: 138,
+    id: 'armor_shell', th: 'เปลือกหุ้มภายนอกและหน้ากาก', en: 'Protective Composite Exoshell & Visor', code: 'ARM-SHL-01',
+    system: 'armor', region: 'ภายนอกทั่วร่าง', heightCm: 138,
     bioEq: 'ผิวหนังและชั้นปกป้องภายนอก (Integumentary System)',
     bioNote: 'ห่อหุ้มชิ้นส่วนอิเล็กทรอนิกส์จากฝุ่น แรงกระแทก และช่วยให้จับสัมผัสปลอดภัยต่อมนุษย์',
     overview: 'แผ่นเปลือกนอกโพลีคาร์บอเนต/คาร์บอนไฟเบอร์และอะลูมิเนียมขึ้นรูป ออกแบบโค้งมนลดจุดหนีบนิ้ว (Pinch-Point Protection) ป้องกันฝุ่นละอองและแรงกระแทก สามารถปรับให้โปร่งแสงเพื่อศึกษาชิ้นส่วนภายในได้ทันที',
@@ -233,8 +234,8 @@ window.ROBO_PARTS = [
     etym: 'Exoshell = เปลือกหุ้มภายนอก'
   },
   {
-    id: 'shoulder_actuator', th: 'ชุดข้อไหล่ 3 แกน (Shoulder Pitch · Roll · Yaw)', en: '3-DOF Shoulder Actuator Assembly', code: 'ACT-SHD-01',
-    system: 'actuator', region: 'หัวไหล่ซ้าย–ขวา (Shoulders)', heightCm: 138,
+    id: 'shoulder_actuator', th: 'ชุดข้อไหล่ 3 แกนอิสระ', en: '3-DOF Shoulder Actuator Assembly', code: 'ACT-SHD-01',
+    system: 'actuator', region: 'หัวไหล่ซ้าย–ขวา', heightCm: 138,
     bioEq: 'ข้อไหล่และกล้ามเนื้อเดลทอยด์ (Glenohumeral Joint & Deltoid)',
     bioNote: 'เลียนแบบข้อต่อลูกกลมในเบ้าของไหล่มนุษย์ด้วยมอเตอร์ 3 แกนตั้งฉากกัน ทำให้เหวี่ยงแขนได้รอบทิศ',
     overview: 'ชุดขับเคลื่อน 3 แกนอิสระ (Pitch, Roll, Yaw) เชื่อมลำตัวกับต้นแขน — Unitree G1 ใช้มอเตอร์ 6010-32 และ 5019-16 (25–60 N·m), H1-2 สูงสุด 120 N·m และ NASA Valkyrie ใช้ SEA รับแรงกระแทกได้สูงถึง 190 N·m',
@@ -245,8 +246,8 @@ window.ROBO_PARTS = [
     etym: 'QDD = Quasi-Direct Drive (มอเตอร์ทดเกียร์ต่ำที่ย้อนแรงได้นุ่มนวล)'
   },
   {
-    id: 'elbow_forearm', th: 'ข้อศอกและโครงปลายแขน (Elbow & Forearm)', en: 'Elbow Pitch Actuator & Forearm Link', code: 'ACT-ELB-01',
-    system: 'actuator', region: 'แขนซ้าย–ขวา (Arms)', heightCm: 110,
+    id: 'elbow_forearm', th: 'ข้อศอกและโครงปลายแขน', en: 'Elbow Pitch Actuator & Forearm Link', code: 'ACT-ELB-01',
+    system: 'actuator', region: 'แขนซ้าย–ขวา', heightCm: 110,
     bioEq: 'ข้อศอก กล้ามเนื้อไบเซปส์ และกระดูกปลายแขน (Elbow, Biceps & Radius/Ulna)',
     bioNote: 'งอและเหยียดแขนพร้อมส่งกำลังไปสู่ข้อมือและนิ้วมือ',
     overview: 'ข้อต่อศอกแบบบานพับกำลังสูง (1 DOF Pitch + Forearm Yaw/Roll) ใน G1 ใช้มอเตอร์ 5019-16 (25–41 N·m), H1-2 ใช้มอเตอร์ 60 N·m และ Valkyrie มีข้อศอก SEA แรงบิด 65 N·m ภายในปลายแขนซ่อนบอร์ดขับนิ้วมือ',
@@ -257,8 +258,8 @@ window.ROBO_PARTS = [
     etym: 'Actuator = อุปกรณ์เปลี่ยนพลังงานไฟฟ้าเป็นแรงกล'
   },
   {
-    id: 'wrist_assembly', th: 'ข้อมือ 3 แกนและเซนเซอร์แรง 6 แกน (Wrist & F/T)', en: 'Multi-Axis Wrist & 6-Axis Force/Torque Collar', code: 'HND-WRS-01',
-    system: 'hands', region: 'ข้อมือซ้าย–ขวา (Wrists)', heightCm: 92,
+    id: 'wrist_assembly', th: 'ข้อมือ 3 แกนและเซนเซอร์วัดแรง', en: 'Multi-Axis Wrist & 6-Axis Force/Torque Collar', code: 'HND-WRS-01',
+    system: 'hands', region: 'ข้อมือซ้าย–ขวา', heightCm: 92,
     bioEq: 'ข้อมือและตัวรับรู้แรงตึงเอ็น (Wrist & Proprioceptors)',
     bioNote: 'ปรับมุมฝ่ามือได้อิสระ 3 แกนและรับรู้แรงกด/แรงบิดเมื่อมือสัมผัสวัตถุ',
     overview: 'ชุดข้อมือความละเอียดสูง (Roll, Pitch, Yaw) ใน Unitree G1 29-DOF และ H1-2 ให้ครบทั้ง 3 แกนด้วยมอเตอร์ 5010-16 (5–25 N·m) ส่วน NASA Valkyrie ใช้ตัวกระตุ้นเชิงเส้นคู่แบบ Parallel Linkage พร้อม Load Cell 6 แกน',
@@ -269,8 +270,8 @@ window.ROBO_PARTS = [
     etym: '6-Axis F/T = วัดแรง 3 แกน + แรงบิด 3 แกน'
   },
   {
-    id: 'dexterous_hand', th: 'มือกลและนิ้วข้อต่อ (Dexterous Robotic Hand)', en: 'Articulated Multi-Finger Dexterous Hand', code: 'HND-DEX-01',
-    system: 'hands', region: 'มือซ้าย–ขวา (Hands)', heightCm: 84,
+    id: 'dexterous_hand', th: 'มือกลและนิ้วข้อต่อ', en: 'Articulated Multi-Finger Dexterous Hand', code: 'HND-DEX-01',
+    system: 'hands', region: 'มือซ้าย–ขวา', heightCm: 84,
     bioEq: 'ฝ่ามือ นิ้วทั้ง 5 และปลายประสาทสัมผัส (Human Hand & Tactile)',
     bioNote: 'หยิบจับเครื่องมือ ไขน็อต กดปุ่ม และปรับแรงบีบได้อย่างนุ่มนวลไม่ให้วัตถุแตกหัก',
     overview: 'ชุดมือกลจาก URDF จริงทั้ง 3 รุ่น: Unitree G1 ใช้มือกล Dex3-1 (3 นิ้ว 7 DOF/ข้าง), Unitree H1-2 ใช้มือกล 5 นิ้ว Inspire RH56 (12 ข้อต่อ/ข้าง) และ NASA Valkyrie ใช้มือกล 4 นิ้วส่งกำลังด้วยสายเคเบิลเทนดอน',
@@ -281,8 +282,8 @@ window.ROBO_PARTS = [
     etym: 'Dexterous = คล่องแคล่วประณีต · Underactuated = มีแกนข้อต่อมากกว่าจำนวนมอเตอร์'
   },
   {
-    id: 'hip_actuator', th: 'ชุดข้อสะโพก 3 แกนแรงบิดสูง (Hip 3-DOF QDD/SEA)', en: 'High-Torque 3-DOF Hip Actuator Cluster', code: 'ACT-HIP-01',
-    system: 'actuator', region: 'สะโพกซ้าย–ขวา (Hips)', heightCm: 82,
+    id: 'hip_actuator', th: 'ชุดข้อสะโพก 3 แกน', en: 'High-Torque 3-DOF Hip Actuator Cluster', code: 'ACT-HIP-01',
+    system: 'actuator', region: 'สะโพกซ้าย–ขวา', heightCm: 82,
     bioEq: 'ข้อสะโพกและกล้ามเนื้อสะโพก (Hip Joint & Gluteals)',
     bioNote: 'สร้างแรงเหวี่ยงก้าวเดินและพยุงสมดุลด้านข้างเวลาถ่ายน้ำหนักยืนขาเดียว',
     overview: 'กลุ่มมอเตอร์กำลังสูง 3 แกน (Pitch, Roll, Yaw) แบกน้ำหนักร่างกายทั้งหมดขณะเดิน — G1 ใช้มอเตอร์ 7519 แรงบิด 88–139 N·m, H1-2 ใช้มอเตอร์ M107 แรงบิดสูงถึง 200 N·m และ NASA Valkyrie ใช้ SEA แรงบิด 190–350 N·m',
@@ -293,20 +294,20 @@ window.ROBO_PARTS = [
     etym: 'Pitch = ก้มเงย · Roll = เอียงข้าง · Yaw = หมุนซ้ายขวา'
   },
   {
-    id: 'knee_actuator', th: 'มอเตอร์ข้อเข่ากำลังสูงสุด (High-Torque Knee Drive)', en: 'Peak-Torque Knee Pitch Actuator', code: 'ACT-KNE-01',
-    system: 'actuator', region: 'ข้อเข่าซ้าย–ขวา (Knees)', heightCm: 44,
+    id: 'knee_actuator', th: 'ชุดขับเคลื่อนข้อเข่า', en: 'Peak-Torque Knee Pitch Actuator', code: 'ACT-KNE-01',
+    system: 'actuator', region: 'ข้อเข่าซ้าย–ขวา', heightCm: 44,
     bioEq: 'ข้อเข่าและกล้ามเนื้อต้นขาหน้า (Knee & Quadriceps)',
     bioNote: 'สร้างแรงบิดสูงสุดในร่างกายเพื่อย่อตัว ลุกขึ้นยืน ขึ้นบันได และซับแรงกระแทกเมื่อลงพื้น',
     overview: 'จุดที่ต้องการแรงบิดสูงที่สุดในหุ่นยนต์เดินสองขา: Unitree G1 ทำได้ 139 N·m, Unitree H1-2 สูงถึง 300 N·m และ NASA Valkyrie ใช้ตัวกระตุ้น SEA แบบก้านดันคู่แรงบิด 350 N·m เปลี่ยนพลังงานจลน์ตอนลงพื้นกลับเป็นไฟฟ้าได้',
     citizen: 'คือ "หัวเข่า" มอเตอร์ที่แรงที่สุดในตัวหุ่น ใช้รับน้ำหนักทั้งตัวตอนลุกนั่ง ขึ้นบันได และรองรับแรงกระแทกทุกก้าว',
-    specs: { dof: '1 DOF Knee Pitch / ข้าง', torque: '139 N·m (G1) · 300 N·m (H1-2) · 350 N·m (Valkyrie)', range: '0° ถึง +165° (G1 พับขาได้สุด!)', regen: 'Supports Regenerative Braking' },
+    specs: { dof: '1 DOF Knee Pitch / ข้าง', torque: '139 N·m (G1) · 300 N·m (H1-2) · 350 N·m (Valkyrie)', range: '0° ถึง +165° (G1 พับขาได้สุด.)', regen: 'Supports Regenerative Braking' },
     kinematics: 'ทำงานร่วมกับ Hip Pitch และ Ankle Pitch ในวงจร 3-Link Inverted Pendulum สำหรับการเดินแบบ Dynamic Walking',
     maintenance: 'ตรวจสอบระดับความร้อนเฟืองทดและค่า Backlash หลังการใช้งานหนัก',
     etym: 'Inverted Pendulum = แบบจำลองลูกตุ้มกลับหัวของการเดินสองขา'
   },
   {
-    id: 'ankle_foot_assembly', th: 'ข้อเท้า 2 แกนและฝ่าเท้ารับแรง (Ankle & Footplate)', en: '2-DOF Parallel Ankle & Sensorized Foot', code: 'CHAS-ANK-01',
-    system: 'chassis', region: 'ข้อเท้าและเท้า (Ankles & Feet)', heightCm: 10,
+    id: 'ankle_foot_assembly', th: 'ข้อเท้า 2 แกนและฝ่าเท้า', en: '2-DOF Parallel Ankle & Sensorized Foot', code: 'CHAS-ANK-01',
+    system: 'chassis', region: 'ข้อเท้าและเท้า', heightCm: 10,
     bioEq: 'ข้อเท้า เอ็นร้อยหวาย และฝ่าเท้า (Ankle, Achilles & Foot)',
     bioNote: 'ปรับระนาบฝ่าเท้าให้แนบสนิทกับพื้นเอียงและถ่ายแรงกดลงพื้นอย่างมั่นคง',
     overview: 'ข้อเท้า 2 แกนอิสระ (Pitch + Roll) ขับด้วยกลไก Pushrod คู่ขนานที่ย้ายมอเตอร์ขึ้นไปบนหน้าแข้งคล้ายกล้ามเนื้อน่องมนุษย์ ลดน้ำหนักปลายเท้า ส่วนฝ่าเท้ามียางซับแรงกระแทกและใน Valkyrie มี Load Cell 6 แกนวัด Center of Pressure (CoP)',
@@ -317,8 +318,8 @@ window.ROBO_PARTS = [
     etym: 'CoP = Center of Pressure · Support Polygon = พื้นที่ฐานรองรับการทรงตัว'
   },
   {
-    id: 'comms_ethercat_hub', th: 'ศูนย์สื่อสาร EtherCAT 1kHz & ไร้สาย (Comms Hub)', en: 'Deterministic 1kHz Bus & Wireless Telemetry', code: 'COM-BUS-01',
-    system: 'comms', region: 'แผ่นหลังและไหล่ (Dorsal Hub)', heightCm: 136,
+    id: 'comms_ethercat_hub', th: 'ศูนย์สื่อสาร EtherCAT 1 kHz', en: 'Deterministic 1kHz Bus & Wireless Telemetry', code: 'COM-BUS-01',
+    system: 'comms', region: 'แผ่นหลังและไหล่', heightCm: 136,
     bioEq: 'ระบบส่งสัญญาณแอกซอนความเร็วสูง (Myelinated Axons)',
     bioNote: 'ทำให้สัญญาณสั่งการเดินทางไปถึงข้อต่อทั้ง 50 ตัวพร้อมกันภายในเวลาต่ำกว่า 1 มิลลิวินาที',
     overview: 'ระบบเครือข่ายเรียลไทม์ภายในตัวหุ่น (EtherCAT / High-Speed CAN-FD 1 kHz) ซิงก์นาฬิกา Distributed Clocks ของทุกมอเตอร์ให้แม่นยำระดับไมโครวินาที เสริมด้วย Wi-Fi 6, Bluetooth 5.2 และปุ่มตัดไฟฉุกเฉิน E-Stop',
@@ -329,8 +330,8 @@ window.ROBO_PARTS = [
     etym: 'EtherCAT = Ethernet for Control Automation Technology'
   },
   {
-    id: 'ft_tactile_sensors', th: 'เซนเซอร์แรงบิด 6 แกนและเอนโค้ดเดอร์คู่ (F/T & Encoders)', en: 'Dual Encoders & 6-Axis Force/Torque Array', code: 'SENS-FT-02',
-    system: 'sensors', region: 'ข้อต่อข้อมือ–ข้อเท้า (Joints)', heightCm: 52,
+    id: 'ft_tactile_sensors', th: 'เอนโค้ดเดอร์คู่และเซนเซอร์แรง 6 แกน', en: 'Dual Encoders & 6-Axis Force/Torque Array', code: 'SENS-FT-02',
+    system: 'sensors', region: 'ข้อต่อข้อมือ–ข้อเท้า', heightCm: 52,
     bioEq: 'ตัวรับรู้ตำแหน่งกล้ามเนื้อและแรงกด (Proprioception & Mechanoreceptors)',
     bioNote: 'ทำให้หุ่น "หลับตาแล้วรู้ว่าแขนขาอยู่ท่าไหน" และรู้ทันทีเมื่อเท้าแตะพื้นหรือมือชนวัตถุ',
     overview: 'ทุกข้อต่อของ Unitree G1/H1-2 ติดตั้งเอนโค้ดเดอร์คู่ (Motor-side + Output-side Absolute Encoder) อ่านมุมละเอียดระดับ 14–19 บิต ส่วน NASA Valkyrie ใช้สปริงไทเทเนียมใน SEA วัดการบิดตัวร่วมกับ 6-Axis Load Cell',
@@ -369,19 +370,19 @@ window.ROBO_LESSONS = [
       { title: '1. สมองกล (AI Core) ↔ สมองมนุษย์', part: 'ai_compute_core', systems: ['neural', 'chassis', 'armor'],
         body: 'มนุษย์ใช้ซีรีบรัมวางแผนและซีรีเบลลัมคุมสมดุล หุ่นยนต์ฮิวแมนนอยด์ยุคใหม่แยกสมอง 2 ชั้นเช่นเดียวกัน: ชิป Jetson Orin / Core i7 รัน AI 30 Hz และ MCU/FPGA รันวงจรสมดุล 1,000 Hz',
         clinical: 'เทียบ Bio-Atlas: ระบบประสาทส่วนกลาง (CNS) · ลูปควบคุม 1 ms เร็วกว่าปฏิกิริยาตอบสนองมนุษย์ (~150 ms) กว่า 100 เท่า',
-        prompt: 'ลองกดปุ่ม "เทียบสัดส่วนคน 175cm" ในแผงล่างเพื่อดูกรอบสัดส่วนมนุษย์ซ้อนกับตัวหุ่น!' },
+        prompt: 'ลองกดปุ่ม "เทียบสัดส่วนคน 175cm" ในแผงล่างเพื่อดูกรอบสัดส่วนมนุษย์ซ้อนกับตัวหุ่น.' },
       { title: '2. แกนพลังงาน 48–67V ↔ หัวใจและหลอดเลือด', part: 'power_core_battery', systems: ['power', 'chassis', 'armor'],
         body: 'ชุดแบตเตอรี่กลางอก/แผ่นหลังจ่ายไฟแรงดันสูงผ่านบัสบาร์ไปยังมอเตอร์ทุกตัว และดึงไฟคืนขณะเบรก (Regenerative Braking) คล้ายหัวใจสูบฉีดเลือดเลี้ยงกล้ามเนื้อ',
         clinical: 'สเปกจริง: G1 486 Wh (~2 ชม.) · H1-2 864 Wh (67.2V) · NASA Valkyrie 1,800 Wh (48V)',
-        prompt: 'ลากลูกแก้วโดมด้านล่างไปทางขวาเพื่อดูโหลดกำลังไฟฟ้า (W) และอนุภาคพลังงานไหลเร็วขึ้น!' },
+        prompt: 'ลากลูกแก้วโดมด้านล่างไปทางขวาเพื่อดูโหลดกำลังไฟฟ้า (W) และอนุภาคพลังงานไหลเร็วขึ้น.' },
       { title: '3. มอเตอร์ข้อต่อ ↔ กล้ามเนื้อลาย', part: 'knee_actuator', systems: ['actuator', 'chassis'],
         body: 'กล้ามเนื้อคนออกแรงดึงเท่านั้นจึงต้องมีคู่งอ-เหยียด แต่มอเตอร์ไฟฟ้า PMSM และ SEA สร้างแรงบิดหมุนได้ทั้งสองทิศทางในตัวเดียว พร้อมวัดมุมแม่นยำระดับ 0.01°',
         clinical: 'แรงบิดเข่าจริงจาก URDF: G1 = 139 N·m · H1-2 = 300 N·m · Valkyrie = 350 N·m',
-        prompt: 'คลิกที่ข้อเข่าบนโมเดล 3 มิติเพื่อเปิดแฟ้มข้อมูลแรงบิดและขีดจำกัดมุมจริงจาก URDF!' },
+        prompt: 'คลิกที่ข้อเข่าบนโมเดล 3 มิติเพื่อเปิดแฟ้มข้อมูลแรงบิดและขีดจำกัดมุมจริงจาก URDF.' },
       { title: '4. เซนเซอร์ 360° ↔ ดวงตาและประสาทสัมผัส', part: 'head_sensor_pod', systems: ['sensors', 'comms', 'chassis'],
         body: 'หุ่นยนต์ผสาน 3D LiDAR (มองรอบ 360° ในที่มืดสนิทได้) เข้ากับกล้อง Stereo RGB-D, IMU และเซนเซอร์แรง 6 แกนที่ข้อมือ-ข้อเท้า',
-        clinical: 'เปิดชั้น "รัศมี LiDAR" ในแผงล่างเพื่อชมกรวยลำแสงสแกน 3 มิติจากหัวหุ่น!',
-        prompt: 'ลองสลับรุ่นหุ่นยนต์บนหัวเว็บระหว่าง Unitree G1 · H1-2 · NASA Valkyrie!' }
+        clinical: 'เปิดชั้น "รัศมี LiDAR" ในแผงล่างเพื่อชมกรวยลำแสงสแกน 3 มิติจากหัวหุ่น.',
+        prompt: 'ลองสลับรุ่นหุ่นยนต์บนหัวเว็บระหว่าง Unitree G1 · H1-2 · NASA Valkyrie.' }
     ]
   },
   {
@@ -396,7 +397,7 @@ window.ROBO_LESSONS = [
       { title: '2. Series Elastic Actuator (SEA) ใน NASA Valkyrie', part: 'knee_actuator', model: 'valkyrie', systems: ['actuator', 'sensors', 'chassis'],
         body: 'NASA ใส่ "สปริงไทเทเนียม" คั่นระหว่างเกียร์กับขาหุ่นยนต์ เมื่อเกิดแรงกระแทก สปริงรับแรงแทนเฟืองไม่ให้รูด และเอนโค้ดเดอร์วัดระยะบิดตามกฎของฮุก (τ = k·Δθ) ได้ค่าแรงบิดแม่นยำสูงมาก',
         clinical: 'Valkyrie (134.4 กก.) ใช้ SEA ควบคุมแรงสัมผัสอย่างนุ่มนวล เหมาะกับภารกิจอวกาศและทำงานข้างมนุษย์',
-        prompt: 'ลองดึงแถบ "แยกชิ้นส่วน (Explode)" เพื่อดูโครงสร้างข้อต่อของ Valkyrie!' }
+        prompt: 'ลองดึงแถบ "แยกชิ้นส่วน (Explode)" เพื่อดูโครงสร้างข้อต่อของ Valkyrie.' }
     ]
   },
   {
@@ -407,11 +408,11 @@ window.ROBO_LESSONS = [
       { title: '1. จุดศูนย์ถ่วงที่เชิงกราน (Pelvis Root)', part: 'pelvis_chassis', model: 'h1', systems: ['chassis', 'actuator', 'neural'],
         body: 'การเดินสองขาคือ "การล้มไปข้างหน้าอย่างควบคุมได้" โดยรักษาจุด Zero-Moment Point (ZMP) ให้อยู่ในกรอบฝ่าเท้า โครงเชิงกรานคือแกนกลางที่เก็บค่า IMU คำนวณสมดุลทุก 1 มิลลิวินาที',
         clinical: 'H1-2 หนัก 67.4 กก. แต่รวมมวลมอเตอร์ไว้ใกล้สะโพกและลำตัว เพื่อให้ปลายขาเบาและเหวี่ยงก้าวได้เร็ว',
-        prompt: 'กดปุ่มท่าทาง "เดิน (Walk)" ในแผงล่างเพื่อชมการขยับข้อต่อจริงตามแกน URDF!' },
+        prompt: 'กดปุ่มท่าทาง "เดิน (Walk)" ในแผงล่างเพื่อชมการขยับข้อต่อจริงตามแกน URDF.' },
       { title: '2. ข้อเข่า 300 N·m และข้อเท้าก้านดันคู่', part: 'ankle_foot_assembly', model: 'h1', systems: ['chassis', 'actuator', 'power'],
         body: 'ข้อเท้าของ H1-2 และ G1 ย้ายมอเตอร์ขึ้นไปติดบนหน้าแข้งแล้วส่งแรงลงมาด้วยก้านดัน 2 เส้น (Parallel Ankle) เหมือนเอ็นร้อยหวายมนุษย์ พลิกข้อเท้าได้ทั้ง Pitch และ Roll อย่างแม่นยำ',
         clinical: 'หากพื้นเอียง 10° ข้อเท้าปรับมุมอัตโนมัติตามแรงกดฝ่าเท้าโดยไม่ทำให้ลำตัวเซ',
-        prompt: 'เปิดห้องจำลอง "สมดุล ZMP" ในแถบซ้ายเพื่อทดลองปรับความชันพื้นและน้ำหนักบรรทุก!' }
+        prompt: 'เปิดห้องจำลอง "สมดุล ZMP" ในแถบซ้ายเพื่อทดลองปรับความชันพื้นและน้ำหนักบรรทุก.' }
     ]
   },
   {
@@ -422,11 +423,11 @@ window.ROBO_LESSONS = [
       { title: '1. ข้อมือ 3 แกนอิสระ (Wrist 3-DOF)', part: 'wrist_assembly', model: 'h1', systems: ['hands', 'actuator', 'sensors'],
         body: 'แขนกล 7 DOF (ไหล่ 3 + ศอก 1 + ข้อมือ 3) มีความยืดหยุ่นเกินพอ สามารถหลบสิ่งกีดขวางด้วยข้อศอกโดยที่ฝ่ามือยังคงจับวัตถุนิ่งอยู่กับที่',
         clinical: 'ข้อมือของ H1-2 และ G1 ใช้มอเตอร์ขนาดเล็กแต่แม่นยำ ส่วน Valkyrie ติดตั้ง Load Cell 6 แกนตรงข้อมือ',
-        prompt: 'ซูมเข้าไปดูข้อมือและมือกล 5 นิ้วของ Unitree H1-2!' },
+        prompt: 'ซูมเข้าไปดูข้อมือและมือกล 5 นิ้วของ Unitree H1-2.' },
       { title: '2. มือกล 5 นิ้ว Inspire RH56 vs มือ 3 นิ้ว Dex3', part: 'dexterous_hand', model: 'h1', systems: ['hands', 'comms'],
-        body: 'H1-2 ติดตั้งมือกล 5 นิ้วที่มีข้อต่อนิ้วจริงถึง 12 ข้อต่อต่อข้าง (รวมสองมือ 24 ข้อต่อใน URDF!) สามารถจีบนิ้วหยิบวัตถุเล็ก กำค้อน หรือกดปุ่มคีย์บอร์ดได้',
+        body: 'H1-2 ติดตั้งมือกล 5 นิ้วที่มีข้อต่อนิ้วจริงถึง 12 ข้อต่อต่อข้าง (รวมสองมือ 24 ข้อต่อใน URDF.) สามารถจีบนิ้วหยิบวัตถุเล็ก กำค้อน หรือกดปุ่มคีย์บอร์ดได้',
         clinical: 'ใน URDF ของ H1-2 ทุกข้อปล้องนิ้วตั้งแต่ proximal ถึง intermediate/distal มีมวลและจุดหมุนแยกอิสระครบทั้งหมด',
-        prompt: 'คลิกที่นิ้วมือบนโมเดล 3 มิติเพื่อดูชื่อลิงก์ URDF จริงของแต่ละนิ้ว!' }
+        prompt: 'คลิกที่นิ้วมือบนโมเดล 3 มิติเพื่อดูชื่อลิงก์ URDF จริงของแต่ละนิ้ว.' }
     ]
   },
   {
@@ -437,11 +438,11 @@ window.ROBO_LESSONS = [
       { title: '1. 3D LiDAR 360° + กล้อง Depth', part: 'head_sensor_pod', model: 'g1', systems: ['sensors', 'neural', 'comms'],
         body: '3D LiDAR ยิงพัลส์แสงอินฟราเรดวัดเวลาสะท้อน (Time-of-Flight) สร้าง Point Cloud รอบทิศ 360° แม้ในที่มืดสนิท ผสานกับกล้อง Stereo ที่ให้ภาพสี RGB ระยะใกล้',
         clinical: 'การผสาน LiDAR + IMU เรียกว่า LIO-SLAM ทำให้หุ่นสร้างแผนที่อาคารและรู้พิกัดตัวเองแม่นยำระดับเซนติเมตร',
-        prompt: 'เปิดชั้น "รัศมี LiDAR" ในแผงล่างเพื่อชมการสแกน 360° รอบตัวหุ่น!' },
+        prompt: 'เปิดชั้น "รัศมี LiDAR" ในแผงล่างเพื่อชมการสแกน 360° รอบตัวหุ่น.' },
       { title: '2. MultiSense SL และ Load Cell ของ NASA Valkyrie', part: 'ft_tactile_sensors', model: 'valkyrie', systems: ['sensors', 'hands', 'chassis'],
         body: 'สำหรับงานอวกาศที่แสงเงารุนแรง Valkyrie ใช้หัว MultiSense SL พร้อมไฟ LED ปรับความสว่างและกล้องตรวจอันตรายบนหน้าอก คู่กับเซนเซอร์แรง 6 แกนที่ข้อมือและข้อเท้า',
         clinical: 'ข้อมูลจากเซนเซอร์ทั้งตัวส่งผ่าน EtherCAT กลับเข้าสู่ Dual Intel Core i7 ที่ลำตัว',
-        prompt: 'เปิดหน้าจอ "เทียบสแกน CAD/IR" เพื่อดูภาพตัดขวางระดับศีรษะและลำตัว!' }
+        prompt: 'เปิดหน้าจอ "เทียบสแกน CAD/IR" เพื่อดูภาพตัดขวางระดับศีรษะและลำตัว.' }
     ]
   },
   {
@@ -452,7 +453,7 @@ window.ROBO_LESSONS = [
       { title: '1. แบตเตอรี่และกระแสพีคหลายกิโลวัตต์', part: 'power_core_battery', model: 'h1', systems: ['power', 'cooling', 'comms'],
         body: 'ขณะยืนนิ่งหุ่นใช้ไฟ 240–500 W แต่เมื่อกระโดดหรือยกของหนัก มอเตอร์ดึงกระแสพร้อมกันพุ่งเกิน 2,500–3,500 W แบตเตอรี่จึงต้องมีอัตราจ่ายกระแสสูงและวงจร BMS ตัดไฟได้ภายในเสี้ยววินาที',
         clinical: 'P = V × I · ระบบ 67V ใช้กระแสต่ำกว่าระบบ 24V เกือบ 3 เท่า ทำให้สายไฟในแกนข้อต่อเล็กลงและสูญเสียความร้อน I²R น้อยลงมาก',
-        prompt: 'เปิด "จำลองเหตุขัดข้อง 3D" บนแถบขวา เลือก "Thermal Runaway" เพื่อดูความร้อนแพร่จากแกนพลังงาน!' }
+        prompt: 'เปิด "จำลองเหตุขัดข้อง 3D" บนแถบขวา เลือก "Thermal Runaway" เพื่อดูความร้อนแพร่จากแกนพลังงาน.' }
     ]
   }
 ];
@@ -469,7 +470,7 @@ window.ROBO_QUIZ_CASES = [
   { q: 'เหตุใดหุ่นยนต์ฮิวแมนนอยด์ยุคใหม่ (G1, H1-2) จึงนิยมใช้ระบบไฟแรงดันสูง 54–67V แทน 12–24V?',
     choices: ['เพื่อให้มอเตอร์หมุนช้าลง', 'ลดกระแสไฟฟ้า (I) ที่กำลังวัตต์เท่าเดิม ทำให้สายไฟเล็กลงและลดความร้อนสูญเสีย I²R', 'เพื่อให้แบตเตอรี่มีน้ำหนักมากขึ้น', 'เพื่อให้กล้องมองเห็นในที่มืด'],
     ans: 1, partId: 'hv_power_bus',
-    exp: 'เพราะ P = V·I และความร้อนสูญเสียคือ I²R การเพิ่มแรงดันจาก 24V เป็น 60V ลดกระแสลง 2.5 เท่า และลดความร้อนในสายลงถึง 6.25 เท่า!' },
+    exp: 'เพราะ P = V·I และความร้อนสูญเสียคือ I²R การเพิ่มแรงดันจาก 24V เป็น 60V ลดกระแสลง 2.5 เท่า และลดความร้อนในสายลงถึง 6.25 เท่า.' },
   { q: 'ในโมเดล URDF ของ Unitree G1, H1-2 และ NASA Valkyrie ชิ้นส่วนใดทำหน้าที่เป็น "Root Link" (แกนตั้งต้นของทั้งร่าง)?',
     choices: ['ศีรษะ (head_link)', 'โครงเชิงกราน (pelvis)', 'ฝ่าเท้าซ้าย (left_foot)', 'ฝ่ามือขวา (right_palm)'],
     ans: 1, partId: 'pelvis_chassis',

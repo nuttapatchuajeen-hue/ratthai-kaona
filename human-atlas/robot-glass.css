@@ -1,0 +1,238 @@
+/* ═══ robot-glass.css — Liquid Crystal-Glass HUD for Robo-Atlas 3D ═══
+   Scoped strictly to body[data-atlas="robot"] so Bio-Atlas pages stay untouched. */
+
+body[data-atlas="robot"] {
+  --bg-panel: rgba(8, 18, 32, 0.34);
+  --bg-panel-alt: rgba(255, 255, 255, 0.045);
+  --bg-elev: rgba(14, 30, 50, 0.46);
+  --bg-rail: rgba(6, 15, 28, 0.28);
+  --glass: rgba(10, 22, 38, 0.26);
+  --glass-strong: rgba(10, 22, 38, 0.46);
+  --line: rgba(205, 238, 255, 0.15);
+  --line-strong: rgba(125, 242, 224, 0.30);
+}
+
+[data-theme="aurora"] body[data-atlas="robot"] {
+  --bg-panel: rgba(250, 253, 255, 0.56);
+  --bg-panel-alt: rgba(255, 255, 255, 0.46);
+  --bg-elev: rgba(255, 255, 255, 0.72);
+  --bg-rail: rgba(246, 251, 255, 0.48);
+  --glass: rgba(255, 255, 255, 0.44);
+  --glass-strong: rgba(255, 255, 255, 0.68);
+  --line: rgba(15, 58, 102, 0.13);
+}
+
+/* Soft luminous ambient backdrop behind workspace so translucent glass panels refract light */
+body[data-atlas="robot"] .workspace {
+  background:
+    radial-gradient(52% 60% at 14% 24%, rgba(56, 242, 200, 0.075) 0%, transparent 65%),
+    radial-gradient(48% 58% at 88% 28%, rgba(56, 189, 248, 0.08) 0%, transparent 65%),
+    radial-gradient(64% 64% at 50% 48%, var(--bg-canvas) 0%, var(--bg-canvas-mid) 58%, var(--bg-canvas-edge) 100%);
+}
+[data-theme="aurora"] body[data-atlas="robot"] .workspace {
+  background:
+    radial-gradient(52% 60% at 14% 24%, rgba(14, 165, 233, 0.12) 0%, transparent 65%),
+    radial-gradient(48% 58% at 88% 28%, rgba(20, 184, 166, 0.10) 0%, transparent 65%),
+    radial-gradient(64% 64% at 50% 48%, var(--bg-canvas) 0%, var(--bg-canvas-mid) 62%, var(--bg-canvas-edge) 100%);
+}
+
+/* Top bar, left rail, side panels: ultra-clear frosted crystal glass */
+body[data-atlas="robot"] .topbar {
+  background: linear-gradient(180deg, rgba(16, 32, 54, 0.46), rgba(7, 16, 30, 0.28));
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  border-bottom: 1px solid rgba(210, 242, 255, 0.14);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 6px 24px rgba(0, 0, 0, 0.22);
+}
+body[data-atlas="robot"] .rail {
+  background: linear-gradient(90deg, rgba(10, 22, 38, 0.38), rgba(6, 15, 28, 0.18));
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border-right: 1px solid rgba(210, 242, 255, 0.13);
+}
+body[data-atlas="robot"] .drawer,
+body[data-atlas="robot"] .dossier,
+body[data-atlas="robot"] .compare-pane {
+  background: linear-gradient(160deg, rgba(16, 34, 58, 0.38) 0%, rgba(7, 17, 32, 0.26) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-color: rgba(205, 240, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 18px 48px rgba(0, 0, 0, 0.32);
+}
+[data-theme="aurora"] body[data-atlas="robot"] :is(.topbar, .rail, .drawer, .dossier, .compare-pane) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.68), rgba(238, 248, 255, 0.48));
+  border-color: rgba(15, 58, 102, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 32px rgba(15, 42, 72, 0.09);
+}
+
+/* Signature Liquid-Glass Status Pill (.meta-pill) */
+body[data-atlas="robot"] .meta-pill {
+  padding: 6px 15px;
+  gap: 8px;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(195, 238, 255, 0.038) 48%,
+    rgba(56, 242, 200, 0.055) 100%);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid rgba(220, 245, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(var(--hud-rgb), 0.14),
+    0 8px 28px rgba(0, 0, 0, 0.24);
+  color: rgba(242, 250, 255, 0.95);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.018em;
+}
+[data-theme="aurora"] body[data-atlas="robot"] .meta-pill {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.74), rgba(228, 245, 255, 0.46));
+  border-color: rgba(2, 132, 199, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 8px 24px rgba(15, 42, 72, 0.10);
+  color: var(--ink);
+}
+body[data-atlas="robot"] .dot-live {
+  width: 6.5px; height: 6.5px;
+  box-shadow: 0 0 10px rgba(var(--hud-rgb), 0.92), 0 0 3px #fff;
+}
+
+/* Floating Glass Pills, Tooltip, Context Bar, Tool HUDs, Bottom Drawer */
+body[data-atlas="robot"] :is(.ctx-bar, .hover-tip, .tool-hud, .lesson-hud, .tc-drawer, .tc-mini, .search-pop, .toast) {
+  background: linear-gradient(145deg, rgba(20, 40, 68, 0.36), rgba(8, 18, 34, 0.26));
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(215, 244, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(var(--hud-rgb), 0.10),
+    0 12px 34px rgba(0, 0, 0, 0.30);
+}
+body[data-atlas="robot"] .ctx-bar {
+  padding: 4px 10px;
+  gap: 2px;
+  border-radius: 999px;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  white-space: nowrap;
+  max-width: calc(100% - 72px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body[data-atlas="robot"] .ctx-bar::-webkit-scrollbar { display: none; }
+body[data-atlas="robot"] .ctx-bar button { font-size: 11px; padding: 4px 6px; }
+body[data-atlas="robot"] .ctx-name { font-size: 11.5px; max-width: 132px; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+
+[data-theme="aurora"] body[data-atlas="robot"] :is(.ctx-bar, .hover-tip, .tool-hud, .lesson-hud, .tc-drawer, .tc-mini, .search-pop, .toast) {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(235, 247, 255, 0.56));
+  border-color: rgba(15, 58, 102, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 10px 26px rgba(15, 42, 72, 0.11);
+}
+
+/* Right Floating Glass Rail Buttons */
+body[data-atlas="robot"] #bioRightRail button {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(10, 24, 44, 0.24));
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border-color: rgba(215, 242, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+body[data-atlas="robot"] #bioRightRail button:hover,
+body[data-atlas="robot"] #bioRightRail button.on {
+  background: linear-gradient(145deg, rgba(var(--hud-rgb), 0.22), rgba(10, 26, 46, 0.28));
+  border-color: rgba(var(--hud-rgb), 0.65);
+}
+
+/* Top Nav Pills, Segmented Controls, Search Input, Micro-pills */
+body[data-atlas="robot"] :is(.mod-nav, .seg, .icon-btn, .hub-back, .tb-search input, .tz-tag, .s-link, .dos-tag) {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.065), rgba(12, 26, 44, 0.18));
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(210, 240, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+body[data-atlas="robot"] .s-link.on {
+  background: linear-gradient(135deg, rgba(var(--hud-rgb), 0.20), rgba(56, 189, 248, 0.10));
+  border-color: rgba(var(--hud-rgb), 0.56);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+[data-theme="aurora"] body[data-atlas="robot"] :is(.mod-nav, .seg, .icon-btn, .hub-back, .tb-search input, .tz-tag, .s-link, .dos-tag) {
+  background: rgba(255, 255, 255, 0.58);
+  border-color: rgba(15, 58, 102, 0.14);
+}
+
+/* Cards inside Drawer & Dossier: airy crystal-glass panes */
+body[data-atlas="robot"] :is(.sys-row, .lesson-card, .card, .sim-box) {
+  background: linear-gradient(155deg, rgba(22, 42, 70, 0.34), rgba(9, 20, 36, 0.22));
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(205, 240, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 26px -14px rgba(0, 0, 0, 0.45);
+}
+body[data-atlas="robot"] .card h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+body[data-atlas="robot"] .sys-cnt {
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(205, 240, 255, 0.16);
+}
+body[data-atlas="robot"] .kv-list li,
+body[data-atlas="robot"] .sim-m {
+  background: rgba(255, 255, 255, 0.038);
+  border-color: rgba(205, 240, 255, 0.13);
+}
+body[data-atlas="robot"] .subpart-banner {
+  background: linear-gradient(135deg, rgba(var(--hud-rgb), 0.11), rgba(56, 189, 248, 0.05));
+  border-color: rgba(var(--hud-rgb), 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+[data-theme="aurora"] body[data-atlas="robot"] :is(.sys-row, .lesson-card, .card, .sim-box) {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.74), rgba(240, 249, 255, 0.54));
+}
+
+/* Loading Card Glass */
+body[data-atlas="robot"] .ml-card {
+  background: linear-gradient(155deg, rgba(16, 34, 58, 0.54), rgba(6, 15, 28, 0.42));
+  backdrop-filter: blur(28px) saturate(175%);
+  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid rgba(210, 242, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 24px 64px rgba(0, 0, 0, 0.44);
+}
+
+/* Floating Camera Pills above Dome (.bc-transport stays transparent; only buttons are glass pills) */
+body[data-atlas="robot"] .bc-transport {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-atlas="robot"] .bc-transport button {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(10, 24, 44, 0.28));
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  border: 1px solid rgba(215, 244, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(0, 0, 0, 0.24);
+  color: rgba(236, 247, 255, 0.90);
+}
+body[data-atlas="robot"] .bc-transport button:hover {
+  background: linear-gradient(145deg, rgba(var(--hud-rgb), 0.22), rgba(10, 26, 46, 0.34));
+  border-color: rgba(var(--hud-rgb), 0.65);
+  color: #fff;
+}
+[data-theme="aurora"] body[data-atlas="robot"] .bc-transport button {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(235, 247, 255, 0.56));
+  border-color: rgba(15, 58, 102, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 14px rgba(15, 42, 72, 0.10);
+  color: var(--ink);
+}

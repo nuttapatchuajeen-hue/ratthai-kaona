@@ -5,7 +5,7 @@
    6 guided engineering lessons, 4 simulators, 3D quiz, and Human comparison!
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRobotStudio } from './robot-engine.js?v=20261225_v9';
+import { createRobotStudio } from './robot-engine.js?v=20261225_v6';
 import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);
@@ -39,7 +39,7 @@ const state = {
   animatePulse: true,
   poseMode: 'idle',
   showPowerFlow: true,
-  showLidarCones: true,
+  showLidarCones: false,
   showHumanGhost: false,
   headlampOn: true,
   stethoOn: false,
@@ -154,10 +154,10 @@ function computeTelemetry() {
 }
 
 function getZone(hz) {
-  if (hz < 45)  return { st: 'brady',    th: 'โหมดประหยัดพลังงาน (Eco)',    en: 'Eco Standby',    short: 'Eco' };
-  if (hz <= 85) return { st: 'live',     th: 'สถานะปกติ (Nominal 1kHz)',    en: 'Nominal 1kHz',   short: 'ปกติ' };
-  if (hz <= 125)return { st: 'exercise', th: 'ทำงานแรงบิดสูง (High Torque)', en: 'High Torque',    short: 'โหลดสูง' };
-  return              { st: 'tachy',     th: 'โอเวอร์ไดรฟ์ (Peak Overdrive)', en: 'Peak Overdrive', short: 'พีค' };
+  if (hz < 45)  return { st: 'brady',    th: 'โหมดประหยัดพลังงาน',    en: 'Eco Standby',    short: 'Eco' };
+  if (hz <= 85) return { st: 'live',     th: 'ทำงานปกติ · บัส 1 kHz',    en: 'Nominal 1kHz',   short: 'ปกติ' };
+  if (hz <= 125)return { st: 'exercise', th: 'ทำงานแรงบิดสูง', en: 'High Torque',    short: 'โหลดสูง' };
+  return              { st: 'tachy',     th: 'โหลดสูงสุด', en: 'Peak Overdrive', short: 'พีค' };
 }
 
 function hzToNorm(hz) { return hz <= 60 ? Math.max(-1, (hz - 60) / 40) : Math.min(1, (hz - 60) / 100); }
@@ -354,9 +354,9 @@ async function boot() {
       const meta = window.ROBO_PART_MAP[hit.partId];
       const sys = window.ROBO_SYS_MAP[meta?.system || 'chassis'];
       $('#htDot').style.background = state.dissectMode ? '#fb7185' : sys.color;
-      $('#htTh').textContent = state.dissectMode ? `✂️ ถอดชิ้นส่วน: ${meta ? meta.th : hit.zaName}` : (state.lang === 'en' ? (meta?.en || hit.zaName) : (meta?.th || hit.zaName));
+      $('#htTh').textContent = state.dissectMode ? `ถอดชิ้นส่วน: ${meta ? meta.th : hit.zaName}` : (state.lang === 'en' ? (meta?.en || hit.zaName) : (meta?.th || hit.zaName));
       const jTorque = hit.urdfMeta?.urdfJoint?.effort ? ` · ${hit.urdfMeta.urdfJoint.effort} N·m` : '';
-      $('#htEn').textContent = `${hit.zaName}${jTorque} · ${state.zoomedKey === hk ? 'คลิกซ้ำเพื่อซูมออก' : 'คลิกเพื่อซูมดูใกล้'}`;
+      $('#htEn').textContent = `${hit.zaName}${jTorque} · ${state.zoomedKey === hk ? 'คลิกซ้ำเพื่อซูมออก' : 'คลิกเพื่อดูรายละเอียด'}`;
       tip.hidden = false;
       const tipL = Math.max(8, Math.min(rect.width - tip.offsetWidth - 8, e.clientX - rect.left + 16));
       let tipT = Math.max(8, e.clientY - rect.top - 44);
@@ -547,8 +547,8 @@ async function boot() {
     engine.setPulseTint(ringCss, !state.animatePulse);
 
     const visSys = window.ROBO_SYSTEMS.filter(s => engine.getSystemVisible(s.id)).length;
-    const partCnt = engine.getActiveRig()?.parts?.length || 0;
-    $('#metaStats').textContent = `🤖 ${m.nameTh} · ${visSys}/9 ระบบ · ${m.activeDof} DOF${m.urdfJoints ? ` · ${m.urdfJoints} ข้อต่อ` : ''} (${partCnt} ชิ้น URDF)`;
+    const realCnt = engine.getActiveRig()?.urdfMeshCount || 0;
+    $('#metaStats').textContent = `${m.nameTh} · ${visSys}/9 ระบบ · ${realCnt} ชิ้นส่วนจริง · ${m.activeDof} DOF`;
     if ($('#hgTop')) $('#hgTop').textContent = m.heightCm;
 
     $('#bcLeftStat').textContent = `PWR ${tel.watts} W`;
@@ -727,21 +727,22 @@ async function boot() {
     $('#dosSysPill').textContent = sys.th;
     $('#dosSysPill').style.borderColor = sys.color;
     $('#dosSysPill').style.color = sys.color;
-    $('#dosFma').textContent = meta.code;
+    const shortTag = u?.urdfJoint?.name || (!u?.isInternal && state.selectedUrdfLink) || meta.id;
+    $('#dosFma').textContent = shortTag;
     $('#dosRegion').textContent = meta.region;
     $('#dosTh').textContent = meta.th;
     $('#dosEn').textContent = meta.en;
-    $('#dosLa').textContent = state.selectedUrdfLink ? `URDF Link: ${state.selectedUrdfLink}` : `${m.nameTh} · ${m.maker}`;
+    $('#dosLa').textContent = u?.urdfJoint ? `Joint: ${u.urdfJoint.name} · ${m.nameTh}` : `${m.nameTh} · ${m.maker}`;
 
     const sub = $('#dosSubpart');
     if (u && (u.urdfJoint || u.urdfMass)) {
       const j = u.urdfJoint;
       const bits = [];
-      if (u.urdfMass) bits.push(`มวลลิงก์จริง: <b>${u.urdfMass} kg</b>`);
+      if (u.urdfMass) bits.push(`มวล <b>${u.urdfMass} กก.</b>`);
       if (j) {
-        if (j.effort) bits.push(`แรงบิด URDF: <b>${j.effort} N·m</b>`);
-        if (j.velocity) bits.push(`ความเร็วสูงสุด: <b>${j.velocity} rad/s</b>`);
-        if (j.motor) bits.push(`มอเตอร์: <b>${j.motor}</b>`);
+        if (j.effort) bits.push(`แรงบิดสูงสุด <b>${j.effort} N·m</b>`);
+        if (j.velocity) bits.push(`ความเร็ว <b>${j.velocity} rad/s</b>`);
+        if (j.motor) bits.push(`ชุดขับ <b>${j.motor}</b>`);
       }
       sub.innerHTML = bits.join(' · ');
       sub.hidden = !bits.length;
@@ -755,17 +756,17 @@ async function boot() {
       const specItems = Object.entries(meta.specs || {}).map(([k, v]) => `<li><strong>${esc(k.toUpperCase())}</strong>${esc(v)}</li>`).join('');
       const jointBox = u?.urdfJoint ? `
         <div class="card teal">
-          <h4>ค่าข้อต่อจริงจาก URDF (${esc(m.nameTh)})</h4>
+          <h4>พารามิเตอร์ข้อต่อ · ${esc(m.nameTh)}</h4>
           <ul class="kv-list">
-            <li><strong>ชื่อข้อต่อ (Joint)</strong>${esc(u.urdfJoint.name)} (${esc(u.urdfJoint.type)})</li>
+            <li><strong>ข้อต่อ</strong>${esc(u.urdfJoint.name)} (${esc(u.urdfJoint.type)})</li>
             <li><strong>แรงบิด / ความเร็ว</strong>${u.urdfJoint.effort ?? '—'} N·m · ${u.urdfJoint.velocity ?? '—'} rad/s</li>
-            <li><strong>ช่วงมุมหมุน (Limits)</strong>${u.urdfJoint.lower != null ? (u.urdfJoint.lower * 57.296).toFixed(1) + '° ถึง ' + (u.urdfJoint.upper * 57.296).toFixed(1) + '°' : 'Continuous'}</li>
-            <li><strong>แกนหมุน (Axis)</strong>[${(u.urdfJoint.axis || [0,0,1]).join(', ')}] · มอเตอร์: ${esc(u.urdfJoint.motor || 'PMSM')}</li>
+            <li><strong>ช่วงมุมหมุน</strong>${u.urdfJoint.lower != null ? (u.urdfJoint.lower * 57.296).toFixed(1) + '° ถึง ' + (u.urdfJoint.upper * 57.296).toFixed(1) + '°' : 'Continuous'}</li>
+            <li><strong>แกนหมุน</strong>[${(u.urdfJoint.axis || [0,0,1]).join(', ')}] · มอเตอร์: ${esc(u.urdfJoint.motor || 'PMSM')}</li>
           </ul>
         </div>` : '';
       body.innerHTML = `
         <div class="card" style="--pc:${sys.color}">
-          <h4>${isCit ? 'อธิบายเข้าใจง่าย (โหมดประชาชน)' : 'รายละเอียดวิศวกรรม (โหมดวิชาการ)'}</h4>
+          <h4>${isCit ? 'คำอธิบายทั่วไป' : 'โครงสร้างและหลักการทำงาน'}</h4>
           <p>${esc(isCit ? meta.citizen : meta.overview)}</p>
         </div>
         ${jointBox}
@@ -787,7 +788,7 @@ async function boot() {
     } else if (state.dossierTab === 'physio') {
       body.innerHTML = `
         <div class="card teal">
-          <h4>จลนศาสตร์และหลักฟิสิกส์ (Kinematics & Control)</h4>
+          <h4>จลนศาสตร์และการควบคุม</h4>
           <p>${esc(meta.kinematics)}</p>
         </div>
         <div class="card">
@@ -804,10 +805,10 @@ async function boot() {
           <h4>เทียบกับกายวิภาคมนุษย์ (Bio-Atlas 3D)</h4>
           <p><strong>อวัยวะที่เทียบเคียง:</strong> ${esc(meta.bioEq)}</p>
           <p>${esc(meta.bioNote)}</p>
-          <a class="btn-sm primary" href="index.html" style="display:inline-flex;margin-top:6px">👤 เปิดดูอวัยวะจริงใน Bio-Atlas คน →</a>
+          <a class="btn-sm primary" href="index.html" style="display:inline-flex;margin-top:6px">เปิดดูอวัยวะจริงใน Bio-Atlas →</a>
         </div>
         <div class="card amber">
-          <h4>การบำรุงรักษาและข้อควรระวัง (Diagnostics)</h4>
+          <h4>การบำรุงรักษาและข้อควรระวัง</h4>
           <p>${esc(meta.maintenance)}</p>
         </div>`;
     } else if (state.dossierTab === 'etym') {
@@ -869,7 +870,7 @@ async function boot() {
         const op = engine.getSystemOpacity(s.id);
         const exp = state.expandedSys.has(s.id);
         const parts = window.ROBO_PARTS.filter(p => p.system === s.id);
-        const cnt = rig?.systemParts?.[s.id]?.length || parts.length;
+        const cnt = parts.length;
         const pills = parts.map(p => `<button type="button" class="s-link${state.selectedId === p.id ? ' on' : ''}" data-pick-part="${p.id}">${esc(p.th.split(' (')[0])}</button>`).join('');
         return `
           <div class="sys-row holo-in${vis ? ' active' : ''}" style="--pc:${s.color};--hi:${idx}">
@@ -889,12 +890,12 @@ async function boot() {
 
       body.innerHTML = `
         <div class="card teal">
-          <h4>🤖 ${esc(m.nameTh)} <span class="sys-cnt">${m.heightCm} ซม. · ${m.weightKg} กก.</span></h4>
+          <h4>${esc(m.nameTh)} <span class="sys-cnt">${m.heightCm} ซม. · ${m.weightKg} กก.</span></h4>
           <p>${esc(state.lang === 'en' ? m.summaryEn : m.summaryTh)}</p>
           <div class="sys-struct-list" style="margin-top:8px">
             <button type="button" class="s-link${state.modelId === 'g1' ? ' on' : ''}" data-sw-model="g1">Unitree G1 (43 DOF)</button>
             <button type="button" class="s-link${state.modelId === 'h1' ? ' on' : ''}" data-sw-model="h1">Unitree H1-2 (51 DOF)</button>
-            <button type="button" class="s-link${state.modelId === 'valkyrie' ? ' on' : ''}" data-sw-model="valkyrie">NASA Valkyrie R5</button>
+            <button type="button" class="s-link${state.modelId === 'valkyrie' ? ' on' : ''}" data-sw-model="valkyrie">NASA Valkyrie R5 (44 DOF)</button>
           </div>
         </div>
         ${rows}`;
@@ -932,7 +933,7 @@ async function boot() {
     }
 
     else if (state.activePanel === 'physiology') {
-      const tabs = [['power', '⚡ แรงบิด & วัตต์'], ['thermal', '🌡️ ความร้อน'], ['zmp', '⚖️ สมดุล ZMP'], ['vla', '🧠 AI & VLA']];
+      const tabs = [['power', 'แรงบิด / วัตต์'], ['thermal', 'อุณหภูมิ'], ['zmp', 'สมดุล ZMP'], ['vla', 'ความหน่วง AI']];
       const v = state.simValues[state.activeSim];
       let metricsHtml = '', ctrlsHtml = '', waveSvg = '';
 
@@ -948,23 +949,23 @@ async function boot() {
           <div class="sim-m"><small>เวลาทำงานแบต</small><b>${hrs} ชม.</b></div>
           <div class="sim-m"><small>กระแสบัส (${m.voltageV}V)</small><b>${(elecW / m.voltageV).toFixed(1)} A</b></div>`;
         ctrlsHtml = `
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>น้ำหนักบรรทุก (Payload)</span><b>${v.loadKg} kg</b></div><input type="range" min="0" max="20" step="1" value="${v.loadKg}" data-simk="loadKg"/></div>
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>น้ำหนักบรรทุก</span><b>${v.loadKg} kg</b></div><input type="range" min="0" max="20" step="1" value="${v.loadKg}" data-simk="loadKg"/></div>
           <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ความเร็วเดิน/วิ่ง</span><b>${v.speedMs.toFixed(1)} m/s</b></div><input type="range" min="0.2" max="3.5" step="0.1" value="${v.speedMs}" data-simk="speedMs"/></div>
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ความชันพื้น (Slope)</span><b>${v.slopeDeg}°</b></div><input type="range" min="0" max="20" step="1" value="${v.slopeDeg}" data-simk="slopeDeg"/></div>`;
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ความชันพื้น</span><b>${v.slopeDeg}°</b></div><input type="range" min="0" max="20" step="1" value="${v.slopeDeg}" data-simk="slopeDeg"/></div>`;
         const pts = Array.from({ length: 28 }, (_, i) => `${i * 10},${52 - Math.min(46, Math.round(12 + (elecW / m.peakW) * 32 + Math.sin(i * 0.7) * 6))}`).join(' ');
         waveSvg = `<svg viewBox="0 0 270 60" style="width:100%;height:60px"><polyline fill="none" stroke="#38f2c8" stroke-width="2" points="${pts}"/></svg>`;
       } else if (state.activeSim === 'thermal') {
         const heatW = Math.round(85 + (v.dutyPct / 100) * (m.peakW * 0.16));
         const coolW = Math.round(60 + (v.fanPct / 100) * 320);
         const statorC = Math.round(v.ambientC + (heatW / Math.max(60, coolW)) * 42);
-        const derate = statorC > 90 ? '⚠️ Thermal Derating (ลดกำลัง 30%)' : statorC > 75 ? '🟡 อุ่นสูง — พัดลมเร่งรอบ' : '🟢 อุณหภูมิปกติ';
+        const derate = statorC > 90 ? 'จำกัดกำลังจากความร้อน (Thermal Derating 30%)' : statorC > 75 ? 'อุณหภูมิสูง — พัดลมเร่งรอบ' : 'อุณหภูมิปกติ';
         metricsHtml = `<div class="sim-m"><small>อุณหภูมิขดลวด</small><b>${statorC} °C</b></div>
           <div class="sim-m"><small>ความร้อนสะสม</small><b>${heatW} W</b></div>
           <div class="sim-m"><small>การระบายลม</small><b>${coolW} W</b></div>
           <div class="sim-m"><small>สถานะ</small><b>${statorC > 90 ? 'DERATE' : 'OK'}</b></div>`;
         ctrlsHtml = `
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>อุณหภูมิห้อง (Ambient)</span><b>${v.ambientC} °C</b></div><input type="range" min="10" max="45" value="${v.ambientC}" data-simk="ambientC"/></div>
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ภาระงานต่อเนื่อง (Duty)</span><b>${v.dutyPct}%</b></div><input type="range" min="15" max="100" value="${v.dutyPct}" data-simk="dutyPct"/></div>
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>อุณหภูมิแวดล้อม</span><b>${v.ambientC} °C</b></div><input type="range" min="10" max="45" value="${v.ambientC}" data-simk="ambientC"/></div>
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ภาระงานต่อเนื่อง</span><b>${v.dutyPct}%</b></div><input type="range" min="15" max="100" value="${v.dutyPct}" data-simk="dutyPct"/></div>
           <div class="sim-ctrl"><div class="sim-ctrl-top"><span>รอบพัดลมระบายความร้อน</span><b>${v.fanPct}%</b></div><input type="range" min="20" max="100" value="${v.fanPct}" data-simk="fanPct"/></div>
           <p style="font-size:11.5px;margin:6px 0 0">${derate}</p>`;
         waveSvg = `<svg viewBox="0 0 270 60" style="width:100%;height:60px"><rect x="8" y="22" width="${Math.min(254, statorC * 2.2)}" height="16" rx="8" fill="${statorC > 85 ? '#fb7185' : '#38bdf8'}"/></svg>`;
@@ -976,9 +977,9 @@ async function boot() {
           <div class="sim-m"><small>สถานะการทรงตัว</small><b>${marginCm > 3 ? 'STABLE' : marginCm > 0 ? 'MARGINAL' : 'FALL RISK'}</b></div>
           <div class="sim-m"><small>ลูปชดเชย WBC</small><b>1,000 Hz</b></div>`;
         ctrlsHtml = `
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>จุดศูนย์ถ่วงเยื้อง (CoM Shift)</span><b>${v.comShiftCm} cm</b></div><input type="range" min="0" max="10" step="0.5" value="${v.comShiftCm}" data-simk="comShiftCm"/></div>
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ความชันพื้น (Slope)</span><b>${v.slopeDeg}°</b></div><input type="range" min="0" max="18" value="${v.slopeDeg}" data-simk="slopeDeg"/></div>
-          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>จังหวะก้าว (Cadence)</span><b>${v.cadence} ก้าว/นาที</b></div><input type="range" min="40" max="150" value="${v.cadence}" data-simk="cadence"/></div>`;
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ระยะเยื้องศูนย์ถ่วง CoM</span><b>${v.comShiftCm} cm</b></div><input type="range" min="0" max="10" step="0.5" value="${v.comShiftCm}" data-simk="comShiftCm"/></div>
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>ความชันพื้น</span><b>${v.slopeDeg}°</b></div><input type="range" min="0" max="18" value="${v.slopeDeg}" data-simk="slopeDeg"/></div>
+          <div class="sim-ctrl"><div class="sim-ctrl-top"><span>จังหวะก้าวเดิน</span><b>${v.cadence} ก้าว/นาที</b></div><input type="range" min="40" max="150" value="${v.cadence}" data-simk="cadence"/></div>`;
         waveSvg = `<svg viewBox="0 0 270 60" style="width:100%;height:60px"><rect x="45" y="18" width="180" height="24" rx="12" fill="none" stroke="#2dd4bf" stroke-dasharray="4 3"/><circle cx="${Math.max(52, Math.min(218, 135 + v.comShiftCm * 9))}" cy="30" r="8" fill="${marginCm > 2 ? '#38f2c8' : '#fb7185'}"/></svg>`;
       } else {
         const latMs = +(4.2 + (v.paramsB * (v.quantBit / 16)) * 5.8 + 1000 / Math.max(10, v.sensorHz) * 0.25).toFixed(1);
@@ -1049,8 +1050,8 @@ async function boot() {
         <div class="card">
           <h4>คะแนนสะสม: ${state.quizScore.ok} / ${state.quizScore.total}</h4>
           <div class="sys-struct-list" style="margin-top:6px">
-            <button type="button" class="s-link${state.quizMode === 'id3d' ? ' on' : ''}" data-qmode="id3d">🎯 จิ้มชิ้นส่วนบน 3D</button>
-            <button type="button" class="s-link${state.quizMode === 'case' ? ' on' : ''}" data-qmode="case">📋 โจทย์วิศวกรรม</button>
+            <button type="button" class="s-link${state.quizMode === 'id3d' ? ' on' : ''}" data-qmode="id3d">ระบุตำแหน่งบน 3D</button>
+            <button type="button" class="s-link${state.quizMode === 'case' ? ' on' : ''}" data-qmode="case">โจทย์วิศวกรรม</button>
           </div>
         </div>
         ${state.quizMode === 'id3d' ? `
@@ -1076,13 +1077,13 @@ async function boot() {
     }
 
     else if (state.activePanel === 'reference') {
-      const cmp = window.ROBO_BIO_COMPARE.map(r => `<li><strong>👤 ${esc(r.bio)}</strong>🤖 ${esc(r.robo)}</li>`).join('');
+      const cmp = window.ROBO_BIO_COMPARE.map(r => `<li><strong>มนุษย์: ${esc(r.bio)}</strong>หุ่นยนต์: ${esc(r.robo)}</li>`).join('');
       const gls = window.ROBO_GLOSSARY.map(g => `<li><strong>${esc(g.term)}</strong>${esc(g.desc)}</li>`).join('');
       body.innerHTML = `
         <div class="card teal">
           <h4>เทียบระบบร่างกายคน ↔ หุ่นยนต์ฮิวแมนนอยด์</h4>
           <ul class="kv-list">${cmp}</ul>
-          <a class="btn-sm primary btn-full" href="index.html" style="margin-top:9px">👤 สลับไปดูร่างกายมนุษย์ (Bio-Atlas 3D) →</a>
+          <a class="btn-sm primary btn-full" href="index.html" style="margin-top:9px">สลับไปยังกายวิภาคมนุษย์ (Bio-Atlas 3D) →</a>
         </div>
         <div class="card">
           <h4>พจนานุกรมวิศวกรรมหุ่นยนต์</h4>
@@ -1112,7 +1113,7 @@ async function boot() {
     if (ok) state.quizScore.ok++;
     persist();
     const fb = $('#quizFeedback');
-    if (fb) fb.innerHTML = `<p style="margin-top:8px;font-weight:700;color:${ok ? '#38f2c8' : '#fb7185'}">${ok ? '✅ ถูกต้อง! ชี้ถูกจุดเป๊ะ' : `❌ ยังไม่ใช่ — คำตอบคือ ${esc(state.quizCurrent.th)}`}</p>`;
+    if (fb) fb.innerHTML = `<p style="margin-top:8px;font-weight:700;color:${ok ? '#38f2c8' : '#fb7185'}">${ok ? 'ถูกต้อง' : `ยังไม่ตรง — คำตอบคือ ${esc(state.quizCurrent.th)}`}</p>`;
     selectPart(state.quizCurrent.id, true);
   }
   function answerQuizCase(idx, container) {
@@ -1129,7 +1130,7 @@ async function boot() {
       else if (i === idx && !ok) b.classList.add('wrong');
     });
     const fb = $('#quizFeedback');
-    if (fb) fb.innerHTML = `<div class="card ${ok ? 'teal' : 'crimson'}" style="margin-top:8px"><p><strong>${ok ? '✅ ถูกต้อง!' : '❌ คำตอบที่ถูกคือข้อ ' + (q.ans + 1)}</strong> ${esc(q.exp)}</p></div>`;
+    if (fb) fb.innerHTML = `<div class="card ${ok ? 'teal' : 'crimson'}" style="margin-top:8px"><p><strong>${ok ? 'ถูกต้อง · ' : 'คำตอบที่ถูกคือข้อ ' + (q.ans + 1)}</strong> ${esc(q.exp)}</p></div>`;
     if (q.partId) focusPart(q.partId);
   }
 
@@ -1158,7 +1159,7 @@ async function boot() {
     $('#lhPrompt').textContent = st.prompt;
     $('#lhDots').innerHTML = l.steps.map((_, i) => `<i class="${i === state.lessonStep ? 'on' : ''}"></i>`).join('');
     $('#lhPrev').disabled = state.lessonStep === 0;
-    $('#lhNext').textContent = state.lessonStep === l.steps.length - 1 ? 'จบบทเรียน ✓' : 'ถัดไป →';
+    $('#lhNext').textContent = state.lessonStep === l.steps.length - 1 ? 'เสร็จสิ้น' : 'ถัดไป →';
     hud.hidden = false;
   }
   $('#lhClose').onclick = () => { $('#lessonHud').hidden = true; state.lessonId = null; window.ROBO_SYSTEMS.forEach(s => engine.setSystemVisible(s.id, true)); syncHudStatus(); };
@@ -1167,7 +1168,7 @@ async function boot() {
     const l = window.ROBO_LESSONS.find(x => x.id === state.lessonId);
     if (!l) return;
     if (state.lessonStep < l.steps.length - 1) { state.lessonStep++; renderLessonStep(); }
-    else { state.completedLessons.add(l.id); persist(); $('#lhClose').click(); toast('เรียนจบบทเรียนแล้ว ✓'); }
+    else { state.completedLessons.add(l.id); persist(); $('#lhClose').click(); toast('จบบทเรียนแล้ว'); }
   };
 
   /* ── 3D Slicing Plane + Synchronized CAD / Thermal IR / FEA Split Pane ── */
@@ -1294,8 +1295,8 @@ async function boot() {
         const sys = window.ROBO_SYS_MAP[p.system];
         return `<button type="button" class="sp-item" data-sp-part="${p.id}">
           <i class="sp-dot" style="background:${sys.color}"></i>
-          <span class="sp-main"><b>${esc(p.th)}</b><span>${esc(p.en)} · เทียบ: ${esc(p.bioEq.split(' (')[0])}</span></span>
-          <span class="sp-tag">${esc(p.code)}</span>
+          <span class="sp-main"><b>${esc(p.th)}</b><span>${esc(p.en)}</span></span>
+          <span class="sp-tag">${esc(sys.shortEn)}</span>
         </button>`;
       }).join('');
     }
@@ -1409,7 +1410,7 @@ async function boot() {
   };
   $('#btnLidarCones').onclick = () => { state.showLidarCones = !state.showLidarCones; engine.setLidarCones(state.showLidarCones); syncHudStatus(); };
   $('#btnArmorGhost').onclick = () => {
-    engine.setSystemOpacity('armor', engine.getSystemOpacity('armor') < 70 ? 98 : 32);
+    engine.setSystemOpacity('armor', engine.getSystemOpacity('armor') < 70 ? 98 : 22);
     syncHudStatus(); if (state.activePanel === 'systems') renderDrawer();
   };
   $('#btnUnhideAll').onclick = () => { engine.unhideAll(); state.dissectStack = []; syncDissectHud(); toast('คืนชิ้นส่วนทั้งหมดแล้ว'); };
