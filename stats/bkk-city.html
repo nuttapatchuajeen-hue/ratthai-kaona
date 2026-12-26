@@ -2557,7 +2557,7 @@
   /* Center Map Actions: Mode Switcher + Filter Chips */
   .header-actions {
     order: 3;
-    flex: 0 1 auto;
+    flex: none; /* ห้ามหด: ถ้าหด ปุ่มข้างในจะล้นไปทับปุ่มธีม/ภาษา — ให้ช่องค้นหาหดแทน */
     margin-left: 0;
     display: flex;
     align-items: center;
@@ -2826,6 +2826,11 @@
     .search-wrapper { flex: 1 1 150px; min-width: 135px; max-width: 215px; }
     .header .chip { padding: 0 9px; gap: 5px; font-size: 11px; }
     .view-mode-btn { padding: 0 9px; font-size: 11px; }
+  }
+  /* 1b. ภาษาอังกฤษที่ 1120–1239px: คำยาวกว่าไทย ซ่อนตัวเลขบนชิปและย่อชื่อเว็บ ให้ยังอยู่แถวเดียวโดยปุ่มไม่ทับกัน */
+  @media (min-width: 1120px) and (max-width: 1239px) {
+    html[lang="en"] .header .chip-count { display: none; }
+    html[lang="en"] .brand-title { font-size: 15px; }
   }
 
   /* 2. Split-Screen Desktop / Tablet (600px – 1119px, incl. 740px): Balanced 2-row glass header!
