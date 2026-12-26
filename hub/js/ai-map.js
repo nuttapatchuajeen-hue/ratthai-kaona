@@ -10,10 +10,13 @@
 
    ⚠ TOOLS[].parts ใส่เฉพาะที่ "ตรวจได้" เท่านั้น — จากโค้ด ประวัติ git หรือบันทึกของผู้จัดทำเอง
      memo: 1 = มีโลโก้อยู่ในโฟลเดอร์ "ทั้งหมดที่ ใช้ AI เทำเว็บ โครงสร้าง" ที่ผู้จัดทำเก็บไว้ (มิ.ย. 2569)
-     Antigravity = นับจากสรุปงาน (walkthrough) ในเครื่องที่อ้างไฟล์ของเว็บนี้ 36 งาน (นับ 12 ธ.ค. 2569)
+     Antigravity = สรุปงาน (walkthrough) ในเครื่องที่อ้างไฟล์ของเว็บนี้ 36 งาน (ส.ค.–ต.ค. 2569)
+                   กับงานที่เขียนไฟล์ของเว็บนี้อีก 11 งาน (12–22 ธ.ค. 2569) · นับ 25 ธ.ค. 2569
      ตัวที่ไม่มี parts การ์ดจะบอกตรง ๆ ว่ายังไม่ได้ระบุว่าใช้กับส่วนไหน
      ถ้ารู้แล้วว่าตัวไหนใช้ทำอะไร เติม parts: ['hub', …] และ fact: 'ข้อความ' ได้เลย
-   ⚠ ตัวเลข commit นับเมื่อ 12 ธ.ค. 2569 — commit ที่มี Co-Authored-By: Claude หรือผู้เขียนเป็น Claude
+   ⚠ ตัวเลข commit นับเมื่อ 25 ธ.ค. 2569 (ถึง d37bbce) — commit ที่มี Co-Authored-By: Claude หรือผู้เขียนเป็น Claude
+     นับใหม่: git log HEAD --pretty='%an|%ae|%(trailers:key=Co-Authored-By,valueonly,separator=%x3B)' -- <ไฟล์ของส่วนนั้น>
+     แล้วนับบรรทัดที่มีคำว่า claude ต่อบรรทัดทั้งหมด (ยอดรวมทั้งเว็บ = ไม่ใส่ชื่อไฟล์)
      ข้อความไทยทุกบรรทัดมีคำแปลใน i18n/en/hub.js (แก้ที่นี่แล้วต้องแก้ที่นั่นด้วย)
    ============================================================================ */
 (function () {
@@ -46,28 +49,31 @@
   ];
 
   var PARTS = [
-    { id: 'hub',       short: 'หน้าแรก',     name: 'หน้าแรกและเกี่ยวกับเรา',   icon: 'i:house',        url: 'index.html',              c: [33, 79] },
-    { id: 'structure', short: 'โครงสร้างรัฐ', name: 'แผนผังโครงสร้างรัฐ',       icon: 'i:network',      url: '../structure.html',       c: [45, 69] },
-    { id: 'election',  short: 'เลือกตั้ง',     name: 'ผลเลือกตั้งและ ส.ส.',      icon: 'i:vote',         url: '../election/index.html',  c: [70, 106] },
-    { id: 'cabinet',   short: 'ครม.',        name: 'ชุดคณะรัฐมนตรี',          icon: 'i:landmark',     url: '../cabinet/index.html',   c: [15, 31] },
-    { id: 'stats',     short: 'สถิติ',        name: 'ข้อมูลสถิติ',              icon: 'i:chart-column', url: '../stats/index.html',     c: [20, 39] },
-    { id: 'explore',   short: 'ข้อมูลโลก',    name: 'ศูนย์ข้อมูลโลก',           icon: 'i:globe',        url: '../stats/explore.html',   c: [68, 104] },
-    { id: 'bkk',       short: 'กทม. 3 มิติ',  name: 'แผนที่กรุงเทพฯ 3 มิติ',    icon: 'i:building-2',   url: '../stats/bkk-city.html',  c: [55, 92] },
-    { id: 'solar',     short: 'ระบบสุริยะ',   name: 'แผนที่ระบบสุริยะ',         icon: 'i:satellite',    url: '../solar-atlas/index.html', c: [19, 37] },
-    { id: 'ask',       short: 'ผู้ช่วย AI',   name: 'ปุ่มผู้ช่วย AI',            icon: 'i:bot',          where: 'ปุ่มลอยด้านล่างของจอ มีเกือบทุกหน้าของเว็บ', c: [18, 27] },
-    { id: 'lang',      short: 'TH | EN',     name: 'ระบบสลับภาษาไทยและอังกฤษ', icon: 'lang',           where: 'ปุ่ม TH | EN บนเมนูของทุกหน้า', c: [10, 16] }
+    { id: 'hub',       short: 'หน้าแรก',     name: 'หน้าแรกและเกี่ยวกับเรา',   icon: 'i:house',        url: 'index.html',              c: [52, 100] },
+    { id: 'structure', short: 'โครงสร้างรัฐ', name: 'แผนผังโครงสร้างรัฐ',       icon: 'i:network',      url: '../structure.html',       c: [49, 74] },
+    { id: 'election',  short: 'เลือกตั้ง',     name: 'ผลเลือกตั้งและ ส.ส.',      icon: 'i:vote',         url: '../election/index.html',  c: [81, 119] },
+    { id: 'cabinet',   short: 'ครม.',        name: 'ชุดคณะรัฐมนตรี',          icon: 'i:landmark',     url: '../cabinet/index.html',   c: [23, 40] },
+    { id: 'stats',     short: 'สถิติ',        name: 'ข้อมูลสถิติ',              icon: 'i:chart-column', url: '../stats/index.html',     c: [24, 43] },
+    { id: 'explore',   short: 'ข้อมูลโลก',    name: 'ศูนย์ข้อมูลโลก',           icon: 'i:globe',        url: '../stats/explore.html',   c: [78, 116] },
+    { id: 'bkk',       short: 'กทม. 3 มิติ',  name: 'แผนที่กรุงเทพฯ 3 มิติ',    icon: 'i:building-2',   url: '../stats/bkk-city.html',  c: [62, 99] },
+    { id: 'solar',     short: 'ระบบสุริยะ',   name: 'แผนที่ระบบสุริยะ',         icon: 'i:satellite',    url: '../solar-atlas/index.html', c: [22, 40] },
+    { id: 'bio',       short: 'Bio-Atlas',   name: 'Bio-Atlas กายวิภาคและหุ่นยนต์', icon: 'i:heart',      url: '../human-atlas/index.html', c: [9, 12] },
+    { id: 'more',      short: '3 มิติอื่น ๆ', name: 'งาน 3 มิติอื่น ๆ',          icon: 'i:layers',       url: '#others', where: 'B-2 ซูมไม่รู้จบ · ORBITAL · รถถังสไนเปอร์ · คอนโด 35 ชั้น · ช้างศึก 3D', c: [5, 7] },
+    { id: 'ask',       short: 'ผู้ช่วย AI',   name: 'ปุ่มผู้ช่วย AI',            icon: 'i:bot',          where: 'ปุ่มลอยด้านล่างของจอ มีเกือบทุกหน้าของเว็บ', c: [23, 33] },
+    { id: 'lang',      short: 'TH | EN',     name: 'ระบบสลับภาษาไทยและอังกฤษ', icon: 'lang',           where: 'ปุ่ม TH | EN บนเมนูของทุกหน้า', c: [28, 37] }
   ];
   var ALL = PARTS.map(function (p) { return p.id; });
-  var PAGES = ALL.slice(0, 8);
+  var PAGES = ALL.slice(0, 10);                 // ทุกหน้า (ไม่รวมปุ่มผู้ช่วย AI กับระบบสองภาษา)
+  var MAIN = ALL.slice(0, 8);                   // หน้าหลัก ไม่รวม Bio-Atlas กับงาน 3 มิติอื่น ๆ
 
   // vb = กรอบตัดเฉพาะสัญลักษณ์จากไฟล์โลโก้ที่มีตัวหนังสือติดมาด้วย [x, y, กว้าง, สูง, กว้างไฟล์, สูงไฟล์]
   var TOOLS = [
     { id: 'claude', role: 'code', k: 'ai', name: 'Claude', by: 'Anthropic', img: 'ai-claude-symbol.png', url: 'https://claude.ai/',
-      desc: 'ผู้ช่วย AI จาก Anthropic สำหรับวิเคราะห์ข้อมูลและเขียนโค้ด', share: [270, 403], paid: 1, parts: ALL },
+      desc: 'ผู้ช่วย AI จาก Anthropic สำหรับวิเคราะห์ข้อมูลและเขียนโค้ด', share: [342, 495], paid: 1, parts: ALL },
     { id: 'codex', role: 'code', k: 'ai', name: 'OpenAI Codex', by: 'OpenAI', img: 'ai-codex.png', url: 'https://openai.com/codex/',
       desc: 'เอเจนต์ช่วยเขียนและปรับปรุงโค้ดอัตโนมัติจาก OpenAI', memo: 1, parts: ['structure'] },
     { id: 'antigravity', role: 'code', k: 'ai', paid: 1, name: 'Google Antigravity', by: 'Google', img: 'ai-antigravity.png', url: 'https://antigravity.google/',
-      desc: 'ระบบ Agentic AI สำหรับออกแบบและพัฒนาเว็บอย่างครบวงจร', fact: 'มีสรุปงานที่ทำกับไฟล์ของเว็บนี้ 36 งาน (ส.ค.–ต.ค. 2569)', parts: ALL.slice(0, 9) },
+      desc: 'ระบบ Agentic AI สำหรับออกแบบและพัฒนาเว็บอย่างครบวงจร', fact: 'มีสรุปงานที่ทำกับไฟล์ของเว็บนี้ 36 งาน (ส.ค.–ต.ค. 2569) และอีก 11 งานช่วง 12–22 ธ.ค. 2569 รวมถึง Bio-Atlas รุ่นแรก', parts: ALL },
     { id: 'manus', role: 'code', k: 'ai', name: 'Manus AI', by: 'Manus', img: 'ai-manus.svg', dark: 1, url: 'https://manus.im/',
       desc: 'Autonomous AI Agent สำหรับวางแผนและทำงานหลายขั้นตอน', memo: 1, parts: ['structure'] },
     { id: 'hermes', role: 'code', k: 'ai', name: 'Hermes', by: 'Nous Research', img: 'ai-hermes.png', url: 'https://nousresearch.com/',
@@ -93,29 +99,43 @@
     { id: 'figma', role: 'visual', k: 'tool', name: 'Figma', by: 'Figma', glyph: 'figma', url: 'https://www.figma.com/',
       desc: 'เครื่องมือออกแบบหน้าจอและร่างหน้าเว็บ' },
     { id: 'blender', role: 'visual', k: 'tool', name: 'Blender', by: 'Blender Foundation', img: 'dev-blender.png', url: 'https://www.blender.org/',
-      desc: 'โปรแกรมปั้นโมเดล 3 มิติ', fact: 'ใช้ปั้นแลนด์มาร์กและสถานีรถไฟฟ้าในแผนที่กรุงเทพฯ', parts: ['bkk'] },
+      desc: 'โปรแกรมปั้นโมเดล 3 มิติ', fact: 'ใช้ปั้นแลนด์มาร์กและสถานีรถไฟฟ้าในแผนที่กรุงเทพฯ กับชั้นไขมันใน Bio-Atlas', parts: ['bkk', 'bio'] },
 
     { id: 'youtube', role: 'idea', k: 'src', name: 'YouTube', glyph: 'youtube', url: 'https://www.youtube.com/', credits: 'ytdev',
       desc: 'วิดีโอสอนเขียนเว็บ ความรู้ และข่าว', fact: 'หน้าเครดิตรวมช่องที่ให้ความรู้และไอเดียไว้ 67 ช่อง และเว็บนี้ฝังวิดีโอไว้ในหน้าวิดีโอกับหน้าเลือกตั้ง', parts: ['hub', 'election'] },
     { id: 'facebook', role: 'idea', k: 'src', name: 'Facebook', glyph: 'facebook', url: 'https://www.facebook.com/groups/claudethailand', credits: 'ytdev',
       desc: 'กลุ่มและโพสต์ที่แบ่งปันไอเดียทำเว็บ', fact: 'โปรเจกต์ PHATTRA ในกลุ่ม Claude Thailand Community เป็นต้นแบบแนวคิดของแผนที่กรุงเทพฯ', parts: ['bkk'] },
-    { id: 'observable', role: 'idea', k: 'src', name: 'Observable', glyph: 'observable', url: 'https://observablehq.com/',
+    { id: 'observable', role: 'idea', k: 'src', name: 'Observable', glyph: 'observable', url: 'https://observablehq.com/', credits: 'ytdev',
       desc: 'เว็บรวมโน้ตบุ๊กกราฟและแผนที่ที่เปิดโค้ดให้ดู', fact: 'ศูนย์ข้อมูลโลกพอร์ตโค้ดและดัดแปลงแนวคิดมาจากโน้ตบุ๊กที่นี่', parts: ['explore'] },
     { id: 'twentyfirst', role: 'idea', k: 'src', name: '21st.dev', src: '../election/credits_assets/dev_21st.svg', url: 'https://21st.dev/', credits: 'ytdev',
       desc: 'คลังชิ้นส่วนหน้าเว็บสำหรับนักออกแบบ', fact: 'ต้นแบบของปุ่มสลับโหมดมืดและสว่าง แถบเมนูซ้าย และกรอบไอคอน', parts: ['structure', 'election', 'cabinet', 'stats', 'explore'] },
-    { id: 'mog', role: 'idea', k: 'src', name: 'machineryofgovernment.uk', glyph: 'mog', url: 'https://machineryofgovernment.uk/',
+    { id: 'mog', role: 'idea', k: 'src', name: 'machineryofgovernment.uk', glyph: 'mog', url: 'https://machineryofgovernment.uk/', credits: 'ytdev',
       desc: 'แผนผังโครงสร้างรัฐบาลของสหราชอาณาจักร', fact: 'ต้นแบบของผังวงกลมที่กดแล้วหมุน ทั้งหน้าโครงสร้างรัฐและแผนที่นี้', parts: ['structure', 'hub'] },
-    { id: 'getdesign', role: 'idea', k: 'src', name: 'getdesign.md', glyph: 'getdesign', url: 'https://getdesign.md/',
+    { id: 'getdesign', role: 'idea', k: 'src', name: 'getdesign.md', glyph: 'getdesign', url: 'https://getdesign.md/', credits: 'ytdev',
       desc: 'คลังตัวอย่างระบบออกแบบของเว็บดัง', fact: 'ต้นแบบของตารางรายชื่อในหน้าบัญชีรายชื่อและหน้าคณะกรรมาธิการ', parts: ['election'] },
 
     { id: 'nasa', role: 'data', k: 'src', name: 'NASA', glyph: 'nasa', url: 'https://www.nasa.gov/', credits: 'nasa',
-      desc: 'ข้อมูลเปิดด้านอวกาศและภูมิอากาศ', fact: 'ใช้โมเดลยานอวกาศ อุณหภูมิผิวโลก และฝนจากดาวเทียม', parts: ['solar', 'explore', 'bkk'] },
+      desc: 'ข้อมูลเปิดด้านอวกาศและภูมิอากาศ', fact: 'ใช้โมเดลยานอวกาศ ดาวเทียม และหุ่นยนต์ Valkyrie อุณหภูมิผิวโลก และฝนจากดาวเทียม', parts: ['solar', 'explore', 'bkk', 'bio'] },
+    { id: 'celestrak', role: 'data', k: 'src', name: 'CelesTrak', by: 'T.S. Kelso', glyph: 'celestrak', url: 'https://celestrak.org/', credits: 'nasa',
+      desc: 'เว็บเผยแพร่ข้อมูลวงโคจรของดาวเทียมที่โคจรรอบโลก', fact: 'ใช้คำนวณตำแหน่งดาวเทียม 35 ดวงกับฝูงสตาร์ลิงก์ในแผนที่ระบบสุริยะ และหน้าดาวเทียมในศูนย์ข้อมูลโลก', parts: ['solar', 'explore'] },
+    { id: 'osm', role: 'data', k: 'src', name: 'OpenStreetMap', glyph: 'osm', url: 'https://www.openstreetmap.org/', credits: 'bkkcity',
+      desc: 'แผนที่โลกที่อาสาสมัครช่วยกันทำ ใช้ได้ฟรีเมื่อให้เครดิต', fact: 'เป็นฐานของแผนที่กรุงเทพฯ ทั้งอาคาร ถนน รถไฟฟ้า ทางด่วน และที่เที่ยว', parts: ['bkk'] },
+    { id: 'zanatomy', role: 'data', k: 'src', name: 'Z-Anatomy', by: 'Gauthier Kervyn · Lluís Vinent', glyph: 'zanatomy', url: 'https://www.z-anatomy.com/', credits: 'bioatlas',
+      desc: 'แบบจำลองกายวิภาคมนุษย์ 3 มิติแบบเปิด ต่อยอดจาก BodyParts3D ของญี่ปุ่น', fact: 'เป็นร่างกายหลักของ Bio-Atlas รวม 2,827 โครงสร้าง', parts: ['bio'] },
+    { id: 'hra', role: 'data', k: 'src', name: 'Human Reference Atlas', by: 'HuBMAP', glyph: 'hra', url: 'https://humanatlas.io/', credits: 'bioatlas',
+      desc: 'แบบอ้างอิงอวัยวะมนุษย์ 3 มิติจากโครงการวิจัย HuBMAP', fact: 'ใช้อวัยวะจริงของผู้หญิงในโหมดหญิงของ Bio-Atlas', parts: ['bio'] },
+    { id: 'rcsb', role: 'data', k: 'src', name: 'RCSB PDB', by: 'RCSB', glyph: 'rcsb', url: 'https://www.rcsb.org/', credits: 'bioatlas',
+      desc: 'คลังโครงสร้าง 3 มิติของโปรตีนและไวรัสระดับอะตอม', fact: 'หน้าไวรัสและชีวโมเลกุลโหลดโครงสร้าง 20 แบบจากที่นี่', parts: ['bio'] },
+    { id: 'smithsonian', role: 'data', k: 'src', name: 'Smithsonian 3D', by: 'Smithsonian Institution', glyph: 'smithsonian', url: 'https://3d.si.edu/', credits: 'bioatlas',
+      desc: 'คลังสแกน 3 มิติของสถาบันสมิธโซเนียน', fact: 'ใช้สแกน 7 ชิ้นในหน้าสิ่งมีชีวิต เช่น โครงกระดูกไทรเซราทอปส์กับแมมมอธ', parts: ['bio'] },
+    { id: 'unitree', role: 'data', k: 'src', name: 'Unitree Robotics', by: 'Unitree', glyph: 'unitree', url: 'https://github.com/unitreerobotics/unitree_ros', credits: 'bioatlas',
+      desc: 'ผู้ผลิตหุ่นยนต์ที่เปิดไฟล์โมเดลของหุ่นให้ใช้', fact: 'ใช้โมเดลจริงของรุ่น G1 กับ H1-2 ในหน้าหุ่นยนต์', parts: ['bio'] },
     { id: 'gdcatalog', role: 'data', k: 'src', name: 'GD Catalog', src: '../election/credits_assets/gov_gdcatalog.png', vb: [5, 5, 52, 52, 65, 60], url: 'https://gdcatalog.go.th/', credits: 'opendata',
       desc: 'ระบบบัญชีข้อมูลภาครัฐ รวมรายการชุดข้อมูลเปิดของหน่วยงาน', fact: 'ใช้ชุดข้อมูลงบประมาณรายหน่วยงานและข้อมูลขนส่งทางบก', parts: ['structure', 'explore'] },
     { id: 'dga', role: 'data', k: 'src', name: 'data.go.th', by: 'DGA', src: '../election/credits_assets/gov_dga.png', vb: [5, -16, 80, 80, 90, 55], url: 'https://data.go.th/', credits: 'opendata',
       desc: 'ศูนย์กลางข้อมูลเปิดภาครัฐ ดูแลโดยสำนักงานพัฒนารัฐบาลดิจิทัล', fact: 'หน้าข้อมูลสถิติดึงรายการชุดข้อมูลจากที่นี่ หน้าโครงสร้างรัฐใช้ข้อมูลกำลังคน และแผนที่กรุงเทพฯ ใช้ข้อมูลรอยเลื่อน', parts: ['stats', 'structure', 'bkk'] },
     { id: 'wikipedia', role: 'data', k: 'src', name: 'Wikipedia', glyph: 'wikipedia', url: 'https://th.wikipedia.org/', credits: 'opendata',
-      desc: 'สารานุกรมเสรีที่ทุกคนช่วยกันเขียน', fact: 'ใช้ประวัติบุคคล รายชื่อ ส.ส. และผลเลือกตั้งในอดีต', parts: ['election', 'cabinet', 'structure'] },
+      desc: 'สารานุกรมเสรีที่ทุกคนช่วยกันเขียน', fact: 'ใช้ประวัติบุคคล รายชื่อ ส.ส. ผลเลือกตั้งในอดีต และคำอธิบายอวัยวะใน Bio-Atlas', parts: ['election', 'cabinet', 'structure', 'bio'] },
     { id: 'nacc', role: 'data', k: 'src', name: 'Zero Tolerance', by: 'NACC', src: '../election/credits_assets/gov_zero_tolerance.png', vb: [2, -18, 101, 101, 105, 65], url: 'https://www.nacc.go.th/', credits: 'opendata',
       desc: 'โครงการคนไทยไม่ทนต่อการทุจริตของสำนักงาน ป.ป.ช.', fact: 'ใช้สถิติคำกล่าวหาและคดีทุจริตในหน้าโครงสร้างรัฐ', parts: ['structure'] },
     { id: 'actai', role: 'data', k: 'src', name: 'ACT Ai', src: '../election/credits_assets/gov_act_ai.png', vb: [9.5, 12.7, 32, 32, 152, 52], url: 'https://actai.co/', credits: 'opendata',
@@ -131,9 +151,15 @@
       desc: 'กำหนดการจัดวาง สี และการเคลื่อนไหวของหน้าเว็บ', parts: PAGES },
     { id: 'js', role: 'web', k: 'tool', name: 'JavaScript', img: 'dev-javascript.svg', url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
       desc: 'ทำให้แผนที่ กราฟ และปุ่มต่าง ๆ ตอบสนองเมื่อกด', parts: ALL },
-    { id: 'd3', role: 'web', k: 'tool', name: 'D3.js', img: 'dev-d3.svg', url: 'https://d3js.org/',
+    { id: 'd3', role: 'web', k: 'tool', name: 'D3.js', img: 'dev-d3.svg', url: 'https://d3js.org/', credits: 'libs',
       desc: 'ไลบรารีวาดกราฟและแผนที่จากข้อมูล', fact: 'ใช้วาดลูกโลกที่หน้าแรก กับแผนที่และกราฟในศูนย์ข้อมูลโลก', parts: ['hub', 'explore'] },
-    { id: 'fonts', role: 'web', k: 'tool', name: 'Google Fonts', img: 'dev-googlefonts.svg', url: 'https://fonts.google.com/',
+    { id: 'three', role: 'web', k: 'tool', name: 'Three.js', glyph: 'three', url: 'https://threejs.org/', credits: 'libs',
+      desc: 'ไลบรารีวาดภาพ 3 มิติในเบราว์เซอร์', fact: 'ใช้ในแผนที่ระบบสุริยะ Bio-Atlas ตึกและรถไฟฟ้าในแผนที่กรุงเทพฯ ลูกโลกในศูนย์ข้อมูลโลก และงาน 3 มิติอื่น ๆ', parts: ['solar', 'bio', 'bkk', 'explore', 'more'] },
+    { id: 'maplibre', role: 'web', k: 'tool', name: 'MapLibre GL', by: 'MapLibre', glyph: 'maplibre', url: 'https://maplibre.org/', credits: 'libs',
+      desc: 'ไลบรารีแผนที่โอเพนซอร์สที่หมุนและเอียงได้', fact: 'ใช้วาดแผนที่กรุงเทพฯ 3 มิติและแผนที่ทางด่วน', parts: ['bkk'] },
+    { id: 'gsap', role: 'web', k: 'tool', name: 'GSAP', by: 'Webflow', glyph: 'gsap', dark: 1, url: 'https://gsap.com/', credits: 'libs',
+      desc: 'ไลบรารีแอนิเมชันที่ขยับตามการเลื่อนหน้า', fact: 'ใช้กับฉากเลื่อนในหน้าแรก หน้าเกี่ยวกับเรา และ ORBITAL', parts: ['hub', 'more'] },
+    { id: 'fonts', role: 'web', k: 'tool', name: 'Google Fonts', img: 'dev-googlefonts.svg', url: 'https://fonts.google.com/', credits: 'libs',
       desc: 'คลังฟอนต์ไทยและอังกฤษ เช่น Prompt กับ Sarabun', parts: PAGES },
 
     { id: 'vscode', role: 'ship', k: 'tool', name: 'VS Code', by: 'Microsoft', img: 'dev-vscode.png', url: 'https://code.visualstudio.com/',
@@ -141,11 +167,13 @@
     { id: 'git', role: 'ship', k: 'tool', name: 'Git', img: 'dev-git.svg', url: 'https://git-scm.com/',
       desc: 'ระบบควบคุมเวอร์ชันและติดตามการแก้ไขโค้ด', parts: ALL },
     { id: 'github', role: 'ship', k: 'tool', name: 'GitHub', img: 'dev-github.svg', url: 'https://github.com/',
-      desc: 'จัดเก็บซอร์สโค้ดและเผยแพร่เว็บไซต์โครงงาน', parts: ALL },
+      desc: 'จัดเก็บซอร์สโค้ดของโครงงานบนคลาวด์', fact: 'เมื่ออัปโหลดโค้ดขึ้นที่นี่ Vercel จะนำไปเผยแพร่ให้อัตโนมัติ', parts: ALL },
+    { id: 'neon', role: 'ship', k: 'tool', name: 'Neon', by: 'Databricks', glyph: 'neon', dark: 1, url: 'https://neon.com/',
+      desc: 'ฐานข้อมูล Postgres บนคลาวด์', fact: 'เก็บคำตอบแบบประเมิน ความเห็นผู้ใช้ รายการแจ้งข้อมูลผิด ข้อมูล ครม. และความรู้ของผู้ช่วย AI', parts: MAIN.concat('ask') },
     { id: 'vercel', role: 'ship', k: 'tool', name: 'Vercel', glyph: 'vercel', url: 'https://vercel.com/',
-      desc: 'บริการโฮสต์เว็บและรันฟังก์ชันบนคลาวด์', fact: 'โฮสต์เว็บนี้ และรันฟังก์ชันที่ดึงข้อมูลสด เช่น ระดับน้ำ ฝุ่น และเที่ยวบิน', parts: PAGES },
+      desc: 'บริการโฮสต์เว็บและรันฟังก์ชันบนคลาวด์', fact: 'โฮสต์เว็บสำรอง รันฟังก์ชันที่ดึงข้อมูลสด เช่น ระดับน้ำ ฝุ่น และเที่ยวบิน และส่งคำถามไปยัง Gemini', parts: PAGES.concat('ask') },
     { id: 'netlify', role: 'ship', k: 'tool', name: 'Netlify', img: 'dev-netlify.svg', url: 'https://www.netlify.com/',
-      desc: 'บริการรันโค้ดและโฮสต์เว็บบนคลาวด์', fact: 'รันตัวกลางที่ส่งคำถามจากปุ่มผู้ช่วย AI ไปยังโมเดล', parts: ['ask'] }
+      desc: 'บริการรันโค้ดและโฮสต์เว็บบนคลาวด์', fact: 'โฮสต์เว็บหลักตั้งแต่ 25 ธ.ค. 2569 และรันตัวกลางที่ส่งคำถามจากปุ่มผู้ช่วย AI ไปยัง ThaiLLM', parts: PAGES.concat('ask') }
   ];
 
   // ไอคอนที่ไม่มีใน js/icons.js (Lucide)
@@ -165,7 +193,18 @@
     getdesign: '<text x="12" y="16.5" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="12.5" fill="#111">.md</text>',
     nasa: '<text x="12" y="15.4" text-anchor="middle" font-family="Rajdhani,Arial,sans-serif" font-weight="700" font-size="10.4" fill="#0B3D91">NASA</text>',
     wikipedia: '<text x="12" y="19" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-size="20" fill="#111">W</text>',
-    vercel: '<path fill="#000" d="M12 2 24 22.5H0z"/>'
+    vercel: '<path fill="#000" d="M12 2 24 22.5H0z"/>',
+    three: '<path fill="none" stroke="#111" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" d="M6.7 2.5 2.6 6.5M1.2 1 6.8 23M1.2 1 23 7M12.1 4 4 12M6.7 2.5 10.8 19M2.6 6.5 18.9 11M17.6 5.5 5.4 17.5M12.1 4 14.9 15M4 12 14.9 15M23 7 6.8 23M17.6 5.5 18.9 11M5.4 17.5 10.8 19"/>',
+    maplibre: '<path fill="none" stroke="#295DAA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="m3 6.6 6-3 6 3 6-3v13.8l-6 3-6-3-6 3zM9 3.6v13.8M15 6.6v13.8"/>',
+    gsap: '<text x="12" y="15.5" text-anchor="middle" font-family="Rajdhani,Arial,sans-serif" font-weight="700" font-size="10.6" fill="#0AE448">GSAP</text>',
+    neon: '<g fill="none" stroke="#00E599" stroke-width="2"><ellipse cx="12" cy="5" rx="8.5" ry="3.2"/><path d="M3.5 5v14c0 1.8 3.8 3.2 8.5 3.2s8.5-1.4 8.5-3.2V5M3.5 12c0 1.8 3.8 3.2 8.5 3.2s8.5-1.4 8.5-3.2"/></g>',
+    celestrak: '<g fill="none" stroke="#1D4E89" stroke-width="1.7"><circle cx="12" cy="12" r="4.4" fill="#1D4E89" stroke="none"/><ellipse cx="12" cy="12" rx="11" ry="4.6" transform="rotate(-32 12 12)"/></g><circle cx="20.6" cy="5.4" r="2.1" fill="#D9480F"/>',
+    osm: '<text x="12" y="15.6" text-anchor="middle" font-family="Rajdhani,Arial,sans-serif" font-weight="700" font-size="11.4" fill="#3B7A1E">OSM</text>',
+    zanatomy: '<text x="12" y="19.6" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-weight="700" font-size="22" fill="#A4303F">Z</text>',
+    hra: '<text x="12" y="15.6" text-anchor="middle" font-family="Rajdhani,Arial,sans-serif" font-weight="700" font-size="11.4" fill="#8A2A6B">HRA</text>',
+    rcsb: '<text x="12" y="15.6" text-anchor="middle" font-family="Rajdhani,Arial,sans-serif" font-weight="700" font-size="11.4" fill="#2B5C9E">PDB</text>',
+    smithsonian: '<text text-anchor="middle" font-family="Rajdhani,Arial,sans-serif" font-weight="700" font-size="12" fill="#0B4F8A"><tspan x="12" y="11">SI</tspan><tspan x="12" y="21.4">3D</tspan></text>',
+    unitree: '<g fill="#111"><rect x="8.8" y=".8" width="6.4" height="5.2" rx="2.2"/><path d="M7.4 7.2h9.2l-1.3 7.6H8.7z"/><rect x="3.9" y="7.6" width="2.3" height="8.6" rx="1.15"/><rect x="17.8" y="7.6" width="2.3" height="8.6" rx="1.15"/><rect x="8.5" y="15.8" width="2.7" height="7.6" rx="1.3"/><rect x="12.8" y="15.8" width="2.7" height="7.6" rx="1.3"/></g>'
   };
   function iconInner(name) {
     return name.indexOf('i:') === 0 ? '<use href="#i-' + name.slice(2) + '" width="24" height="24"/>' : ICONS[name];
@@ -213,6 +252,12 @@
       mine.forEach(function (t, i) { byId[t.id].base = (at + i + 0.5) * unit; byId[t.id].stag = (k++ % 2) ? 1 : -1; });
       byId[r.id].base = (at + mine.length / 2) * unit;
       at += mine.length + GAP;
+    });
+    // กลุ่มเล็กที่อยู่ติดกัน: ดันไอคอนหน้าที่ให้ห่างกันอย่างน้อย 44° ป้ายชื่อจะได้ไม่ทับไอคอนข้าง ๆ
+    var ring = ROLES.map(function (r) { return byId[r.id]; }), MIN = 44 * Math.PI / 180;
+    for (var pass = 0; pass < 60; pass++) ring.forEach(function (n, i) {
+      var m = ring[(i + 1) % ring.length], push = (MIN - (m.base - n.base + (i === ring.length - 1 ? TAU : 0))) / 2;
+      if (push > 0) { n.base -= push; m.base += push; }
     });
     var shift = -Math.PI / 2 - byId.code.base;          // กลุ่มแรกอยู่ด้านบน
     nodes.forEach(function (n) { if (n.base !== undefined) n.base += shift; });
@@ -265,7 +310,7 @@
   // ── จัดวาง ────────────────────────────────────────────────────────────────
   var G = null;                                  // ขนาดปัจจุบัน
   var rot = { role: 0, tool: 0, part: 0 };       // มุมที่แต่ละวงหมุนไปแล้ว
-  var R = { center: 38, role: 22, tool: 18, part: 22 };
+  var R = { center: 38, role: 22, tool: 16.5, part: 22 };
 
   function measure() {
     var W = stage.clientWidth, H = stage.clientHeight;
@@ -276,11 +321,11 @@
     // ขนาดโหนดตามขนาดผัง (1 = มือถือกว้าง 375 · คอมจอกว้าง)
     var k = compact ? Math.min(1.35, Math.max(0.9, Math.min(A / 157, (H / 2 - 38) / 207))) : Math.min(1, A / 286);
     var B = compact ? H / 2 - 22 - 16 * k : A;
-    var base = compact ? { center: 25, role: 15, tool: 12.5, part: 16 } : { center: 38, role: 22, tool: 18, part: 22 };
+    var base = compact ? { center: 25, role: 15, tool: 11.5, part: 16 } : { center: 38, role: 22, tool: 16.5, part: 22 };
     R = {}; Object.keys(base).forEach(function (t) { R[t] = base[t] * k; });
     stage.style.setProperty('--am-k', compact ? 1 : k.toFixed(3));
     G = { W: W, H: H, cx: W / 2, cy: H / 2, A: A, B: B, compact: compact, arc: arcTable(A, B),
-          f: { center: 0, role: 0.35, tool: 0.68, part: 1 },
+          f: { center: 0, role: 0.35, tool: 0.7, part: 1 },
           stag: compact ? 0.085 : 0.08 };         // วงกลางแบ่งเป็นสองแถวสลับกัน โลโก้จะได้ไม่เบียด
     // ช่องเดินสายระหว่างวงเครื่องมือกับวงนอก
     G.m0 = G.f.tool + G.stag + (R.tool + (compact ? 3 : 6)) / A;
@@ -365,7 +410,7 @@
       var side = n === sel && !G.compact && Math.sin(n.a) > 0.7;      // แกนชี้ลง (แท็บเล็ต): ย้ายชื่อไปข้างโลโก้ ไม่ชนป้ายหน้าที่ด้านบน
       n.text.style.textAnchor = side ? 'start' : '';
       if (!side && !G.compact && Math.sin(n.a) > 0.3) n.text.setAttribute('y', (n.y + r + 21).toFixed(1));   // ครึ่งล่าง: ชื่ออยู่ใต้โลโก้ ไม่ทับป้ายวงใน
-      if (side) { n.text.setAttribute('x', (n.x + r + 14).toFixed(1)); n.text.setAttribute('y', (n.y + 5).toFixed(1)); }
+      if (side) { n.text.setAttribute('x', (n.x + r + (n.d.name.length > 22 ? 8 : 14)).toFixed(1)); n.text.setAttribute('y', (n.y + (n.d.name.length > 22 ? -5 : 5)).toFixed(1)); }   // ชื่อยาวมาก: ยกขึ้นนิดหนึ่ง ไม่ชนป้ายวงนอก
     });
     edges.forEach(function (e) { e.el.setAttribute('d', edgePath(e)); });
   }
@@ -465,7 +510,7 @@
       h = '<h3>กดที่โลโก้หรือไอคอนในผัง</h3>' +
         '<p>วงจะหมุนให้เส้นที่เกี่ยวข้องมาเรียงกัน แล้วรายละเอียดจะขึ้นตรงนี้</p>' +
         '<h4>ดูตามกลุ่ม</h4>' + chips(ROLES.map(function (r) { return byId[r.id]; })) +
-        '<h4>ลองเริ่มจาก</h4>' + chips([byId.claude, byId.antigravity, byId.youtube, byId.nasa, byId.structure, byId.bkk]);
+        '<h4>ลองเริ่มจาก</h4>' + chips([byId.claude, byId.antigravity, byId.three, byId.nasa, byId.bio, byId.bkk]);
     } else if (n.type === 'role') {
       h = head(iconLogo(d.icon), d.name, 'หน้าที่') + '<p>' + d.desc + '</p>' +
         '<h4>อยู่ในกลุ่มนี้</h4>' + chips(n.links.filter(function (m) { return m.type === 'tool'; })) +
@@ -488,7 +533,7 @@
       h = head(iconLogo(d.icon, ' is-part'), d.name, 'ส่วนของเว็บ') + (d.where ? '<p>' + d.where + '</p>' : '') +
         '<div class="aimap-fact"><span>Claude ร่วมเขียนโค้ดส่วนนี้</span> <strong>' + d.c[0] + ' / ' + d.c[1] + ' commit</strong>' + bar(d.c) + '</div>' +
         '<h4>สร้างด้วย</h4>' + chips(tools) + (srcs.length ? '<h4>ข้อมูลและไอเดียจาก</h4>' + chips(srcs) : '') +
-        '<div class="aimap-card-foot">' + (d.url ? '<a class="aimap-link" href="' + d.url + '">เปิดหน้านี้ →</a>' : '') + BACK + '</div>';
+        '<div class="aimap-card-foot">' + (d.url ? '<a class="aimap-link" href="' + d.url + '">' + (d.url[0] === '#' ? 'ดูรายการทั้งหมด ↓' : 'เปิดหน้านี้ →') + '</a>' : '') + BACK + '</div>';
     }
     card.innerHTML = h;
     card.scrollTop = 0;
