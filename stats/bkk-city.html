@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- สลับภาษา ไทย/อังกฤษ (ต้องอยู่ต้น <head> และห้ามใส่ defer) -->
-<script src="../js/i18n.js" data-dicts="bkkcity" data-mount="#headerActions" data-mount-mode="append" data-switch="reload"></script>
+<script src="../js/i18n.js" data-dicts="bkkcity" data-mount="#headerUtils" data-mount-mode="append" data-switch="reload"></script>
 <title>กรุงเทพฯ ทะลุมิติ — โครงการ แลนด์มาร์ก และรถไฟฟ้า 10 สาย</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../hub/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../hub/images/favicon-192.png">
@@ -2455,6 +2455,540 @@
     line-height: 1.4;
   }
 
+
+  /* ═══ Liquid Crystal-Glass Header & Responsive Overhaul (2026-12) ═══ */
+  .header {
+    padding: 8px 18px;
+    gap: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(242, 248, 252, 0.74));
+    border-bottom: 1px solid rgba(15, 58, 102, 0.12);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.75), 0 6px 24px rgba(15, 42, 72, 0.08);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+  }
+  [data-theme="dark"] .header {
+    background: linear-gradient(180deg, rgba(12, 24, 40, 0.78), rgba(7, 15, 27, 0.66));
+    border-bottom: 1px solid rgba(195, 236, 255, 0.14);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.36);
+  }
+  [data-theme="sunset"] .header {
+    background: linear-gradient(180deg, rgba(38, 24, 19, 0.82), rgba(24, 15, 12, 0.70));
+    border-bottom: 1px solid rgba(255, 190, 150, 0.16);
+    box-shadow: inset 0 -1px 0 rgba(255, 220, 190, 0.06), 0 10px 30px rgba(0, 0, 0, 0.42);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: nowrap;
+    min-height: 36px;
+  }
+
+  .brand {
+    flex: 0 0 auto;
+    order: 1;
+    gap: 1px;
+    padding-right: 2px;
+  }
+  .brand-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.005em;
+  }
+  .brand-sub {
+    font-size: 9.8px;
+    font-weight: 500;
+    line-height: 1.25;
+    opacity: 0.90;
+  }
+
+  /* Search bar — breathes cleanly without ever truncating mid-word */
+  .search-wrapper {
+    order: 2;
+    flex: 1 1 190px;
+    min-width: 148px;
+    max-width: 248px;
+    position: relative;
+  }
+  .search-input {
+    height: 32px;
+    padding: 0 12px 0 32px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(15, 58, 102, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  [data-theme="dark"] .search-input {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(200, 236, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+  [data-theme="sunset"] .search-input {
+    background: rgba(255, 240, 230, 0.06);
+    border-color: rgba(255, 190, 150, 0.18);
+  }
+  .search-input:focus {
+    border-color: rgba(0, 229, 255, 0.62);
+    background: rgba(16, 32, 52, 0.72);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  html:not([data-theme="dark"]):not([data-theme="sunset"]) .search-input:focus,
+  [data-theme="light"] .search-input:focus {
+    background: #FFFFFF;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .search-ico { left: 11px; font-size: 13px; display: inline-flex; align-items: center; }
+  .search-dropdown {
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    border-radius: 14px;
+    margin-top: 4px;
+  }
+  [data-theme="dark"] .search-dropdown {
+    background: rgba(11, 22, 38, 0.90);
+    border-color: rgba(200, 236, 255, 0.18);
+  }
+
+  /* Center Map Actions: Mode Switcher + Filter Chips */
+  .header-actions {
+    order: 3;
+    flex: 0 1 auto;
+    margin-left: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .hdr-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(15, 58, 102, 0.14);
+    flex: none;
+  }
+  [data-theme="dark"] .hdr-sep { background: rgba(200, 236, 255, 0.15); }
+  [data-theme="sunset"] .hdr-sep { background: rgba(255, 190, 150, 0.18); }
+
+  /* Mode Switcher — refined glass capsule, no harsh neon block */
+  .view-mode-tabs {
+    flex: none;
+    height: 32px;
+    padding: 2px;
+    border-radius: 999px;
+    gap: 2px;
+    background: rgba(15, 42, 72, 0.06);
+    border: 1px solid rgba(15, 58, 102, 0.13);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  [data-theme="dark"] .view-mode-tabs {
+    background: rgba(255, 255, 255, 0.045);
+    border-color: rgba(200, 236, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  [data-theme="sunset"] .view-mode-tabs {
+    background: rgba(255, 240, 230, 0.05);
+    border-color: rgba(255, 190, 150, 0.16);
+  }
+  .view-mode-btn {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    font-weight: 600;
+    gap: 5px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .view-mode-btn.active {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: transparent;
+    box-shadow: 0 2px 10px rgba(4, 120, 143, 0.28);
+  }
+  [data-theme="dark"] .view-mode-btn.active {
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(56, 189, 248, 0.14));
+    border-color: rgba(0, 229, 255, 0.52);
+    color: #E6FCFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 14px rgba(0, 229, 255, 0.18);
+  }
+  [data-theme="sunset"] .view-mode-btn.active {
+    background: linear-gradient(135deg, rgba(255, 110, 48, 0.28), rgba(255, 160, 80, 0.16));
+    border-color: rgba(255, 132, 72, 0.58);
+    color: #FFF2E8;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 14px rgba(255, 92, 26, 0.22);
+  }
+  .view-mode-btn.active-2d {
+    background: var(--accent-warm);
+    color: #FFFFFF;
+    border-color: transparent;
+  }
+  [data-theme="dark"] .view-mode-btn.active-2d {
+    background: linear-gradient(135deg, rgba(255, 110, 48, 0.26), rgba(234, 88, 12, 0.16));
+    border-color: rgba(255, 138, 76, 0.58);
+    color: #FFF3EB;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 14px rgba(255, 92, 26, 0.20);
+  }
+
+  /* Filter Chips — airy translucent glass pills with crisp counter badges */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .header .chip {
+    height: 30px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(15, 58, 102, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    color: var(--text-muted);
+  }
+  [data-theme="dark"] .header .chip {
+    background: rgba(255, 255, 255, 0.048);
+    border-color: rgba(200, 236, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    color: rgba(214, 230, 245, 0.84);
+  }
+  [data-theme="sunset"] .header .chip {
+    background: rgba(255, 240, 230, 0.055);
+    border-color: rgba(255, 190, 150, 0.16);
+    color: var(--text-muted);
+  }
+  .header .chip:hover {
+    border-color: rgba(0, 229, 255, 0.48);
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.90);
+  }
+  [data-theme="dark"] .header .chip:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #F4FAFF;
+  }
+  .header .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  [data-theme="dark"] .header .chip.active {
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.20), rgba(56, 189, 248, 0.12));
+    border-color: rgba(0, 229, 255, 0.56);
+    color: #E8FCFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 14px rgba(0, 229, 255, 0.16);
+  }
+  [data-theme="sunset"] .header .chip.active {
+    background: linear-gradient(135deg, rgba(255, 110, 48, 0.26), rgba(255, 160, 80, 0.15));
+    border-color: rgba(255, 132, 72, 0.58);
+    color: #FFF4EC;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .header .chip-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 42, 72, 0.08);
+    opacity: 0.92;
+  }
+  .header .chip.active .chip-count {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  [data-theme="dark"] .header .chip-count {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  [data-theme="dark"] .header .chip.active .chip-count {
+    background: rgba(0, 229, 255, 0.20);
+    color: #7CF3FF;
+  }
+
+  /* Right Utility Cluster: Theme · TH|EN · Home · Collapse */
+  .header-utils {
+    order: 4;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .header-utils .util-theme { order: 1; padding: 0 10px; }
+  .header-utils #themeIco { display: inline-flex; align-items: center; gap: 5px; }
+  .header-utils .md-lang {
+    order: 2;
+    --md-lang-w: 30px;
+    --md-lang-h: 28px;
+    height: 30px;
+    padding: 0 2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(15, 58, 102, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+  }
+  [data-theme="dark"] .header-utils .md-lang {
+    background: rgba(255, 255, 255, 0.048);
+    border-color: rgba(200, 236, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    --md-lang-accent: #00E5FF;
+  }
+  [data-theme="sunset"] .header-utils .md-lang {
+    background: rgba(255, 240, 230, 0.055);
+    border-color: rgba(255, 190, 150, 0.16);
+    --md-lang-accent: #FF7A45;
+  }
+  .header-utils .md-lang::after {
+    top: auto;
+    bottom: 2px;
+    left: calc(2px + var(--md-lang-w, 30px)/2 - 8px);
+    width: 16px;
+    height: 2px;
+  }
+  .header-utils .header-home {
+    order: 3;
+    height: 30px;
+    padding: 0 11px;
+    font-size: 11.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(15, 58, 102, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  [data-theme="dark"] .header-utils .header-home {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(200, 236, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    color: rgba(235, 245, 255, 0.92);
+  }
+  [data-theme="dark"] .header-utils .header-home:hover {
+    background: rgba(0, 229, 255, 0.14);
+    border-color: rgba(0, 229, 255, 0.50);
+    color: #E8FCFF;
+  }
+  .header-utils .header-toggle {
+    order: 4;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(15, 58, 102, 0.14);
+  }
+  [data-theme="dark"] .header-utils .header-toggle {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(200, 236, 255, 0.16);
+    color: rgba(220, 236, 250, 0.88);
+  }
+
+  /* Cohesive Liquid Glass on Floating Map Controls & Data Notice */
+  [data-theme="dark"] .floating-expand-btn,
+  [data-theme="dark"] .zoom-btn,
+  [data-theme="dark"] .left-menu {
+    background: linear-gradient(145deg, rgba(16, 32, 54, 0.62), rgba(8, 18, 32, 0.50));
+    border-color: rgba(200, 236, 255, 0.18);
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.34);
+  }
+  #md-data-notice {
+    padding: 5px 18px !important;
+    font-size: 11.5px !important;
+    line-height: 1.42 !important;
+    backdrop-filter: blur(18px) saturate(155%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
+  }
+  html[data-theme="dark"] #md-data-notice {
+    background: rgba(8, 16, 28, 0.64) !important;
+    border-bottom-color: rgba(195, 236, 255, 0.10) !important;
+  }
+
+  /* ── Responsive Breakpoints (Zero Orphan Lines · Zero Left Clipping · Zero Dead Void) ── */
+  /* 1. Standard Laptop (1120px – 1379px, incl. 1280px): stays ONE crisp 50px row! */
+  @media (max-width: 1379px) {
+    .header { padding: 8px 14px; }
+    .header-top { gap: 8px; }
+    .header-utils .util-theme,
+    .header-utils .header-home {
+      width: 30px;
+      padding: 0;
+      justify-content: center;
+    }
+    .header-utils .util-theme .lbl,
+    .header-utils .header-home .lbl { display: none; }
+    .search-wrapper { flex: 1 1 150px; min-width: 135px; max-width: 215px; }
+    .header .chip { padding: 0 9px; gap: 5px; font-size: 11px; }
+    .view-mode-btn { padding: 0 9px; font-size: 11px; }
+  }
+
+  /* 2. Split-Screen Desktop / Tablet (600px – 1119px, incl. 740px): Balanced 2-row glass header!
+        Row 1: Brand · Full-flex Search · Utils (Theme, TH|EN, Home, ^)
+        Row 2 (collapsible): Mode Tabs | Filter Chips (single clean bar) */
+  @media (max-width: 1119px) {
+    .header { padding: 8px 14px; }
+    .header-top {
+      flex-wrap: wrap;
+      gap: 8px 10px;
+    }
+    .brand { order: 1; }
+    .search-wrapper {
+      order: 2;
+      flex: 1 1 200px;
+      min-width: 170px;
+      max-width: none;
+    }
+    .header-utils {
+      order: 3;
+      margin-left: 0;
+    }
+    .header-utils .header-toggle { display: grid; }
+    .header-actions {
+      order: 4;
+      flex: 1 1 100%;
+      width: 100%;
+      margin-left: 0;
+      padding-top: 7px;
+      border-top: 1px solid rgba(15, 58, 102, 0.10);
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    [data-theme="dark"] .header-actions { border-top-color: rgba(200, 236, 255, 0.10); }
+    [data-theme="sunset"] .header-actions { border-top-color: rgba(255, 190, 150, 0.12); }
+    .header-actions::-webkit-scrollbar { display: none; }
+    .header.is-collapsed .header-actions { display: none; }
+  }
+
+  /* 3. Mobile Phone (≤ 599px, incl. 390px): Ultra-compact 3-row (124px) or 1-row collapsed (46px)!
+        Row 1: Brand · Utils (Theme, TH|EN, Home, ^)
+        Row 2 (collapsible): Full-width Search
+        Row 3 (collapsible): Single swipeable strip of Mode Tabs + Filter Chips */
+  @media (max-width: 599px) {
+    .header { padding: 8px 12px; }
+    .header-top { gap: 7px 8px; }
+    .brand { flex: 1 1 auto; min-width: 0; order: 1; }
+    .brand-title { font-size: 15.5px; }
+    .brand-sub { font-size: 9.2px; }
+    .header-utils { order: 2; gap: 5px; }
+    .search-wrapper {
+      order: 3;
+      flex: 1 1 100%;
+      width: 100%;
+      min-width: 0;
+    }
+    .header-actions {
+      order: 4;
+      padding-top: 2px;
+      border-top: 0;
+      gap: 6px;
+    }
+    .header.is-collapsed .search-wrapper,
+    .header.is-collapsed .header-actions { display: none; }
+    .hdr-sep { height: 14px; }
+    #md-data-notice { padding: 5px 12px !important; }
+  }
+
+
+  /* ═══ Bottom-Left Dock (การเดินทาง · สีตึก · ปุ่มย่อ) ═══ */
+  #btnGettingAround,
+  #bldgLegendPill,
+  .bottom-fold-btn {
+    height: 36px;
+    box-sizing: border-box;
+    backdrop-filter: blur(22px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+  }
+  [data-theme="dark"] #btnGettingAround,
+  [data-theme="dark"] #bldgLegendPill,
+  [data-theme="dark"] .bottom-fold-btn {
+    background: linear-gradient(145deg, rgba(16, 32, 54, 0.66), rgba(8, 18, 32, 0.54));
+    border-color: rgba(200, 236, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.36);
+  }
+  [data-theme="dark"] #btnGettingAround.active {
+    border-color: rgba(0, 229, 255, 0.45);
+  }
+  [data-theme="light"] #btnGettingAround,
+  html:not([data-theme="dark"]):not([data-theme="sunset"]) #btnGettingAround,
+  [data-theme="light"] #bldgLegendPill,
+  html:not([data-theme="dark"]):not([data-theme="sunset"]) #bldgLegendPill,
+  [data-theme="light"] .bottom-fold-btn,
+  html:not([data-theme="dark"]):not([data-theme="sunset"]) .bottom-fold-btn {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(240, 248, 252, 0.72));
+    border-color: rgba(15, 58, 102, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 6px 20px rgba(15, 42, 72, 0.10);
+  }
+
+  #btnGettingAround { bottom: 72px; }
+  .transit-drawer { bottom: 116px; }
+  .bottom-fold-btn {
+    position: absolute;
+    left: 20px;
+    bottom: 72px;
+    z-index: 23;
+    width: 36px;
+    padding: 0;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: left 0.22s cubic-bezier(.2,.8,.2,1), width 0.2s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  }
+  .bottom-fold-btn:hover {
+    border-color: var(--accent) !important;
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .bottom-fold-btn .bf-chev {
+    width: 14px;
+    height: 14px;
+    transform: rotate(180deg); /* ชี้ซ้าย = ย่อเก็บ */
+    transition: transform 0.22s ease;
+  }
+  .bottom-fold-btn .bf-dot {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    flex: none;
+  }
+
+  /* สถานะย่อ: ซ่อน "การเดินทาง" และ "สีตึก" เหลือปุ่มกลม/แคปซูลเล็กมุมล่างซ้าย */
+  .stage.bottom-pills-min #btnGettingAround,
+  .stage.bottom-pills-min #bldgLegendPill {
+    display: none !important;
+  }
+  .stage.bottom-pills-min .bottom-fold-btn {
+    left: 20px !important;
+    width: auto;
+    padding: 0 11px 0 10px;
+    color: var(--text-main);
+  }
+  .stage.bottom-pills-min .bottom-fold-btn .bf-dot { display: inline-block; }
+  .stage.bottom-pills-min .bottom-fold-btn .bf-chev { transform: rotate(0deg); /* ชี้ขวา = กางออก */ }
+
+  @media (max-width: 768px) {
+    #btnGettingAround,
+    #bldgLegendPill,
+    .bottom-fold-btn { height: 34px; }
+    .bottom-fold-btn { width: 34px; bottom: 70px; left: 12px; }
+    .stage.bottom-pills-min .bottom-fold-btn { left: 12px !important; bottom: 70px !important; width: auto; }
+  }
+
 </style>
 <script src="../js/icons.js"></script>
 <script src="bkk-ashton-data.js"></script>
@@ -2463,7 +2997,7 @@
 </head>
 <body>
 
-<!-- Luxury Header -->
+<!-- Luxury Glass Header -->
 <div class="header">
   <div class="header-top">
     <a href="../hub/index.html" class="brand" title="กลับหน้าแรก รัฐไทยก้าวหน้า" style="text-decoration:none">
@@ -2471,9 +3005,12 @@
       <span class="brand-sub">เห็นเมืองกรุงทั้งใบ ทีละชั้น</span>
     </a>
 
-    <button type="button" class="header-toggle" id="btnHeaderToggle" aria-controls="headerActions" aria-expanded="true" title="ย่อหัวเว็บ" aria-label="ย่อหัวเว็บ">
-      <svg class="mdico"><use href="#i-chevron-right"></use></svg>
-    </button>
+    <!-- Search -->
+    <div class="search-wrapper">
+      <span class="search-ico"><svg class="mdico"><use href="#i-search"></use></svg></span>
+      <input type="text" class="search-input" id="searchInput" placeholder="ค้นหาโครงการ, สถานี หรือเขต..." autocomplete="off">
+      <div class="search-dropdown" id="searchDropdown"></div>
+    </div>
 
     <div class="header-actions" id="headerActions">
       <!-- Mode Switcher Tabs (3D Real Estate vs 2D Thematic Analytics) -->
@@ -2482,12 +3019,7 @@
         <button type="button" class="view-mode-btn" id="btnMode2D" title="แผนที่ไล่สีเชิงข้อมูล 50 เขต"><svg class="mdico"><use href="#i-chart-column"></use></svg> แผนที่สี 50 เขต</button>
       </div>
 
-      <!-- Search -->
-      <div class="search-wrapper">
-        <span class="search-ico"><svg class="mdico"><use href="#i-search"></use></svg></span>
-        <input type="text" class="search-input" id="searchInput" placeholder="ค้นหาโครงการ, สถานี หรือเขต..." autocomplete="off">
-        <div class="search-dropdown" id="searchDropdown"></div>
-      </div>
+      <span class="hdr-sep" aria-hidden="true"></span>
 
       <!-- Filter Chips -->
       <div class="filter-bar">
@@ -2503,15 +3035,21 @@
           <span>ใกล้สถานี 500 ม.</span>
           <span class="chip-count" id="nearStationCount">–</span>
         </button>
-        <button type="button" class="chip" id="btnThemeToggle" title="สลับธีม สว่าง / พระอาทิตย์ตก / มืด">
-          <span id="themeIco"><svg class="mdico"><use href="#i-moon"></use></svg> มืด</span>
-        </button>
       </div>
     </div>
 
-    <a href="../hub/index.html" class="header-home" title="กลับหน้าหลัก รัฐไทยก้าวหน้า" aria-label="กลับหน้าหลัก รัฐไทยก้าวหน้า">
-      <svg class="mdico"><use href="#i-house"></use></svg><span class="lbl">หน้าหลัก</span>
-    </a>
+    <!-- Right Utility Cluster: Theme · TH|EN · Home · Collapse -->
+    <div class="header-utils" id="headerUtils">
+      <button type="button" class="chip util-theme" id="btnThemeToggle" title="สลับธีม สว่าง / พระอาทิตย์ตก / มืด" aria-label="สลับธีม">
+        <span id="themeIco"><svg class="mdico"><use href="#i-moon"></use></svg> <span class="lbl">มืด</span></span>
+      </button>
+      <a href="../hub/index.html" class="header-home" title="กลับหน้าหลัก รัฐไทยก้าวหน้า" aria-label="กลับหน้าหลัก รัฐไทยก้าวหน้า">
+        <svg class="mdico"><use href="#i-house"></use></svg><span class="lbl">หน้าหลัก</span>
+      </a>
+      <button type="button" class="header-toggle" id="btnHeaderToggle" aria-controls="headerActions" aria-expanded="true" title="ย่อหัวเว็บ" aria-label="ย่อหัวเว็บ">
+        <svg class="mdico"><use href="#i-chevron-right"></use></svg>
+      </button>
+    </div>
   </div>
 </div>
 <script>
@@ -3206,6 +3744,11 @@
     <span>การเดินทาง</span>
     <span style="font-size:11px;color:var(--text-muted);font-weight:400;">10 สาย <svg class="mdico" style="transform:rotate(-90deg)"><use href="#i-chevron-right"></use></svg></span>
   </div>
+  <!-- Bottom-Left Dock Collapse / Expand Button -->
+  <button type="button" class="glass-card bottom-fold-btn" id="btnBottomFold" aria-expanded="true" title="ย่อแถบการเดินทางและสีตึก" aria-label="ย่อแถบการเดินทางและสีตึก">
+    <span class="bf-dot" aria-hidden="true"></span>
+    <svg class="mdico bf-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+  </button>
 
   <!-- Transit Lines Drawer -->
   <div class="glass-card transit-drawer" id="transitDrawer">
@@ -6704,6 +7247,47 @@
     }
     $("#btnGettingAround").addEventListener("click", function() { setTransit(!$("#transitDrawer").classList.contains("open")); });
     $("#closeDrawer").addEventListener("click", function() { setTransit(false); });
+    // ปุ่มย่อ/กางแถบ "การเดินทาง + สีตึก" มุมล่างซ้าย
+    (function initBottomFold() {
+      var LS_FOLD = "bkk-bottom-pills-min";
+      var stg = $(".stage"), btn = $("#btnBottomFold");
+      if (!stg || !btn) return;
+      function placeFold() {
+        if (stg.classList.contains("bottom-pills-min")) {
+          btn.style.left = ""; btn.style.bottom = "";
+          return;
+        }
+        var ga = $("#btnGettingAround"), leg = $("#bldgLegendPill");
+        var ref = (leg && leg.offsetParent && getComputedStyle(leg).display !== "none") ? leg : ga;
+        if (ref && ref.offsetParent) {
+          btn.style.left = (ref.offsetLeft + ref.offsetWidth + 8) + "px";
+          btn.style.bottom = (ref.offsetParent.clientHeight - ref.offsetTop - ref.offsetHeight) + "px";
+        }
+      }
+      function applyFold(min) {
+        if (min) {
+          if ($("#transitDrawer.open")) setTransit(false);
+          var lx = $("#bldgLegend.open .bl-x"); if (lx) lx.click();
+        }
+        stg.classList.toggle("bottom-pills-min", min);
+        btn.setAttribute("aria-expanded", min ? "false" : "true");
+        var tip = min ? "ขยายแถบการเดินทางและสีตึก" : "ย่อแถบการเดินทางและสีตึก";
+        btn.title = tip; btn.setAttribute("aria-label", tip);
+        if (!min && window.BKK_BLDG_LEGEND && window.BKK_BLDG_LEGEND.place) window.BKK_BLDG_LEGEND.place();
+        requestAnimationFrame(placeFold);
+      }
+      btn.addEventListener("click", function () {
+        var next = !stg.classList.contains("bottom-pills-min");
+        applyFold(next);
+        try { localStorage.setItem(LS_FOLD, next ? "1" : "0"); } catch (e) {}
+      });
+      window.addEventListener("resize", placeFold);
+      window.addEventListener("bkk-bottom-dock", placeFold);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeFold);
+      var saved = false; try { saved = localStorage.getItem(LS_FOLD) === "1"; } catch (e) {}
+      applyFold(saved);
+      setTimeout(placeFold, 350);
+    })();
     // มือถือ: เพิ่งเปิด/แตะแผงนี้ = อยู่หน้าสุด แตะที่อื่น = ถอยไปใต้การ์ดที่เปิดทีหลัง
     document.addEventListener("pointerdown", function (e) { $("#transitDrawer").classList.toggle("front", !!e.target.closest("#transitDrawer")); }, true);
     if (window.ResizeObserver) {
@@ -6946,13 +7530,13 @@
     $("#btnThemeToggle").addEventListener("click", function() {
       if (STATE.theme === "dark") {
         STATE.theme = "light";
-        $("#themeIco").innerHTML = MDICO("sun") + " สว่าง";
+        $("#themeIco").innerHTML = MDICO("sun") + ' <span class="lbl">สว่าง</span>';
       } else if (STATE.theme === "light") {
         STATE.theme = "sunset";
-        $("#themeIco").innerHTML = MDICO("sun-dim") + " พระอาทิตย์ตก";
+        $("#themeIco").innerHTML = MDICO("sun-dim") + ' <span class="lbl">พระอาทิตย์ตก</span>';
       } else {
         STATE.theme = "dark";
-        $("#themeIco").innerHTML = MDICO("moon") + " มืด";
+        $("#themeIco").innerHTML = MDICO("moon") + ' <span class="lbl">มืด</span>';
       }
 
       document.documentElement.setAttribute("data-theme", STATE.theme);

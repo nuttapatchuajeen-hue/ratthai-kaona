@@ -129,6 +129,7 @@
       card.style.left = (ga && ga.offsetParent ? ga.offsetLeft : 20) + "px";
       card.style.bottom = (parseFloat(pill.style.bottom || "24") + pill.offsetHeight + 8) + "px";
     }
+    try { window.dispatchEvent(new CustomEvent("bkk-bottom-dock")); } catch (e) {}
   }
 
   function setOpen(open) {
@@ -189,5 +190,5 @@
     schedule();
   }
 
-  window.BKK_BLDG_LEGEND = { mount: mount, refresh: schedule };
+  window.BKK_BLDG_LEGEND = { mount: mount, refresh: schedule, place: place };
 })();
