@@ -67,7 +67,7 @@
     if (home) {
       find = add(bar, make(`<button class="m-ico" id="mFind" type="button" title="ค้นหาอวัยวะ" aria-label="ค้นหาอวัยวะ">${svg(ICON.find)}</button>`));
       find.onclick = () => { showMenu(false); showFind(true); };
-      const input = $('#searchInput'), hint = input.placeholder;
+      const input = $('#searchInput'), hint = window.MDI18N?.src(input, 'placeholder') ?? input.placeholder;   // จำข้อความไทยไว้ แม้ตอนนั้นหน้าเป็น EN (robot.html)
       input.placeholder = isRobot ? 'ค้นหาชิ้นส่วนหุ่นยนต์ URDF · มอเตอร์' : 'ค้นหาอวัยวะ ไทย · อังกฤษ · ละติน';
       undo.push(() => { input.placeholder = hint; });
       add($('#searchBox'), make(`<button id="mFindX" type="button">${say('ปิด', 'Close')}</button>`)).onclick = () => showFind(false);

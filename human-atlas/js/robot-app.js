@@ -11,6 +11,7 @@ import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const phone = () => !!window.bioPhone?.on;
+const tr = s => window.MDI18N?.t(s) ?? s;   // English text while the page is in EN (../js/i18n.js), Thai otherwise
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
 const STORAGE_KEY = 'robo_atlas_state_v1';
@@ -354,9 +355,9 @@ async function boot() {
       const meta = window.ROBO_PART_MAP[hit.partId];
       const sys = window.ROBO_SYS_MAP[meta?.system || 'chassis'];
       $('#htDot').style.background = state.dissectMode ? '#fb7185' : sys.color;
-      $('#htTh').textContent = state.dissectMode ? `ถอดชิ้นส่วน: ${meta ? meta.th : hit.zaName}` : (state.lang === 'en' ? (meta?.en || hit.zaName) : (meta?.th || hit.zaName));
+      $('#htTh').textContent = tr(state.dissectMode ? `ถอดชิ้นส่วน: ${meta ? meta.th : hit.zaName}` : (meta?.th || hit.zaName));   // tr() first: the tip is measured below
       const jTorque = hit.urdfMeta?.urdfJoint?.effort ? ` · ${hit.urdfMeta.urdfJoint.effort} N·m` : '';
-      $('#htEn').textContent = `${hit.zaName}${jTorque} · ${state.zoomedKey === hk ? 'คลิกซ้ำเพื่อซูมออก' : 'คลิกเพื่อดูรายละเอียด'}`;
+      $('#htEn').textContent = tr(`${hit.zaName}${jTorque} · ${state.zoomedKey === hk ? 'คลิกซ้ำเพื่อซูมออก' : 'คลิกเพื่อดูรายละเอียด'}`);
       tip.hidden = false;
       const tipL = Math.max(8, Math.min(rect.width - tip.offsetWidth - 8, e.clientX - rect.left + 16));
       let tipT = Math.max(8, e.clientY - rect.top - 44);
@@ -1278,7 +1279,7 @@ async function boot() {
   function runSearch(q) {
     const term = q.trim().toLowerCase();
     if (!term) { sPop.hidden = true; return; }
-    const has = (...fields) => fields.some(v => String(v ?? '').toLowerCase().includes(term));
+    const has = (...fields) => fields.some(v => [v ?? '', tr(String(v ?? ''))].some(s => String(s).toLowerCase().includes(term)));
     const sysOf = p => window.ROBO_SYS_MAP[p.system];
     // 1) part names  2) system names ("มอเตอร์" is a system, not a part)  3) descriptions and specs ("LiDAR", "กล้อง")
     const byName = window.ROBO_PARTS.filter(p => has(p.th, p.en, p.code, p.bioEq));
@@ -1338,11 +1339,15 @@ async function boot() {
   $('#btnLang').onclick = () => {
     state.lang = state.lang === 'th' ? 'en' : 'th';
     try { localStorage.setItem('md-lang', state.lang); } catch (_) {}
+    window.MDI18N?.set(state.lang);   // the whole page: ../i18n/en/_robot.js
     $('#btnLang').textContent = state.lang.toUpperCase();
-    renderDrawer();
-    if (state.selectedId) renderDossier();
-    toast(state.lang === 'en' ? 'Switched to English labels' : 'สลับเป็นภาษาไทย');
+    // Phone labels that mobile.js writes once
+    $$('.m-lbl').forEach(el => { el.textContent = el.dataset[state.lang]; });
+    if ($('.m-page')) $('.m-page').textContent = $('.mod-pill.on').textContent.trim();
+    if (state.activePanel === 'systems') renderDrawer();   // the only panel with its own English text (summaryEn)
+    toast(state.lang === 'en' ? 'Switched to English' : 'สลับเป็นภาษาไทย');
   };
+  window.addEventListener('md-langchange', () => { if (state.compareOpen) drawScan(); });   // labels painted on the canvas
   $('#btnFullscreen').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
 
   $('#rrRadial').onclick = () => { state.radialOpen = !state.radialOpen; syncHudStatus(); };
@@ -1477,7 +1482,7 @@ async function boot() {
     const meta = window.ROBO_PART_MAP[state.selectedId];
     if (!meta || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(state.lang === 'en' ? `${meta.en}. ${meta.overview}` : `${meta.th}. ${meta.citizen}`);
+    const u = new SpeechSynthesisUtterance(state.lang === 'en' ? `${meta.en}. ${tr(meta.overview)}` : `${meta.th}. ${meta.citizen}`);
     u.lang = state.lang === 'en' ? 'en-US' : 'th-TH';
     window.speechSynthesis.speak(u);
   };
