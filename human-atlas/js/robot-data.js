@@ -78,7 +78,6 @@ window.ROBO_MODELS = {
     heightCm: 187,
     weightKg: 134.4,
     activeDof: 44,      // NASA R5 fact sheet
-    bodyDof: 44,
     urdfJoints: 58,     // every finger joint counted separately in the URDF
     handDof: '4-Finger Underactuated + Forearm Tendon',
     maxKneeTorqueNm: 350,
