@@ -1397,7 +1397,7 @@ async function boot() {
     });
   }
 
-  /* แหล่งตำราออนไลน์ OpenStax Anatomy and Physiology 2e (Rice University, CC BY 4.0) แยกตามระบบ */
+  /* แหล่งตำราออนไลน์ OpenStax Anatomy and Physiology 2e (Rice University, CC BY-NC-SA 4.0) แยกตามระบบ */
   const OPENSTAX_BY_SYS = {
     skeletal:      { ch: 'Ch. 7–8 · Axial & Appendicular Skeleton', url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/7-introduction' },
     muscular:      { ch: 'Ch. 10–11 · The Muscular System',          url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/10-1-overview-of-muscle-tissues' },
@@ -1482,7 +1482,7 @@ async function boot() {
         <div class="sec-lbl">📚 แหล่งอ้างอิงเพิ่มเติม</div>
         <div class="ref-link-list">
           <a class="ref-link-item" href="${esc(ciRef.openstax.url)}" target="_blank" rel="noopener">
-            <div class="ref-link-main"><div class="ref-link-top"><span class="ref-badge">OPENSTAX 2E</span><span class="ref-title">ตำรากายวิภาคเปิด (${esc(ciRef.openstax.ch)})</span></div><span class="ref-sub">openstax.org · Rice University (CC BY 4.0)</span></div><span class="ref-arrow">↗</span>
+            <div class="ref-link-main"><div class="ref-link-top"><span class="ref-badge">OPENSTAX 2E</span><span class="ref-title">ตำรากายวิภาคเปิด (${esc(ciRef.openstax.ch)})</span></div><span class="ref-sub">Rice University (CC BY-NC-SA 4.0)</span></div><span class="ref-arrow">↗</span>
           </a>
           <a class="ref-link-item" href="https://en.wikipedia.org/wiki/${encodeURIComponent(ciRef.wikiSlug)}" target="_blank" rel="noopener">
             <div class="ref-link-main"><div class="ref-link-top"><span class="ref-badge">WIKIPEDIA</span><span class="ref-title">${esc(ciRef.wikiTerm)}</span></div><span class="ref-sub">en.wikipedia.org · บทความสารานุกรมอ้างอิง</span></div><span class="ref-arrow">↗</span>
@@ -1629,7 +1629,7 @@ async function boot() {
           <a class="ref-link-item" href="${esc(rf.openstax.url)}" target="_blank" rel="noopener">
             <div class="ref-link-main">
               <div class="ref-link-top"><span class="ref-badge">OPENSTAX 2E</span><span class="ref-title">${esc(rf.openstax.ch)}</span></div>
-              <span class="ref-sub">Rice University · Anatomy &amp; Physiology 2e (CC BY 4.0)</span>
+              <span class="ref-sub">Rice University · A&amp;P 2e (CC BY-NC-SA 4.0)</span>
             </div>
             <span class="ref-arrow">↗</span>
           </a>
@@ -2238,7 +2238,7 @@ async function boot() {
         <p>• <a class="ref-inline-link" href="https://www.z-anatomy.com/" target="_blank" rel="noopener"><b>Z-Anatomy</b></a> (Gauthier Kervyn &amp; Lluís Vinent) — CC BY-SA 4.0<br/>
            • <a class="ref-inline-link" href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener"><b>BodyParts3D</b></a> (DBCLS, Japan) — CC BY-SA 2.1 Japan<br/>
            • <a class="ref-inline-link" href="https://ontobee.org/ontology/FMA" target="_blank" rel="noopener"><b>Foundational Model of Anatomy (FMA)</b></a> — University of Washington<br/>
-           • <a class="ref-inline-link" href="https://openstax.org/details/books/anatomy-and-physiology-2e" target="_blank" rel="noopener"><b>OpenStax Anatomy &amp; Physiology 2e</b></a> (Rice University) — CC BY 4.0<br/>
+           • <a class="ref-inline-link" href="https://openstax.org/details/books/anatomy-and-physiology-2e" target="_blank" rel="noopener"><b>OpenStax Anatomy &amp; Physiology 2e</b></a> (Rice University) — CC BY-NC-SA 4.0<br/>
            • <a class="ref-inline-link" href="https://www.ncbi.nlm.nih.gov/books/NBK430685/" target="_blank" rel="noopener"><b>NCBI StatPearls</b></a> (National Library of Medicine, NIH)<br/>
            • <b>Web Draco GLB Exports</b> (nqwrc/3d-anatomy) — CC BY-NC-SA 4.0<br/>
            • <b>Human Reference Atlas</b> (HuBMAP · Kristen Browne, Heidi Schlehlein) — CC BY 4.0: มดลูก ท่อนำไข่ รังไข่ เต้านม (ลดความละเอียดและจัดตำแหน่งใหม่ เต้านมซ้ายกลับด้านจากข้างขวา)<br/>

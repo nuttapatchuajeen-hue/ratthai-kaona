@@ -148,7 +148,7 @@
     'openstax.org': {
       tag: 'OPEN TEXTBOOK', color: '#0EA5E9',
       title: 'OpenStax · Anatomy & Physiology 2e',
-      sub: 'ตำรากายวิภาคศาสตร์และสรีรวิทยาฉบับเปิดจาก Rice University (CC BY 4.0)'
+      sub: 'ตำรากายวิภาคศาสตร์และสรีรวิทยาฉบับเปิดจาก Rice University (CC BY-NC-SA 4.0)'
     },
     'ncbi.nlm.nih.gov': {
       tag: 'NIH · MEDICAL', color: '#2563EB',

@@ -261,7 +261,7 @@ window.WindCity = (function () {
     var leg = el('div', 'tl-legend wc-legend'); card.appendChild(leg);
     card.appendChild(el('div', 'src',
       'คำนวณด้วยวิธี <a href="https://en.wikipedia.org/wiki/Lattice_Boltzmann_methods" target="_blank" rel="noopener">Lattice Boltzmann (D2Q9) ↗</a> บนกริด ' + NX + '×' + NY + ' ช่อง (ช่องละ ' + DX + ' ม. รวม ' + NX * DX + '×' + NY * DX + ' ม.) · ' +
-      'เกณฑ์ความสบายดัดแปลงจาก<a href="https://doi.org/10.1016/0167-6105(78)90032-7" target="_blank" rel="noopener">เกณฑ์ Lawson ↗</a> (ของจริงวัดจากความถี่ที่ลมแรงเกินค่าตลอดปี ที่นี่ใช้ความเร็วเฉลี่ยแทน) · ' +
+      'เกณฑ์ความสบายดัดแปลงจาก<a href="https://doi.org/10.1016/0167-6105(78)90002-8" target="_blank" rel="noopener">เกณฑ์ Lawson ↗</a> (ของจริงวัดจากความถี่ที่ลมแรงเกินค่าตลอดปี ที่นี่ใช้ความเร็วเฉลี่ยแทน) · ' +
       '<b>เป็นสื่อการเรียนรู้ ไม่ใช่รายงานออกแบบอาคาร</b> — งานจริงใช้ CFD 3 มิติหรืออุโมงค์ลมตามมาตรฐาน เช่น AIJ/COST 732'));
     h.appendChild(card);
 
