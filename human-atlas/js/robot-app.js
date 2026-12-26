@@ -1278,28 +1278,30 @@ async function boot() {
   function runSearch(q) {
     const term = q.trim().toLowerCase();
     if (!term) { sPop.hidden = true; return; }
-    const hits = window.ROBO_PARTS.filter(p =>
-      p.th.toLowerCase().includes(term) || p.en.toLowerCase().includes(term) ||
-      p.code.toLowerCase().includes(term) || p.bioEq.toLowerCase().includes(term)
-    ).slice(0, 10);
+    const has = (...fields) => fields.some(v => String(v ?? '').toLowerCase().includes(term));
+    const sysOf = p => window.ROBO_SYS_MAP[p.system];
+    // 1) part names  2) system names ("มอเตอร์" is a system, not a part)  3) descriptions and specs ("LiDAR", "กล้อง")
+    const byName = window.ROBO_PARTS.filter(p => has(p.th, p.en, p.code, p.bioEq));
+    const bySystem = window.ROBO_PARTS.filter(p => !byName.includes(p) && has(sysOf(p).shortTh, sysOf(p).shortEn));
+    const hits = [...byName, ...bySystem].slice(0, 10);
+    const related = window.ROBO_PARTS
+      .filter(p => !byName.includes(p) && !bySystem.includes(p) && has(p.overview, ...Object.values(p.specs || {})))
+      .slice(0, 10 - hits.length);
     const urdfHits = (engine.getActiveRig()?.parts || [])
       .filter(m => !m.userData.isInternal && m.userData.zaName.toLowerCase().includes(term))
       .slice(0, 6);
-    if (!hits.length && !urdfHits.length) {
+    if (!hits.length && !related.length && !urdfHits.length) {
       sPop.innerHTML = `<div class="sp-sec">ไม่พบ "${esc(q)}"</div>`;
       sPop.hidden = false; return;
     }
-    let html = '';
-    if (hits.length) {
-      html += `<div class="sp-sec">ชุดระบบและชิ้นส่วนหลัก</div>` + hits.map(p => {
-        const sys = window.ROBO_SYS_MAP[p.system];
-        return `<button type="button" class="sp-item" data-sp-part="${p.id}">
-          <i class="sp-dot" style="background:${sys.color}"></i>
+    const partRow = p => `<button type="button" class="sp-item" data-sp-part="${p.id}">
+          <i class="sp-dot" style="background:${sysOf(p).color}"></i>
           <span class="sp-main"><b>${esc(p.th)}</b><span>${esc(p.en)}</span></span>
-          <span class="sp-tag">${esc(sys.shortEn)}</span>
+          <span class="sp-tag">${esc(sysOf(p).shortEn)}</span>
         </button>`;
-      }).join('');
-    }
+    let html = '';
+    if (hits.length) html += `<div class="sp-sec">ชุดระบบและชิ้นส่วนหลัก</div>` + hits.map(partRow).join('');
+    if (related.length) html += `<div class="sp-sec">เกี่ยวข้องกับ "${esc(q.trim())}"</div>` + related.map(partRow).join('');
     if (urdfHits.length) {
       html += `<div class="sp-sec">ลิงก์ URDF จริง (${esc(window.ROBO_MODELS[state.modelId].nameTh)})</div>` + urdfHits.map(m => `
         <button type="button" class="sp-item" data-sp-part="${m.userData.structId}" data-sp-urdf="${esc(m.userData.zaName)}">

@@ -135,9 +135,24 @@ body[data-atlas="robot"] .ctx-name { font-size: 11.5px; max-width: 132px; overfl
 /* Search results live inside .topbar, which already has a backdrop-filter, so their own blur never reaches
    the stage: with a see-through fill the status pill read right through the list. Keep this one solid. */
 body[data-atlas="robot"] #searchPop {
+  min-width: min(340px, calc(100vw - 24px));   /* the box shrinks to ~200px at 1366px and cut the part names */
   background: linear-gradient(145deg, rgba(var(--hud-rgb), 0.08), transparent 62%), var(--bg-panel-solid);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* Phone ⋯ menu: the 4-choice robot switch is wider than its row, so it sits under its label, full width */
+body[data-atlas="robot"] .m-row:has(> #robotVariantSeg) { flex-wrap: wrap; row-gap: 0; padding: 6px 4px 6px 12px; }
+body[data-atlas="robot"] .m-row > #robotVariantSeg { flex: 1 0 100%; margin-left: -8px; }
+body[data-atlas="robot"] .m-row > #robotVariantSeg .seg-btn { flex: 1 1 auto; justify-content: center; padding-inline: 8px; }
+
+/* Narrow console: drop the tail of the drawer label so it cannot run into "ปกติ 60" */
+@container (max-width: 400px) {
+  body[data-atlas="robot"] .tc-foot .lbl-tail { display: none; }
+}
+@container (max-width: 270px) {   /* 320px phones */
+  body[data-atlas="robot"] #bioArcToggle { padding: 0; gap: 3px; }
+  body[data-atlas="robot"] #bioArcMin { width: 20px; }
 }
 
 /* Right Floating Glass Rail Buttons */
