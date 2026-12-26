@@ -38,7 +38,7 @@
   var H = null, T = null, D = null, AC = null, map = null;
   var visible = false, liveOn = true, loading = null, failed = false, uiBuilt = false;
   var group = null, model = null, lastError = null;
-  var baseHidden = false, savedVis = {};
+  var baseHidden = false;
   var hoverKey = null, selKey = null, hoverMesh = null, selMesh = null, selHit = null;
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -1334,12 +1334,12 @@
 
   /* ------------------------------------------------ ซ่อนทางวิ่ง/ทางขับ 2 มิติของแผนที่ฐาน */
   var BASE_LAYERS = ["aeroway-taxiway", "aeroway-runway-casing", "aeroway-area", "aeroway-runway"];
+  // ไม่จำค่าเดิมจากแผนที่ไว้คืนทีหลัง: เปลี่ยนธีมแล้ว mount ถูกเรียก 2 รอบ ค่าที่จำจะกลายเป็น "ซ่อน" แล้วทางวิ่งไม่กลับมา
   function hideBaseLayers(hide) {
     if (!map || hide === baseHidden) return;
+    var v = hide ? "none" : "visible";
     BASE_LAYERS.forEach(function (id) {
-      if (!map.getLayer(id)) return;
-      if (hide) { savedVis[id] = map.getLayoutProperty(id, "visibility") || "visible"; map.setLayoutProperty(id, "visibility", "none"); }
-      else map.setLayoutProperty(id, "visibility", savedVis[id] || "visible");
+      if (map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") !== v) map.setLayoutProperty(id, "visibility", v);
     });
     baseHidden = hide;
   }
@@ -1817,7 +1817,7 @@
     if (savedVis === "1") visible = true;
     else if (savedVis === "0") visible = false;
     if (lsGet(LS_LIVE) === "0") liveOn = false;
-    baseHidden = false;
+    baseHidden = null;                 // style ใหม่ = ทางวิ่งกลับมาแสดงเอง ให้ updateBaseVis สั่งใหม่เสมอ
     buildUI();
     if (!mount._bound) {
       mount._bound = true;
