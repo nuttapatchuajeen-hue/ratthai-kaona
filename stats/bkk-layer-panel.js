@@ -14,7 +14,7 @@
   var LS_OPEN = "bkk-layer-panel-open";
   /* ปุ่มที่พาไปที่อื่นหรือเปิดเครื่องมือ ไม่ใช่สวิตช์เปิด-ปิดชั้น → แสดงลูกศรแทนสวิตช์ และไม่นับเป็นชั้น
      (btnDistrictsToggle = สลับไปโหมดแผนที่สี 50 เขต ไม่เคยได้คลาส .active) */
-  var ACTIONS = ["btnDistrictsToggle", "btnBusSearch", "btnElevatedLines", "btnTollwayExplorer", "btnPortGo", "btnRoutePlannerToggle", "btnIntelSidebarToggle"];
+  var ACTIONS = ["btnDistrictsToggle", "btnBusSearch", "btnElevatedLines", "btnTollwayExplorer", "btnPortAIS", "btnPortGo", "btnRoutePlannerToggle", "btnIntelSidebarToggle"];
 
   var P = "#leftMenu.lyp-on";
   var CSS = [

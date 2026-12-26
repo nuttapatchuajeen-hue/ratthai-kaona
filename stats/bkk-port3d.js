@@ -6,14 +6,13 @@
  * ข้อมูล
  *   - bkk-port-data.js (window.BKK_PORT) จาก _geo/build-bkk-port.js — ผังท่าเรือ แนวหน้าท่า ลานตู้ เครน อาคาร ท่าเทียบ เส้นทางเรือ
  *     · ลานตู้: ช่องไหนมีตู้ + สีตู้ชั้นบน มาจากภาพดาวเทียม · จำนวนชั้นเป็นค่าสุ่ม
- *   - เรือจริงแบบสด (AIS): /api/ships (aisstream.io ผ่านพร็อกซีของเว็บ — ต้องตั้งคีย์ AISSTREAM_KEY ที่เซิร์ฟเวอร์ก่อน)
+ *   - เรือจริง (AIS): ไม่ได้วาดในฉาก — เปิดแผนที่ฝังทางการของ VesselFinder เป็นหน้าต่างแยก (bkk-vesselfinder.html)
  *
  * ส่วนประกอบ
  *   - ลานหน้าท่า + รางเครน · เครนหน้าท่า (STS) บูมลงเมื่อมีเรือจอดตรงหน้า ไม่งั้นยกบูมขึ้น · เครนลานตู้ (RTG)
  *   - ตู้คอนเทนเนอร์ (instanced — สีแต่ละชั้นคำนวณในเชเดอร์) · อาคาร/โกดัง (สีหลังคาจากภาพดาวเทียม) · ถังเก็บ
  *   - ท่าเทียบ/โป๊ะทุกท่าในกรุงเทพฯ-ชายฝั่งตะวันออก · ท่าเรือโดยสาร (โป๊ะ + หลังคา + ป้ายชื่อ)
- *   - เรือ: จอดเทียบท่า/ทอดสมอ (ภาพประกอบ) · เรือโดยสารแล่นตามเส้นทางจริงและจอดตามท่า · เรือสินค้า/เรือลากจูงในร่องน้ำ (จำลอง)
- *     · เรือจริงจาก AIS เมื่อเปิดโหมดสด
+ *   - เรือ (จำลองทุกลำ): จอดเทียบท่า/ทอดสมอ · เรือโดยสารแล่นตามเส้นทางจริงและจอดตามท่า · เรือสินค้า/เรือลากจูงในร่องน้ำ
  *
  * ⚠ ความสูงอาคาร จำนวนชั้นตู้ ตำแหน่งเรือจอด และเรือจำลอง เป็นภาพประกอบ ไม่ใช่ข้อมูลจริงรายวัน
  */
@@ -24,18 +23,15 @@
   var MOD_ID = "port";
   var LS_KEY = "bkk-port3d-on";
   var LS_BOATS = "bkk-port3d-boats";
-  var LS_AIS = "bkk-port3d-ais";
-  var REMOTE_API = "https://ratthai-kaona.vercel.app/api/ships";
-  var AIS_POLL_MS = 20000;
+  var KN = 0.514444;           // 1 นอต = 0.514444 ม./วินาที
   var CRANE_ZOOM = 12.2;       // เครน อาคาร
   var YARD_ZOOM = 13.4;        // ตู้คอนเทนเนอร์ เครนลานตู้
   var PIER_ZOOM = 13;          // ท่าเทียบ โป๊ะ
   var BOAT_ZOOM = 12.4;        // เรือโดยสาร/เรือเล็กแล่น
   var LABEL_ZOOM = 15.3;       // ป้ายชื่อท่าเรือโดยสาร
-  var AIS_LABEL_ZOOM = 12.8;   // ป้ายชื่อเรือจริง
 
   var H = null, T = null, D = null, map = null;
-  var visible = true, boatsOn = true, aisOn = true, loading = null, failed = false, uiBuilt = false;
+  var visible = true, boatsOn = true, loading = null, failed = false, uiBuilt = false;
   var group = null, model = null, mats = null, lastError = null;
   var hoverKey = null, selKey = null, hoverMesh = null, selMesh = null, selHit = null, lmSkip = { osm: {}, at: [] };
 
@@ -930,23 +926,23 @@
     var river = new Path(decode(D.river.g)), kt = D.river.kt;
     model.river = river;
     for (var f = 0; f < 3; f++) {
-      mv.push({ type: "river", reg: "bkk", path: river, cls: CLS.container, L: 145 + R() * 27, s: 3000 + (kt - 3500) * (f + 0.3) / 3, dir: f % 2 ? -1 : 1,
+      mv.push({ type: "river", path: river, cls: CLS.container, L: 145 + R() * 27, s: 3000 + (kt - 3500) * (f + 0.3) / 3, dir: f % 2 ? -1 : 1,
         a: 2500, b: kt - 350, v: 3, vmax: 4, dwell: 0, dwellA: 60, dwellB: 120, off: 55, col: HULL_PAL[Math.floor(R() * 16)], wrap: false, tugs: 1, cargoRng: R() * 1e6 });
     }
     for (var b = 0; b < 6; b++) {
       var dir = b % 2 ? -1 : 1;
-      mv.push({ type: "river", reg: "bkk", path: river, cls: CLS.tug, L: 26, s: 1500 + (river.len - 3000) * (b + R() * 0.5) / 6, dir: dir, a: 1000, b: river.len - 800,
+      mv.push({ type: "river", path: river, cls: CLS.tug, L: 26, s: 1500 + (river.len - 3000) * (b + R() * 0.5) / 6, dir: dir, a: 1000, b: river.len - 800,
         v: 2.2, vmax: 2.2, dwell: 0, off: 42, col: ["#8b1e1e", "#1b1f24", "#1f3b63"][b % 3], wrap: true, barges: 2 + (b % 3), bargeCol: ["#5a3b22", "#3a3f46", "#4a3322"][b % 3] });
     }
     for (var t = 0; t < 2; t++) {
-      mv.push({ type: "river", reg: "bkk", path: river, cls: CLS.tanker, L: 85 + R() * 20, s: 2000 + t * 9000, dir: t ? -1 : 1, a: 0, b: 26000, v: 3.3, vmax: 3.3, dwell: 0, off: 60,
+      mv.push({ type: "river", path: river, cls: CLS.tanker, L: 85 + R() * 20, s: 2000 + t * 9000, dir: t ? -1 : 1, a: 0, b: 26000, v: 3.3, vmax: 3.3, dwell: 0, off: 60,
         col: HULL_PAL[Math.floor(R() * 16)], wrap: true });
     }
     // เรือเข้า-ออกแหลมฉบัง
     D.lcb.forEach(function (pd, pi) {
       var path = new Path(decode(pd.g));
       for (var j = 0; j < 2; j++) {
-        mv.push({ type: "lcb", reg: "lcb", path: path, cls: CLS.container, L: 250 + R() * 80, s: path.len * (j ? 0.25 : 0.8), dir: j ? 1 : -1, a: 0, b: path.len,
+        mv.push({ type: "lcb", path: path, cls: CLS.container, L: 250 + R() * 80, s: path.len * (j ? 0.25 : 0.8), dir: j ? 1 : -1, a: 0, b: path.len,
           v: 3, vmax: 5.5, dwell: 0, dwellA: 80, dwellB: 150, off: 0, col: HULL_PAL[Math.floor(R() * 16)], wrap: false, tugs: 2, cargoRng: R() * 1e6 });
       }
     });
@@ -960,7 +956,8 @@
       capCargo += tmpList.length;
     });
     model.movers = mv;
-    model.cargoCap = capCargo + 8000;                    // + เผื่อตู้บนเรือตู้จริง (AIS) และเรือนิ่งเมื่อไม่มีเรือจริง
+    model.ships.forEach(function (sh) { if (sh.cargo) capCargo += sh.cargo.length; });      // + ตู้บนเรือที่จอด/ทอดสมอ
+    model.cargoCap = capCargo;
     model.cargoDyn = containerMesh([], model.cargoCap, true);
     model.cargoDyn.count = 0;
     model.moveGroup.add(model.cargoDyn);
@@ -1003,7 +1000,6 @@
     if (m.hd == null) m.hd = h;
     m.hd = angLerp(m.hd, h, 1 - Math.exp(-dt / (m.type === "route" ? 1.4 : 5)));
     m.x = x; m.y = y; m.k = k;
-    if (hiddenByLive(x, y)) return false;
     var def = SHIP_DEFS[m.cls], sc = m.L / def.Lr;
     var F = model.fleets[m.cls];
     F.put(slots[m.cls]++, x, y, m.hd, sc * k, m.col);
@@ -1067,7 +1063,7 @@
     model.ships = [];
     // เรือนิ่ง (จอด/ทอดสมอ)
     function addStatic(s, port) {
-      var p = loc(s[0], s[1]), sh = { reg: regionOfLat(s[1] / 1e6), x: p.x, y: p.y, k: p.k, h: s[2] / 10 * Math.PI / 180, cls: s[3], L: s[4] / 10, col: HULL_PAL[s[5] % 16], qi: s[6], port: port, static: true };
+      var p = loc(s[0], s[1]), sh = { x: p.x, y: p.y, k: p.k, h: s[2] / 10 * Math.PI / 180, cls: s[3], L: s[4] / 10, col: HULL_PAL[s[5] % 16], qi: s[6], port: port, static: true };
       model.ships.push(sh);
       if (sh.cls === CLS.container) shipCargo(sh, rng(Math.round(p.x * 13 + p.y * 7)), sh.cargo = []);
       return sh;
@@ -1109,16 +1105,16 @@
     setupMovers();
     model.terms = buildTerminals(termC, model.piers, model.routes);
     model.meshes.term = mesh(termC, mats.solid, model.pierGroup);
-    // กองเรือ: ความจุ = เรือนิ่ง + เรือจำลอง + เผื่อเรือจริง AIS
+    // กองเรือ: ความจุ = เรือนิ่ง + เรือที่แล่น
     var need = SHIP_DEFS.map(function () { return 0; });
     model.ships.forEach(function (s) { need[s.cls]++; });
     model.movers.forEach(function (m) { need[m.cls]++; if (m.barges) need[CLS.barge] += m.barges; if (m.tugs) need[CLS.tug] += m.tugs; });
     model.fleets = SHIP_DEFS.map(function (d, i) {
       var small = i >= CLS.tug;
-      return new Fleet(d, need[i] + 60, small ? model.moveGroup : model.shipGroup);
+      return new Fleet(d, Math.max(1, need[i]), small ? model.moveGroup : model.shipGroup);
     });
     model.small = [CLS.tug, CLS.barge, CLS.express, CLS.canal, CLS.ferry, CLS.shuttle];
-    model.wakes = new WakeSet(model.movers.length + 80, model.moveGroup);
+    model.wakes = new WakeSet(model.movers.length, model.moveGroup);
     writeStaticShips();
     buildCranes();
     group.updateMatrixWorld(true);
@@ -1127,30 +1123,20 @@
     model.buildMs = Math.round(performance.now() - t0);
     H.ready();
   }
-  // เรือประกอบฉาก (จอด/ทอดสมอ) — ซ่อนในพื้นที่ที่มีเรือจริงจาก AIS
+  // เรือที่จอด/ทอดสมอ — ปิดเรือจำลองแล้วต้องหายด้วย (ไม่งั้นลำที่เหลืออยู่ดูเหมือนเรือจริง)
   function writeStaticShips() {
     var cnt = model.fleets.map(function () { return 0; });
     model.ships.forEach(function (sh) {
-      var F = model.fleets[sh.cls], def = SHIP_DEFS[sh.cls], off = regionLive(sh.reg);
+      var F = model.fleets[sh.cls], def = SHIP_DEFS[sh.cls];
       sh.slot = cnt[sh.cls]++;
-      sh.hidden = off;
-      F.put(sh.slot, sh.x, sh.y, sh.h, off ? 0 : sh.L / def.Lr * sh.k, sh.col);
+      F.put(sh.slot, sh.x, sh.y, sh.h, boatsOn ? sh.L / def.Lr * sh.k : 0, sh.col);
     });
     model.fleets.forEach(function (F, i) { F.nStatic = cnt[i]; F.commit(cnt[i]); });
   }
 
-  /* เครนหน้าท่า: บูมลดเมื่อมีเรือจอดตรงหน้า ไม่งั้นยกบูม — สร้างเรขาใหม่ทุกครั้งที่ชุดเรือจอดเปลี่ยน
-     (โหมดเรือจริง = เรือ AIS ที่หยุดนิ่งชิดหน้าท่า · ไม่มีเรือจริง = เรือประกอบฉาก) */
-  function berthed() {
-    var out = model.ships.filter(function (sh) { return sh.qi >= 0 && !sh.hidden; });
-    if (aisOn) Object.keys(live.S).forEach(function (id) {
-      var S = live.S[id];
-      if (S.fix && S.fix.sog < 1 && S.cls <= CLS.cruise) out.push({ x: S.fix.x, y: S.fix.y, L: S.L, cls: S.cls, live: S });
-    });
-    return out;
-  }
+  /* เครนหน้าท่า: บูมลดเมื่อมีเรือจอดตรงหน้า ไม่งั้นยกบูม — สร้างเรขาใหม่เมื่อเปิด/ปิดเรือจำลอง */
   function buildCranes() {
-    var ships = berthed(), sig = "";
+    var ships = boatsOn ? model.ships.filter(function (sh) { return sh.qi >= 0; }) : [], sig = "";
     model.cranes.forEach(function (c) {
       var Q = c.Q, found = null;
       ships.forEach(function (sh) {
@@ -1189,200 +1175,68 @@
     if (selHit && selHit.type === "crane") refreshCard();
     H.repaint();
   }
-  /* โหมดเรือจริงแยกรายพื้นที่: กรุงเทพฯ-เจ้าพระยา (bkk) กับแหลมฉบัง-ศรีราชา (lcb)
-     พื้นที่ไหนรับสัญญาณเรือจริงได้ → ซ่อนเรือประกอบฉาก/เรือสินค้าจำลองของพื้นที่นั้น · พื้นที่ที่ยังไม่มีสัญญาณยังใช้เรือจำลอง */
-  function regionOfLat(lat) { return lat < 13.35 ? "lcb" : "bkk"; }
-  function liveOK() { return aisOn && live.ok > 0 && !live.err; }
-  function regionLive(r) { return liveOK() && live.reg && live.reg[r] > 0; }
-  function liveActive() { return liveOK() && live.n > 0; }
-  function refreshLiveMode() {
-    if (!model) return;
-    var key = regionLive("bkk") + ":" + regionLive("lcb");
-    if (key !== model.liveMode) { model.liveMode = key; writeStaticShips(); }
-    buildCranes();
-    if (!liveOK() && selHit && selHit.type === "live") closeCard();
-    if (selHit && selHit.type === "ship" && selHit.sh.hidden) closeCard();
-    if (selHit && selHit.type === "mover" && selHit.m.type !== "route" && regionLive(selHit.m.reg)) closeCard();
-  }
-
-  /* ต่อเฟรม: เรือจำลอง + เรือจริง → กองเรือ */
+  /* ต่อเฟรม: เรือจำลอง → กองเรือ */
   function updateBoats(dt, z) {
     var slots = model.fleets.map(function (F) { return F.nStatic; }), cargo = [], onScreen = 0;
     var cv = map.getCanvas(); model.cw = cv.clientWidth; model.ch = cv.clientHeight;
     var smallOn = z >= BOAT_ZOOM;
-    var real = { bkk: regionLive("bkk"), lcb: regionLive("lcb") };
     if (boatsOn) {
       model.movers.forEach(function (m) {
         var small = m.type === "route";
         if (small && !smallOn) return;
-        if (!small && real[m.reg]) return;              // พื้นที่นี้มีเรือจริงแล้ว → ไม่ต้องมีเรือสินค้าจำลอง
         stepMover(m, dt);
         if (placeMover(m, dt, slots, cargo)) onScreen++;
       });
       model.ships.forEach(function (sh) {
-        if (sh.hidden || !sh.cargo) return;
+        if (!sh.cargo) return;
         var sn = Math.sin(sh.h), cs = Math.cos(sh.h), ang = Math.PI / 2 - sh.h, k = sh.k;
         sh.cargo.forEach(function (c) {
           cargo.push([sh.x + (cs * c[0] + sn * c[1]) * k, sh.y + (-sn * c[0] + cs * c[1]) * k, ang, c[3], c[4], c[5], c[6], k, c[8]]);
         });
       });
     }
-    if (aisOn) onScreen += placeLive(dt, slots, cargo);
     model.fleets.forEach(function (F, i) { F.commit(slots[i]); });
     model.wakes.commit();
-    if (cargo.length > model.cargoCap) cargo.length = model.cargoCap;
     if (cargo.length) writeContainers(model.cargoDyn, cargo, 0);
     model.cargoDyn.count = cargo.length;
     return onScreen;
   }
-  /* ------------------------------------------------------ เรือจริง (AIS) */
-  var live = { S: {}, n: 0, ok: 0, err: null, busy: false, timer: null, src: "", good: 0, lastCard: 0 };
-  var KN = 0.514444;
-  function apiList() {
-    var h = location.hostname, local = h === "localhost" || h === "127.0.0.1" || h === "ratthai-kaona.vercel.app";
-    return local ? ["/api/ships", REMOTE_API] : [REMOTE_API];
+
+  /* ------------------------------------------------------ แผนที่เรือจริง (VesselFinder)
+     เรือในฉาก 3 มิติเป็นเรือจำลองทุกลำ · เรือจริงดูจากแผนที่ฝังทางการของ VesselFinder ในหน้าต่างแยก
+     โหลดเมื่อผู้ชมกดเปิดเท่านั้นและถอดออกเมื่อปิด เพราะแผนที่นั้นมี Google Analytics ของเขา
+     (เดิมวาดเรือจริงในฉากจาก aisstream.io ซึ่งหยุดส่งข้อมูล 31 ธ.ค. 2569 — โค้ดเดิม: git show d37bbce:stats/bkk-port3d.js) */
+  function showRealArea(area) {
+    var dlg = $("#prtReal");
+    dlg.querySelectorAll("[data-area]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.area === area)); });
+    // สร้างกรอบใหม่ทุกครั้ง: ถ้าเปลี่ยน src ของกรอบเดิม เบราว์เซอร์จะเพิ่มประวัติ ปุ่มย้อนกลับจะพาไปพื้นที่ก่อนหน้าแทน
+    dlg.querySelector(".prr-map").innerHTML = '<iframe src="bkk-vesselfinder.html?a=' + area + '" title="แผนที่เรือจริงของ VesselFinder"></iframe>';
   }
-  function fetchJSON(url) {
-    var ctl = window.AbortController ? new AbortController() : null;
-    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-    return fetch(url, { signal: ctl ? ctl.signal : undefined, cache: "no-store" }).then(function (r) {
-      clearTimeout(to);
-      return r.json().then(function (j) { if (!r.ok && !(j && j.error)) throw new Error("HTTP " + r.status); return j; });
-    }, function (e) { clearTimeout(to); throw e; });
-  }
-  function pollAIS() {
-    if (!aisOn || !visible || !model || live.busy || document.visibilityState === "hidden") return;
-    live.busy = true;
-    var urls = apiList(), order = urls.slice(live.good).concat(urls.slice(0, live.good));
-    var tryAt = function (i, lastErr) {
-      if (i >= order.length) { live.busy = false; live.err = lastErr || "โหลดข้อมูลเรือไม่สำเร็จ"; setChipState("ready"); refreshLiveMode(); refreshCard(); return; }
-      fetchJSON(order[i]).then(function (j) {
-        if (!j || j.ok === false) throw new Error(j && j.error === "no-key" ? "no-key" : (j && j.error) || "bad data");
-        live.good = urls.indexOf(order[i]);
-        live.busy = false; live.err = null; live.ok = Date.now();
-        ingestAIS(j);
-      }).catch(function (e) { tryAt(i + 1, e && e.message === "no-key" ? "no-key" : lastErr || (e && e.message)); });
-    };
-    tryAt(0, null);
-  }
-  function startAIS() { if (live.timer) return; pollAIS(); live.timer = setInterval(pollAIS, AIS_POLL_MS); }
-  function stopAIS() { if (live.timer) { clearInterval(live.timer); live.timer = null; } }
-  // ชนิดเรือตามรหัส AIS (ITU-R M.1371) → แบบเรือในฉาก
-  var BOX_LINES = /MAERSK|MSC |EVER |CMA CGM|COSCO|ONE |HMM |YM |WAN HAI|OOCL|APL |ZIM |HAPAG|SITC|KMTC|INTERASIA|TS |SINOKOR|HEUNG-A|KOTA |X-PRESS|SAMUDERA|GSL |CONTAINER|BOX|CNC /i;
-  function aisClass(type, L, B, name) {
-    type = type || 0;
-    // ยังไม่ได้ข้อมูลชนิดเรือ (ส่งมาทุก ~6 นาที) → เดาจากชื่อ: TB/TUG/TARUA = เรือลากจูง · ชื่อสายเรือตู้ = เรือตู้ · นอกนั้นเรือสินค้าทั่วไป
-    if (!type) {
-      if (/^(TB|TUG|TARUA)\b|\bTUG\b/i.test(name || "")) return CLS.tug;
-      if (BOX_LINES.test(name || "")) return CLS.container;
-      return L && L < 30 ? CLS.ferry : CLS.general;
-    }
-    if (type >= 80 && type < 90) return CLS.tanker;
-    if (type >= 60 && type < 70) return L > 150 ? CLS.cruise : CLS.shuttle;
-    if (type === 52 || type === 31 || type === 32 || type === 50 || type === 53) return CLS.tug;
-    if (type >= 40 && type < 50) return CLS.shuttle;
-    if (type === 30 || type === 36 || type === 37) return CLS.ferry;
-    if (type >= 70 && type < 80) return L >= 240 || BOX_LINES.test(name || "") ? CLS.container : L > 170 && B > 27 ? CLS.bulk : CLS.general;
-    if (L >= 100) return CLS.general;
-    if (L >= 30) return CLS.tug;
-    return CLS.ferry;
-  }
-  var AIS_TYPE = function (t) {
-    if (!t) return "ไม่ระบุ";
-    if (t >= 70 && t < 80) return "เรือสินค้า";
-    if (t >= 80 && t < 90) return "เรือบรรทุกของเหลว (น้ำมัน/ก๊าซ/เคมี)";
-    if (t >= 60 && t < 70) return "เรือโดยสาร";
-    if (t >= 40 && t < 50) return "เรือความเร็วสูง";
-    return { 30: "เรือประมง", 31: "เรือลากจูง", 32: "เรือลากจูง (ขนาดใหญ่)", 33: "เรือขุดลอก", 35: "เรือราชการ/ทหาร", 36: "เรือใบ", 37: "เรือสำราญส่วนตัว", 50: "เรือนำร่อง", 51: "เรือค้นหาและกู้ภัย", 52: "เรือลากจูง", 53: "เรือบริการท่าเรือ", 55: "เรือเจ้าหน้าที่" }[t] || "อื่น ๆ (รหัส " + t + ")";
-  };
-  var NAV = ["กำลังเดินเรือด้วยเครื่องยนต์", "ทอดสมอ", "ไม่อยู่ในการบังคับ", "บังคับเรือได้จำกัด", "ถูกจำกัดด้วยกินน้ำลึก", "จอดเทียบท่า", "เกยตื้น", "กำลังทำประมง", "แล่นใบ"];
-  // j.ships = [[mmsi, ชื่อ, lat, lon, sog, cog, hdg, type, ยาว, กว้าง, สถานะ, อายุข้อมูล(วินาที), ปลายทาง]]
-  function ingestAIS(j) {
-    var now = Date.now(), seen = {};
-    live.src = j.src || "aisstream.io";
-    (j.ships || []).forEach(function (a) {
-      var id = String(a[0]);
-      if (a[2] == null || a[3] == null) return;
-      seen[id] = 1;
-      var p = H.toLocal(a[3], a[2]), k = H.kAt(a[2]);
-      var S = live.S[id] || (live.S[id] = { id: id, disp: null });
-      var L = a[8] || 0, B = a[9] || 0;
-      S.name = (a[1] || "").trim(); S.type = a[7]; S.dest = a[12] || "";
-      S.cls = aisClass(a[7], L, B, S.name);
-      var def = SHIP_DEFS[S.cls];
-      // ไม่รู้ความยาว → ค่ากลางตามพื้นที่ (แม่น้ำเจ้าพระยารับเรือได้ไม่เกิน ~172 ม.)
-      var river = regionOfLat(a[2]) === "bkk";
-      S.L = S.cls >= CLS.tug && S.cls !== CLS.tug ? def.Lr : Math.max(S.cls === CLS.tug ? 18 : 40, Math.min(400, L ||
-        (S.cls === CLS.container ? (river ? 160 : 280) : S.cls === CLS.tug ? 28 : river ? 95 : 170)));
-      S.realL = L; S.realB = B; S.nav = a[10];
-      S.fix = { t: now - (a[11] || 0) * 1000, x: p.x, y: p.y, k: k, lat: a[2], lon: a[3], sog: a[4] || 0, cog: a[5], hdg: a[6] };
-      snapToBerth(S);
-      S.seen = now;
-      if (!S.disp) S.disp = { x: S.fix.x, y: S.fix.y, h: S.fix.snapH != null ? S.fix.snapH : ((a[6] != null && a[6] < 360 ? a[6] : a[5] || 0) * Math.PI / 180) };
-    });
-    Object.keys(live.S).forEach(function (id) { if (!seen[id] && now - live.S[id].seen > 10 * 60000) { removeLabel(live.S[id]); delete live.S[id]; } });
-    live.n = Object.keys(live.S).length;
-    live.reg = { bkk: 0, lcb: 0 };
-    Object.keys(live.S).forEach(function (id) { var f = live.S[id].fix; if (f) live.reg[regionOfLat(f.lat)]++; });
-    refreshLiveMode();
-    setChipState("ready");
-    H.repaint();
-    if (selHit && selHit.type === "live") refreshCard();
-  }
-  /* เรือจริงที่จอดนิ่งใกล้หน้าท่า: ตำแหน่ง GPS บนเรือ (มักอยู่ที่สะพานเดินเรือ) + แนวขอบน้ำใน OSM คลาดกันได้หลายสิบเมตร
-     → ถ้าอยู่ในช่วงหน้าท่าและห่างขอบไม่เกิน −60…+45 ม. ให้ชิดขอบท่าฝั่งน้ำ หันขนานแนวท่า (ไม่งั้นเรือไปจอดบนลานตู้) */
-  function snapToBerth(S) {
-    var f = S.fix;
-    S.snap = null;
-    if (!model || f.sog >= 1 || S.cls > CLS.cruise) return;
-    var best = null, B = shipDims(S.cls, S.L).B;
-    model.ports.forEach(function (P) {
-      P.quays.forEach(function (Q) {
-        var dx = f.x - Q.a.x, dy = f.y - Q.a.y, along = (dx * Q.u.x + dy * Q.u.y) / Q.k, off = (dx * Q.w.x + dy * Q.w.y) / Q.k;
-        if (along < 0 || along > Q.len || off < -60 || off > 45) return;
-        if (!best || Math.abs(off) < Math.abs(best.off)) best = { P: P, Q: Q, along: along, off: off };
+  function openRealMap() {
+    var dlg = $("#prtReal");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "prtReal";
+      dlg.setAttribute("aria-labelledby", "prtRealTitle");
+      dlg.innerHTML =
+        '<div class="prr-head"><div class="prr-title"><h3 id="prtRealTitle">แผนที่เรือจริง</h3><p><span>ตำแหน่งที่เรือส่งเองผ่านสัญญาณ AIS</span> · <span>แผนที่ของ VesselFinder</span></p></div>' +
+        '<div class="prr-areas"><button type="button" data-area="bkk">กรุงเทพฯ – เจ้าพระยา</button><button type="button" data-area="lcb">แหลมฉบัง – ศรีราชา</button></div>' +
+        '<button type="button" class="prr-x" aria-label="ปิด">×</button></div>' +
+        '<div class="prr-map"></div>' +
+        '<p class="prr-note"><span>เรือในฉาก 3 มิติเป็นเรือจำลอง จึงไม่ตรงกับแผนที่นี้</span> · <span>จุดเรืออาจใช้เวลาสักครู่กว่าจะขึ้น</span> · ' +
+        '<span>เห็นไม่ครบทุกลำ เพราะเรือเล็กส่วนใหญ่ไม่ได้ส่งสัญญาณ</span> · <span>VesselFinder ใช้ Google Analytics นับผู้ชม</span> · ' +
+        '<a href="https://www.vesselfinder.com/" target="_blank" rel="noopener">เปิดเว็บ VesselFinder</a></p>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-area]");
+        if (b) showRealArea(b.dataset.area);
+        else if (e.target === dlg || e.target.closest(".prr-x")) dlg.close();      // e.target === dlg = กดที่ว่างนอกหน้าต่าง
       });
-    });
-    if (!best) return;
-    var Q = best.Q, s = Math.max(S.L / 2, Math.min(Q.len - S.L / 2, best.along)), pt = qpt(Q, s, B / 2 + 3);
-    var hq = Math.atan2(Q.u.x, Q.u.y), rep = f.hdg != null && f.hdg < 360 ? f.hdg : f.cog != null && f.cog < 360 ? f.cog : null;
-    if (rep != null && Math.cos(rep * Math.PI / 180 - hq) < 0) hq += Math.PI;      // หันหัวตามทิศที่เรือแจ้ง
-    f.x = pt.x; f.y = pt.y; f.snapH = hq;
-    S.snap = { P: best.P, Q: Q, shift: Math.round(best.off - (B / 2 + 3)) };
-    if (S.disp) { S.disp.x = f.x; S.disp.y = f.y; }
-  }
-  function hiddenByLive(x, y) {
-    if (!aisOn || !live.n) return false;
-    for (var id in live.S) { var d = live.S[id].disp; if (d && Math.hypot(d.x - x, d.y - y) < 90 * (live.S[id].fix.k || 1)) return true; }
-    return false;
-  }
-  function placeLive(dt, slots, cargoOut) {
-    var now = Date.now(), onScreen = 0, a = 1 - Math.exp(-dt / 0.8);
-    Object.keys(live.S).forEach(function (id) {
-      var S = live.S[id], f = S.fix, d = S.disp;
-      var age = Math.max(0, Math.min(90, (now - f.t) / 1000));
-      var crs = (f.cog != null && f.cog < 360 ? f.cog : f.hdg || 0) * Math.PI / 180;
-      var mv = f.sog > 0.3 ? f.sog * KN * age : 0;
-      var px = f.x + Math.sin(crs) * mv * f.k, py = f.y + Math.cos(crs) * mv * f.k;
-      if (Math.hypot(px - d.x, py - d.y) > 3000 * f.k) { d.x = px; d.y = py; }
-      d.x += (px - d.x) * a; d.y += (py - d.y) * a;
-      var hd = f.snapH != null ? f.snapH : (f.hdg != null && f.hdg < 360 ? f.hdg : f.cog != null && f.cog < 360 ? f.cog : d.h * 180 / Math.PI) * Math.PI / 180;
-      d.h = angLerp(d.h, hd, a);
-      var def = SHIP_DEFS[S.cls], sc = S.L / def.Lr;
-      model.fleets[S.cls].put(slots[S.cls]++, d.x, d.y, d.h, sc * f.k, S.cls >= CLS.express ? "#e8eef4" : "#b8c2cc");
-      if (f.sog > 1) model.wakes.put(d.x - Math.sin(d.h) * S.L / 2 * f.k, d.y - Math.cos(d.h) * S.L / 2 * f.k, d.h, def.Br * sc * (2 + f.sog * 0.2) * f.k, (S.L * 0.8 + f.sog * 8) * f.k);
-      S.x = d.x; S.y = d.y; S.k = f.k;
-      // เรือตู้จริง: วางตู้บนดาดฟ้า (ภาพประกอบ — AIS ไม่บอกว่าบรรทุกกี่ตู้) สุ่มคงที่ตาม MMSI
-      if (S.cls === CLS.container) {
-        if (!S.cargo || S.cargoL !== S.L) { S.cargo = []; S.cargoL = S.L; shipCargo({ cls: S.cls, L: S.L, x: 0, y: 0, h: 0, k: 1 }, rng(+S.id || 1), S.cargo); }
-        var sn = Math.sin(d.h), cs = Math.cos(d.h), ang = Math.PI / 2 - d.h;
-        S.cargo.forEach(function (c) { cargoOut.push([d.x + (cs * c[0] + sn * c[1]) * f.k, d.y + (-sn * c[0] + cs * c[1]) * f.k, ang, c[3], c[4], c[5], c[6], f.k, c[8]]); });
-      }
-      var sp = H.project(d.x, d.y, 0);
-      if (sp && sp.x > -300 && sp.y > -300 && sp.x < model.cw + 300 && sp.y < model.ch + 300) onScreen++;
-    });
-    if (now - live.lastCard > 1500 && selHit && selHit.type === "live") { live.lastCard = now; refreshCard(); }
-    return onScreen;
+      dlg.addEventListener("close", function () { dlg.querySelector(".prr-map").innerHTML = ""; H.pause(false); });
+    }
+    H.pause(true);
+    showRealArea(nearestPort().g.id === "LCB" ? "lcb" : "bkk");
+    dlg.showModal();
   }
 
   /* ------------------------------------------------------ ป้ายชื่อ (HTML) */
@@ -1397,14 +1251,11 @@
       var t = e.target.closest(".prt-lbl");
       if (!t) return;
       e.stopPropagation();
-      var hit = null;
-      if (t.dataset.term != null) hit = { type: "term", T: model.terms[+t.dataset.term] };
-      else if (t.dataset.mmsi && live.S[t.dataset.mmsi]) hit = { type: "live", S: live.S[t.dataset.mmsi] };
-      if (hit) { setSelected(hit); showCard(hit); }
+      var hit = { type: "term", T: model.terms[+t.dataset.term] };
+      setSelected(hit); showCard(hit);
     });
     return el;
   }
-  function removeLabel(o) { if (o && o.el) { o.el.remove(); o.el = null; } }
   /* วางป้ายแบบไม่ให้ทับกัน: ป้ายที่สำคัญ/ใกล้กลางจอได้ที่ก่อน ป้ายที่ทับของเดิมถูกซ่อน
      (ท่าเรือหลายท่าใน OSM เป็นคนละหมุดแต่ชื่อเดียวกัน เช่น "ท่าเรือสาทร" → ชื่อซ้ำในระยะใกล้ก็ซ่อน)
      ขนาดป้ายวัดครั้งเดียวตอนสร้าง/เปลี่ยนข้อความ แล้วจำไว้ (อ่าน offsetWidth ทุกเฟรม = บังคับ reflow) */
@@ -1426,30 +1277,9 @@
   function placeLabels(z) {
     var lay = labelLayer(), W = model.cw, Hh = model.ch;
     lay.style.display = visible ? "" : "none";
+    showSimPill(visible && boatsOn);
     if (!visible) return;
     _placed.length = 0; _names.length = 0;
-    // เรือจริงได้ที่ก่อน (ขยับตลอด ถ้าโดนซ่อนจะกะพริบ)
-    var showL = aisOn && z >= AIS_LABEL_ZOOM, fresh = [];
-    Object.keys(live.S).forEach(function (id) {
-      var S = live.S[id];
-      var s = showL && S.x != null ? H.project(S.x, S.y, shipDims(S.cls, S.L).H * S.k) : null;
-      var on = s && s.x > -40 && s.x < W + 40 && s.y > -20 && s.y < Hh + 20;
-      if (!on) { if (S.el) S.el.style.display = "none"; return; }
-      if (!S.el) {
-        S.el = document.createElement("div");
-        S.el.className = "prt-lbl prt-ais";
-        S.el.dataset.mmsi = id;
-        S.el._ox = 10; S.el._oy = -34;
-        lay.appendChild(S.el);
-      }
-      var txt = '<b>' + esc(S.name || "MMSI " + id) + '</b><span>' + fmt(S.fix.sog, 1) + ' นอต</span>';
-      if (S.el._t !== txt) { S.el.innerHTML = txt; S.el._t = txt; S.el._w = 0; }
-      S.el.style.display = "";
-      if (!S.el._w) fresh.push(S.el);
-      S.el.classList.toggle("sel", !!(selHit && selHit.type === "live" && selHit.S === S));
-      S.el.style.transform = "translate(" + Math.round(s.x) + "px," + Math.round(s.y) + "px)";
-      S.el._x = s.x; S.el._y = s.y;
-    });
     // ท่าเรือโดยสาร — ท่าสายหลัก (เรือด่วน) ก่อน แล้วไล่จากกลางจอออก
     var showT = z >= LABEL_ZOOM, cand = [];
     model.terms.forEach(function (T2, i) {
@@ -1479,20 +1309,15 @@
       T2.el._x = c.s.x; T2.el._y = c.s.y;
       cand[n].el = T2.el;
     });
-    // วัดป้ายเรือที่เพิ่งเปลี่ยนข้อความ (รวบไว้ทีเดียว) แล้วค่อยตัดป้ายที่ทับกัน
-    fresh.forEach(measure);
-    Object.keys(live.S).forEach(function (id) {
-      var S = live.S[id];
-      if (!S.el || S.el.style.display === "none") return;
-      if (!fits(S.el, S.el._x, S.el._y, null)) S.el.style.display = "none";
-    });
     cand.forEach(function (c) {
       if (!c.el || c.el.style.display === "none") return;
       var T2 = model.terms[c.i], nm = T2.t.n || T2.t.e || "";
       if (!fits(c.el, c.el._x, c.el._y, nm)) c.el.style.display = "none";
     });
   }
-  function hideLabels() { if (labels.el) labels.el.style.display = "none"; }
+  function hideLabels() { if (labels.el) labels.el.style.display = "none"; showSimPill(false); }
+  // ป้าย "เรือในฉากเป็นเรือจำลอง" — เห็นตลอดที่มีเรืออยู่ในฉาก
+  function showSimPill(on) { var p = $("#prtSim"); if (p && p.hidden === on) p.hidden = !on; }
   /* ------------------------------------------------------ คลิก/ชี้ */
   // เรย์ชนกล่องในกรอบ F (ขอบเขตหน่วยเมตร) → ระยะในฉาก หรือ null
   function hitBox(ray, F, a0, a1, b0, b1, z0, z1) {
@@ -1550,12 +1375,11 @@
       take(hitBox(ray, shipFrame(x, y, h, k), -dm.B / 2 - 1, dm.B / 2 + 1, -L / 2 - 1, L / 2 + 1, 0, dm.H + 1), hit);
     }
     // เรือ
-    model.ships.forEach(function (sh) { if (!sh.hidden) shipHit(sh.x, sh.y, sh.h, sh.k, sh.cls, sh.L, { type: "ship", sh: sh }); });
+    if (boatsOn) model.ships.forEach(function (sh) { shipHit(sh.x, sh.y, sh.h, sh.k, sh.cls, sh.L, { type: "ship", sh: sh }); });
     if (boatsOn) model.movers.forEach(function (m) {
       if (m.x == null || (m.type === "route" && z < BOAT_ZOOM)) return;
       shipHit(m.x, m.y, m.hd, m.k, m.cls, m.L, { type: "mover", m: m });
     });
-    if (aisOn) Object.keys(live.S).forEach(function (id) { var S = live.S[id]; if (S.x != null) shipHit(S.x, S.y, S.disp.h, S.k, S.cls, S.L, { type: "live", S: S }); });
     // เครน อาคาร ถัง
     if (z >= CRANE_ZOOM) {
       model.cranes.forEach(function (c) {
@@ -1599,7 +1423,6 @@
     switch (h.type) {
       case "ship": return "s" + model.ships.indexOf(h.sh);
       case "mover": return "m" + model.movers.indexOf(h.m);
-      case "live": return "l" + h.S.id;
       case "crane": return "c" + model.cranes.indexOf(h.c);
       case "bld": return "b" + h.b.rec.i;
       case "tank": return "t" + model.tanks.indexOf(h.t);
@@ -1635,9 +1458,8 @@
     return null;
   }
   function makeHl(h, mat) {
-    if (h.type === "mover" || h.type === "live") {
-      var x = h.type === "mover" ? h.m.x : h.S.x, y = h.type === "mover" ? h.m.y : h.S.y;
-      var dm = shipDims(h.type === "mover" ? h.m.cls : h.S.cls, h.type === "mover" ? h.m.L : h.S.L), k = h.type === "mover" ? h.m.k : h.S.k;
+    if (h.type === "mover") {
+      var dm = shipDims(h.m.cls, h.m.L), k = h.m.k;
       var r = Math.max(dm.L, 20) * 0.62, C = new CB(), F = new Frame({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, k), n = 40;
       for (var i = 0; i < n; i++) {                                // วงแหวนบนน้ำรอบเรือที่แล่น (ตามเรือทุกเฟรม)
         var a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
@@ -1645,7 +1467,7 @@
           C.v(Math.cos(a1) * r * 1.12 * k, Math.sin(a1) * r * 1.12 * k, 0.4), C.v(Math.cos(a0) * r * 1.12 * k, Math.sin(a0) * r * 1.12 * k, 0.4));
       }
       var mm = new T.Mesh(toGeo(C), mat);
-      mm.renderOrder = 8; mm.position.set(x, y, 0); mm.userData.follow = h; mm.frustumCulled = false;
+      mm.renderOrder = 8; mm.position.set(h.m.x, h.m.y, 0); mm.userData.follow = h.m; mm.frustumCulled = false;
       return mm;
     }
     var g = highlightGeo(h);
@@ -1656,8 +1478,7 @@
   }
   function followHl(m) {
     if (!m || !m.userData.follow) return;
-    var h = m.userData.follow, x = h.type === "mover" ? h.m.x : h.S.x, y = h.type === "mover" ? h.m.y : h.S.y;
-    if (x != null) { m.position.set(x, y, 0); m.updateMatrix(); m.updateMatrixWorld(true); }
+    m.position.set(m.userData.follow.x, m.userData.follow.y, 0); m.updateMatrix(); m.updateMatrixWorld(true);
   }
   function setHover(h) {
     var k = keyOf(h);
@@ -1682,14 +1503,14 @@
     var cnt = chip.querySelector(".chip-count");
     if (s === "loading") cnt.textContent = "…";
     else if (s === "error") { cnt.textContent = "!"; chip.title = "โหลดชั้นท่าเรือ 3 มิติไม่สำเร็จ"; }
-    else if (s === "ready") cnt.textContent = aisOn && live.ok ? "⚓ " + fmt(live.n) : (D ? fmt(D.ports.length) : "8") + " ท่า";
+    else if (s === "ready") cnt.textContent = (D ? fmt(D.ports.length) : "8") + " ท่า";
   }
   function syncButtons() {
     var chip = $("#chipPort3D"), btn = $("#btnPort3DToggle"), bb = $("#btnPortBoats"), ab = $("#btnPortAIS"), gb = $("#btnPortGo");
     if (chip) chip.classList.toggle("active", visible);
     if (btn) btn.classList.toggle("active", visible);
     if (bb) { bb.classList.toggle("active", boatsOn && visible); bb.style.display = visible ? "" : "none"; }
-    if (ab) { ab.classList.toggle("active", aisOn && visible); ab.style.display = visible ? "" : "none"; }
+    if (ab) ab.style.display = visible ? "" : "none";
     if (gb) gb.style.display = visible ? "" : "none";
   }
   var GO = [
@@ -1713,7 +1534,7 @@
     if (group) group.visible = v;
     if (!v) {
       H.show(MOD_ID, false); H.setAnim(MOD_ID, false);
-      stopAIS(); hideLabels(); closeCard(); setHover(null); excludeCity(false);
+      hideLabels(); closeCard(); setHover(null); excludeCity(false);
       return;
     }
     if (failed) { failed = false; loading = null; }
@@ -1721,7 +1542,6 @@
       if (!model) return;
       H.show(MOD_ID, true);
       excludeCity(true);
-      if (aisOn) startAIS();
       var n = nearestPort();
       // ไม่อยู่ใกล้ท่าเรือใดเลย (หรือซูมออกไกล) → บินไปท่าที่ใกล้สุด
       var nearAny = GO.some(function (g) { var c = map.getCenter(); return Math.hypot(g.c[0] - c.lng, g.c[1] - c.lat) < 0.06; });
@@ -1730,16 +1550,9 @@
   }
   function setBoats(on) {
     boatsOn = on; lsSet(LS_BOATS, on ? "1" : "0"); syncButtons();
-    if (!on && selHit && selHit.type === "mover") closeCard();
+    if (!on && selHit && (selHit.type === "mover" || selHit.type === "ship")) closeCard();
+    if (model) { writeStaticShips(); buildCranes(); }
     H.repaint();
-  }
-  function setAIS(on) {
-    aisOn = on; lsSet(LS_AIS, on ? "1" : "0"); syncButtons();
-    if (on) startAIS(); else { stopAIS(); if (selHit && selHit.type === "live") closeCard(); Object.keys(live.S).forEach(function (id) { removeLabel(live.S[id]); }); }
-    refreshLiveMode();
-    setChipState("ready");
-    H.repaint();
-    if (on) showAISNote();
   }
   var exclOn = null;
   function excludeCity(on) {
@@ -1764,8 +1577,8 @@
         return b;
       };
       mk("btnPort3DToggle", "ship", "ท่าเรือ 3 มิติ", "เปิด/ปิดท่าเรือ 3 มิติ", function () { setVisible(!visible); });
-      mk("btnPortBoats", "waves", "เรือจำลอง", "เปิด/ปิดเรือจำลอง: เรือโดยสารตามเส้นทางจริง (เรือด่วน เรือคลอง เรือข้ามฟาก — ไม่มีสัญญาณ AIS) + เรือสินค้าจำลองเมื่อยังไม่มีเรือจริง", function () { setBoats(!boatsOn); });
-      mk("btnPortAIS", "anchor", "เรือจริง (AIS)", "เปิด/ปิดตำแหน่งเรือจริงจากสัญญาณ AIS (อัปเดตทุก 20 วินาที)", function () { setAIS(!aisOn); });
+      mk("btnPortBoats", "waves", "เรือจำลอง", "เปิด/ปิดเรือจำลองทุกลำในฉาก: เรือโดยสารตามเส้นทางจริง เรือสินค้า เรือลากจูง และเรือที่จอดเทียบท่า", function () { setBoats(!boatsOn); });
+      mk("btnPortAIS", "anchor", "แผนที่เรือจริง", "เปิดแผนที่เรือจริงของ VesselFinder (สัญญาณ AIS) แยกจากฉาก 3 มิติ", openRealMap);
       var go = mk("btnPortGo", "map-pin", "ไปท่าเรือ", "บินไปดูท่าเรือ", function (e) {
         e.stopPropagation();
         var dd = $("#prtGoMenu");
@@ -1786,29 +1599,46 @@
       card.setAttribute("role", "dialog");
       card.setAttribute("aria-label", "ข้อมูลท่าเรือ");
       ($(".stage") || document.body).appendChild(card);
+      var pill = document.createElement("button");
+      pill.type = "button"; pill.id = "prtSim"; pill.className = "glass-card"; pill.hidden = true;
+      pill.innerHTML = '<span>เรือในฉากเป็นเรือจำลอง</span><b>ดูแผนที่เรือจริง</b>';
+      pill.addEventListener("click", openRealMap);
+      ($(".stage") || document.body).appendChild(pill);
       var st = document.createElement("style");
       st.textContent = "#prtCard{position:absolute;right:14px;top:14px;width:340px;max-width:calc(100% - 28px);max-height:calc(100% - 28px);overflow:auto;z-index:40;" +
         "background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.28);" +
         "backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--text-main);font-size:12.5px;line-height:1.5;display:none}" +
         "#prtCard.open{display:block;animation:elvIn .22s ease}" +
         ".prt-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}" +
-        ".prt-live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:4px;box-shadow:0 0 0 3px rgba(34,197,94,.25);animation:prtPulse 1.6s infinite}" +
-        "@keyframes prtPulse{50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}" +
-        ".prt-warn{margin:10px 0 0;padding:8px 10px;border-radius:9px;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.35);font-size:11px;line-height:1.55}" +
-        ".prt-warn code{font-size:10.5px;background:rgba(0,0,0,.15);padding:1px 4px;border-radius:4px}" +
         ".prt-labels{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}" +
         ".prt-lbl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;padding:2px 7px 3px;border-radius:7px;white-space:nowrap;" +
         "background:rgba(8,14,24,.74);border:1px solid rgba(0,229,255,.34);color:#e8f6ff;font:600 10.5px/1.25 system-ui,sans-serif;" +
         "backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);will-change:transform;transform-origin:0 0}" +
         ".prt-term{margin:-30px 0 0 -40px}.prt-term small{opacity:.7;font-weight:700}" +
         ".prt-dots{display:flex;gap:3px;margin-top:2px}.prt-dots i{display:block;width:12px;height:4px;border-radius:2px}" +
-        ".prt-ais{margin:-34px 0 0 10px;border-color:rgba(34,197,94,.5)}.prt-ais b{display:block;font-size:11px}.prt-ais span{opacity:.75;font-size:9.5px}" +
         ".prt-lbl.sel{border-color:#00E5FF;box-shadow:0 0 0 2px rgba(0,229,255,.35)}" +
         "html[data-theme=light] .prt-lbl,html[data-theme=sunset] .prt-lbl{background:rgba(255,255,255,.92);color:#10202c;border-color:rgba(4,120,143,.45)}" +
         "#prtGoMenu{position:absolute;z-index:45;min-width:230px;padding:6px;border-radius:12px;background:var(--card-bg);border:1px solid var(--card-border);" +
         "box-shadow:0 14px 40px rgba(0,0,0,.3);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}" +
         "#prtGoMenu button{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;border:0;border-radius:8px;background:none;color:var(--text-main);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}" +
-        "#prtGoMenu button:hover{background:var(--accent-soft)}";
+        "#prtGoMenu button:hover{background:var(--accent-soft)}" +
+        // ป้าย "เรือจำลอง": จอแคบ = มุมขวาบน (ข้างล่างเต็มไปด้วยปุ่มอื่น) · จอกว้าง = กลางล่าง ถ้าแผงเงาตึกไม่ได้เปิดทับอยู่
+        "#prtSim{right:12px;top:20px;display:grid;padding:7px 14px;border-radius:14px;color:var(--text-main);font:inherit;font-size:11.5px;line-height:1.5;text-align:left;cursor:pointer}" +
+        "#prtSim[hidden]{display:none}#prtSim b{color:var(--accent)}#prtSim:hover{border-color:var(--accent)}" +
+        "@media(min-width:1001px){.stage:not(:has(#shadowPanel.open)) #prtSim{right:auto;top:auto;left:50%;bottom:24px;transform:translateX(-50%);grid-auto-flow:column;gap:10px;padding:8px 16px;border-radius:var(--radius-pill);font-size:12.5px}}" +
+        // หน้าต่างแผนที่เรือจริง: แผนที่สูงอย่างน้อย 400px (ขั้นต่ำของ VesselFinder) จอเตี้ยกว่านั้นให้เลื่อนทั้งหน้าต่าง
+        "#prtReal{width:min(1080px,94vw);height:min(760px,90vh);max-width:none;max-height:none;padding:0;overflow:auto;border:1px solid var(--card-border);border-radius:16px;" +
+        "background:linear-gradient(var(--card-bg),var(--card-bg)),var(--bg-page);color:var(--text-main);box-shadow:0 24px 70px rgba(0,0,0,.45)}" +
+        "#prtReal[open]{display:flex;flex-direction:column}#prtReal::backdrop{background:rgba(4,10,16,.6)}" +
+        ".prr-head{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px 10px 16px;background:inherit}" +
+        ".prr-title{flex:1;min-width:0}.prr-title h3{margin:0;font-size:15.5px;line-height:1.4}.prr-title p{margin:0;font-size:11.5px;line-height:1.5;color:var(--text-muted)}" +
+        ".prr-areas{display:flex;gap:6px}.prr-areas button{min-height:40px;padding:6px 12px;border:1px solid var(--card-border);border-radius:10px;background:none;color:var(--text-main);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}" +
+        ".prr-areas button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}" +
+        ".prr-x{width:40px;height:40px;border:0;border-radius:10px;background:var(--accent-soft);color:var(--text-main);font:inherit;font-size:20px;line-height:1;cursor:pointer}" +
+        ".prr-map{position:relative;flex:1 0 400px;background:#dfe7ec}.prr-map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}" +
+        ".prr-note{margin:0;padding:9px 16px 11px;font-size:11.5px;line-height:1.6;color:var(--text-muted)}.prr-note a{color:var(--accent);font-weight:700}" +
+        "@media(max-width:760px),(max-height:500px){#prtReal{width:100%;height:100%;height:100dvh;margin:0;border:0;border-radius:0}}" +
+        "@media(max-width:760px){.prr-areas{order:1;flex-basis:100%}.prr-areas button{flex:1}}";
       document.head.appendChild(st);
     }
     syncButtons();
@@ -1830,49 +1660,18 @@
     model.terms.forEach(function (T2) { var d = Math.hypot(T2.p.x - x, T2.p.y - y) / T2.k; if (!best || d < best.d) best = { T: T2, d: d }; });
     return best;
   }
-  function showAISNote() {
-    if (!selHit) { showCard({ type: "aisinfo" }); }
-  }
-  function aisStatusHTML() {
-    if (live.err === "no-key") return '<div class="prt-warn"><b>ยังไม่ได้ตั้งค่าคีย์ AIS</b><br>ข้อมูลเรือจริงมาจาก aisstream.io (ฟรี) ซึ่งต้องใช้คีย์ส่วนตัว — ' +
-      'สมัครที่ aisstream.io แล้วตั้งค่าตัวแปร <code>AISSTREAM_KEY</code> ใน Vercel (หรือไฟล์ <code>~/.aisstream-key</code> สำหรับเซิร์ฟเวอร์ในเครื่อง) · ระหว่างนี้แสดงเรือจำลองแทน</div>';
-    if (live.err) return '<div class="prt-warn">โหลดข้อมูลเรือจริงไม่สำเร็จ (' + esc(live.err) + ') — จะลองใหม่ทุก 20 วินาที</div>';
-    if (!live.ok) return '<p class="elv-note">กำลังโหลดตำแหน่งเรือจริง…</p>';
-    var rg = live.reg || {};
-    return row("เรือที่เห็นตอนนี้", fmt(live.n) + " ลำ") +
-      row("กรุงเทพฯ – เจ้าพระยา", rg.bkk ? fmt(rg.bkk) + " ลำ · แสดงเฉพาะเรือจริง" : "ยังไม่มีสัญญาณ · ใช้เรือจำลอง") +
-      row("แหลมฉบัง – ศรีราชา", rg.lcb ? fmt(rg.lcb) + " ลำ · แสดงเฉพาะเรือจริง" : "ยังไม่มีสัญญาณ · ใช้เรือจำลอง") +
-      row("อัปเดตล่าสุด", Math.round((Date.now() - live.ok) / 1000) + " วินาทีที่แล้ว");
-  }
+  // เรือสินค้าเท่านั้น — เรือโดยสารในแม่น้ำ/คลองส่วนใหญ่ไม่ได้ส่ง AIS จึงไม่มีในแผนที่เรือจริง
+  function realBtn() { return '<div class="elv-actions"><button type="button" class="elv-btn" data-act="real">' + ico("map") + ' ดูแผนที่เรือจริง</button></div>'; }
   function cardHTML(h) {
     var dm;
-    if (h.type === "aisinfo") {
-      return head('<span class="prt-live"></span>เรือจริง (AIS)', "anchor", "ตำแหน่งเรือจริงแบบสด", "Automatic Identification System — วิทยุระบุตัวเรือที่เรือสินค้าต้องเปิดตลอด") +
-        '<div class="elv-body">' + aisStatusHTML() +
-        '<p class="elv-note">เรือขนาดใหญ่ (≥300 ตันกรอส) ส่งตำแหน่ง ความเร็ว และทิศทางทุกไม่กี่วินาที — สถานีรับสัญญาณของ aisstream.io เป็นของอาสาสมัคร จึงอาจเห็นไม่ครบทุกลำ ' +
-        '· พื้นที่ไหนรับสัญญาณเรือจริงได้ เรือสินค้าจำลองและเรือจอดประกอบฉากของพื้นที่นั้นจะถูกซ่อน เหลือแต่เรือจริง และเครนหน้าท่าลด/ยกบูมตามเรือจริงที่จอดอยู่ — พื้นที่ที่ยังไม่มีสัญญาณยังเป็นเรือจำลอง ' +
-        '· เรือโดยสารในแม่น้ำ/คลองส่วนใหญ่ไม่ได้ส่ง AIS จึงยังเป็นเรือจำลอง (ปิดได้ที่ปุ่ม "เรือจำลอง")</p></div>';
-    }
-    if (h.type === "live") {
-      var S = h.S, f = S.fix, age = Math.max(0, Math.round((Date.now() - f.t) / 1000));
-      dm = S.realL ? fmt(S.realL) + " × " + fmt(S.realB || 0) + " ม." : "ไม่ระบุ";
-      return head('<span class="prt-live"></span>เรือจริง (AIS)', "ship", esc(S.name || "MMSI " + S.id), esc(AIS_TYPE(S.type))) +
-        '<div class="elv-body"><div class="elv-grid">' + cell("ความเร็ว", fmt(f.sog, 1), "นอต · " + fmt(f.sog * 1.852, 1) + " กม./ชม.") + cell("ขนาด (ยาว × กว้าง)", dm) + '</div>' +
-        row("สถานะ", S.nav != null && NAV[S.nav] ? NAV[S.nav] : f.sog > 0.5 ? "กำลังแล่น" : "หยุดนิ่ง") +
-        row("ทิศทาง", (f.cog != null && f.cog < 360 ? "เส้นทาง " + fmt(f.cog) + "°" : "") + (f.hdg != null && f.hdg < 360 ? " · หัวเรือ " + fmt(f.hdg) + "°" : "")) +
-        (S.snap ? row("จอดเทียบท่า", esc(portName(S.snap.P)) + (Math.abs(S.snap.shift) >= 3 ? " · วาดชิดขอบท่า (ตำแหน่ง GPS คลาด " + fmt(Math.abs(S.snap.shift)) + " ม.)" : "")) : "") +
-        (S.dest ? row("ปลายทาง", esc(S.dest)) : "") + row("MMSI", esc(S.id)) +
-        '<div class="elv-actions"><a class="elv-btn" href="https://www.myshiptracking.com/?mmsi=' + esc(S.id) + '" target="_blank" rel="noopener">' + ico("map") + ' ดูเส้นทาง</a></div>' +
-        '<p class="elv-note">ตำแหน่งจริงจากสัญญาณ AIS (' + esc(live.src) + ') ข้อมูลล่าสุดเมื่อ ' + age + ' วินาทีที่แล้ว ระหว่างรอบคำนวณต่อจากความเร็วและทิศ · รูปทรงเรือเลือกตามชนิดที่เรือแจ้ง ไม่ใช่รูปเรือลำนี้จริง</p></div>';
-    }
     if (h.type === "ship") {
       var sh = h.sh, def = SHIP_DEFS[sh.cls]; dm = shipDims(sh.cls, sh.L);
       var where = sh.qi >= 0 && sh.port ? "จอดเทียบท่า · " + portName(sh.port) : "ทอดสมอรอเข้าท่าแหลมฉบัง";
-      return head("เรือ · ภาพประกอบ", "ship", esc(def.name), esc(where)) +
+      return head("เรือจำลอง", "ship", esc(def.name), esc(where)) +
         '<div class="elv-body"><div class="elv-grid">' + cell("ความยาว", fmt(sh.L), "ม.") + cell("ความกว้าง", fmt(dm.B, 1), "ม.") + '</div>' +
-        (sh.cargo ? row("ตู้บนเรือ (ภาพประกอบ)", fmt(sh.cargo.reduce(function (s, c) { return s + c[4] * 2; }, 0)) + " TEU") : "") +
+        (sh.cargo ? row("ตู้บนเรือ (ภาพประกอบ)", fmt(sh.cargo.reduce(function (s, c) { return s + c[4] * 2; }, 0)) + " TEU") : "") + realBtn() +
         '<p class="elv-note">เรือลำนี้วางไว้ให้เห็นขนาดเรือจริงที่ท่านี้รับได้' + (sh.port && sh.port.d.id === "KT" ? " (คลองเตยรับเรือยาวไม่เกิน 172 ม.)" : "") +
-        ' — ชนิด ขนาด และสีสุ่มแบบคงที่ <b>ไม่ใช่เรือที่จอดอยู่จริงวันนี้</b> · เปิด "เรือจริง (AIS)" เพื่อดูเรือจริง</p></div>';
+        ' — ชนิด ขนาด และสีสุ่มแบบคงที่ <b>ไม่ใช่เรือที่จอดอยู่จริงวันนี้</b></p></div>';
     }
     if (h.type === "mover") {
       var m = h.m, d2 = SHIP_DEFS[m.cls], sub, extra = "";
@@ -1883,19 +1682,18 @@
           row("ความยาวเส้นทาง", fmt(m.Rt.path.len / 1000, 1) + " กม. · " + fmt(m.stops.length) + " จุดจอด");
       } else {
         sub = m.type === "lcb" ? "เข้า-ออกท่าเรือแหลมฉบัง" : m.barges ? "ลากเรือลำเลียง " + m.barges + " ลำ ในแม่น้ำเจ้าพระยา" : "ร่องน้ำแม่น้ำเจ้าพระยา";
-        extra = row("สถานะ", m.dwell > 0 ? "รอเทียบท่า/กลับลำ" : "กำลังแล่น " + fmt(m.v / KN, 1) + " นอต") + row("ความยาว", fmt(m.L) + " ม.");
+        extra = row("สถานะ", m.dwell > 0 ? "รอเทียบท่า/กลับลำ" : "กำลังแล่น " + fmt(m.v / KN, 1) + " นอต") + row("ความยาว", fmt(m.L) + " ม.") + realBtn();
       }
       return head("เรือจำลอง", "ship", esc(d2.name), sub) + '<div class="elv-body">' + extra +
         '<p class="elv-note">' + (m.type === "route" ? "แล่นตามเส้นทางเดินเรือจริงจาก OpenStreetMap และจอดตามท่าจริงของสาย — แต่ตำแหน่ง ณ ขณะนี้เป็นการจำลอง ไม่ใช่เรือลำจริง" :
-          "เรือจำลองแสดงการจราจรทางน้ำ — ไม่ใช่เรือจริง (เปิด \"เรือจริง (AIS)\" เพื่อดูเรือจริง)") + '</p></div>';
+          "เรือจำลองแสดงการจราจรทางน้ำ — ไม่ใช่เรือจริง") + '</p></div>';
     }
     if (h.type === "crane") {
       var c = h.c;
       return head("เครนหน้าท่า (Ship-to-Shore)", "container", "เครนยกตู้หน้าท่า", esc(portName(c.P))) +
         '<div class="elv-body"><div class="elv-grid">' + cell("ความสูงถึงคานบูม", "≈" + fmt(c.dim.h + 3), "ม.") + cell("ระยะยื่นบูม", "≈" + fmt(c.dim.out), "ม.") + '</div>' +
         row("ระยะรางเครน", "≈" + fmt(c.dim.gauge, 1) + " ม.") +
-        (c.ship && c.ship.live ? row("เรือจริงที่จอดตรงหน้า", esc(c.ship.live.name || "MMSI " + c.ship.live.id) + " · บูมลด") :
-          row(liveActive() ? "สถานะ" : "สถานะ (ภาพประกอบ)", c.work ? "กำลังยกตู้ขึ้น-ลงเรือ" : c.busy ? "มีเรือจอด บูมลด" : "ว่าง — ยกบูมขึ้นให้เรือผ่าน")) +
+        row("สถานะ (ภาพประกอบ)", c.work ? "กำลังยกตู้ขึ้น-ลงเรือ" : c.busy ? "มีเรือจอด บูมลด" : "ว่าง — ยกบูมขึ้นให้เรือผ่าน") +
         row("ที่มาของตำแหน่ง", c.est ? "ประมาณตามระยะห่างมาตรฐาน (OSM ไม่มีเครนช่วงนี้)" : "OpenStreetMap") +
         flyBtn(c.osm ? osmBtn("node", c.osm) : "") +
         '<p class="elv-note">รูปทรงและขนาดเป็นแบบมาตรฐานของเครนขนาดนี้ ไม่ใช่แบบของเครนตัวนี้จริง · เครนยกบูมขึ้นเมื่อไม่มีเรือจอดตรงหน้า (เหมือนของจริง)</p></div>';
@@ -1961,12 +1759,13 @@
     card.querySelector(".elv-x").addEventListener("click", closeCard);
     var fly = card.querySelector('[data-act="fly"]');
     if (fly) fly.addEventListener("click", function () { flyTo(h); });
+    var real = card.querySelector('[data-act="real"]');
+    if (real) real.addEventListener("click", openRealMap);
   }
   function refreshCard() {
     var card = $("#prtCard");
     if (!card || !card.classList.contains("open")) return;
     var h = card._hit;
-    if (h && h.type === "live" && !live.S[h.S.id]) { closeCard(); return; }
     if (h) showCard(h);
   }
   function closeCard() {
@@ -1995,16 +1794,14 @@
     if (lsGet(LS_KEY) === "0") visible = false;
     if (lsGet(LS_KEY) == null) visible = false;           // ชั้นใหม่: ปิดไว้ก่อนจนผู้ใช้เปิดเอง
     if (lsGet(LS_BOATS) === "0") boatsOn = false;
-    aisOn = lsGet(LS_AIS) !== "0";                         // เรือจริงเป็นค่าเริ่มต้น (ไม่มีคีย์/ไม่มีสัญญาณ → เรือจำลองแทน)
     buildUI();
     if (!mount._bound) {
       mount._bound = true;
       map.on("render", function () { if (!visible || map.getZoom() < H.minZoom) hideLabels(); });
-      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") pollAIS(); });
     }
     exclOn = null;
     if (!visible) return;
-    var go = function () { ensureLoaded().then(function () { if (!model) return; H.show(MOD_ID, true); excludeCity(true); if (aisOn) startAIS(); }); };
+    var go = function () { ensureLoaded().then(function () { if (!model) return; H.show(MOD_ID, true); excludeCity(true); }); };
     if (loading) go();
     else if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 });
     else setTimeout(go, 1500);
@@ -2014,19 +1811,18 @@
     mount: mount,
     setVisible: setVisible,
     setBoats: setBoats,
-    setAIS: setAIS,
     go: function (id) { var g = GO.filter(function (x) { return x.id === id; })[0]; if (g) flyGo(g); },
     debug: function () {
       var tris = 0;
       if (group) group.traverse(function (o) { if (o.isMesh && o.geometry.index) tris += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); });
       return {
-        loaded: !!model, error: lastError, visible: visible, boats: boatsOn, ais: aisOn, buildMs: model && model.buildMs,
+        loaded: !!model, error: lastError, visible: visible, boats: boatsOn, buildMs: model && model.buildMs,
         ports: D ? D.ports.length : 0, containers: model ? model.containerN : 0, cranes: model ? model.cranes.length : 0, buildings: model ? model.blds.length : 0,
         piers: model ? model.piers.length : 0, terminals: model ? model.terms.length : 0, ships: model ? model.ships.length : 0, movers: model ? model.movers.length : 0,
-        live: live.n, liveErr: live.err, tris: Math.round(tris)
+        tris: Math.round(tris)
       };
     },
-    internals: function () { return { model: model, group: group, live: live, mats: mats, pick: pick, hitBox: hitBox, shipFrame: shipFrame }; }
+    internals: function () { return { model: model, group: group, mats: mats, pick: pick, hitBox: hitBox, shipFrame: shipFrame }; }
   };
 
   (function register() {
@@ -2052,9 +1848,9 @@
         var onScreen = updateBoats(dt, z);
         followHl(selMesh); followHl(hoverMesh);
         placeLabels(z);
-        var anim = (boatsOn || aisOn) && onScreen > 0;
+        var anim = boatsOn && onScreen > 0;
         if (anim !== !!model.animOn) { model.animOn = anim; H.setAnim(MOD_ID, anim); }
-        if (!anim && !wake && (boatsOn || aisOn)) wake = setTimeout(function () { wake = null; if (visible) H.repaint(); }, 1000);
+        if (!anim && !wake && boatsOn) wake = setTimeout(function () { wake = null; if (visible) H.repaint(); }, 1000);
       },
       theme: function (name) { themeMaterials(name); },
       rendererReady: function () {}

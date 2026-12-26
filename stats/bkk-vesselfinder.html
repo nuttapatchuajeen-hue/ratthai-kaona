@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>แผนที่เรือจริง (VesselFinder)</title>
+  <!--
+    หน้าย่อยที่ bkk-port3d.js เปิดในกรอบ เมื่อผู้ชมกด "แผนที่เรือจริง" ในหน้าแผนที่เมือง กทม.
+    ต้องแยกเป็นหน้าของตัวเอง เพราะโค้ดฝังทางการของ VesselFinder ใช้ document.write (เขียนได้เฉพาะตอนหน้ากำลังโหลด)
+
+    ข้อตกลงของ VesselFinder (https://www.vesselfinder.com/embed): ใช้โค้ดฝังทางการกับตัวเลือกที่หน้านั้นระบุไว้เท่านั้น
+    ห้ามบังหรือตัดโลโก้ ลิงก์ เครดิต และห้ามดึงข้อมูลเรือออกมาใช้
+
+    ?a=bkk (กรุงเทพฯ – เจ้าพระยา) หรือ ?a=lcb (แหลมฉบัง – ศรีราชา)
+  -->
+  <style>
+    html, body { height: 100%; margin: 0; background: #dfe7ec; color: #10202c; font: 14px/1.7 system-ui, sans-serif; }
+    a { color: #04607a; }
+    #msg { position: absolute; inset: 0; margin: 0; padding: 20px; display: grid; place-content: center; text-align: center; }
+    /* กรอบที่โค้ดทางการเขียนลงมา: เต็มพื้นที่ แต่ไม่เตี้ยกว่า 400px ซึ่งเป็นขั้นต่ำของ VesselFinder */
+    #vesselfinder { position: relative; display: block; width: 100%; height: 100vh; min-height: 400px; }
+  </style>
+</head>
+<body>
+  <p id="msg">กำลังโหลดแผนที่เรือจริง…<br />Loading the real ship map…</p>
+  <script type="text/javascript">
+    var lcb = /[?&]a=lcb\b/.test(location.search);
+    // Map appearance
+    var width = "100%";
+    var height = Math.max(400, window.innerHeight);
+    var latitude = lcb ? "13.09" : "13.66";
+    var longitude = lcb ? "100.87" : "100.55";
+    var zoom = "12";
+    var names = false;
+  </script>
+  <script type="text/javascript" src="https://www.vesselfinder.com/aismap.js"></script>
+  <script>
+    if (!document.getElementById("vesselfinder")) {
+      document.getElementById("msg").innerHTML = "โหลดแผนที่ของ VesselFinder ไม่สำเร็จ<br />VesselFinder's map could not be loaded.<br />" +
+        '<a href="https://www.vesselfinder.com/" target="_blank" rel="noopener">vesselfinder.com</a>';
+    }
+  </script>
+</body>
+</html>

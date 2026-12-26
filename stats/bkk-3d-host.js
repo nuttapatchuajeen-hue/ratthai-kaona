@@ -37,7 +37,7 @@
   var T = null, map = null, theme = "dark";
   var renderer = null, scene = null, camera = null, lights = null, concreteMat = null;
   var modelMatrix = null, mvpInv = null, mvpReady = false;
-  var loading = null, mods = [], animOn = {}, eventsBound = false;
+  var loading = null, mods = [], animOn = {}, paused = false, eventsBound = false;
   var hoverMod = null, downAt = null, moveTimer = null, lastMove = 0;
 
   function readTheme() { var t = document.documentElement.getAttribute("data-theme"); return PALETTE[t] ? t : "dark"; }
@@ -109,7 +109,7 @@
         renderer.resetState();
         renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
         renderer.render(scene, camera);
-        if (anim) map.triggerRepaint();
+        if (anim && !paused) map.triggerRepaint();
       }
     };
   }
@@ -437,6 +437,8 @@
       applyExclusions();
     },
     repaint: function () { if (map) map.triggerRepaint(); },
+    /* หยุดภาพเคลื่อนไหวทั้งฉากชั่วคราว ระหว่างที่มีหน้าต่างใหญ่เปิดทับแผนที่ (ฉากที่วาดไม่หยุดแย่งแรงเครื่องจนหน้าต่างนั้นโหลดช้าหลายเท่า) */
+    pause: function (on) { paused = on; if (!on && map) map.triggerRepaint(); },
     /* โมดูลกำลังจะเปิดการ์ดของตัวเองโดยไม่ได้มาจากการคลิกแผนที่ → ให้โมดูลอื่นปิดการ์ด (อยู่มุมเดียวกัน) */
     clearOthers: function (id) { mods.forEach(function (m) { if (m.id !== id && m.clear) m.clear(id); }); },
     theme: function () { return theme; },
