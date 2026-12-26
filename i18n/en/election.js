@@ -2619,6 +2619,25 @@ MDI18N.add("election",{"d":{
 "ภาพประกอบที่สร้างด้วย AI":"Illustrations Made with AI",
 "ภาพจาก AI":"AI image",
 "ดึงข้อมูล 5 ธ.ค. 2569: สายส่งไฟฟ้า ~23,500 กม. สถานีไฟฟ้า 751 แห่ง โรงไฟฟ้า 495 แห่ง และเสาส่ง 3,778 ต้นใน กทม.-ปริมณฑล (ความสูงเสาเป็นค่าประมาณตามแรงดัน รูปทรงเสาเป็นแบบทั่วไป) · ระบบประปา 1,829 จุด (โรงผลิตน้ำ สถานีสูบ สำนักงาน แหล่งน้ำดิบ ถังเก็บน้ำ หอถังสูง) และคลองส่งน้ำดิบของ กปน. ~139 กม. · เขตบริการ กปน. รวมจากขอบเขตแขวง/ตำบล · แผนที่อาสาสมัคร ไม่ใช่แผนที่ทางการของ กฟผ./กฟภ./กฟน./กปน./กปภ. — แทบไม่มีสายจำหน่าย 22/33 kV และไม่มีแนวท่อประปา เพราะยังไม่มีข้อมูลเปิด":"Retrieved 5 Dec 2569: ~23,500 km of transmission lines, 751 substations, 495 power plants and 3,778 towers in Bangkok and its vicinity (tower heights estimated from voltage, generic tower shapes) · 1,829 water-supply points (treatment plants, pumping stations, offices, raw-water sources, storage tanks, water towers) and ~139 km of MWA raw-water canals · MWA service area merged from subdistrict boundaries · a volunteer map, not an official EGAT/PEA/MEA/MWA/PWA map — almost no 22/33 kV distribution lines and no water-main routes, as there is no open data"
+,
+"โต๊ะ + เก้าอี้":"Desk + Chair",
+"เก้าอี้":"Chair",
+"จุด":"Dot",
+"รูปแบบผังที่นั่ง":"Seating chart style",
+"โต๊ะโค้งสีทองด้านหน้า + เก้าอี้สีพรรค":"Curved gold desk in front + party-colored chair",
+"เก้าอี้มองจากด้านบนหันเข้าบัลลังก์":"Top-down chair facing the dais",
+"จุดกลมแบบคลาสสิก":"Classic circular dots",
+"กดที่เก้าอี้เพื่อดูการ์ดประวัติ · ชี้เมาส์เพื่อดูชื่อและคะแนน · แตะชิปพรรคด้านล่างเพื่อเน้นเฉพาะพรรค":"Click a chair to view the profile card · Hover for name and votes · Tap a party chip below to highlight",
+"แตะชิปพรรคเพื่อไฮไลต์เก้าอี้":"Tap a party chip to highlight chairs",
+"ที่นั่ง ส.ก.":"BMC Seats",
+"บัลลังก์ประธานสภากรุงเทพมหานคร":"Bangkok Metropolitan Council Chair's Dais",
+"← กลุ่มที่นั่งมากสุด":"← Largest bloc",
+"ที่นั่งน้อยลง →":"Fewer seats →",
+"ที่นั่งผู้ควบคุมการประชุมสภา กทม.":"Presiding officers' seats of the Bangkok Council",
+"รองฯ ๑":"Vice 1",
+"รองฯ ๒":"Vice 2",
+"ปีเลือกตั้ง":"Election Year",
+"สัดส่วนในสภา":"Council Share"
 },"p":[
 ["^(\\d+) แหล่งข้อมูล$","$1 data sources"],
 ["^ทั้งหมด (\\d+) แหล่งอ้างอิง · (\\d+) หมวด$","$1 references in $2 categories"],
@@ -2729,5 +2748,14 @@ MDI18N.add("election",{"d":{
 ["^แสดง (\\d+) จาก (\\d+) จังหวัด$","Showing $1 of $2 provinces"],
 ["^แถบ \"มาใช้สิทธิ\" เทียบกับจังหวัดที่สูงสุด \\(([\\d.]+%)\\)$","The \"Turnout\" bar is relative to the highest province ($1)"],
 ["^เลือกตั้งบอร์ดประกันสังคม (\\d{1,2}) (\\S+) (\\d{4})$","Social Security Board Election {2} $1, $3"],
-["^ผลอย่างไม่เป็นทางการ ณ (\\d{1,2}) (\\S+) (\\d{4}) (\\d{1,2}):(\\d{2}) น\\.$","Unofficial results as of {2} $1, $3, $4:$5"]
+["^ผลอย่างไม่เป็นทางการ ณ (\\d{1,2}) (\\S+) (\\d{4}) (\\d{1,2}):(\\d{2}) น\\.$","Unofficial results as of {2} $1, $3, $4:$5"],
+["^รายชื่อสมาชิกสภา กทม\\. \\(ส\\.ก\\.\\) (\\d+) คน$","List of $1 Bangkok Council Members (BMC Members)"],
+["^แสดง (\\d+) จาก (\\d+) คน$","Showing $1 of $2 people"],
+["^เลือกตั้ง กทม\\. (\\d{4})$","Bangkok Election $1"],
+["^เบอร์ (\\d+) · เลือกตั้ง กทม\\. (\\d{4})$","No. $1 · Bangkok Election $2"],
+["^สัดส่วนคะแนนในเขต(.+)$","Vote Share in District {1}"],
+["^ดูผลคะแนนเขต(.+)บนแผนที่$","View District {1} Results on Map"],
+["^ประธานสภาฯ: (.+)$","Council Chair: {1}"],
+["^นำอันดับ 2 \\+([\\d,]+)$","Ahead of 2nd +$1"],
+["^มาใช้สิทธิ ([\\d.]+%)$","Turnout $1"]
 ]});

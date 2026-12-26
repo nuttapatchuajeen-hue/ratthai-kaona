@@ -322,27 +322,63 @@ html[data-theme="dark"] #bkkyt .ythead{background:linear-gradient(180deg,rgba(25
 .dotgrid .dot .dtip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#12161d}
 .dotgrid .dot:hover .dtip,.dotgrid .dot:focus-visible .dtip{opacity:1;transform:translate(-50%,0) scale(1)}
 /* ส.ก. profile card (modal) — z-index 100000 = เหนือปุ่มลอยทั้งหมด (เพลง/ผู้ช่วย AI 99990–99998 · การ์ดเพลง 9990 · BB-8 1000) */
-.skcard-ov{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,11,16,.58);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .18s ease}
+.skcard-ov{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,9,15,.66);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .2s ease}
 .skcard-ov.on{opacity:1;pointer-events:auto}
-.skcard{position:relative;width:min(400px,100%);max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.42);transform:translateY(14px) scale(.97);transition:transform .2s ease}
+.skcard{position:relative;width:min(420px,100%);max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--line-2,var(--line));border-radius:24px;box-shadow:0 28px 72px -12px rgba(0,0,0,.46),0 0 0 1px rgba(255,255,255,.06) inset;transform:translateY(16px) scale(.96);transition:transform .24s cubic-bezier(.22,1,.36,1);outline:none}
+html[data-theme="dark"] .skcard{box-shadow:0 32px 84px -10px rgba(0,0,0,.78),0 0 0 1px rgba(255,255,255,.07) inset,0 0 42px -16px var(--acc-glow)}
 .skcard-ov.on .skcard{transform:none}
-.skcard-x{position:absolute;top:11px;right:11px;z-index:2;width:32px;height:32px;border:0;border-radius:50%;cursor:pointer;background:rgba(255,255,255,.24);color:#fff;font-size:.95rem;line-height:1;display:grid;place-items:center;transition:background .15s}
-.skcard-x:hover{background:rgba(255,255,255,.42)}
-.skcard-hero{height:94px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;justify-content:center;border-radius:20px 20px 0 0}
-.skcard-photo{position:relative;overflow:hidden;width:112px;height:112px;border-radius:50%;margin-top:38px;border:4px solid var(--card);background:var(--wash);box-shadow:0 6px 18px rgba(0,0,0,.28);flex:0 0 auto;display:grid;place-items:center;font-family:'Kanit';font-weight:600;font-size:2.4rem;color:var(--muted)}
+.skcard-x{position:absolute;top:12px;right:12px;z-index:4;width:34px;height:34px;border:1px solid rgba(255,255,255,.28);border-radius:50%;cursor:pointer;background:rgba(6,12,20,.30);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;transition:background .16s ease,transform .2s ease,border-color .16s ease}
+.skcard-x:hover{background:rgba(6,12,20,.52);border-color:rgba(255,255,255,.52);transform:rotate(90deg) scale(1.06)}
+.skcard-x:focus{outline:none}
+.skcard-x:focus-visible{outline:2px solid rgba(255,255,255,.92);outline-offset:2px}
+.skcard-hero{position:relative;height:118px;display:flex;justify-content:center;border-radius:23px 23px 0 0}
+.skcard-hero-bg{position:absolute;inset:0;border-radius:23px 23px 0 0;overflow:hidden;background:linear-gradient(135deg,var(--acc-hi),var(--acc) 48%,var(--acc2))}
+.skcard-hero-bg::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 18% 12%,rgba(255,255,255,.32),transparent 54%),radial-gradient(circle at 86% 88%,rgba(0,0,0,.22),transparent 52%)}
+.skcard-hero-bg::after{content:'';position:absolute;inset:auto 0 0 0;height:34px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.18))}
+.skcard-hero-wm{position:absolute;right:-14px;bottom:-22px;width:220px;height:130px;opacity:.17;pointer-events:none}
+.skcard-yr{position:absolute;top:13px;left:14px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:rgba(6,12,20,.30);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.24);color:#fff;font-family:'Kanit',sans-serif;font-weight:500;font-size:.72rem;letter-spacing:.01em}
+.skcard-yr i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.85}
+.skcard-photo{position:relative;z-index:3;overflow:hidden;width:108px;height:108px;border-radius:50%;margin-top:60px;border:4px solid var(--card);background:radial-gradient(circle at 32% 24%,var(--acc-av-lt),#EEF4F8 76%);box-shadow:0 0 0 1.5px var(--acc-ring),0 14px 32px -6px rgba(0,0,0,.38),inset 0 0 0 1px var(--acc-ring);flex:0 0 auto;display:grid;place-items:center;font-family:'Kanit',sans-serif;font-weight:700;font-size:2.6rem;color:var(--acc-txt);text-shadow:0 2px 10px rgba(0,0,0,.10)}
+html[data-theme="dark"] .skcard-photo{background:radial-gradient(circle at 32% 24%,var(--acc-av-dk),#0B1622 76%);box-shadow:0 0 0 1.5px var(--acc-ring),0 16px 36px -6px rgba(0,0,0,.62),inset 0 0 0 1px var(--acc-ring);color:var(--acc-txt-dk);text-shadow:0 2px 16px var(--acc-glow)}
 .skcard-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%}
-.skcard-body{padding:60px 22px 22px;text-align:center}
-.skcard-party{display:inline-block;padding:4px 13px;border-radius:999px;color:#fff;font-size:.75rem;font-weight:600;font-family:'Kanit';margin-bottom:9px}
-.skcard-body h3{font-family:'Kanit';font-weight:600;font-size:1.34rem;line-height:1.2;margin:0 0 4px;color:var(--ink)}
-.skcard-role{font-size:.81rem;color:var(--muted);margin-bottom:16px}
-.skcard-stats{display:flex;gap:9px;margin-bottom:15px}
-.skcard-stats>div{flex:1;background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:11px 5px}
-.skcard-stats b{display:block;font-family:'Kanit';font-weight:700;font-size:1.12rem;color:var(--ink)}
-.skcard-stats span{display:block;font-size:.67rem;color:var(--muted);margin-top:3px;line-height:1.2}
-.skcard-note{font-size:.75rem;color:var(--ink-2);line-height:1.55;background:var(--wash);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 15px;text-align:left}
-.skcard-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:13px;text-decoration:none;font-family:'Kanit';font-weight:600;font-size:.9rem;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:var(--shadow);transition:transform .12s ease,filter .12s ease}
-.skcard-btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
-@media(max-width:480px){.skcard-stats{flex-wrap:wrap}.skcard-stats>div{min-width:calc(33% - 6px)}}
+.skcard-body{padding:62px 22px 22px;text-align:center}
+.skcard-badges{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.skcard-party{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;color:var(--acc-ink,#fff);font-size:.76rem;font-weight:600;font-family:'Kanit',sans-serif;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 18px -6px var(--acc-glow),inset 0 1px 0 rgba(255,255,255,.26);text-shadow:0 1px 2px var(--acc-tshad,rgba(0,0,0,.22))}
+.skcard-party i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.skcard-chair-tag{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:rgba(201,168,76,.16);border:1px solid rgba(201,168,76,.48);color:#8A6814;font-family:'Kanit',sans-serif;font-weight:600;font-size:.72rem}
+html[data-theme="dark"] .skcard-chair-tag{color:#E4C368}
+.skcard-body h3{font-family:'Kanit',sans-serif;font-weight:700;font-size:1.42rem;line-height:1.22;margin:0 0 6px;color:var(--ink);letter-spacing:-.01em}
+.skcard-role{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-bottom:18px;line-height:1.4}
+.skcard-role svg{flex:none;color:var(--acc-txt);opacity:.9}
+html[data-theme="dark"] .skcard-role svg{color:var(--acc-txt-dk)}
+.skcard-role b{color:var(--ink-2);font-weight:600}
+.skcard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.skcard-stats>div{position:relative;overflow:hidden;background:var(--wash);border:1px solid var(--line);border-radius:15px;padding:12px 6px 11px;transition:border-color .15s}
+.skcard-stats>div.hi{border-color:var(--acc-ring);background:linear-gradient(180deg,var(--acc-tint),var(--wash) 82%)}
+html[data-theme="dark"] .skcard-stats>div.hi{background:linear-gradient(180deg,var(--acc-tint-dk),var(--wash) 85%)}
+.skcard-stats>div.hi::before{content:'';position:absolute;top:0;left:18%;right:18%;height:2px;border-radius:0 0 3px 3px;background:var(--acc)}
+.skcard-stats b{display:block;font-family:'Kanit',sans-serif;font-weight:700;font-size:1.18rem;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+.skcard-stats b small{font-size:.72rem;font-weight:500;color:var(--muted);margin-left:1px}
+.skcard-stats span{display:block;font-size:.68rem;color:var(--muted);margin-top:4px;line-height:1.2}
+.skcard-meter{background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:13px;text-align:left}
+.skcard-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:.75rem;color:var(--muted)}
+.skcard-meter-top b{font-family:'Kanit',sans-serif;font-weight:700;font-size:.86rem;color:var(--acc-txt);font-variant-numeric:tabular-nums}
+html[data-theme="dark"] .skcard-meter-top b{color:var(--acc-txt-dk)}
+.skcard-track{height:7px;border-radius:999px;background:var(--line);overflow:hidden}
+html[data-theme="dark"] .skcard-track{background:rgba(255,255,255,.08)}
+.skcard-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc-hi));box-shadow:0 0 10px var(--acc-glow)}
+.skcard-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.skcard-meta span{display:inline-flex;align-items:center;gap:4px;font-size:.69rem;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px;line-height:1.3;font-variant-numeric:tabular-nums}
+.skcard-meta span b{font-family:'Kanit',sans-serif;font-weight:600;color:var(--ink)}
+.skcard-note{display:flex;align-items:flex-start;gap:8px;font-size:.72rem;color:var(--muted);line-height:1.52;background:var(--wash);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0 0 15px;text-align:left}
+.skcard-note svg{flex:none;margin-top:2px;color:var(--muted);opacity:.85}
+.skcard-actions{display:flex;flex-direction:column;gap:8px}
+.skcard-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:14px;text-decoration:none;font-family:'Kanit',sans-serif;font-weight:600;font-size:.9rem;color:var(--acc-ink,#fff);background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 10px 26px -8px var(--acc-glow);text-shadow:0 1px 2px var(--acc-tshad,rgba(0,0,0,.22));transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+.skcard-btn:hover{transform:translateY(-1.5px);filter:brightness(1.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px -8px var(--acc-glow)}
+.skcard-btn .ext{opacity:.82;font-size:.82rem;margin-left:1px}
+.skcard-mapbtn{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:12px;border:1px solid var(--line-2,var(--line));background:var(--wash);color:var(--ink-2);font-family:'Kanit',sans-serif;font-weight:500;font-size:.8rem;cursor:pointer;transition:border-color .14s,color .14s,background .14s}
+.skcard-mapbtn:hover{border-color:var(--acc-ring);color:var(--ink);background:var(--card)}
+@media(max-width:440px){.skcard-body{padding:58px 16px 18px}.skcard-stats{gap:7px}.skcard-stats b{font-size:1.05rem}}
 /* ผู้ว่าฯ กทม. profile card (modal) */
 .govcard-ov{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,11,16,.65);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .18s ease}
 .govcard-ov.on{opacity:1;pointer-events:auto}
@@ -350,6 +386,8 @@ html[data-theme="dark"] #bkkyt .ythead{background:linear-gradient(180deg,rgba(25
 .govcard-ov.on .govcard{transform:none}
 .govcard-x{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;border:0;border-radius:50%;cursor:pointer;background:rgba(255,255,255,.24);color:#fff;font-size:1rem;line-height:1;display:grid;place-items:center;transition:background .15s,transform .15s}
 .govcard-x:hover{background:rgba(255,255,255,.45);transform:rotate(90deg)}
+.govcard-x:focus{outline:none}
+.govcard-x:focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
 .govcard-hero{height:105px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;justify-content:center;border-radius:22px 22px 0 0;position:relative}
 .govcard-no-badge{position:absolute;top:12px;left:14px;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);color:#fff;font-family:'Kanit',sans-serif;font-weight:700;font-size:.8rem;padding:3px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
 .govcard-photo{position:relative;overflow:hidden;width:116px;height:116px;border-radius:50%;margin-top:42px;border:4px solid var(--card);background:var(--wash);box-shadow:0 8px 24px rgba(0,0,0,.25);flex:0 0 auto;display:grid;place-items:center;font-family:'Kanit',sans-serif;font-weight:600;font-size:2.4rem;color:var(--muted)}
@@ -378,12 +416,42 @@ html[data-theme="dark"] #bkkyt .ythead{background:linear-gradient(180deg,rgba(25
 @media(max-width:480px){.govcard-stats{flex-wrap:wrap}.govcard-stats>div{min-width:calc(50% - 4px)}}
 /* สภา กทม. — hemicycle + roster */
 .council-wrap{display:flex;flex-direction:column;gap:16px}
-.hemi-wrap{padding:8px 14px 2px}
-.hemi-wrap svg{width:100%;height:auto;display:block}
-.cseat{cursor:pointer;stroke:rgba(8,22,34,.22);stroke-width:.7;transition:transform .13s ease,opacity .15s;transform-box:fill-box;transform-origin:center}
-.cseat:hover{stroke:var(--ink);stroke-width:1.5;transform:scale(1.5)}
-html[data-theme="dark"] .cseat{stroke:rgba(0,0,0,.4)}
+.council-ctl{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:8px 18px 2px}
+.council-ctl .phint{padding:0}
+.seatmode{display:inline-flex;gap:3px;background:var(--wash);border:1px solid var(--line);border-radius:11px;padding:3px;flex:0 0 auto}
+.seatmode button{font-family:'Kanit',sans-serif;font-weight:500;font-size:.75rem;color:var(--muted);background:none;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
+.seatmode button:hover{color:var(--ink)}
+.seatmode button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.16);font-weight:600}
+html[data-theme="dark"] .seatmode button.on{background:var(--ink);color:var(--paper)}
+.hemi-wrap{padding:6px 14px 4px;position:relative}
+.hemi-wrap svg{width:100%;height:auto;max-height:540px;margin:0 auto;display:block}
 .hemi-bg{pointer-events:none}
+.cseat{cursor:pointer;transition:transform .16s cubic-bezier(.22,1,.36,1),opacity .18s ease,filter .16s ease;transform-box:fill-box;transform-origin:center}
+.cseat:hover{transform:scale(1.22);filter:brightness(1.14) drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+html[data-theme="dark"] .cseat:hover{filter:brightness(1.18) drop-shadow(0 0 7px rgba(255,255,255,.32))}
+.cseat:focus{outline:none}
+.cseat:focus-visible{transform:scale(1.22);filter:brightness(1.18) drop-shadow(0 0 6px var(--orange))}
+.cseat.dim{opacity:.14}
+.cseat.dim:hover{opacity:.58}
+.cseat.cseat-dot:hover{transform:scale(1.3)}
+.hemi-dais-el .dbox{fill:var(--wash);stroke:var(--line-2,var(--line));stroke-width:1.15;transition:stroke .15s,fill .15s}
+.hemi-dais-el.gold .dbox{fill:rgba(201,168,76,.13);stroke:#C9A84C;stroke-width:1.5}
+.hemi-dais-el.clickable{cursor:pointer}
+.hemi-dais-el.clickable:hover .dbox{stroke:var(--orange-deep);fill:var(--orange-soft)}
+.hemi-dais-el.gold.clickable:hover .dbox{stroke:#E5C66D;fill:rgba(201,168,76,.24)}
+.hemi-dais-el .dseats{pointer-events:none;transition:filter .15s}
+.hemi-dais-el.clickable:hover .dseats{filter:brightness(1.14)}
+.hemi-dais-el text{font-family:'Kanit',sans-serif;font-weight:600;fill:var(--ink-2);pointer-events:none}
+.hemi-dais-el.gold text{fill:var(--ink)}
+.hemi-dais-sub{font-family:'Kanit',sans-serif;font-weight:500;font-size:10.5px;fill:var(--muted);text-anchor:middle;pointer-events:none}
+.hemi-side-lbl{font-family:'Kanit',sans-serif;font-weight:500;font-size:10.2px;fill:var(--muted);pointer-events:none;opacity:.85}
+.hemi-center-num{font-family:'Kanit',sans-serif;font-weight:700;font-size:30px;fill:var(--ink);text-anchor:middle;font-variant-numeric:tabular-nums;pointer-events:none}
+.hemi-center-lbl{font-family:'Kanit',sans-serif;font-weight:500;font-size:10.5px;fill:var(--muted);text-anchor:middle;pointer-events:none}
+.hemi-center-yr{font-family:'Kanit',sans-serif;font-weight:600;font-size:9.5px;fill:#C9A84C;text-anchor:middle;pointer-events:none;letter-spacing:.04em}
+.hemi-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:12px 16px 15px;border-top:1px dashed var(--line)}
+.hemi-legend .lchip{cursor:pointer}
+.hemi-legend .hl-hint{margin-left:auto;font-size:.7rem;color:var(--muted)}
+@media(max-width:640px){.hemi-legend .hl-hint{margin-left:0;width:100%}}
 .cbody{padding:10px 18px 18px}
 .cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 #rsearch{flex:1;min-width:190px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--wash);color:var(--ink);font-family:inherit;font-size:.9rem}
@@ -553,9 +621,8 @@ html[data-theme="dark"] #histView .hbtn:hover{color:#081019}
 /* จอสัมผัส: ป้าย .dtip ของจุดในหน้าสรุปคะแนนโผล่ด้วย hover เท่านั้น แต่ตัวที่ซ่อน (opacity 0) ยังยื่นล้นขอบขวา
    แตะจุดก็เปิดการ์ด ส.ก. อยู่แล้ว → ถอดป้ายออกจากเลย์เอาต์ */
 @media(hover:none){.dotgrid .dot .dtip{display:none}}
-/* แผนผังสภา: ที่นั่งเหลือ ~8px บนจอโทรศัพท์ → ขยายพื้นที่แตะด้วยเส้นขอบโปร่งใส
-   (รัศมีรวม 15 หน่วย · แถวห่างกัน 32 หน่วย จึงไม่ทับที่นั่งข้างเคียง) */
-@media(max-width:860px){.hemi-wrap .cseat,html[data-theme="dark"] .hemi-wrap .cseat{stroke:transparent;stroke-width:12}}
+/* แผนผังสภา: ที่นั่งแต่ละตัวมีวงกลมโปร่งใสรับแรงแตะขนาดใหญ่ในตัวอยู่แล้ว (r=12.5) จึงแตะง่ายทั้งจอเล็กและจอใหญ่ */
+@media(max-width:860px){.hemi-wrap{padding:4px 6px 2px}}
 </style>
 <link rel="stylesheet" href="bkk-history-fx.css">
 <script src="../js/icons.js"></script>
@@ -1334,7 +1401,7 @@ function renderSummary(){
       const f=skPhoto(name);
       const wn=d.winner||'—', sub=`เขต${name}${d.zone?' เขตเลือกตั้งที่ '+d.zone:''} · ${d.grp||d.party}`;
       const q=encodeURIComponent(d.winner?`${d.winner} สมาชิกสภากรุงเทพมหานคร เขต${name}`:`ส.ก. เขต${name} กรุงเทพมหานคร ${YEAR}`);
-      dots+=`<a class="dot ava" data-dist="${name}" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener noreferrer" style="background:${p.color};box-shadow:0 0 0 2px ${p.color}" aria-label="${wn} — ${sub} · กดเพื่อดูการ์ดประวัติ"><span translate="no">${initialOf(d.winner)}</span>${f?`<img src="bkk-photos/${f}" alt="${d.winner||''}" decoding="async" onerror="this.remove()">`:''}<span class="dtip"><b>${wn}</b><small>${sub}</small></span></a>`;
+      dots+=`<a class="dot ava" data-dist="${name}" data-zone="${d.zone||""}" data-winner="${String(d.winner||"").replace(/"/g,"&quot;")}" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener noreferrer" style="background:${p.color};box-shadow:0 0 0 2px ${p.color}" aria-label="${wn} — ${sub} · กดเพื่อดูการ์ดประวัติ"><span translate="no">${initialOf(d.winner)}</span>${f?`<img src="bkk-photos/${f}" alt="${d.winner||''}" decoding="async" onerror="this.remove()">`:''}<span class="dtip"><b>${wn}</b><small>${sub}</small></span></a>`;
     });
   });
   const legend=HASSK?SK.parties.map(p=>`<span class="lchip" style="cursor:default"><span class="sw" style="background:${p.color}"></span>${p.key} <b>${p.seats}</b></span>`).join(''):'';
@@ -1400,25 +1467,57 @@ ${card2}
 }
 
 /* ---------- สภา กทม. (hemicycle + roster) ---------- */
+var councilMembers=[];
+var seatStyle=(function(){
+  try{var v=localStorage.getItem('bkk-seat-style');if(v==='desk'||v==='chair'||v==='dot')return v;}catch(e){}
+  return 'desk';
+})();
+var hemiFilter=null;
+
+function hx2rgb(h){
+  h=String(h||'#8A94A6').replace('#','');
+  if(h.length===3)h=h.replace(/(.)/g,'$1$1');
+  if(h.length!==6)return [138,148,166];
+  return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];
+}
+function rgb2hx(a){return '#'+a.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));return ('0'+v.toString(16)).slice(-2);}).join('');}
+function mixHex(hex,t,amt){var c=hx2rgb(hex);return rgb2hx([c[0]+(t[0]-c[0])*amt,c[1]+(t[1]-c[1])*amt,c[2]+(t[2]-c[2])*amt]);}
+
 function renderCouncil(){
   /* ปีที่เขตใหญ่แบ่งเป็น 2 เขตเลือกตั้ง (เช่น 2553 = 61 ที่นั่งจาก 50 เขต) ส่งรายชื่อมาเป็น SK.members */
   var members=(SK.members&&SK.members.length)
     ? SK.members.map(function(m){
-        return {dist:m.dist,zone:m.zone||null,party:m.party,grp:m.grp,winner:m.winner,votes:m.votes,pct:m.pct,
+        var distRec=SK.districts[m.dist];
+        var seatRec=distRec&&distRec.seats&&distRec.seats.find(function(sr){
+          return (m.zone!=null?sr.zone===m.zone:true)&&(!m.winner||sr.winner===m.winner);
+        });
+        return {dist:m.dist,zone:m.zone||null,no:m.no!=null?m.no:(seatRec&&seatRec.cands&&seatRec.cands[0]?seatRec.cands[0].no:null),
+                party:m.party,grp:m.grp,winner:m.winner,votes:m.votes,pct:m.pct,
+                cands:(seatRec&&seatRec.cands)||(distRec&&distRec.cands)||null,
+                stats:(seatRec&&seatRec.stats)||(distRec&&distRec.stats)||(m.eligible?{eligible:m.eligible,turnout:m.turnout,turnoutPct:m.eligible?+(m.turnout/m.eligible*100).toFixed(2):null,valid:m.valid,invalid:m.invalid,abstain:m.abstain}:null),
+                later:m.later||null,
                 color:(SK.colors[m.party]||'#8A94A6'),photo:skPhoto(m.dist)||null};
       })
     : Object.keys(SK.districts).map(function(dist){
         var d=SK.districts[dist];
-        return {dist:dist,zone:null,party:d.party,grp:d.grp,winner:d.winner,votes:d.votes,pct:d.pct,
+        return {dist:dist,zone:null,no:(d.cands&&d.cands[0]?d.cands[0].no:null),
+                party:d.party,grp:d.grp,winner:d.winner,votes:d.votes,pct:d.pct,
+                cands:d.cands||null,stats:d.stats||null,later:d.later||null,
                 color:(SK.colors[d.party]||'#8A94A6'),photo:skPhoto(dist)||null};
       });
   var NSEAT=members.length;
   var oidx=function(p){var i=SK.order.indexOf(p);return i<0?99:i;};
-  members.sort(function(a,b){return (oidx(a.party)-oidx(b.party))||(b.votes-a.votes);});
+  members.sort(function(a,b){return (oidx(a.party)-oidx(b.party))||((b.votes||0)-(a.votes||0))||a.dist.localeCompare(b.dist,'th');});
+  councilMembers=members;
 
-  // hemicycle geometry (parliament-style ~230° fan, บัลลังก์เว้นช่องล่าง)
-  var CX=340,CY=270,R0=112,R1=240,ROWS=5,SEATR=9;
-  var A0=205*Math.PI/180, A1=-25*Math.PI/180;
+  // แผนที่ผู้บริหารสภา (ประธาน / รองประธาน) สำหรับปีที่มีข้อมูล (เช่น 2569)
+  var LEADERS=SK.leaders||[];
+  var leaderByDist={};
+  LEADERS.forEach(function(L){ leaderByDist[L.dist]=L; });
+
+  // เรขาคณิตผังที่นั่ง 4 แถวโค้งสมดุล (208° พัดสภา กทม. · ช่องกลางวางบัลลังก์ประธานสภาฯ)
+  var CX=340, CY=298, R0=128, R1=254, ROWS=4;
+  var A0=194*Math.PI/180, A1=-14*Math.PI/180;
   var radii=[]; for(var ri=0;ri<ROWS;ri++) radii.push(R0+ri*(R1-R0)/(ROWS-1));
   var rsum=radii.reduce(function(a,b){return a+b;},0);
   var targets=radii.map(function(r){return NSEAT*r/rsum;});
@@ -1431,47 +1530,181 @@ function renderCouncil(){
     var r=radii[row];
     for(var j=0;j<n;j++){
       var th=A0-(j+0.5)*(A0-A1)/n;
-      seats.push({x:CX+r*Math.cos(th),y:CY-r*Math.sin(th),th:th});
+      seats.push({x:CX+r*Math.cos(th),y:CY-r*Math.sin(th),th:th,r:r,row:row});
     }
   });
-  seats.sort(function(p,q){return q.th-p.th;});   // ซ้าย→ขวา เกิดลิ่มพรรคตามแนวรัศมี
-  // ── ที่นั่ง 3 มิติ: radial-gradient ต่อสีพรรค ──
-  function hx2rgb(h){h=h.replace('#','');if(h.length===3)h=h.replace(/(.)/g,'$1$1');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
-  function rgb2hx(a){return '#'+a.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));return ('0'+v.toString(16)).slice(-2);}).join('');}
-  function mix(hex,t,amt){var c=hx2rgb(hex);return rgb2hx([c[0]+(t[0]-c[0])*amt,c[1]+(t[1]-c[1])*amt,c[2]+(t[2]-c[2])*amt]);}
-  var gid=function(c){return 'skg'+c.replace(/[^0-9A-Za-z]/g,'');};
-  var gradDefs=SK.parties.map(function(p){var c=p.color;
-    return '<radialGradient id="'+gid(c)+'" cx="33%" cy="28%" r="80%">'
-      +'<stop offset="0" stop-color="'+mix(c,[255,255,255],.48)+'"/>'
-      +'<stop offset="0.55" stop-color="'+c+'"/>'
-      +'<stop offset="1" stop-color="'+mix(c,[0,0,0],.26)+'"/></radialGradient>';
+  seats.sort(function(p,q){return (q.th-p.th)||(p.r-q.r);});   // ซ้าย→ขวา เกิดลิ่มพรรคตามแนวรัศมี
+
+  // สีไล่เฉดสำหรับเบาะ พนักพิง โต๊ะทอง และจุด 3 มิติ
+  var gid=function(prefix,c){return prefix+String(c).replace(/[^0-9A-Za-z]/g,'');};
+  var allColors={};
+  SK.parties.forEach(function(p){allColors[p.color]=1;});
+  members.forEach(function(m){allColors[m.color]=1;});
+  allColors['#9E6B24']=1; allColors['#5A6E82']=1;
+
+  var gradDefs=Object.keys(allColors).map(function(c){
+    var hi=mixHex(c,[255,255,255],.46), midHi=mixHex(c,[255,255,255],.24), dk=mixHex(c,[0,0,0],.28), deep=mixHex(c,[0,0,0],.42);
+    return '<radialGradient id="'+gid('skg',c)+'" cx="32%" cy="26%" r="78%">'
+        +'<stop offset="0" stop-color="'+hi+'"/>'
+        +'<stop offset="0.54" stop-color="'+c+'"/>'
+        +'<stop offset="1" stop-color="'+dk+'"/></radialGradient>'
+      +'<linearGradient id="'+gid('skc',c)+'" x1="0%" y1="0%" x2="0%" y2="100%">'
+        +'<stop offset="0" stop-color="'+midHi+'"/>'
+        +'<stop offset="0.55" stop-color="'+c+'"/>'
+        +'<stop offset="1" stop-color="'+dk+'"/></linearGradient>'
+      +'<linearGradient id="'+gid('skb',c)+'" x1="0%" y1="0%" x2="0%" y2="100%">'
+        +'<stop offset="0" stop-color="'+hi+'"/>'
+        +'<stop offset="0.45" stop-color="'+midHi+'"/>'
+        +'<stop offset="1" stop-color="'+deep+'"/></linearGradient>';
   }).join('')
-    +'<radialGradient id="skHallWash" cx="50%" cy="56%" r="62%"><stop offset="0" stop-color="rgba(201,168,76,.10)"/><stop offset=".55" stop-color="rgba(201,168,76,.045)"/><stop offset="1" stop-color="rgba(201,168,76,0)"/></radialGradient>';
-  // ── ฉากหลังห้องประชุม (แสงนวลทอง + แนวแถว + กำแพงโค้งทอง) ──
-  var arcD=function(r){var x0=CX+r*Math.cos(A0),y0=CY-r*Math.sin(A0),x1=CX+r*Math.cos(A1),y1=CY-r*Math.sin(A1);return 'M '+x0.toFixed(1)+' '+y0.toFixed(1)+' A '+r+' '+r+' 0 1 1 '+x1.toFixed(1)+' '+y1.toFixed(1);};
-  var backdrop='<circle cx="'+CX+'" cy="'+CY+'" r="'+(R1+26)+'" fill="url(#skHallWash)"/>'
-    +radii.map(function(r){return '<path d="'+arcD(r)+'" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 6" opacity=".55"/>';}).join('')
-    +'<path d="'+arcD(R1+13)+'" fill="none" stroke="var(--line)" stroke-width="1.4" opacity=".9"/>'
-    +'<path d="'+arcD(R1+19)+'" fill="none" stroke="#C9A84C" stroke-width="1" opacity=".5"/>'
-    +'<path d="'+arcD(R0-14)+'" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="1 5" opacity=".75"/>';
-  var seatSVG=seats.map(function(s,i){
-    var m=members[i]; if(!m)return '';
-    return '<circle class="cseat" data-dist="'+m.dist+'" cx="'+s.x.toFixed(1)+'" cy="'+s.y.toFixed(1)+'" r="'+SEATR+'" fill="url(#'+gid(m.color)+')"><title>'+m.winner+' — '+(m.grp||m.party)+' · เขต'+m.dist+'</title></circle>';
-  }).join('');
-  var hemiSVG='<svg viewBox="0 0 680 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนผังที่นั่งสภากรุงเทพมหานคร '+NSEAT+' ที่นั่ง ระบายสีตามพรรค"><defs>'+gradDefs+'</defs><g class="hemi-bg">'+backdrop+'</g><g class="hemi-seats">'+seatSVG+'</g></svg>';
+    +'<linearGradient id="skDeskTop" x1="0%" y1="0%" x2="100%" y2="100%">'
+      +'<stop offset="0" stop-color="#ECD48A"/><stop offset="0.5" stop-color="#C9A84C"/><stop offset="1" stop-color="#967422"/></linearGradient>'
+    +'<linearGradient id="skGoldArc" x1="0%" y1="0%" x2="100%" y2="0%">'
+      +'<stop offset="0" stop-color="#C9A84C" stop-opacity=".18"/><stop offset="0.5" stop-color="#E5C870" stop-opacity=".78"/><stop offset="1" stop-color="#C9A84C" stop-opacity=".18"/></linearGradient>'
+    +'<radialGradient id="skHallWash" cx="50%" cy="54%" r="58%">'
+      +'<stop offset="0" stop-color="rgba(201,168,76,.13)"/><stop offset=".52" stop-color="rgba(201,168,76,.045)"/><stop offset="1" stop-color="rgba(201,168,76,0)"/></radialGradient>';
+
+  // วาดไอคอนเก้าอี้/โต๊ะ (พิกัดท้องถิ่นศูนย์กลาง 0,0 หันหน้าลง +y เข้าหาบัลลังก์)
+  function seatGlyphHTML(col,style,isLeader){
+    var st='rgba(0,0,0,.40)', dk=mixHex(col,[0,0,0],.34);
+    var hit='<circle cx="0" cy="0" r="12.5" fill="transparent" stroke="none"/>';
+    var crown=isLeader?'<circle cx="0" cy="0" r="11.4" fill="none" stroke="#E5C66D" stroke-width="1.25" stroke-dasharray="3 2.2" opacity=".92"/>':'';
+    if(style==='dot'){
+      return hit+crown
+        +'<ellipse cx="0" cy="2.2" rx="7.2" ry="5.2" fill="rgba(0,0,0,.20)"/>'
+        +'<circle cx="0" cy="0" r="7.4" fill="url(#'+gid('skg',col)+')" stroke="'+st+'" stroke-width=".65"/>'
+        +'<circle cx="-2.4" cy="-2.5" r="2.1" fill="rgba(255,255,255,.32)"/>';
+    }
+    if(style==='desk'){
+      return hit+crown
+        +'<ellipse cx="0" cy="1.8" rx="9.4" ry="7.4" fill="rgba(0,0,0,.22)"/>'
+        +'<path d="M -9.8 4.0 Q 0 6.4 9.8 4.0 L 9.0 8.5 Q 0 10.6 -9.0 8.5 Z" fill="url(#skDeskTop)" stroke="#6B5215" stroke-width=".6"/>'
+        +'<path d="M -8.6 4.7 Q 0 6.8 8.6 4.7" fill="none" stroke="rgba(255,250,230,.58)" stroke-width=".75" stroke-linecap="round"/>'
+        +'<circle cx="0" cy="7.0" r="1.05" fill="#4A380C" opacity=".68"/>'
+        +'<rect x="-5.8" y="-3.6" width="11.6" height="6.8" rx="2.4" fill="url(#'+gid('skc',col)+')" stroke="'+st+'" stroke-width=".6"/>'
+        +'<rect x="-4.1" y="-1.2" width="8.2" height="2.4" rx="1.2" fill="rgba(255,255,255,.22)"/>'
+        +'<path d="M -7.6 1.6 L -7.6 -3.8 Q -7.6 -8.4 -3.2 -8.4 L 3.2 -8.4 Q 7.6 -8.4 7.6 -3.8 L 7.6 1.6 Q 7.6 3.0 6.3 3.0 Q 5.1 3.0 5.1 1.6 L 5.1 -3.0 Q 5.1 -5.2 2.6 -5.2 L -2.6 -5.2 Q -5.1 -5.2 -5.1 -3.0 L -5.1 1.6 Q -5.1 3.0 -6.3 3.0 Q -7.6 3.0 -7.6 1.6 Z" fill="url(#'+gid('skb',col)+')" stroke="'+dk+'" stroke-width=".62"/>'
+        +'<path d="M -4.2 -7.0 Q 0 -7.7 4.2 -7.0" fill="none" stroke="rgba(255,255,255,.46)" stroke-width=".85" stroke-linecap="round"/>';
+    }
+    return hit+crown
+      +'<ellipse cx="0" cy="1.2" rx="8.8" ry="8.0" fill="rgba(0,0,0,.22)"/>'
+      +'<rect x="-6.0" y="-3.6" width="12.0" height="10.4" rx="3.0" fill="url(#'+gid('skc',col)+')" stroke="'+st+'" stroke-width=".62"/>'
+      +'<rect x="-4.5" y="2.4" width="9.0" height="3.0" rx="1.4" fill="rgba(255,255,255,.24)"/>'
+      +'<path d="M -8.4 3.6 L -8.4 -3.8 Q -8.4 -8.6 -3.5 -8.6 L 3.5 -8.6 Q 8.4 -8.6 8.4 -3.8 L 8.4 3.6 Q 8.4 5.2 6.9 5.2 Q 5.5 5.2 5.5 3.6 L 5.5 -2.6 Q 5.5 -4.9 2.9 -4.9 L -2.9 -4.9 Q -5.5 -4.9 -5.5 -2.6 L -5.5 3.6 Q -5.5 5.2 -6.9 5.2 Q -8.4 5.2 -8.4 3.6 Z" fill="url(#'+gid('skb',col)+')" stroke="'+dk+'" stroke-width=".65"/>'
+      +'<path d="M -4.6 -7.1 Q 0 -7.9 4.6 -7.1" fill="none" stroke="rgba(255,255,255,.48)" stroke-width=".9" stroke-linecap="round"/>';
+  }
+
+  // เส้นโค้งฉากหลังห้องประชุม (พื้นขั้นบันได + แนวแถว + เส้นแบ่งลิ่มพรรค + กำแพงโค้งทอง)
+  var arcD=function(r,a0,a1){
+    var sa=(a0!=null?a0:A0), ea=(a1!=null?a1:A1);
+    var x0=CX+r*Math.cos(sa), y0=CY-r*Math.sin(sa);
+    var x1=CX+r*Math.cos(ea), y1=CY-r*Math.sin(ea);
+    return 'M '+x0.toFixed(1)+' '+y0.toFixed(1)+' A '+r+' '+r+' 0 1 1 '+x1.toFixed(1)+' '+y1.toFixed(1);
+  };
+  var tierBand=function(rIn,rOut,op){
+    var sa=A0+0.04, ea=A1-0.04;
+    var ox0=CX+rOut*Math.cos(sa), oy0=CY-rOut*Math.sin(sa), ox1=CX+rOut*Math.cos(ea), oy1=CY-rOut*Math.sin(ea);
+    var ix1=CX+rIn*Math.cos(ea), iy1=CY-rIn*Math.sin(ea), ix0=CX+rIn*Math.cos(sa), iy0=CY-rIn*Math.sin(sa);
+    return '<path d="M '+ox0.toFixed(1)+' '+oy0.toFixed(1)+' A '+rOut+' '+rOut+' 0 1 1 '+ox1.toFixed(1)+' '+oy1.toFixed(1)
+      +' L '+ix1.toFixed(1)+' '+iy1.toFixed(1)+' A '+rIn+' '+rIn+' 0 1 0 '+ix0.toFixed(1)+' '+iy0.toFixed(1)+' Z" fill="rgba(201,168,76,'+op+')"/>';
+  };
+  var dividers='';
+  for(var di=1;di<members.length;di++){
+    if(members[di].party!==members[di-1].party){
+      var thB=(seats[di-1].th+seats[di].th)/2;
+      var xIn=CX+(R0-18)*Math.cos(thB), yIn=CY-(R0-18)*Math.sin(thB);
+      var xOut=CX+(R1+18)*Math.cos(thB), yOut=CY-(R1+18)*Math.sin(thB);
+      dividers+='<line x1="'+xIn.toFixed(1)+'" y1="'+yIn.toFixed(1)+'" x2="'+xOut.toFixed(1)+'" y2="'+yOut.toFixed(1)+'" stroke="var(--line-2,var(--line))" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>';
+    }
+  }
+  var backdrop='<circle cx="'+CX+'" cy="'+CY+'" r="'+(R1+30)+'" fill="url(#skHallWash)"/>'
+    +tierBand(R0-18,R0+21,.035)+tierBand(R0+63,R1+21,.03)
+    +radii.map(function(r){return '<path d="'+arcD(r,A0+0.03,A1-0.03)+'" fill="none" stroke="var(--line-2,var(--line))" stroke-width="1" stroke-dasharray="2 6" opacity=".48"/>';}).join('')
+    +dividers
+    +'<path d="'+arcD(R1+19,A0+0.05,A1-0.05)+'" fill="none" stroke="var(--line-2,var(--line))" stroke-width="1.5" opacity=".88"/>'
+    +'<path d="'+arcD(R1+25,A0+0.05,A1-0.05)+'" fill="none" stroke="url(#skGoldArc)" stroke-width="1.5"/>'
+    +'<path d="'+arcD(R0-22,A0+0.03,A1-0.03)+'" fill="none" stroke="var(--line-2,var(--line))" stroke-width="1" stroke-dasharray="2 5" opacity=".72"/>'
+    +'<circle cx="'+CX+'" cy="264" r="52" fill="none" stroke="rgba(201,168,76,.22)" stroke-width="1"/>'
+    +'<circle cx="'+CX+'" cy="264" r="46" fill="rgba(201,168,76,.04)" stroke="rgba(201,168,76,.34)" stroke-width="1" stroke-dasharray="2 4"/>';
+
+  // บัลลังก์ประธานสภา กทม. (รองฯ 2 · ประธานสภา · รองฯ 1)
+  var chairL=LEADERS.find(function(L){return L.chair;})||null;
+  var vice1L=LEADERS.find(function(L){return !L.chair&&/หนึ่ง|1/.test(L.role);})||LEADERS[1]||null;
+  var vice2L=LEADERS.find(function(L){return !L.chair&&/สอง|2/.test(L.role);})||LEADERS[2]||null;
+  var daisSpec=[
+    {id:'vice2',x:210,y:360,w:78,h:52,label:'รองฯ ๒',col:'#5A6E82',scale:1.06,gold:false,leader:vice2L},
+    {id:'chair',x:296,y:355,w:88,h:59,label:'ประธานสภา',col:'#9E6B24',scale:1.22,gold:true,leader:chairL},
+    {id:'vice1',x:392,y:360,w:78,h:52,label:'รองฯ ๑',col:'#5A6E82',scale:1.06,gold:false,leader:vice1L}
+  ];
+
+  function buildHemiSVG(){
+    var sc=NSEAT>55?1.46:1.60;
+    var seatSVG=seats.map(function(s,i){
+      var m=members[i]; if(!m)return '';
+      var rot=90-(s.th*180)/Math.PI;
+      var isLead=!!leaderByDist[m.dist];
+      var dimCls=(hemiFilter&&m.party!==hemiFilter)?' dim':'';
+      var dotCls=(seatStyle==='dot')?' cseat-dot':'';
+      var gSc=seatStyle==='dot'?(NSEAT>55?1.36:1.52):sc;
+      return '<g class="cseat-wrap" transform="translate('+s.x.toFixed(1)+','+s.y.toFixed(1)+') rotate('+rot.toFixed(1)+') scale('+gSc.toFixed(3)+')">'
+        +'<g class="cseat'+dotCls+dimCls+'" tabindex="0" role="button" data-dist="'+m.dist+'" data-midx="'+i+'" data-party="'+m.party+'" '
+        +'aria-label="'+(m.winner||'—')+' — '+(m.grp||m.party)+' · เขต'+m.dist+'">'
+        +seatGlyphHTML(m.color,seatStyle,isLead)
+        +'</g></g>';
+    }).join('');
+
+    var activePObj=hemiFilter?SK.parties.find(function(p){return p.key===hemiFilter;}):null;
+    var cNum=activePObj?activePObj.seats:NSEAT;
+    var cLbl=activePObj?(activePObj.key+' ('+(activePObj.seats/NSEAT*100).toFixed(1)+'%)'):'ที่นั่ง ส.ก.';
+    var cNumFill=activePObj?(' fill="'+activePObj.color+'"'):'';
+    var centerReadout='<text class="hemi-center-num" x="'+CX+'" y="268"'+cNumFill+'>'+cNum+'</text>'
+      +'<text class="hemi-center-lbl" x="'+CX+'" y="285">'+cLbl+'</text>'
+      +'<text class="hemi-center-yr" x="'+CX+'" y="300">พ.ศ. '+YEAR+'</text>';
+
+    var daisBase='<rect x="200" y="349" width="280" height="71" rx="16" fill="rgba(201,168,76,.045)" stroke="var(--line-2,var(--line))" stroke-width="1" stroke-dasharray="4 4"/>';
+    var daisBoxes=daisSpec.map(function(ds){
+      var dInfo=ds.leader&&SK.districts[ds.leader.dist];
+      var dCol=(dInfo&&SK.colors[dInfo.party])||ds.col;
+      var cls='hemi-dais-el'+(ds.gold?' gold':'')+(dInfo?' clickable':'');
+      var attr=dInfo?(' data-dist="'+ds.leader.dist+'" data-drole="'+ds.leader.role+'"'):(' data-dais-info="'+ds.label+'"');
+      var sx=ds.x+ds.w/2, sy=ds.y+(ds.gold?22:20);
+      return '<g class="'+cls+'"'+attr+'>'
+        +'<rect class="dbox" x="'+ds.x+'" y="'+ds.y+'" width="'+ds.w+'" height="'+ds.h+'" rx="11"/>'
+        +'<g class="dseats" transform="translate('+sx.toFixed(1)+','+sy.toFixed(1)+') rotate(180) scale('+ds.scale+')">'
+          +seatGlyphHTML(dCol,seatStyle,false)
+        +'</g>'
+        +'<text x="'+sx.toFixed(1)+'" y="'+(ds.y+ds.h-8)+'" text-anchor="middle" font-size="'+(ds.gold?'10.5':'9.6')+'">'+ds.label+'</text>'
+        +'</g>';
+    }).join('');
+    var chairWinner=chairL&&SK.districts[chairL.dist]&&SK.districts[chairL.dist].winner;
+    var daisCaption='<text class="hemi-dais-sub" x="'+CX+'" y="436">'
+      +(chairWinner?('ประธานสภาฯ: '+chairWinner):'บัลลังก์ประธานสภากรุงเทพมหานคร')+'</text>'
+      +'<text class="hemi-side-lbl" x="54" y="436" text-anchor="start">← กลุ่มที่นั่งมากสุด</text>'
+      +'<text class="hemi-side-lbl" x="626" y="436" text-anchor="end">ที่นั่งน้อยลง →</text>';
+
+    return '<svg class="hemi-svg" viewBox="0 0 680 448" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนผังที่นั่งสภากรุงเทพมหานคร '+NSEAT+' ที่นั่ง ระบายสีตามพรรค">'
+      +'<defs>'+gradDefs+'</defs>'
+      +'<g class="hemi-bg">'+backdrop+'</g>'
+      +'<g class="hemi-center">'+centerReadout+'</g>'
+      +'<g class="hemi-seats">'+seatSVG+'</g>'
+      +'<g class="hemi-dais">'+daisBase+daisBoxes+daisCaption+'</g>'
+      +'</svg>';
+  }
+
   var hlegend=SK.parties.map(function(p){
-    return '<span class="lchip" style="cursor:default"><span class="sw" style="background:'+p.color+'"></span>'+p.key+' <b>'+p.seats+'</b></span>';
-  }).join('');
+    var onCls=(hemiFilter===p.key)?' on':(hemiFilter?' off':'');
+    return '<button type="button" class="lchip'+onCls+'" data-hp="'+p.key+'"><span class="sw" style="background:'+p.color+'"></span>'+p.key+' <b>'+p.seats+'</b></button>';
+  }).join('')+'<span class="hl-hint">แตะชิปพรรคเพื่อไฮไลต์เก้าอี้</span>';
 
   // roster + party filter chips
   var chips='<button class="cfilter on" data-k="">ทั้งหมด <b>'+NSEAT+'</b></button>'+SK.parties.map(function(p){
     return '<button class="cfilter" data-k="'+p.key+'"><span class="sw" style="background:'+p.color+'"></span>'+p.key+' '+p.seats+'</button>';
   }).join('');
-  var roster=members.map(function(m){
+  var roster=members.map(function(m,idx){
     var q=encodeURIComponent(m.winner?(m.winner+' สมาชิกสภากรุงเทพมหานคร เขต'+m.dist):('ส.ก. เขต'+m.dist+' กรุงเทพมหานคร '+YEAR));
     var av=m.photo?('<img src="bkk-photos/'+m.photo+'" alt="" decoding="async" onerror="this.remove()">'):initialOf(m.winner);
     var srch=((m.winner||'')+' '+m.dist+' '+(m.grp||m.party)).toLowerCase().replace(/"/g,'');
-    return '<a class="ritem" data-dist="'+m.dist+'" data-party="'+m.party+'" data-search="'+srch+'" '
+    return '<a class="ritem" data-dist="'+m.dist+'" data-midx="'+idx+'" data-party="'+m.party+'" data-search="'+srch+'" '
       +'href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer" aria-label="'+(m.winner||'')+' — เขต'+m.dist+' · กดดูการ์ดประวัติ">'
       +'<span class="rav ava" translate="no">'+av+'</span>'
       +'<span class="rinfo"><span class="rname">'+(m.winner||'—')+'</span>'
@@ -1479,9 +1712,6 @@ function renderCouncil(){
       +(m.votes!=null?'<span class="rvotes">'+fmt(m.votes)+'<small>คะแนน</small></span>':'')+'</a>';
   }).join('');
 
-  // council leadership (ประธาน + รองประธาน 1-2) — มาจากไฟล์ข้อมูลของปีนั้น (SK.leaders)
-  // ปีที่ยังไม่มีข้อมูลผู้บริหารสภา → ข้ามการ์ดชุดนี้ไปเลย ไม่เดา
-  var LEADERS=SK.leaders||[];
   var leadersHTML=LEADERS.map(function(L){
     var d=SK.districts[L.dist]; if(!d)return '';
     var color=(SK.colors[d.party]||'#8A94A6'), f=skPhoto(L.dist);
@@ -1496,6 +1726,19 @@ function renderCouncil(){
       +'<span class="lparty" style="background:'+color+'">'+(d.grp||d.party)+' · เขต'+L.dist+'</span></a>';
   }).join('');
 
+  var seatMetaText=NSEAT+' ที่นั่ง · '+(NSEAT>50?'50 เขต (เขตใหญ่แบ่ง 2 เขตเลือกตั้ง)':(SKPARTIAL?(Object.keys(SK.districts).length+' เขต'):'เขตเลือกตั้งละ 1 คน'))+' · จัดกลุ่มตามพรรค';
+  var modeSwitcher='<div class="seatmode" id="bkkSeatMode" role="group" aria-label="รูปแบบผังที่นั่ง">'
+    +'<button type="button" data-mode="desk"'+(seatStyle==='desk'?' class="on"':'')+' title="โต๊ะโค้งสีทองด้านหน้า + เก้าอี้สีพรรค">'
+      +'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 10.5 Q8 12.6 14 10.5 L13.4 13 Q8 14.8 2.6 13 Z" fill="#C9A84C"/><rect x="4.2" y="4.5" width="7.6" height="4.8" rx="1.6" fill="currentColor"/><path d="M3.2 5.5 Q3.2 2 8 2 Q12.8 2 12.8 5.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>'
+      +'โต๊ะ + เก้าอี้</button>'
+    +'<button type="button" data-mode="chair"'+(seatStyle==='chair'?' class="on"':'')+' title="เก้าอี้มองจากด้านบนหันเข้าบัลลังก์">'
+      +'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="4" y="5" width="8" height="7" rx="1.8" fill="currentColor" opacity=".7"/><path d="M2.5 10.5 V5.2 Q2.5 2.5 5.5 2.5 H10.5 Q13.5 2.5 13.5 5.2 V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+      +'เก้าอี้</button>'
+    +'<button type="button" data-mode="dot"'+(seatStyle==='dot'?' class="on"':'')+' title="จุดกลมแบบคลาสสิก">'
+      +'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="currentColor"/></svg>'
+      +'จุด</button>'
+    +'</div>';
+
   el('councilView').innerHTML=
     '<div class="council-wrap">'
     +(leadersHTML?('<section class="chamber">'
@@ -1505,24 +1748,100 @@ function renderCouncil(){
       +'</div>'
     +'</section>'):'')
     +'<section class="chamber">'
-      +'<div class="chamber-head"><span class="cn">แผนผังที่นั่ง สภากรุงเทพมหานคร (ส.ก.)</span><span class="cm">'+NSEAT+' ที่นั่ง · เขตเลือกตั้งละ 1 คน · จัดกลุ่มตามพรรค</span></div>'
-      +'<div class="phint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V6a2 2 0 0 1 4 0v5M13 11V8.5a2 2 0 0 1 4 0V11M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-4l-2-3"/></svg><span>กดที่นั่งเพื่อดูการ์ดประวัติ · เอาเมาส์ชี้เพื่อดูชื่อ · เรียงซ้าย→ขวาตามจำนวนที่นั่งของแต่ละพรรค</span></div>'
-      +'<div class="hemi-wrap">'+hemiSVG+'</div>'
+      +'<div class="chamber-head"><span class="cn">แผนผังที่นั่ง สภากรุงเทพมหานคร (ส.ก.)</span><span class="cm">'+seatMetaText+'</span></div>'
+      +'<div class="council-ctl">'+modeSwitcher+'<div class="phint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11V6a2 2 0 0 1 4 0v5M13 11V8.5a2 2 0 0 1 4 0V11M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-4l-2-3"/></svg><span>กดที่เก้าอี้เพื่อดูการ์ดประวัติ · ชี้เมาส์เพื่อดูชื่อและคะแนน · แตะชิปพรรคด้านล่างเพื่อเน้นเฉพาะพรรค</span></div></div>'
+      +'<div class="hemi-wrap" id="bkkHemiWrap">'+buildHemiSVG()+'</div>'
       +((!leadersHTML&&D.meta.councilNote)?'<p class="lnote" style="padding:0 16px 14px">'+D.meta.councilNote+'</p>':'')
-      +'<div class="legendwrap">'+hlegend+'</div>'
+      +'<div class="hemi-legend" id="bkkHemiLegend">'+hlegend+'</div>'
     +'</section>'
     +'<section class="chamber">'
-      +'<div class="chamber-head"><span class="cn">รายชื่อสมาชิกสภา กทม. (ส.ก.) 50 คน</span><span class="cm">กดชื่อเพื่อดูการ์ดประวัติ</span></div>'
+      +'<div class="chamber-head"><span class="cn">รายชื่อสมาชิกสภา กทม. (ส.ก.) '+NSEAT+' คน</span><span class="cm">กดชื่อเพื่อดูการ์ดประวัติ</span></div>'
       +'<div class="cbody">'
         +'<div class="cbar"><input id="rsearch" type="search" placeholder="ค้นหาชื่อ / เขต / พรรค…" autocomplete="off"><div class="cfilters">'+chips+'</div></div>'
         +'<div class="roster-grid">'+roster+'</div>'
-        +'<div class="ccount" id="rcount">แสดง 50 จาก 50 คน</div>'
+        +'<div class="ccount" id="rcount">แสดง '+NSEAT+' จาก '+NSEAT+' คน</div>'
       +'</div>'
     +'</section>'
     +'</div>';
 
-  // wire search + party filter (local to this render)
+  // ผูก tooltip เมาส์สำหรับเก้าอี้และบัลลังก์ (กันค้างบนมือถือ)
   var cv=el('councilView');
+  var hemiWrap=cv.querySelector('#bkkHemiWrap');
+  function bindHemiEvents(){
+    var svgEl=hemiWrap.querySelector('svg');
+    if(!svgEl) return;
+    svgEl.addEventListener('pointerover',function(e){ tipTouch=e.pointerType!=='mouse'; });
+    svgEl.addEventListener('pointermove',function(e){
+      if(e.pointerType==='touch'||noHover()) return;
+      var seatG=e.target.closest&&e.target.closest('.cseat');
+      if(seatG){
+        var idx=parseInt(seatG.getAttribute('data-midx'),10);
+        var m=councilMembers[idx];
+        if(!m) return;
+        var ld=leaderByDist[m.dist];
+        tip.innerHTML='<div class="tn">'+(m.winner||'—')+(ld?' <small style="color:#E5C66D">· '+ld.role+'</small>':'')+'</div>'
+          +'<div class="tp"><span class="sw" style="background:'+m.color+'"></span>'+(m.grp||m.party)+' · เขต'+m.dist+(m.zone?' เขต '+m.zone:'')+'</div>'
+          +(m.votes!=null?'<div class="tp" style="opacity:.85">'+fmt(m.votes)+' คะแนน'+(m.pct!=null?' ('+m.pct+'%)':'')+'</div>':'');
+        tip.classList.add('on'); moveTip(e); return;
+      }
+      var daisG=e.target.closest&&e.target.closest('.hemi-dais-el');
+      if(daisG){
+        var dd=daisG.getAttribute('data-dist');
+        if(dd&&SK.districts[dd]){
+          var dm=SK.districts[dd], dc=SK.colors[dm.party]||'#D4AF37';
+          tip.innerHTML='<div class="tn">'+(dm.winner||'—')+'</div>'
+            +'<div class="tp"><span class="sw" style="background:'+dc+'"></span>'+(daisG.getAttribute('data-drole')||'ผู้บริหารสภา')+' · เขต'+dd+'</div>';
+        }else{
+          tip.innerHTML='<div class="tn">'+(daisG.getAttribute('data-dais-info')||'บัลลังก์ประธานสภา')+'</div>'
+            +'<div class="tp" style="opacity:.82">ที่นั่งผู้ควบคุมการประชุมสภา กทม.</div>';
+        }
+        tip.classList.add('on'); moveTip(e); return;
+      }
+      onLeave();
+    });
+    svgEl.addEventListener('mouseleave',onLeave);
+    svgEl.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){
+        var seatG=e.target.closest&&e.target.closest('.cseat');
+        if(seatG){ e.preventDefault(); var idx=parseInt(seatG.getAttribute('data-midx'),10); openSKCard(seatG.getAttribute('data-dist'),{member:councilMembers[idx]}); }
+      }
+    });
+  }
+  bindHemiEvents();
+
+  // สลับรูปแบบเก้าอี้ (โต๊ะ + เก้าอี้ / เก้าอี้ / จุด)
+  var sm=cv.querySelector('#bkkSeatMode');
+  if(sm){
+    sm.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button[data-mode]');
+      if(!b||b.dataset.mode===seatStyle) return;
+      seatStyle=b.dataset.mode;
+      try{localStorage.setItem('bkk-seat-style',seatStyle);}catch(_){}
+      sm.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});
+      hemiWrap.innerHTML=buildHemiSVG();
+      bindHemiEvents();
+    });
+  }
+
+  // แตะชิปพรรคใต้ผังเพื่อไฮไลต์เก้าอี้
+  var hleg=cv.querySelector('#bkkHemiLegend');
+  if(hleg){
+    hleg.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button[data-hp]');
+      if(!b) return;
+      var k=b.getAttribute('data-hp');
+      hemiFilter=(hemiFilter===k)?null:k;
+      hleg.querySelectorAll('button[data-hp]').forEach(function(x){
+        var xk=x.getAttribute('data-hp');
+        x.classList.toggle('on',hemiFilter===xk);
+        x.classList.toggle('off',!!hemiFilter&&hemiFilter!==xk);
+      });
+      hemiWrap.innerHTML=buildHemiSVG();
+      bindHemiEvents();
+    });
+  }
+
+  // wire search + party filter (local to this render)
   var items=[].slice.call(cv.querySelectorAll('.ritem'));
   var search=cv.querySelector('#rsearch');
   var chipEls=[].slice.call(cv.querySelectorAll('.cfilter'));
@@ -1535,7 +1854,7 @@ function renderCouncil(){
       var okQ=!qy||it.getAttribute('data-search').indexOf(qy)>=0;
       var show=okP&&okQ; it.style.display=show?'':'none'; if(show)shown++;
     });
-    countEl.textContent='แสดง '+shown+' จาก 50 คน';
+    countEl.textContent='แสดง '+shown+' จาก '+NSEAT+' คน';
   }
   search.addEventListener('input',applyFilter);
   chipEls.forEach(function(c){c.addEventListener('click',function(){
@@ -1606,41 +1925,151 @@ el('foot').innerHTML='ข้อมูลผลการเลือกตั้�
 /* ---------- ส.ก. profile card ---------- */
 var skOv=null;
 function closeSKCard(){ if(skOv){ skOv.classList.remove('on'); document.body.style.overflow=''; } }
-function openSKCard(dist){
-  var d=SK.districts[dist]; if(!d) return;
-  var color=(SK.colors&&SK.colors[d.party])||'#8A94A6', acc2=shade(color);
+function resolveSKMember(dist, opts){
+  opts=opts||{};
+  if(opts.member) return opts.member;
+  var d=SK.districts[dist];
+  if(!d) return null;
+  var seatRec=null;
+  if(d.seats&&d.seats.length){
+    if(opts.zone||opts.winner){
+      seatRec=d.seats.find(function(sr){
+        return (opts.zone?String(sr.zone||'')===String(opts.zone):true)&&(!opts.winner||sr.winner===opts.winner);
+      })||d.seats.find(function(sr){ return opts.winner&&sr.winner===opts.winner; });
+    }
+    if(!seatRec) seatRec=d.seats[0];
+  }
+  var base=seatRec||d;
+  return {
+    dist:dist,
+    zone:base.zone||null,
+    no:(base.cands&&base.cands[0]&&base.cands[0].no!=null)?base.cands[0].no:(d.cands&&d.cands[0]?d.cands[0].no:null),
+    party:base.party||d.party,
+    grp:base.grp||d.grp||base.party||d.party,
+    winner:base.winner||d.winner,
+    votes:base.votes!=null?base.votes:d.votes,
+    pct:base.pct!=null?base.pct:d.pct,
+    cands:base.cands||d.cands||null,
+    stats:base.stats||d.stats||null,
+    later:base.later||d.later||null
+  };
+}
+function openSKCard(dist, opts){
+  var m=resolveSKMember(dist, opts); if(!m) return;
+  onLeave();
+  var color=(SK.colors&&SK.colors[m.party])||'#8A94A6';
+  var rgb=hx2rgb(color), lum=(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
+  var accHi=mixHex(color,[255,255,255],.22);
+  var acc2=shade(color);
+  var accInk=lum>0.67?'#1C1504':'#FFFFFF';
+  var accTShad=lum>0.67?'rgba(255,255,255,.32)':'rgba(0,0,0,.24)';
+  var accTint='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.13)';
+  var accTintDk='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.22)';
+  var accAvLt=mixHex(color,[255,255,255],.78);
+  var accAvDk=mixHex(color,[11,22,34],.70);
+  var accRing='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.42)';
+  var accGlow='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.46)';
+  var accTxt=lum>0.58?mixHex(color,[0,0,0],.34):color;
+  var accTxtDk=lum<0.32?mixHex(color,[255,255,255],.52):mixHex(color,[255,255,255],.28);
+
   var f=skPhoto(dist);
-  var pObj=SK.parties.find(function(p){return p.key===d.party;});
-  var pSeats=pObj?pObj.seats:'—';
-  var initial=initialOf(d.winner);
-  var q=encodeURIComponent(d.winner?(d.winner+' สมาชิกสภากรุงเทพมหานคร เขต'+dist):('ส.ก. เขต'+dist+' กรุงเทพมหานคร '+YEAR));
-  var photo=f?('<img src="bkk-photos/'+f+'" alt="'+(d.winner||'')+'" decoding="async" onerror="this.remove()">'):initial;
+  var pObj=SK.parties.find(function(p){return p.key===m.party;});
+  var pSeats=pObj?pObj.seats:null;
+  var totalSeats=SK.totalSeats||SK.parties.reduce(function(a,p){return a+p.seats;},0)||50;
+  var initial=initialOf(m.winner);
+  var q=encodeURIComponent(m.winner?(m.winner+' สมาชิกสภากรุงเทพมหานคร เขต'+dist):('ส.ก. เขต'+dist+' กรุงเทพมหานคร '+YEAR));
+  var photo=f?('<img src="bkk-photos/'+f+'" alt="'+(m.winner||'')+'" decoding="async" onerror="this.remove()">'):initial;
+  var leaderInfo=(SK.leaders||[]).find(function(L){return L.dist===dist&&(!m.zone);});
+
+  // หาข้อมูลอันดับ 2 / จำนวนผู้สมัคร / ผู้มาใช้สิทธิ จากข้อมูลจริงของเขต (ไม่แต่งเพิ่ม)
+  var cands=(m.cands||[]).slice().sort(function(a,b){return (b.votes||0)-(a.votes||0);});
+  var margin=null;
+  if(m.votes!=null&&cands.length>=2&&cands[1]&&cands[1].votes!=null){
+    var diff=m.votes-cands[1].votes;
+    if(diff>=0) margin=diff;
+  }
+  var hasVotes=(m.votes!=null||m.pct!=null);
+
+  var statsHTML=hasVotes
+    ? ('<div class="hi"><b>'+fmt(m.votes)+'</b><span>คะแนนที่ได้</span></div>'
+      +'<div><b>'+(m.pct!=null?m.pct+'%':'—')+'</b><span>สัดส่วนในเขต</span></div>'
+      +'<div><b>'+(pSeats!=null?(pSeats+'<small>/'+totalSeats+'</small>'):'—')+'</b><span>ที่นั่งของกลุ่ม</span></div>')
+    : ('<div class="hi"><b>'+YEAR+'</b><span>ปีเลือกตั้ง</span></div>'
+      +'<div><b>'+(pSeats!=null?(pSeats+'<small>/'+totalSeats+'</small>'):'—')+'</b><span>ที่นั่งของกลุ่ม</span></div>'
+      +'<div><b>'+(pSeats!=null?((pSeats/totalSeats*100).toFixed(1)+'%'):'—')+'</b><span>สัดส่วนในสภา</span></div>');
+
+  var meterHTML='';
+  if(m.pct!=null){
+    var metaChips=[];
+    if(margin!=null) metaChips.push('<span>นำอันดับ 2 <b>+'+fmt(margin)+'</b></span>');
+    if(cands.length>1) metaChips.push('<span>ผู้สมัคร <b>'+cands.length+'</b> คน</span>');
+    if(m.stats&&m.stats.turnoutPct!=null) metaChips.push('<span>มาใช้สิทธิ <b>'+m.stats.turnoutPct+'%</b></span>');
+    meterHTML='<div class="skcard-meter">'
+      +'<div class="skcard-meter-top"><span>สัดส่วนคะแนนในเขต'+dist+'</span><b>'+m.pct+'%</b></div>'
+      +'<div class="skcard-track"><i style="width:'+Math.max(4,Math.min(100,Number(m.pct)||0)).toFixed(1)+'%"></i></div>'
+      +(metaChips.length?'<div class="skcard-meta">'+metaChips.join('')+'</div>':'')
+      +'</div>';
+  }
+
+  var yrBadge=(m.no!=null?('เบอร์ '+m.no+' · '):'')+'เลือกตั้ง กทม. '+YEAR;
+  var canJumpMap=!!(HASSK&&GEO&&GEO.districts&&GEO.districts[dist]);
+  var styleVars='--acc:'+color+';--acc2:'+acc2+';--acc-hi:'+accHi
+    +';--acc-ink:'+accInk+';--acc-tshad:'+accTShad
+    +';--acc-tint:'+accTint+';--acc-tint-dk:'+accTintDk+';--acc-av-lt:'+accAvLt+';--acc-av-dk:'+accAvDk
+    +';--acc-ring:'+accRing+';--acc-glow:'+accGlow
+    +';--acc-txt:'+accTxt+';--acc-txt-dk:'+accTxtDk;
+
   if(!skOv){
     skOv=document.createElement('div'); skOv.className='skcard-ov';
     skOv.addEventListener('click',function(e){ if(e.target===skOv) closeSKCard(); });
     document.body.appendChild(skOv);
   }
   skOv.innerHTML=
-    '<div class="skcard" role="dialog" aria-modal="true" aria-labelledby="skcName" style="--acc:'+color+';--acc2:'+acc2+'">'
-    +'<button class="skcard-x" type="button" aria-label="ปิด">✕</button>'
-    +'<div class="skcard-hero"><div class="skcard-photo" translate="no">'+photo+'</div></div>'
-    +'<div class="skcard-body">'
-    +'<span class="skcard-party" style="background:'+color+'">'+(d.grp||d.party)+'</span>'
-    +'<h3 id="skcName">'+(d.winner||'—')+'</h3>'
-    +'<div class="skcard-role">สมาชิกสภากรุงเทพมหานคร (ส.ก.) · เขต'+dist+'</div>'
-    +'<div class="skcard-stats">'
-      +'<div><b>'+fmt(d.votes)+'</b><span>คะแนนที่ได้</span></div>'
-      +'<div><b>'+d.pct+'%</b><span>สัดส่วนในเขต</span></div>'
-      +'<div><b>'+pSeats+'</b><span>ที่นั่งของกลุ่ม</span></div>'
+    '<div class="skcard" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="skcName" style="'+styleVars+'">'
+    +'<button class="skcard-x" type="button" aria-label="ปิด"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+    +'<div class="skcard-hero">'
+      +'<div class="skcard-hero-bg">'
+        +'<svg class="skcard-hero-wm" viewBox="0 0 220 130" fill="none" aria-hidden="true">'
+          +'<path d="M 22 120 A 88 88 0 0 1 198 120" stroke="#fff" stroke-width="1.5"/>'
+          +'<path d="M 42 120 A 68 68 0 0 1 178 120" stroke="#fff" stroke-width="1.2" stroke-dasharray="4 5"/>'
+          +'<path d="M 62 120 A 48 48 0 0 1 158 120" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 5"/>'
+          +'<path d="M 82 120 A 28 28 0 0 1 138 120" stroke="#fff" stroke-width="1"/>'
+        +'</svg>'
+      +'</div>'
+      +'<span class="skcard-yr"><i></i>'+yrBadge+'</span>'
+      +'<div class="skcard-photo" translate="no">'+photo+'</div>'
     +'</div>'
-    +'<p class="skcard-note">ชนะการเลือกตั้ง ส.ก. เขต'+dist+' ('+(D.meta&&D.meta.note?D.meta.note:YEAR)+') · การ์ดนี้แสดงเฉพาะผลคะแนนที่ตรวจสอบได้จาก กกต./วิกิพีเดีย ไม่มีการแต่งประวัติเพิ่มเติม</p>'
-    +'<a class="skcard-btn" href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer">'
-      +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>ค้นหาประวัติเพิ่มเติมใน Google</a>'
-    +'</div>';
+    +'<div class="skcard-body">'
+    +'<div class="skcard-badges">'
+      +'<span class="skcard-party"><i></i>'+(m.grp||m.party)+'</span>'
+      +(leaderInfo?'<span class="skcard-chair-tag">★ '+leaderInfo.role+'</span>':'')
+    +'</div>'
+    +'<h3 id="skcName">'+(m.winner||'—')+'</h3>'
+    +'<div class="skcard-role"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>สมาชิกสภากรุงเทพมหานคร (ส.ก.) · <b>เขต'+dist+'</b>'+(m.zone?' (เขตเลือกตั้งที่ '+m.zone+')':'')+'</span></div>'
+    +'<div class="skcard-stats">'+statsHTML+'</div>'
+    +meterHTML
+    +'<div class="skcard-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>ชนะการเลือกตั้ง ส.ก. เขต'+dist+' ('+(D.meta&&D.meta.note?D.meta.note:YEAR)+') · การ์ดนี้แสดงเฉพาะผลคะแนนที่ตรวจสอบได้จาก กกต./วิกิพีเดีย ไม่มีการแต่งประวัติเพิ่มเติม</span></div>'
+    +'<div class="skcard-actions">'
+      +'<a class="skcard-btn" href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer">'
+        +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>ค้นหาประวัติเพิ่มเติมใน Google<span class="ext" aria-hidden="true">↗</span></a>'
+      +(canJumpMap?('<button type="button" class="skcard-mapbtn" id="skJumpMap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 20 3 17V4l6 3 6-3 6 3v13l-6 3-6-3Z"/><path d="M9 7v13M15 4v13"/></svg>ดูผลคะแนนเขต'+dist+'บนแผนที่</button>'):'')
+    +'</div>'
+    +'</div></div>';
   skOv.querySelector('.skcard-x').addEventListener('click',closeSKCard);
+  var jb=skOv.querySelector('#skJumpMap');
+  if(jb){
+    jb.addEventListener('click',function(){
+      closeSKCard();
+      setView('sk');
+      state.sel=dist;
+      renderPanel();
+      recolor();
+      var mg=el('mapGrid'); if(mg) mg.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  }
   skOv.classList.add('on');
   document.body.style.overflow='hidden';
-  var x=skOv.querySelector('.skcard-x'); if(x) x.focus();
+  var dlg=skOv.querySelector('.skcard'); if(dlg) dlg.focus();
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeSKCard(); });
 document.addEventListener('click',function(e){
@@ -1648,7 +2077,15 @@ document.addEventListener('click',function(e){
   if(!a) return;
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.button===1) return; // ปล่อยให้เปิด Google แท็บใหม่
   e.preventDefault();
-  openSKCard(a.getAttribute('data-dist'));
+  var midx=a.getAttribute('data-midx');
+  if(midx!=null&&councilMembers[+midx]){
+    openSKCard(a.getAttribute('data-dist'),{member:councilMembers[+midx]});
+  }else{
+    openSKCard(a.getAttribute('data-dist'),{
+      zone:a.getAttribute('data-zone')||null,
+      winner:a.getAttribute('data-winner')||null
+    });
+  }
 });
 
 // init — ซ่อนแท็บที่ปีนั้นไม่มีข้อมูล (2556 = ไม่มี ส.ก. · 2553 = ไม่มีผู้ว่าฯ)
