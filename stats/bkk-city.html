@@ -8956,7 +8956,7 @@
     var items = [];
     if (window.BKK_LANDMARKS && window.BKK_LANDMARKS.rawList) {
       window.BKK_LANDMARKS.rawList.forEach(function(lm) {
-        items.push({ type: "Project", name: lm.name, en: lm.name, data: lm, coords: [lm.lon, lm.lat] });
+        items.push({ type: "Project", name: lm.name, data: lm, coords: [lm.lon, lm.lat] });
       });
     }
     if (window.BKK_TRANSIT && window.BKK_TRANSIT.stations) {
@@ -8967,16 +8967,20 @@
     }
     if (window.BKK_GEOJSON && window.BKK_GEOJSON.features) {
       window.BKK_GEOJSON.features.forEach(function(f) {
-        items.push({ type: "District", name: "เขต" + f.properties.name, en: f.properties.name, coords: [f.properties.lon, f.properties.lat] });
+        items.push({ type: "District", name: "เขต" + f.properties.name, coords: [f.properties.lon, f.properties.lat] });
       });
     }
+
+    // ชื่อที่เห็นในแถว · ข้อมูลเขตกับสถานที่มีแต่ชื่อไทย หน้าอังกฤษจึงใช้คำแปลของเว็บ แล้วค้นด้วยชื่อนั้นได้
+    // (แปลตอนพิมพ์ ไม่ใช่ตอนเปิดหน้า เพราะชุดคำแปลของข้อมูลโหลดตามมาทีหลัง)
+    function shownName(it) { return it.label || (isEnglish() ? window.MDI18N.t(it.name) : it.name); }
 
     input.addEventListener("input", function() {
       var q = input.value.trim().toLowerCase();
       if (!q) { dropdown.style.display = "none"; return; }
 
       var matched = items.filter(function(it) {
-        return it.name.toLowerCase().indexOf(q) !== -1 || (it.en && it.en.toLowerCase().indexOf(q) !== -1);
+        return [it.name, it.en, shownName(it)].some(function(s) { return s && s.toLowerCase().indexOf(q) !== -1; });
       }).slice(0, 8);
 
       if (!matched.length) {
@@ -8987,7 +8991,7 @@
 
       dropdown.innerHTML = matched.map(function(m, idx) {
         return '<div class="search-row" data-idx="' + idx + '">' +
-          '<span>' + (m.label || m.name) + '</span>' +
+          '<span>' + shownName(m) + '</span>' +
           '<span class="search-tag">' + m.type + '</span>' +
         '</div>';
       }).join("");
