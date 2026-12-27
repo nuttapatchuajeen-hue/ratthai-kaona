@@ -7983,8 +7983,10 @@
     var selDest = $("#selectDest");
     if (!selOrigin || !selDest || !window.BKK_TRANSIT || !window.BKK_TRANSIT.stations) return;
 
-    var stationList = window.BKK_TRANSIT.stations.features.map(function(f) {
+    // เรียงตามชื่อเฉพาะตอนแสดง · ค่าของตัวเลือก = ลำดับเดิมในข้อมูล เพราะ calculateRoute หยิบสถานีจากลำดับนั้น
+    var stationList = window.BKK_TRANSIT.stations.features.map(function(f, i) {
       return {
+        idx: i,
         name: f.properties.name,
         nameEn: f.properties.nameEn,
         code: f.properties.code,
@@ -7993,8 +7995,8 @@
       };
     }).sort(function(a, b) { return a.name.localeCompare(b.name, "th"); });
 
-    var optionsHTML = stationList.map(function(s, idx) {
-      return '<option value="' + idx + '">' + s.name + ' (' + s.code + ')</option>';
+    var optionsHTML = stationList.map(function(s) {
+      return '<option value="' + s.idx + '">' + s.name + ' (' + s.code + ')</option>';
     }).join("");
 
     selOrigin.innerHTML = optionsHTML;
