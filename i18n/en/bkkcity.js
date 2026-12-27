@@ -583,6 +583,7 @@ MDI18N.add("bkkcity",{"d":{
 "ชั้นล่างของอาคาร":"Lower floor of the building",
 "ระดับ ~":"Level ~",
 "สถานีรถไฟฟ้า":"Rail Transit Station",
+"มหาดไทย":"Mahat Thai",
 "สถานีโมโนเรล":"Monorail Station",
 "· ยาว":"· length",
 "ทางขึ้น-ลง":"Access",

@@ -7977,6 +7977,11 @@
     $("#btnDroneTour").classList.remove("active");
   }
 
+  /* ชื่อสถานีที่แสดง: หน้าอังกฤษใช้ชื่อทางการในข้อมูล (nameEn) ให้ตรงกับป้ายบนแผนที่
+     ไม่พึ่งพจนานุกรมรวม เพราะคำเดียวกันอาจเป็นคำอื่นได้ (บางจาก = ยี่ห้อปั๊มน้ำมัน) */
+  function isEnglish() { return !!(window.MDI18N && window.MDI18N.lang === "en"); }
+  function stationName(p) { return (isEnglish() && p.nameEn) || p.name; }
+
   /* 🧭 Transit Route Planner & Fare Calculation */
   function populateRouteStations() {
     var selOrigin = $("#selectOrigin");
@@ -7987,13 +7992,12 @@
     var stationList = window.BKK_TRANSIT.stations.features.map(function(f, i) {
       return {
         idx: i,
-        name: f.properties.name,
-        nameEn: f.properties.nameEn,
+        name: stationName(f.properties),
         code: f.properties.code,
         lines: f.properties.lines,
         coords: f.geometry.coordinates
       };
-    }).sort(function(a, b) { return a.name.localeCompare(b.name, "th"); });
+    }).sort(function(a, b) { return a.name.localeCompare(b.name, isEnglish() ? "en" : "th"); });
 
     var optionsHTML = stationList.map(function(s) {
       return '<option value="' + s.idx + '">' + s.name + ' (' + s.code + ')</option>';
@@ -8014,8 +8018,8 @@
     var stB = stationFeatures[parseInt(selDest.value, 10)];
     if (!stA || !stB) return;
 
-    var nameA = stA.properties.name;
-    var nameB = stB.properties.name;
+    var nameA = stationName(stA.properties);
+    var nameB = stationName(stB.properties);
 
     // Approximate distance & stations
     var coordA = stA.geometry.coordinates;
@@ -8954,7 +8958,8 @@
     }
     if (window.BKK_TRANSIT && window.BKK_TRANSIT.stations) {
       window.BKK_TRANSIT.stations.features.forEach(function(st) {
-        items.push({ type: "Station", name: st.properties.name + " (" + st.properties.code + ")", en: st.properties.nameEn, data: st.properties, coords: st.geometry.coordinates });
+        var code = " (" + st.properties.code + ")";
+        items.push({ type: "Station", name: st.properties.name + code, en: st.properties.nameEn + code, label: stationName(st.properties) + code, data: st.properties, coords: st.geometry.coordinates });
       });
     }
     if (window.BKK_GEOJSON && window.BKK_GEOJSON.features) {
@@ -8979,7 +8984,7 @@
 
       dropdown.innerHTML = matched.map(function(m, idx) {
         return '<div class="search-row" data-idx="' + idx + '">' +
-          '<span>' + m.name + '</span>' +
+          '<span>' + (m.label || m.name) + '</span>' +
           '<span class="search-tag">' + m.type + '</span>' +
         '</div>';
       }).join("");
@@ -8989,7 +8994,7 @@
         el.addEventListener("click", function() {
           var sel = matched[idx];
           dropdown.style.display = "none";
-          input.value = sel.name;
+          input.value = el.querySelector("span").textContent;   // ข้อความเดียวกับแถวที่กด (หน้าอังกฤษจึงได้ชื่ออังกฤษ)
           if (sel.type === "Project") {
             openProjectDrawer(sel.data.id);
           } else {
