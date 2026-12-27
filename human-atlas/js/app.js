@@ -5,7 +5,7 @@
    CT/MRI ซิงก์ 3 มิติ · แบบทดสอบ SRS 3D/NL · โหมดวิชาการและประชาชน
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { createRealisticStudio } from './realistic-engine.js?v=20261223_v24';
+import { createRealisticStudio } from './realistic-engine.js?v=20261227_v25';
 import { touchOrbit } from './touch-orbit.js?v=20261224_v1';
 
 const $ = s => document.querySelector(s);

@@ -632,179 +632,27 @@ function enhanceMedicalMaterial(origMat, sys15, clippingPlanes, canonId = '', za
 }
 
 /* ── 4. Full-Body Sculpted 3D Skin Envelope + Scalp/Nails + Supplemental Organs ── */
-function loftTube(slices, segs = 22) {
-  const pos = [], idx = [];
-  for (let i = 0; i < slices.length; i++) {
-    const sl = slices[i];
-    const cx = sl.cx || 0, cz = sl.cz || 0, rx = sl.rx, rz = sl.rz ?? rx;
-    for (let j = 0; j <= segs; j++) {
-      const a = (j / segs) * Math.PI * 2;
-      pos.push(cx + Math.cos(a) * rx, sl.y, cz + Math.sin(a) * rz);
-    }
-  }
-  const st = segs + 1;
-  for (let i = 0; i < slices.length - 1; i++) {
-    for (let j = 0; j < segs; j++) {
-      const A = i * st + j, B = (i + 1) * st + j, C = (i + 1) * st + j + 1, D = i * st + j + 1;
-      idx.push(A, D, B, B, D, C);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-function createFullBodySkinEntries(isFemale, clippingPlanes) {
-  const sW = isFemale ? 0.90 : 1.02;
-  const hW = isFemale ? 1.07 : 0.97;
-  const wW = isFemale ? 0.80 : 0.95;
-
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#E3C3AA'),
-    roughness: 0.44,
-    metalness: 0.02,
-    transparent: true,
-    opacity: 0.16,
-    depthWrite: false,
-    side: THREE.FrontSide,
-    clippingPlanes: clippingPlanes || []
+/* Skin, nails and hair cap wrapped around the real muscles, bones and superficial nerves/vessels.
+   Files are built by .scratch/bio-atlas-skin (floor at y = 0, like the other procedural parts). */
+function buildSkinEntries(gltf, isFemale, clippingPlanes) {
+  const shell = (color, opacity, extra) => new THREE.MeshStandardMaterial({
+    color, opacity, transparent: true, depthWrite: false, clippingPlanes: clippingPlanes || [], ...extra
   });
-  const hairMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#5C4A42'),
-    roughness: 0.52,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.12,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    clippingPlanes: clippingPlanes || []
+  const skinMat = shell('#E3C3AA', 0.16, { roughness: 0.44, metalness: 0.02, side: THREE.FrontSide });
+  const hairMat = shell('#5C4A42', 0.12, { roughness: 0.52, metalness: 0.08, side: THREE.DoubleSide });
+  const nailMat = shell('#F3D8CE', 0.45, { roughness: 0.24, metalness: 0.05, side: THREE.DoubleSide });
+
+  gltf.scene.updateMatrixWorld(true);
+  const skinMeshes = [], scalpNailMeshes = [];
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const name = /^(skin|nails|hair)_/.exec(o.name) || /^(skin|nails|hair)_/.exec(o.parent.name);
+    if (!name) return;
+    const mat = { skin: skinMat, nails: nailMat, hair: hairMat }[name[1]];
+    const mesh = new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), mat);
+    (name[1] === 'skin' ? skinMeshes : scalpNailMeshes).push(mesh);
   });
-  const nailMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#F3D8CE'),
-    roughness: 0.24,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.45,
-    depthWrite: false,
-    clippingPlanes: clippingPlanes || []
-  });
-
-  const skinMeshes = [];
-  const scalpNailMeshes = [];
-  const addS = (geom, pos, rot, scl) => {
-    const m = new THREE.Mesh(geom, skinMat);
-    if (pos) m.position.set(pos[0], pos[1], pos[2]);
-    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
-    if (scl) m.scale.set(scl[0], scl[1], scl[2]);
-    skinMeshes.push(m);
-    return m;
-  };
-
-  // 1. Torso & Neck calibrated to Z-Anatomy Pelvis (y=0.79) -> Shoulders (y=1.43) -> Neck (y=1.54)
-  const slices = [
-    { y: 0.78, rx: 0.145 * hW, rz: 0.102, zOff: -0.015 },
-    { y: 0.86, rx: 0.168 * hW, rz: 0.114, zOff: -0.012 },
-    { y: 0.95, rx: 0.156 * hW, rz: 0.108, zOff: -0.008 },
-    { y: 1.04, rx: 0.135 * wW, rz: 0.098, zOff: -0.004 },
-    { y: 1.13, rx: 0.132 * wW, rz: 0.098, zOff: -0.006 },
-    { y: 1.23, rx: 0.152 * sW, rz: 0.112, zOff: -0.006 },
-    { y: 1.32, rx: 0.172 * sW, rz: isFemale ? 0.128 : 0.116, zOff: -0.004 },
-    { y: 1.40, rx: 0.198 * sW, rz: 0.108, zOff: -0.014 },
-    { y: 1.45, rx: 0.165 * sW, rz: 0.086, zOff: -0.018 },
-    { y: 1.49, rx: 0.062,      rz: 0.058, zOff: -0.014 },
-    { y: 1.56, rx: 0.056,      rz: 0.055, zOff: -0.006 }
-  ];
-  const segs = 32, pos = [], idx = [];
-  for (let i = 0; i < slices.length; i++) {
-    const sl = slices[i];
-    for (let j = 0; j <= segs; j++) {
-      const a = (j / segs) * Math.PI * 2;
-      let x = Math.cos(a) * sl.rx, z = Math.sin(a) * sl.rz + sl.zOff;
-      if (isFemale && sl.y > 1.26 && sl.y < 1.38 && Math.sin(a) > 0.30) {
-        z += 0.026 * Math.exp(-Math.pow((Math.abs(x) - 0.075) / 0.052, 2)) * Math.sin(a);
-      }
-      pos.push(x, sl.y, z);
-    }
-  }
-  const st = segs + 1;
-  for (let i = 0; i < slices.length - 1; i++) {
-    for (let j = 0; j < segs; j++) {
-      const A = i * st + j, B = (i + 1) * st + j, C = (i + 1) * st + j + 1, D = i * st + j + 1;
-      idx.push(A, D, B, B, D, C);
-    }
-  }
-  const tg = new THREE.BufferGeometry();
-  tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  tg.setIndex(idx);
-  tg.computeVertexNormals();
-  addS(tg);
-
-  // 2. Sculpted Cranium, Face & Ears (calibrated to Frontal bone y=1.60..1.70, Mandible y=1.50..1.58)
-  addS(new THREE.SphereGeometry(0.095, 22, 18), [0, 1.628, 0.005], null, [0.84, 1.08, 1.02]);
-  addS(new THREE.SphereGeometry(0.068, 16, 14), [0, 1.548, 0.028], null, [0.82, 0.96, 0.88]); // jaw/chin
-  [-1, 1].forEach(s => addS(new THREE.SphereGeometry(0.018, 10, 8), [s * 0.082, 1.610, -0.006], null, [0.42, 1.45, 0.82]));
-
-  // 3. Full Bilateral Arms, Forearms, Palms, 5 Fingers & Fingernails!
-  [-1, 1].forEach(s => {
-    // Deltoid cap
-    addS(new THREE.SphereGeometry(0.058 * sW, 14, 12), [s * 0.188 * sW, 1.385, -0.022], null, [1.0, 1.08, 0.92]);
-    // Upper arm + Forearm loft aligned to Humerus (1.38->1.09) & Radius/Ulna (1.09->0.855)
-    addS(loftTube([
-      { y: 1.385, cx: s * 0.194 * sW, cz: -0.025, rx: 0.052, rz: 0.050 },
-      { y: 1.240, cx: s * 0.214 * sW, cz: -0.028, rx: 0.046, rz: 0.045 },
-      { y: 1.095, cx: s * 0.232 * sW, cz: -0.024, rx: 0.041, rz: 0.040 },
-      { y: 0.975, cx: s * 0.250 * sW, cz: -0.012, rx: 0.036, rz: 0.034 },
-      { y: 0.858, cx: s * 0.264 * sW, cz:  0.004, rx: 0.026, rz: 0.022 }
-    ], 16));
-    // Sculpted Palm
-    addS(new THREE.SphereGeometry(0.042, 12, 10), [s * 0.278 * sW, 0.802, 0.016], [0, 0, -s * 0.18], [0.85, 1.25, 0.42]);
-    // 5 Fingers + 5 Fingernail plates per hand!
-    const fSpecs = [
-      { dx: -0.022, dy: -0.028, dz: 0.014, len: 0.052, r: 0.009, tilt: -0.45 }, // Thumb
-      { dx: -0.012, dy: -0.068, dz: 0.006, len: 0.072, r: 0.0075, tilt: -0.14 },
-      { dx:  0.002, dy: -0.074, dz: 0.004, len: 0.080, r: 0.0078, tilt: -0.06 },
-      { dx:  0.014, dy: -0.068, dz: 0.002, len: 0.072, r: 0.0072, tilt:  0.02 },
-      { dx:  0.024, dy: -0.058, dz: 0.000, len: 0.056, r: 0.0065, tilt:  0.10 }
-    ];
-    fSpecs.forEach(f => {
-      const fx = s * (0.278 * sW + f.dx);
-      const fy = 0.802 + f.dy;
-      const fz = 0.016 + f.dz;
-      addS(new THREE.CapsuleGeometry(f.r, f.len * 0.65, 5, 8), [fx, fy, fz], [0, 0, s * f.tilt]);
-      const nail = new THREE.Mesh(new THREE.BoxGeometry(f.r * 1.35, 0.012, 0.003), nailMat);
-      nail.position.set(fx, fy - f.len * 0.42, fz - f.r * 0.85);
-      scalpNailMeshes.push(nail);
-    });
-  });
-
-  // 4. Full Bilateral Legs, Knees, Calves, Ankles, Feet & Toenails!
-  [-1, 1].forEach(s => {
-    addS(loftTube([
-      { y: 0.840, cx: s * 0.095 * hW, cz: -0.018, rx: 0.082 * hW, rz: 0.080 },
-      { y: 0.650, cx: s * 0.088 * hW, cz: -0.022, rx: 0.068,      rz: 0.068 },
-      { y: 0.440, cx: s * 0.078,      cz: -0.026, rx: 0.053,      rz: 0.055 },
-      { y: 0.280, cx: s * 0.076,      cz: -0.032, rx: 0.052,      rz: 0.056 },
-      { y: 0.090, cx: s * 0.078,      cz: -0.032, rx: 0.035,      rz: 0.038 }
-    ], 18));
-    // Sculpted Foot (Heel z=-0.085 -> Forefoot/Toes z=+0.115)
-    addS(new THREE.SphereGeometry(0.055, 14, 12), [s * 0.080, 0.034, 0.012], null, [0.76, 0.56, 1.95]);
-    for (let t = 0; t < 5; t++) {
-      const tx = s * (0.054 + t * 0.013);
-      const nail = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.003, 0.010), nailMat);
-      nail.position.set(tx, 0.030, 0.114 - t * 0.006);
-      scalpNailMeshes.push(nail);
-    }
-  });
-
-  // 5. Sculpted Scalp & Hair Silhouette Cap (Male short contour / Female shoulder drape)
-  const scalpCap = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.60), hairMat);
-  scalpCap.scale.set(0.86, 1.08, 1.06);
-  scalpCap.position.set(0, 1.635, -0.002);
-  scalpCap.rotation.x = -0.22;
-  scalpNailMeshes.push(scalpCap);
-  if (isFemale) {
+  if (isFemale) { // shoulder-length drape
     const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.092, 0.18, 18, 1, true, Math.PI * 0.55, Math.PI * 0.90), hairMat);
     hairBack.position.set(0, 1.545, -0.028);
     scalpNailMeshes.push(hairBack);
@@ -813,17 +661,15 @@ function createFullBodySkinEntries(isFemale, clippingPlanes) {
   const makeEntry = (zaName, canonId, meshes) => {
     const g = new THREE.Group();
     meshes.forEach(m => {
-      m.userData.zaName = zaName;
-      m.userData.structId = canonId;
-      m.userData.system = 'integumentary';
+      Object.assign(m.userData, { zaName, structId: canonId, system: 'integumentary' });
       g.add(m);
     });
     return { zaName, canonId, sys15: 'integumentary', group: g, meshes, sex: isFemale ? 'female' : 'male' };
   };
-
+  const label = isFemale ? 'Female' : 'Male';
   return [
-    makeEntry(isFemale ? 'Full-Body Skin Envelope (Female)' : 'Full-Body Skin Envelope (Male)', 'skin_envelope', skinMeshes),
-    makeEntry(isFemale ? 'Scalp, Hair & Nails (Female)' : 'Scalp, Hair & Nails (Male)', 'cranial_scalp_nails', scalpNailMeshes)
+    makeEntry(`Full-Body Skin Envelope (${label})`, 'skin_envelope', skinMeshes),
+    makeEntry(`Scalp, Hair & Nails (${label})`, 'cranial_scalp_nails', scalpNailMeshes)
   ];
 }
 
@@ -1504,7 +1350,7 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     canonGroups[s.id] = { id: s.id, meta: s, parts: [], center: new THREE.Vector3(0, 1.15, 0), radius: 0.12, hidden: false, faded: false };
   });
 
-  // Register Full-Body Skin + Scalp/Nails (Male & Female) + Supplemental 5 Organs + Female Repro
+  // Register Supplemental 5 Organs + Female Repro
   const procOffsetGroups = [];
   function registerProceduralEntry(entry) {
     const sysId = entry.sys15 || 'reproductive';
@@ -1545,8 +1391,6 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
 
   const cardiacCapParts = [];
   let showCapillaries = true;
-  createFullBodySkinEntries(false, clippingPlanes).forEach(registerProceduralEntry);
-  createFullBodySkinEntries(true, clippingPlanes).forEach(registerProceduralEntry);
   createSupplementalOrgans(clippingPlanes).forEach(registerProceduralEntry);
   createCapillaryBedEntries(clippingPlanes).forEach(registerProceduralEntry);
   buildSchematicFemaleEntries(clippingPlanes).forEach(registerProceduralEntry);
@@ -1597,10 +1441,10 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     if (canonGroups.right_lung.parts.length) lungRPivot.copy(canonGroups.right_lung.center);
   }
 
-  // Female organs come in floor-at-zero coordinates, so they follow the procedural offset
-  function ingestFemale(gltf) {
+  // Female organs and skin come in floor-at-zero coordinates, so they follow the procedural offset
+  function ingestFloorZero(entries) {
     root.updateMatrixWorld(true);
-    buildHraFemaleEntries(gltf, clippingPlanes).forEach(entry => {
+    entries.forEach(entry => {
       if (modelYOffset !== null) entry.group.position.y = -modelYOffset;
       registerProceduralEntry(entry);
     });
@@ -1608,7 +1452,8 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
   }
 
   function ingestGltf(fileKey, gltf) {
-    if (fileKey === 'female-repro') { ingestFemale(gltf); return; }
+    if (fileKey === 'female-repro') { ingestFloorZero(buildHraFemaleEntries(gltf, clippingPlanes)); return; }
+    if (fileKey.startsWith('skin-')) { ingestFloorZero(buildSkinEntries(gltf, fileKey === 'skin-female', clippingPlanes)); return; }
     gltf.scene.updateMatrixWorld(true);
 
     // Measure full human height once on skeletal so feet touch floor y=0 cleanly
@@ -1752,7 +1597,9 @@ async function createRealisticStudio(canvas, clippingPlanes, onProgress) {
     { key: 'visceral',       label: 'อวัยวะภายใน ปอด ตับ ถุงน้ำดี (118 ชิ้น)' },
     { key: 'cardiovascular', label: 'หัวใจและหลอดเลือด (676 ชิ้น)' },
     { key: 'nervous',        label: 'สมองและระบบประสาท (580 ชิ้น)' },
-    { key: 'female-repro',   label: 'อวัยวะเพศหญิง (HRA)' }
+    { key: 'female-repro',   label: 'อวัยวะเพศหญิง (HRA)' },
+    { key: 'skin-male',      label: 'ผิวหนัง ผม และเล็บ (ชาย)' },
+    { key: 'skin-female',    label: 'ผิวหนัง ผม และเล็บ (หญิง)' }
   ];
 
   let doneCount = 0;

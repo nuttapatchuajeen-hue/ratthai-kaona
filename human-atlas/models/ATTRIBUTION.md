@@ -9,6 +9,7 @@ The realistic 3D anatomical models in `human-atlas/models/` (`skeletal.glb`, `vi
    Changes made: merged into one file, mammary gland decimated, Draco-compressed, recoloured and repositioned; mammary gland scaled to 78%; the left mammary gland is a mirror image of the right.
    Parts labelled `(schematic)` in the app (vagina, vulva, female urethra, and the ovarian, uterine, vaginal, perineal and clitoral vessels) are modelled in code from textbook proportions, not from scan data.
    `fat-male.glb`, `fat-female.glb` and `fat-visceral.glb` are modelled layers, not scan data: built in Blender by wrapping the Z-Anatomy muscles, bones, kidneys and vessels (1) and the HRA mammary gland fat (4) with approximate textbook thicknesses. As adaptations of (1) and (3) they carry the same licence terms.
+   `skin-male.glb` and `skin-female.glb` (skin, nails, hair cap) are built the same way, also wrapping the superficial nerves and vessels; the ears are sculpted in code. Same licence terms.
 5. **Google Draco 1.5.7 Decoder** (`human-atlas/draco/`) — Apache License 2.0.
 
 Educational use only. Not certified for clinical diagnosis or medical treatment.
