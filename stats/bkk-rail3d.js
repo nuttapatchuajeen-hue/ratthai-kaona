@@ -51,6 +51,9 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function ico(n) { return '<svg class="mdico"><use href="#i-' + n + '"></use></svg>'; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  // หน้าอังกฤษใช้ชื่อสถานีทางการจากข้อมูล (nameEn) ให้ตรงกับป้ายบนแผนที่ — พจนานุกรมรวมแปลบางชื่อผิด (เตาปูน → Phai Yai)
+  function isEN() { return !!(window.MDI18N && window.MDI18N.lang === "en"); }
+  function stName(st) { return (isEN() && st.nameEn) || st.name; }
   function fmt(v, d) { return Number(v).toLocaleString("th-TH", { maximumFractionDigits: d || 0 }); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2789,8 +2792,8 @@
       html =
         '<div class="elv-head">' +
           '<div class="elv-type">' + ico("train-front") + ' สถานี' + (S.mono ? 'โมโนเรล' : 'รถไฟฟ้า') + '</div>' +
-          '<h3 class="elv-name">' + esc(S.st.name) + '</h3>' +
-          '<p class="elv-sub">' + esc(S.st.nameEn || "") + '</p>' +
+          '<h3 class="elv-name">' + esc(stName(S.st)) + '</h3>' +
+          (isEN() ? '' : '<p class="elv-sub">' + esc(S.st.nameEn || "") + '</p>') +
           '<button type="button" class="elv-x" aria-label="ปิด">×</button>' +
         '</div>' +
         '<div class="elv-body">' +
@@ -2834,7 +2837,7 @@
             (R.yard ? '<span class="elv-tag">ทางเข้าศูนย์ซ่อมบำรุง</span>' : '') +
             '<span class="elv-tag">ชั้น (layer) ' + R.rec.L + '</span>' +
           '</div>' +
-          (near.length ? '<div class="elv-row"><b>ช่วงสถานี</b><span>' + near.map(function (s) { return esc(s.name) + (s.code ? " (" + esc(s.code) + ")" : ""); }).join(" – ") + '</span></div>' : '') +
+          (near.length ? '<div class="elv-row"><b>ช่วงสถานี</b><span>' + near.map(function (s) { return esc(stName(s)) + (s.code ? " (" + esc(s.code) + ")" : ""); }).join(" – ") + '</span></div>' : '') +
           '<div class="elv-actions">' +
             '<button type="button" class="elv-btn primary" data-act="fly">' + ico("map-pin") + ' บินไปดู</button>' +
             '<a class="elv-btn" href="https://www.openstreetmap.org/way/' + R.rec.i + '" target="_blank" rel="noopener">' + ico("map") + ' ดูใน OSM</a>' +

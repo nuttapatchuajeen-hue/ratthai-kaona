@@ -313,7 +313,7 @@
       type: "FeatureCollection",
       features: LM.filter(function (l) { return images["lmk-" + l.id]; }).map(function (l) {
         return { type: "Feature", geometry: { type: "Point", coordinates: [l.lo, l.la] },
-                 properties: { id: l.id, ic: "lmk-" + l.id, th: l.th, g: l.g } };
+                 properties: { id: l.id, ic: "lmk-" + l.id, th: l.th, en: l.en, g: l.g } };
       })
     };
   }
@@ -321,6 +321,8 @@
   var visible = true, wired = false, popup = null, curMap = null;
 
   function theme() { return document.documentElement.getAttribute("data-theme") || "dark"; }
+  // หน้าอังกฤษใช้ชื่ออังกฤษ — ป้ายบนแผนที่วาดด้วย WebGL ระบบแปลของหน้าแตะไม่ถึง
+  function isEN() { return !!(window.MDI18N && window.MDI18N.lang === "en"); }
 
   // ป๊อปอัปของ MapLibre มีพื้นขาวตายตัว แต่ตัวอักษรรับสีอ่อนของธีมมืดมา → อ่านไม่ออก ใช้ตัวแปรธีมของหน้าแทน
   function injectCSS() {
@@ -367,7 +369,7 @@
               "icon-size": ["interpolate", ["linear"], ["zoom"], 9.5, 0.55, 12, 0.75, 15, 0.95, 17, 1.1],
               "icon-padding": 0,
               "symbol-sort-key": 0,
-              "text-field": ["step", ["zoom"], "", 11, ["get", "th"]],
+              "text-field": ["step", ["zoom"], "", 11, ["get", isEN() ? "en" : "th"]],
               "text-font": ["Noto Sans Bold"],
               "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10.5, 15, 12.5],
               "text-anchor": "top",
@@ -402,8 +404,8 @@
         if (popup) popup.remove();
         popup = new maplibregl.Popup({ offset: 12, closeButton: true, className: "lmk-popup" })
           .setLngLat([l.lo, l.la])
-          .setHTML('<div style="font-family:inherit;min-width:160px"><b style="font-size:13px">' + l.th + '</b>' +
-                   '<div class="lmk-en">' + l.en + '</div>' +
+          .setHTML('<div style="font-family:inherit;min-width:160px"><b style="font-size:13px">' + (isEN() ? l.en : l.th) + '</b>' +
+                   (isEN() ? '' : '<div class="lmk-en">' + l.en + '</div>') +
                    '<div class="lmk-g">' + (GROUP_TH[l.g] || "") + '</div></div>')
           .addTo(map);
         if (map.isMoving()) map.stop();

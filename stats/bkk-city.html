@@ -4477,6 +4477,9 @@
 
   function addMapLayers() {
     var map = STATE.map;
+    // ป้ายบนแผนที่วาดด้วย WebGL ระบบแปลของหน้าแตะไม่ถึง จึงต้องเลือกชื่อตามภาษาเอง
+    // (สลับภาษาแล้วหน้าโหลดใหม่ จึงเลือกครั้งเดียวตอนสร้างชั้นได้)
+    var isEN = !!(window.MDI18N && window.MDI18N.lang === "en"), nameKey = isEN ? "nameEn" : "name";
     var vsrc = null;
     var srcs = map.getStyle().sources;
     for (var id in srcs) {
@@ -4514,6 +4517,8 @@
 
     // 2. 50 Districts Boundary & Fill
     if (window.BKK_GEOJSON) {
+      // ข้อมูลเขตมีแต่ชื่อไทย — หน้าอังกฤษเติมชื่ออังกฤษจากพจนานุกรมของเว็บ (มีครบ 50 เขต)
+      if (isEN) window.BKK_GEOJSON.features.forEach(function(f) { f.properties.nameEn = window.MDI18N.t(f.properties.name); });
       if (!map.getSource("bkk-districts")) {
         map.addSource("bkk-districts", { type: "geojson", data: window.BKK_GEOJSON });
       }
@@ -4581,7 +4586,7 @@
           maxzoom: 14,
           layout: {
             visibility: STATE.districts ? "visible" : "none",
-            "text-field": ["get", "name"],
+            "text-field": ["get", nameKey],
             "text-font": ["Noto Sans Bold"],
             "text-size": ["interpolate", ["linear"], ["zoom"], 9, 10, 12, 12.5, 14, 14],
             // ในมุมมองภาพรวมเขต ชื่อเขตคือตัวเรื่อง ปล่อยให้แสดงครบแม้ทับกัน
@@ -4871,8 +4876,7 @@
           source: "transit-stations",
           minzoom: 14,
           layout: {
-            // หน้าอังกฤษใช้ชื่ออังกฤษ — สลับภาษาแล้วหน้าโหลดใหม่ จึงเลือกครั้งเดียวตอนสร้างชั้นได้
-            "text-field": ["get", window.MDI18N && window.MDI18N.lang === "en" ? "nameEn" : "name"],
+            "text-field": ["get", nameKey],
             "text-size": 11,
             "text-font": ["Noto Sans Regular"],
             "text-offset": [0, 1.2],
