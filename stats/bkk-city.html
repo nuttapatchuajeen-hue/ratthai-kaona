@@ -2240,6 +2240,44 @@
     #closeDrawer::after { content: ""; position: absolute; inset: -8px; }
     .cat-chip, .cat-more-btn { min-height: 32px; }
   }
+  /* 📱 ช่องวางแผนเส้นทาง: จอตั้ง = แผ่นล่างจอ · จอเตี้ย (มือถือแนวนอน) = การ์ดชิดซ้าย → แผนที่ส่วนที่เหลือเห็นเส้นทาง
+     ค้นหาแล้ว (.has-route) เหลือแค่ผลสรุป กด "แก้ไข" เพื่อกลับไปเลือกสถานี · เงื่อนไขจอต้องตรงกับ routeSmallScreen ในสคริปต์ */
+  .route-edit-btn { display: none; }
+  @media (max-width: 768px), (max-height: 500px) {
+    .route-planner-drawer { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: calc(100% - 16px); padding: 10px 14px 14px; overscroll-behavior: contain; }
+    .route-planner-drawer.open { animation-name: slideUp; }
+    .route-planner-drawer.front { z-index: 45 !important; }   /* เกณฑ์เดียวกับ .transit-drawer.front */
+    .route-planner-drawer .drawer-title { margin-bottom: 0; }
+    .route-select-group { gap: 4px; margin: 8px 0; }
+    .route-select { min-height: 44px; font-size: 16px; }   /* 16px = iPhone ไม่ซูมหน้าเว็บเองตอนแตะช่องเลือก */
+    .route-calc-btn { min-height: 44px; margin-top: 4px; font-size: 14px; }
+    .route-planner-drawer .drawer-close { min-width: 36px; min-height: 36px; margin-right: -6px; }
+    .route-planner-drawer:not(.has-route) .route-result-card { display: none !important; }
+
+    .route-planner-drawer.open.has-route { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; max-height: 50%; }
+    .has-route > .route-select-group, .has-route > .route-calc-btn, .has-route > .drawer-title > span { display: none; }
+    .has-route > .drawer-title, .has-route > .route-result-card { display: contents !important; }
+    .has-route #routeSummaryHeader { font-size: 15px !important; line-height: 1.35; }
+    .has-route .route-edit-btn { display: block; min-height: 36px; padding: 0 14px; border: 1px solid var(--card-border); border-radius: 10px; background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .has-route .route-edit-btn, .has-route .drawer-close { order: 1; }
+    .has-route .route-stat-grid, .has-route #routeStepDetails { order: 2; grid-column: 1 / -1; margin-top: 0 !important; }
+    .has-route .route-stat-grid { grid-template-columns: repeat(4, auto); gap: 6px; }
+    .has-route .route-stat-box { padding: 6px 2px; }
+    .has-route .route-stat-val { white-space: nowrap; }
+    .has-route #routeInterchangeVal { font-size: 12px; line-height: 18px; }   /* "0 ครั้ง (สายตรง)" ยาวกว่าช่องอื่น */
+    .has-route .route-stat-lbl .mdico { display: none; }
+
+    /* ปุ่มลอยที่อยู่ตรงเดียวกัน หลบให้ก่อนระหว่างเปิดช่องนี้ */
+    body:has(#routePlannerDrawer.open) :is(#cyber-bgm-slot, #md-rep-fab, #md-rep-min, #btnGettingAround, #bldgLegendPill, #btnBottomFold) { visibility: hidden; }
+  }
+  @media (max-height: 500px) {
+    .route-planner-drawer { right: auto; top: 8px; bottom: auto; width: 320px; padding: 6px 14px 8px; }
+    .route-planner-drawer .drawer-title { padding-bottom: 2px; }
+    .route-planner-drawer.open.has-route { max-height: calc(100% - 16px); }
+    .route-select-group { flex-direction: row; align-items: center; justify-content: space-between; margin: 6px 0; }
+    .route-select { flex: none; width: 190px; min-height: 40px; }
+    .route-calc-btn { min-height: 40px; margin-top: 0; }
+  }
   @media (max-width: 760px) {
     #airPanel, #emerPanel, #evPanel, #fuelPanel, #floodPanel, #damPanel, #warnPanel, #quakePanel, #slidePanel, #fsPanel,
     #shadowPanel, #toxPanel, #pwrPanel, #watPanel, #busPill { bottom: 116px !important; }
@@ -4599,6 +4637,7 @@
   <div class="glass-card route-planner-drawer" id="routePlannerDrawer">
     <div class="drawer-title">
       <span><svg class="mdico"><use href="#i-compass"></use></svg> วางแผนเส้นทางและค่าโดยสาร</span>
+      <button type="button" class="route-edit-btn" id="btnRouteEdit">แก้ไข</button>
       <button type="button" class="drawer-close" id="closeRoutePlanner" style="font-size:16px;">×</button>
     </div>
     <div class="route-select-group">
@@ -8134,6 +8173,20 @@
     });
   }
 
+  /* จอที่ช่องวางแผนเปลี่ยนเป็นแผ่นล่างจอ/การ์ดชิดซ้าย (ต้องตรงกับ @media ของ .route-planner-drawer) */
+  var routeSmallScreen = window.matchMedia("(max-width: 768px), (max-height: 500px)");
+
+  /* ระยะเว้นขอบตอนพากล้องไปหาเส้นทาง ให้ทั้งเส้นอยู่ในส่วนของแผนที่ที่ช่องวางแผนไม่ได้บัง */
+  function routePadding() {
+    var map = STATE.map.getContainer().getBoundingClientRect();
+    var panel = $("#routePlannerDrawer").getBoundingClientRect();
+    var beside = panel.right - map.left + 40;
+    if (!routeSmallScreen.matches) return { top: 90, right: 90, bottom: 90, left: beside < map.width / 2 ? Math.max(90, beside) : 90 };
+    if (panel.width < map.width * 0.7) return { top: 24, right: 36, bottom: 24, left: beside };
+    var free = panel.top - map.top;   // แผนที่ที่เหลือเหนือแผ่นล่าง
+    return { top: Math.min(56, free * 0.35), right: 36, bottom: map.bottom - panel.top + Math.min(24, free * 0.1), left: 66 };   // ซ้าย 66 = พ้นปุ่มซูม
+  }
+
   function calculateRoute() {
     var selOrigin = $("#selectOrigin");
     var selDest = $("#selectDest");
@@ -8167,6 +8220,8 @@
       '• ถึงจุดหมายปลายทางที่ <strong>' + nameB + ' (' + stB.properties.code + ')</strong>';
 
     $("#routeResultCard").style.display = "flex";
+    $("#routePlannerDrawer").classList.add("has-route");
+    if (routeSmallScreen.matches) $("#routePlannerDrawer").scrollTop = 0;
 
     // วาดเส้นทางบนแผนที่ แล้วเลื่อนกล้องให้เห็นทั้งเส้น (นับทั้งรางจริงและเส้นแบน เพราะซูมที่ไปถึงอาจสลับแนวกัน)
     routeLegs = route.legs;
@@ -8175,11 +8230,7 @@
     routePath(false).concat(routePath(true)).forEach(function(c) { bounds.extend(c); });
     if (camBusy(STATE.map)) STATE.map.stop();
     STATE.map.resize();
-    // บนจอคอมแผงวางแผนบังซีกซ้ายของแผนที่ จึงเว้นซ้ายให้พ้นแผง (มือถือแผงกว้างเกือบเต็มจอ เว้นเท่าเดิม)
-    var mapBox = STATE.map.getContainer().getBoundingClientRect();
-    var panelEdge = $("#routePlannerDrawer").getBoundingClientRect().right - mapBox.left + 40;
-    var padLeft = panelEdge < mapBox.width / 2 ? Math.max(90, panelEdge) : 90;
-    STATE.map.fitBounds(bounds, { padding: { top: 90, right: 90, bottom: 90, left: padLeft }, maxZoom: 15, duration: 1800 });
+    STATE.map.fitBounds(bounds, { padding: routePadding(), maxZoom: 15, duration: 1800 });
   }
 
   /* 🎛 ชิปย่อยในแผง Ashton
@@ -8290,13 +8341,16 @@
       $("#transitDrawer").classList.toggle("open", on);
       $("#transitDrawer").classList.toggle("front", on);
       $("#btnGettingAround").classList.toggle("active", on);
-      // มือถือ: แผงชั้นข้อมูลที่กางอยู่บังที่เดียวกัน → พับไว้ก่อน กางคืนตอนปิด
+      foldLayerPanels(on);
+      placeTransit();
+    }
+    // มือถือ: แผงชั้นข้อมูลที่กางอยู่บังที่เดียวกับแผงการเดินทาง/ช่องวางแผน → พับไว้ก่อน กางคืนตอนปิด
+    function foldLayerPanels(on) {
       Array.prototype.forEach.call(document.querySelectorAll(on ? '.stage > .open[id$="Panel"]:not(.min)' : "[data-tfold]"), function (p) {
         if (on && (window.innerWidth > 760 || !p.querySelector('[data-a="min"]'))) return;
         p.classList.toggle("min", on);
         if (on) p.dataset.tfold = "1"; else delete p.dataset.tfold;
       });
-      placeTransit();
     }
     $("#btnGettingAround").addEventListener("click", function() { setTransit(!$("#transitDrawer").classList.contains("open")); });
     $("#closeDrawer").addEventListener("click", function() { setTransit(false); });
@@ -8342,7 +8396,9 @@
       setTimeout(placeFold, 350);
     })();
     // มือถือ: เพิ่งเปิด/แตะแผงนี้ = อยู่หน้าสุด แตะที่อื่น = ถอยไปใต้การ์ดที่เปิดทีหลัง
-    document.addEventListener("pointerdown", function (e) { $("#transitDrawer").classList.toggle("front", !!e.target.closest("#transitDrawer")); }, true);
+    document.addEventListener("pointerdown", function (e) {
+      ["#transitDrawer", "#routePlannerDrawer"].forEach(function (id) { $(id).classList.toggle("front", !!e.target.closest(id)); });
+    }, true);
     if (window.ResizeObserver) {
       var transitRO = new ResizeObserver(placeTransit);
       transitRO.observe($(".stage"));
@@ -8426,15 +8482,25 @@
     $("#btnTourExit").addEventListener("click", stopDroneTour);
 
     // 🧭 Route Planner Drawer
+    function setRoutePlanner(on) {
+      var dr = $("#routePlannerDrawer"), small = routeSmallScreen.matches;
+      if (on && small) {
+        if (!$("#toolbarStack").classList.contains("collapsed")) $("#btnCollapseBars").click();
+        if ($("#transitDrawer").classList.contains("open")) setTransit(false);
+      }
+      dr.classList.toggle("open", on);
+      dr.classList.toggle("front", on && small);
+      $("#btnRoutePlannerToggle").classList.toggle("active", on);
+      if (small || !on) foldLayerPanels(on);
+    }
     $("#btnRoutePlannerToggle").addEventListener("click", function() {
-      var dr = $("#routePlannerDrawer");
-      var isOpen = dr.classList.toggle("open");
-      this.classList.toggle("active", isOpen);
+      // กดจากแผงไลฟ์สไตล์ หรือแผงชั้นข้อมูลบนมือถือ: แผงนั้นทับช่องวางแผนอยู่ → ปิดแผงแล้วโชว์ช่องเสมอ
+      var fromIntel = $("#intelSidebar").classList.contains("open");
+      if (fromIntel) toggleIntelSidebar(false);
+      setRoutePlanner(fromIntel || routeSmallScreen.matches || !$("#routePlannerDrawer").classList.contains("open"));
     });
-    $("#closeRoutePlanner").addEventListener("click", function() {
-      $("#routePlannerDrawer").classList.remove("open");
-      $("#btnRoutePlannerToggle").classList.remove("active");
-    });
+    $("#closeRoutePlanner").addEventListener("click", function() { setRoutePlanner(false); });
+    $("#btnRouteEdit").addEventListener("click", function() { $("#routePlannerDrawer").classList.remove("has-route"); });
     $("#btnCalculateRoute").addEventListener("click", calculateRoute);
 
     // Camera Navigation Shortcuts
