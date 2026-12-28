@@ -2516,6 +2516,82 @@
     return out;
   }
 
+  /* แนวของเส้นทางที่ค้นหา (หน้าแผนที่ใช้ลากเส้นเน้น): สถานีของสายเดียวเรียงตามที่นั่ง → [[lon, lat], …]
+     ช่วงที่มีราง 3 มิติเดินตามรางจริง · ช่วงใต้ดินลากตรงระหว่างสถานี แบบเดียวกับ undergroundLines
+     null = ยังไม่ได้โหลดราง 3 มิติ */
+  function trace(lineId, list) {
+    if (!model) return null;
+    var ways = model.tracks.filter(function (R) { return R.line === lineId && !R.yard; });
+    function plain(s) { return normName(s).replace(/\(.*\)/, ""); }
+    function lonLat(p) { return [p.lon, p.lat]; }
+
+    // จุดของแต่ละสถานีบนรางทุกท่อนที่ผ่านในระยะ 150 ม. (ว่าง = ไม่มีราง) · ใช้ตำแหน่งจากข้อมูลราง ถ้าไม่มีชื่อนั้นใช้พิกัดของหน้าแผนที่
+    var spot = {};
+    model.stations.forEach(function (s) {
+      var name = plain(s.st.name);
+      if (s.lines.indexOf(lineId) >= 0 && !spot[name]) spot[name] = s;
+    });
+    var at = list.map(function (st) {
+      var q = spot[plain(st.name)] || H.toLocal(st.coords[0], st.coords[1]), k = H.kAt(st.coords[1]), out = [];
+      ways.forEach(function (R) {
+        var bd = 150 * 150 * k * k, bi = -1;
+        R.pts.forEach(function (p, i) {
+          var dx = p.x - q.x, dy = p.y - q.y, d = dx * dx + dy * dy;
+          if (d < bd) { bd = d; bi = i; }
+        });
+        if (bi >= 0) out.push({ R: R, i: bi, off: Math.sqrt(bd) / k });
+      });
+      return out;
+    });
+
+    // ทางสั้นสุดบนราง: OSM ตัดรางเป็นท่อน ๆ จึงต่อท่อนที่ปลายชนกันไปจนถึงท่อนที่มีสถานีปลายทาง
+    // (ระยะจากสถานีถึงรางคิดหนัก 4 เท่า เส้นจะได้เริ่มและจบตรงชานชาลา ไม่หยุดที่ปลายท่อนก่อนถึงสถานี) · null = รางขาดช่วง
+    function ride(from, to) {
+      var todo = from.map(function (a) { return { R: a.R, i: a.i, len: a.off * 4 }; }), seen = {}, best = null, c, p = [];
+      // จากจุดที่ c อยู่ ไปตามรางถึงจุดที่ j ของท่อนเดิม แล้วไปอยู่ที่จุด i ของท่อน R
+      function go(j, R, i, extra) {
+        return { from: c, j: j, R: R, i: i, len: c.len + Math.abs(c.R.pts[j].s - c.R.pts[c.i].s) + extra };
+      }
+      while (todo.length) {
+        todo.sort(function (a, b) { return a.len - b.len; });
+        c = todo.shift();
+        if (best && best.len <= c.len) break;
+        if (seen[c.R.idx + ":" + c.i]) continue;
+        seen[c.R.idx + ":" + c.i] = true;
+        to.forEach(function (t) {
+          var end = t.R === c.R && go(t.i, t.R, t.i, t.off * 4);
+          if (end && (!best || end.len < best.len)) best = end;
+        });
+        [0, c.R.pts.length - 1].forEach(function (j) {
+          var a = c.R.pts[j];
+          ways.forEach(function (R) {
+            [0, R.pts.length - 1].forEach(function (i) {
+              if (R !== c.R && Math.hypot(R.pts[i].x - a.x, R.pts[i].y - a.y) < 1) todo.push(go(j, R, i, 0));
+            });
+          });
+        });
+      }
+      // ย้อนจากปลายทางกลับไปต้นทาง เก็บพิกัดรางทีละท่อน
+      for (c = best; c && c.from; c = c.from) {
+        var a = c.from.i, part = c.from.R.pts.slice(Math.min(a, c.j), Math.max(a, c.j) + 1).map(lonLat);
+        p = (c.j < a ? part.reverse() : part).concat(p);
+      }
+      return best && p;
+    }
+
+    // ไปตามรางให้ไกลสุดเท่าที่รางต่อถึงกัน แล้วลากตรงไปสถานีถัดไป
+    var out = [], i = 0, j, p;
+    while (i < list.length) {
+      j = i;
+      p = null;
+      if (at[i].length) while (j + 1 < list.length && at[j + 1].length) j++;
+      while (j > i && !(p = ride(at[i], at[j]))) j--;
+      out = out.concat(p || [at[i].length ? lonLat(at[i][0].R.pts[at[i][0].i]) : list[i].coords]);
+      i = j + 1;
+    }
+    return out;
+  }
+
   /* ------------------------------------------------- ซ่อนชั้น 2D ที่ซ้ำกัน */
   var BASE_LAYERS = ["transit-casing", "transit-line", "station-wall-osm", "station-roof-osm",
     "station-wall-generated", "station-roof-generated"];
@@ -2531,6 +2607,7 @@
     if (!map || hide === baseLayersHidden) return;
     baseLayersHidden = hide;
     applyBaseLayers();
+    if (window.BKK_RAIL3D.onSwitch) window.BKK_RAIL3D.onSwitch();   // เส้นเน้นเส้นทางของหน้าแผนที่ต้องย้ายแนวตาม
   }
   function setFlat(on) {
     flatOn = !!on;
@@ -2901,6 +2978,9 @@
     setVisible: setVisible,
     setFlat: setFlat,
     setTrains: setTrains,
+    trace: trace,
+    isShown: function () { return baseLayersHidden === true; },   // true = เห็นราง 3 มิติแทนเส้นแบนอยู่
+    onSwitch: null,               // หน้าแผนที่ใส่ฟังก์ชันไว้ → ถูกเรียกทุกครั้งที่สลับเส้นแบน ↔ ราง 3 มิติ
     debug: function () {
       return {
         loaded: !!model, visible: visible, trains: trainsOn,
