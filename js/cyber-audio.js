@@ -2062,7 +2062,7 @@
     function snapToEdge(left, top, animate) {
       if (!dom.slot) return;
       var slotW = dom.slot.offsetWidth || 180;
-      var slotH = dom.slot.offsetHeight || 46;
+      var slotH = dom.pill.offsetHeight || 46;                // วัดที่ปุ่ม ไม่ใช่กรอบ: หน้าที่ตรึง bottom ด้วย !important (structure.html) กรอบจะยืดตาม
       var margin = window.innerWidth <= 768 ? 12 : 20;
 
       // ดูดติดขอบจอซ้าย หรือ ขวา ที่ใกล้ที่สุด (ไม่ลอยทับตัวหนังสือกลางจอ)
@@ -2106,7 +2106,7 @@
     function applyPosition(left, top) {
       if (isNaN(left) || isNaN(top) || !dom.slot) return;
       var slotW = dom.slot.offsetWidth || 180;
-      var slotH = dom.slot.offsetHeight || 46;
+      var slotH = dom.pill.offsetHeight || 46;
       var maxL = Math.max(8, window.innerWidth - slotW - 8);
       var maxT = Math.max(8, window.innerHeight - slotH - 8);
       var minT = Math.min(minTop(8), maxT);                   // ลากก็ห้ามขึ้นไปทับแถบหัวเว็บ (แต่ห้ามดันหลุดจอล่าง)
@@ -2126,6 +2126,8 @@
       updateCardOrientation();
     }
 
+    var keepTop = null;   // ความสูงที่ผู้ใช้ลากปุ่มไปวาง (null = ยังไม่เคยลาก ปุ่มอยู่มุมตาม CSS)
+
     // Restore saved position or snap to edge
     try {
       var savedPosXY = JSON.parse(localStorage.getItem('cyber-bgm-pos-xy') || 'null');
@@ -2138,23 +2140,25 @@
         } else if (typeof savedPosXY.left === 'number') {
           snapToEdge(savedPosXY.left, restoreT, false);
         }
+        if (dom.slot.style.top) keepTop = restoreT;
       }
     } catch(e) {}
 
-    window.addEventListener('resize', function (e) {
-      if (!dom.slot) return;
-      if (e.mournBar && !dom.slot.style.top) return;   // แค่เปิด/ปิดแถบน้อมรำลึก (js/mourn-offset.js): ปุ่มที่ยังไม่เคยลากให้อยู่มุมล่างตาม CSS ต่อไป
-      var rect = dom.slot.getBoundingClientRect();
-      snapToEdge(rect.left, rect.top, false);
+    /* ขนาดจอเปลี่ยน (รวม resize ที่ js/i18n.js กับ js/mourn-offset.js สั่งเอง):
+       ปุ่มที่ยังไม่เคยลากห้ามใส่ inline top ไม่งั้นย่อหน้าต่าง/หมุนจอแล้วกลับมา ปุ่มจะค้างกลางจอ · ขยับแค่แผงเพลงให้ตรงปุ่ม */
+    window.addEventListener('resize', function () {
+      if (keepTop === null) updateCardOrientation();
+      else reclamp();
     });
 
     /* ตอนสคริปต์นี้ทำงาน หัวเว็บ/แถบ ⓘ อาจยังถูกหน้าโหลด (preloader) ซ่อนอยู่ → headerBottom() ได้ 0
        ปุ่มที่คืนตำแหน่งจากที่จำไว้จึงไปจอดทับปุ่มเมนูได้อีก → จัดตำแหน่งซ้ำเมื่อหน้าโหลดเสร็จ (+ อีกรอบหลังหน้าโหลดจางหาย)
-       ปุ่มที่ยังไม่เคยลาก (ไม่มี inline top = อยู่มุมล่างตาม CSS) ไม่ต้องยุ่ง */
+       ยึดฝั่งและความสูงที่ผู้ใช้ลากไว้ (ไม่วัดจากหน้าจอ เพราะตอน CSS ยังไม่มาค่าจะเพี้ยน) จอเตี้ยลงแล้วสูงกลับ ปุ่มก็กลับที่เดิม
+       ส่วนที่หัวเว็บดันลง ให้อยู่ตรงนั้นต่อ จะได้ไม่เด้งขึ้นไปทับหัวเว็บทีหลัง */
     function reclamp() {
-      if (!dom.slot || !dom.slot.style.top) return;
-      var rect = dom.slot.getBoundingClientRect();
-      snapToEdge(rect.left, rect.top, false);
+      if (keepTop === null || isDragging) return;
+      var x = dom.slot.classList.contains('bgm-side-r') ? window.innerWidth : 0;
+      keepTop = Math.max(keepTop, snapToEdge(x, keepTop, false).top);
     }
     function reclampAfterLoad() { reclamp(); setTimeout(reclamp, 1500); }
     if (document.readyState === 'complete') reclampAfterLoad();
@@ -2197,6 +2201,7 @@
         setTimeout(function () { justDragged = false; }, 220);
         var rect = dom.slot.getBoundingClientRect();
         var snapped = snapToEdge(rect.left, rect.top, true);
+        keepTop = snapped.top;
         localStorage.setItem('cyber-bgm-pos-xy', JSON.stringify(snapped));
       }
     }
