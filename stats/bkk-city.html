@@ -4987,7 +4987,7 @@
   /* ── ระยะจากอาคารถึงสถานีที่ใกล้ที่สุด ──────────────────────────────────
      ตัวกรอง TRANSIT อ่าน properties.distanceToStationMeters ซึ่งไม่เคยมีอยู่จริง
      ในข้อมูล coalesce จึงตกไปที่ค่า default ทุกครั้ง ปุ่ม 500 ม./1 กม. เลยไม่เคย
-     กรองอะไรออกเลย — คำนวณจากจุดสถานี 181 แห่งตอนโหลด แล้วเขียนกลับเข้า properties */
+     กรองอะไรออกเลย — คำนวณจากจุดสถานีของทุกสายตอนโหลด แล้วเขียนกลับเข้า properties */
   var STATION_DISTANCE_READY = false;
 
   function haversineM(lng1, lat1, lng2, lat2) {
@@ -4999,11 +4999,32 @@
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
   }
 
+  /* จุดสถานีบนแผนที่ สายละจุดตามที่ตั้งจริง: สถานีชื่อเดียวกันของคนละสายมักอยู่คนละอาคาร (ห่างกัน 100–550 ม.)
+     ส่วน BKK_TRANSIT.stations รวมชื่อซ้ำเป็นรายการเดียว ใช้กับช่องค้นหาและช่องวางแผนเส้นทาง */
+  var stationDots = null;
+  function buildStationDots() {
+    if (stationDots) return stationDots;
+    var dots = {};
+    window.BKK_TRANSIT.rawLines.forEach(function(line) {
+      line.stations.forEach(function(s) {
+        var dot = dots[s.name + s.coords];
+        if (dot) { dot.properties.lines += "," + line.id; return; } // คนละสายแต่อาคารเดียวกัน
+        dots[s.name + s.coords] = {
+          type: "Feature",
+          properties: { name: s.name, nameEn: s.nameEn, code: s.code, lines: line.id, primaryColor: line.color },
+          geometry: { type: "Point", coordinates: s.coords }
+        };
+      });
+    });
+    stationDots = { type: "FeatureCollection", features: Object.keys(dots).map(function(k) { return dots[k]; }) };
+    return stationDots;
+  }
+
   function computeStationDistances() {
     if (STATION_DISTANCE_READY) return;
     if (!window.BKK_LANDMARKS || !window.BKK_TRANSIT) return;
 
-    var stations = window.BKK_TRANSIT.stations.features;
+    var stations = buildStationDots().features;
     var nearest = {};
 
     (window.BKK_LANDMARKS.rawList || []).forEach(function(lm) {
@@ -5151,11 +5172,12 @@
     if (STATION_MASSING) return STATION_MASSING;
     if (!window.BKK_TRANSIT) return { type: "FeatureCollection", features: [] };
 
-    var byName = {};
+    var byPlace = {}, linesAt = {}; // linesAt = ชื่อสถานี → จำนวนสายที่ใช้ชื่อนี้
     window.BKK_TRANSIT.rawLines.forEach(function(line) {
       line.stations.forEach(function(s, i) {
-        var rec = byName[s.name];
-        if (rec) { rec.lines.push(line.id); return; } // สถานีร่วม: จดสายเพิ่ม ไม่วางกล่องซ้อนกัน
+        linesAt[s.name] = (linesAt[s.name] || 0) + 1;
+        var rec = byPlace[s.name + s.coords];
+        if (rec) { rec.lines.push(line.id); return; } // คนละสายแต่อาคารเดียวกัน: จดสายเพิ่ม ไม่วางกล่องซ้อนกัน
 
         // ทิศของรางตรงสถานีนี้: สถานีก่อนหน้า → ถัดไป ปลายสายใช้เพื่อนบ้านตัวเดียว
         var a = line.stations[i - 1] || s;
@@ -5165,7 +5187,7 @@
         var dx = (b.coords[0] - a.coords[0]) * Math.cos(latRad);
         var dy = b.coords[1] - a.coords[1];
 
-        byName[s.name] = {
+        byPlace[s.name + s.coords] = {
           st: s,
           bearing: Math.atan2(dy, dx),
           color: line.color,
@@ -5175,9 +5197,9 @@
     });
 
     var features = [];
-    for (var k in byName) {
-      var r = byName[k];
-      var isHall = r.lines.length > 1;
+    for (var k in byPlace) {
+      var r = byPlace[k];
+      var isHall = linesAt[r.st.name] > 1;
       var h = isHall ? MASSING.hallHeight : MASSING.platformHeight;
       features.push({
         type: "Feature",
@@ -5667,7 +5689,7 @@
         map.addSource("transit-lines", { type: "geojson", data: window.BKK_TRANSIT.lines });
       }
       if (!map.getSource("transit-stations")) {
-        map.addSource("transit-stations", { type: "geojson", data: window.BKK_TRANSIT.stations });
+        map.addSource("transit-stations", { type: "geojson", data: buildStationDots() });
       }
 
       if (!map.getLayer("transit-casing")) {
@@ -8017,7 +8039,7 @@
   }
 
   /* 🔁 เส้นทางตามรางจริง ใช้นับจำนวนสถานี เวลา และจำนวนครั้งที่เปลี่ยนสาย (ไม่ใช่วัดจากเส้นตรงบนแผนที่)
-     - interchange ในข้อมูลบอกแค่ว่าต่อสายไหนได้ จึงใช้เฉพาะเมื่อสายนั้นมีสถานีในระยะเดิน 500 ม.
+     - interchange ในข้อมูลบอกแค่ว่าต่อสายไหนได้ จึงใช้เฉพาะเมื่อสายนั้นมีสถานีชื่อเดียวกัน หรืออยู่ในระยะเดิน 500 ม.
      - ท่าพระของสายสีน้ำเงินมีชานชาลาบน-ล่างคนละขบวน จึงต้องเปลี่ยนเหมือนกัน */
   var CHANGE_MIN = 6;     // เปลี่ยนขบวนครั้งละ 6 นาที
   var railNodes = null;   // สถานีของทุกสาย พร้อมทางไปสถานีข้างเคียงและจุดเปลี่ยนสาย
@@ -8040,7 +8062,7 @@
     });
     nodes.forEach(function(a) {
       nodes.forEach(function(b) {
-        var linked = (a.st.interchange || []).indexOf(b.line.id) !== -1 && metres(a, b) < 500;
+        var linked = (a.st.interchange || []).indexOf(b.line.id) !== -1 && (a.st.name === b.st.name || metres(a, b) < 500);
         var thaPhra = a !== b && a.line === b.line && metres(a, b) < 50;
         if (linked || thaPhra) a.links.push({ to: b, change: true });
       });
@@ -8053,10 +8075,11 @@
      เช่น ลาดพร้าว → สำโรง (สายสีเหลือง) จะถูกพาไปเปลี่ยนสายเพื่อให้เร็วขึ้นไม่กี่นาที */
   function findRailRoute(stA, stB) {
     railNodes = railNodes || buildRailNodes();
+    // ชื่อเดียวกัน = สถานีเดียวกันแม้ชานชาลาของแต่ละสายอยู่ห่างกัน · ระยะ 50 ม. ใช้กับท่าพระชานชาลาบน-ล่าง
     function isAt(f, node) {
       var c = f.geometry.coordinates;
       return f.properties.lines.split(",").indexOf(node.line.id) !== -1 &&
-             haversineM(c[0], c[1], node.st.coords[0], node.st.coords[1]) < 50;
+             (f.properties.name === node.st.name || haversineM(c[0], c[1], node.st.coords[0], node.st.coords[1]) < 50);
     }
     railNodes.forEach(function(n) { n.cost = isAt(stA, n) ? 0 : Infinity; n.from = null; n.done = false; });
 
@@ -9019,7 +9042,7 @@
     };
     var filteredStations = {
       type: "FeatureCollection",
-      features: window.BKK_TRANSIT.stations.features.filter(function(f) {
+      features: buildStationDots().features.filter(function(f) {
         var larr = f.properties.lines.split(",");
         for (var i = 0; i < larr.length; i++) if (activeIds.indexOf(larr[i]) !== -1) return true;
         return false;
