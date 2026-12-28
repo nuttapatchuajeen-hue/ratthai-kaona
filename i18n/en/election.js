@@ -868,7 +868,7 @@ MDI18N.add("election",{"d":{
 "ช่อง Mr.Phoops ↗":"Mr.Phoops Channel ↗",
 "สาระประวัติศาสตร์ วัฒนธรรม เรื่องราวน่ารู้รอบโลก ถ่ายทอดอย่างสนุกสนาน เข้าใจง่าย และได้ความรู้":"History, culture, and fascinating stories from around the world, told in a fun, easy-to-understand, and informative way",
 "ช่อง ประธานเหมียว ↗":"Pratan Meow Channel ↗",
-"กล้องดำ เจาะลึกประวัติศาสตร์การทหาร ยุทธวิธี อาวุธยุทโธปกรณ์ และเบื้องหลังสมรภูมิสำคัญ":"KlongDam: deep dives into military history, tactics, weapons and equipment, and the stories behind major battles",
+"กล่องดำ (KLONG DAM) แชร์ประสบการณ์และพื้นฐานความรู้ด้านความมั่นคงปลอดภัยทางไซเบอร์ (Cybersecurity) การป้องกันการโจมตีและปกป้องเครือข่าย การรักษาความปลอดภัยของข้อมูล (Information Security) รวมถึงการออกแบบและดีไซน์ซอฟต์แวร์ให้ปลอดภัยและได้มาตรฐาน":"KlongDam: sharing hands-on experience and fundamentals in cybersecurity, cyberattack defense and network protection, information security, and designing secure, standards-compliant software",
 "ช่อง KlongDam ↗":"KlongDam Channel ↗",
 "การเล่าเรื่องเหตุการณ์สำคัญ ประวัติศาสตร์บุคคล และแง่คิดที่ได้จากบทเรียนในอดีต":"Storytelling about major events, the lives of historical figures, and lessons drawn from the past",
 "ช่อง Let Me Tales You ↗":"Let Me Tales You Channel ↗",
@@ -2637,7 +2637,10 @@ MDI18N.add("election",{"d":{
 "รองฯ ๑":"Vice 1",
 "รองฯ ๒":"Vice 2",
 "ปีเลือกตั้ง":"Election Year",
-"สัดส่วนในสภา":"Council Share"
+"สัดส่วนในสภา":"Council Share",
+"อาคารสีของร้านและสถานที่ 559 หลัง พร้อมโลโก้":"559 Colored Buildings with Shops & Places, Plus Logos",
+"รูปอาคารมาจาก OpenStreetMap และ Overture Maps รุ่น 16 ธ.ค. 2569 ซึ่งรวม Google Open Buildings (CC BY 4.0) และ Microsoft (ODbL) · ร้านและสถานที่ 646 จาก 802 แห่งอยู่ในตัวอาคาร ที่เหลือ เช่น สวน สนามกอล์ฟ และวิทยาเขต ยังปักเป็นจุด · ความสูงบนแผนที่ขยายให้เห็นชัด ไม่ใช่ความสูงจริง · โลโก้ของ 448 แห่งมาจากเว็บทางการของแต่ละแห่ง เป็นเครื่องหมายการค้าของเจ้าของ ใช้เพื่อบอกว่าหมุดคือที่ไหนเท่านั้น":"Building outlines come from OpenStreetMap and the Overture Maps release of 16 Dec 2569, which combines Google Open Buildings (CC BY 4.0) and Microsoft (ODbL) · 646 of the 802 shops and places sit inside their building; the rest, such as parks, golf courses, and campuses, remain pins · Heights are exaggerated on the map to stand out and are not the real heights · Logos for 448 places come from their official websites and are trademarks of their owners, used only to show which place a pin marks",
+"วิธีให้เครดิตของ Overture ↗":"Overture attribution ↗"
 },"p":[
 ["^(\\d+) แหล่งข้อมูล$","$1 data sources"],
 ["^ทั้งหมด (\\d+) แหล่งอ้างอิง · (\\d+) หมวด$","$1 references in $2 categories"],
