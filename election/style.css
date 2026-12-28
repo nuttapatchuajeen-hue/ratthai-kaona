@@ -530,6 +530,14 @@ body .bb8-toggle{right:16px;bottom:118px}
     right:12px!important;left:auto!important}
   body:has(.mobnav) #mdai-fab-slot.mdai-tuck{--mdai-tx:38px!important}
   body:has(.mobnav) #mdai-fab-hint{display:none!important}
+  /* ปุ่มแจ้งข้อมูลผิด (js/site-db-widgets.js): เดิมชิดก้นจอ ทับ "เว็บหลัก" ในเมนูล่าง → ฝั่งขวาเหนือ BB-8 (140 + 51 + 10) */
+  body:has(.mobnav) #md-rep-fab{left:auto;right:12px;bottom:calc(201px + env(safe-area-inset-bottom,0px))}
+  /* เมนูที่เด้งจากแถบล่างใช้ที่เดียวกัน → หลบให้ก่อน */
+  body:has(.smpop.open) :is(#md-rep-fab,#md-rep-min){visibility:hidden}
+}
+/* จอคอมที่ไม่กว้างมาก: แถบทัวร์/ถาดเทียบปี (กลางล่างจอ) ยื่นมาถึงปุ่มแจ้งข้อมูลผิด → หลบให้ระหว่างเปิด */
+@media(min-width:861px) and (max-width:1500px){
+  body:has(:is(.tl-tourhud,.tl-cmptray,.bkk-tourhud,.bkk-cmptray).show) :is(#md-rep-fab,#md-rep-min){visibility:hidden}
 }
 
 /* ===== มือถือ: ปุ่ม/รายการในหน้าลูก ===== */

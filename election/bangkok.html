@@ -171,6 +171,11 @@ html[data-theme="dark"] #bkkyt .ythead{background:linear-gradient(180deg,rgba(25
 #bkkyt .ytopen:hover{border-bottom-color:currentColor}
 /* ย่อเก็บเป็นปุ่มกลมติดขอบ — คลิกที่ปุ่มเพื่อกางกลับ (ลากปุ่มย้ายขอบได้เหมือนกัน) */
 #bkkyt.bub{width:48px;border-radius:50%;cursor:pointer}
+/* ปุ่มแจ้งข้อมูลผิด (js/site-db-widgets.js) บนคอม: พ้นขวาการ์ดเพลงที่เปิดอยู่มุมซ้ายล่าง (14 + 302 + 14) · ย่อแล้วอยู่ขอบซ้าย เหนือการ์ด */
+@media(min-width:861px){
+  body #md-rep-fab{left:330px}
+  body:has(#bkkyt) #md-rep-fab.md-rep-tuck{bottom:282px}
+}
 #bkkyt.bub .ythead{padding:13px;justify-content:center;background:transparent;border-bottom:0}
 #bkkyt.bub .ytmeta,#bkkyt.bub .ythead button{display:none}
 #bkkyt.bub .ytbody{grid-template-rows:0fr}
@@ -863,7 +868,7 @@ function initSongCard(){
      ขั้นต่ำ: ขอบล่างของการ์ดสูงจากขอบจอ ≥ 140px (+ safe area ซึ่งรวมอยู่ในความสูง .mobnav แล้ว)
      แล้ววัดของลอยจริงที่จอดอยู่ครึ่งล่างของจอในแนวเดียวกับการ์ดซ้ำอีกชั้น (ผู้ใช้ลากปุ่มพวกนี้ย้ายข้างได้)
      ค่าที่คืน = ระยะที่ต้องเว้นใต้การ์ด ไม่นับ M (place() บวก M ให้เอง) · เดสก์ท็อป (ไม่มี .mobnav) = 0 เหมือนเดิม */
-  const FLOATS='#cyber-bgm-slot,#mdai-fab-slot,label.bb8-toggle,.yearbtn,#md-data-notice';
+  const FLOATS='#cyber-bgm-slot,#mdai-fab-slot,label.bb8-toggle,#md-rep-fab,.yearbtn,#md-data-notice';
   function botGap(){
     const n=document.querySelector('.mobnav');
     if(!n)return 0;

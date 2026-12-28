@@ -56,11 +56,12 @@
     'font-family:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif;',
     'font-size:12px;font-weight:600;letter-spacing:.01em;color:#CBE4F2;background:rgba(7,15,24,.78);',
     'border:1px solid rgba(0,229,255,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);',
-    'box-shadow:0 8px 24px -8px rgba(0,0,0,.65);transition:color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease;opacity:.86}',
+    'box-shadow:0 8px 24px -8px rgba(0,0,0,.65);transition:color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease,bottom 1ms;opacity:.86}',
     '#md-rep-fab:not(.md-rep-tuck):not(.md-rep-dragging):hover{opacity:1;color:#00E5FF;border-color:rgba(0,229,255,.75);box-shadow:0 10px 26px -8px rgba(0,229,255,.28)}',
     '#md-rep-fab.md-rep-dragging{cursor:grabbing;opacity:1;border-color:rgba(0,229,255,.75)}',
     '#md-rep-fab.md-rep-tuck{cursor:pointer;opacity:.92}',
-    '#md-rep-fab.md-rep-anim{transition:transform .26s cubic-bezier(.2,.8,.3,1.15),color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease}',
+    '#md-rep-fab.md-rep-anim{transition:transform .26s cubic-bezier(.2,.8,.3,1.15),color .18s ease,border-color .18s ease,box-shadow .18s ease,opacity .18s ease,bottom 1ms}',
+    '#md-rep-fab.md-rep-anim.md-rep-tuck{transition:transform .26s cubic-bezier(.2,.8,.3,1.15),bottom .26s ease}',
     'html[data-theme="light"] #md-rep-fab{background:rgba(248,251,255,.88);color:#1E3A4C;border-color:rgba(5,90,117,.26);box-shadow:0 8px 20px -8px rgba(15,23,42,.22)}',
     'html[data-theme="light"] #md-rep-fab:not(.md-rep-tuck):not(.md-rep-dragging):hover{color:#055A75;border-color:#055A75}',
     '#md-rep-fab svg{width:14px;height:14px;flex:none}',
@@ -74,6 +75,15 @@
     '#md-rep-min.md-hide{display:none}',
     '#md-rep-min::after{content:"";position:absolute;inset:-4px;border-radius:50%}',
     '@media(max-width:640px){#md-rep-fab{left:10px;bottom:12px;height:31px;padding:0 10px;font-size:11.5px}#md-rep-fab span{display:none}}',
+    // ที่จอดตั้งต้น: แถบเพลง (js/cyber-audio.js มุมซ้ายล่าง z 99990) เคยบังปุ่มนี้มิด → คอม = ข้างขวาแถบเพลง
+    // มือถือ = ฝั่งขวา ต่อเหนือปุ่มผู้ช่วย AI (ล่าง 20–68px) และ BB-8 (80–131px) เพราะข้อความชิดซ้าย อยู่ซ้ายจะบังต้นบรรทัด
+    // ใช้ :where เพื่อให้หน้าที่มีของอื่นอยู่ตรงนั้น ตั้งที่จอดเองได้ด้วย body #md-rep-fab{...} (ต้องบอกทั้ง left และ right)
+    ':where(body:has(#cyber-bgm-slot)) #md-rep-fab{left:268px;bottom:26px}',
+    ':where(body:has(#cyber-bgm-slot)) #md-rep-fab:where(.md-rep-tuck){bottom:76px}',   // ย่อไปขอบซ้าย → เหนือแถบเพลง
+    '@media(max-width:768px){',
+    ':where(body:has(#cyber-bgm-slot)) #md-rep-fab{left:auto;right:18px;bottom:24px}',
+    ':where(body:has(#mdai-fab-slot)) #md-rep-fab{left:auto;right:18px;bottom:78px}',
+    ':where(body:has(#mdai-fab-slot):has(label.bb8-toggle)) #md-rep-fab{bottom:142px}}',
 
     '#md-rep-overlay{position:fixed;inset:0;z-index:2147483500;background:rgba(3,7,12,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);',
     'display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -150,11 +160,12 @@
 
     function placeMin(finalLeft) {
       if (tucked) return;
-      var r = fab.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-      var left = typeof finalLeft === 'number' ? finalLeft : r.left;
-      var isL = left + r.width / 2 < vw / 2;
-      minBtn.style.top = Math.round(r.top + r.height / 2 - 11) + 'px';
-      minBtn.style.left = Math.round(isL ? left + r.width - 9 : left - 13) + 'px';
+      // offset* = ที่จอดจริง ไม่นับ transform ที่กำลังเลื่อนกลับจากขอบจอ
+      var w = fab.offsetWidth, vw = document.documentElement.clientWidth;
+      var left = typeof finalLeft === 'number' ? finalLeft : fab.offsetLeft;
+      var isL = left + w / 2 < vw / 2;
+      minBtn.style.top = Math.round(fab.offsetTop + fab.offsetHeight / 2 - 11) + 'px';
+      minBtn.style.left = Math.round(isL ? left + w - 9 : left - 13) + 'px';
       minBtn.firstChild.style.transform = isL ? 'rotate(180deg)' : '';
     }
 
@@ -293,6 +304,11 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () { withUntucked(placeMin); });
     }
+    // CSS ย้ายปุ่มเองได้ทีหลัง (แถบเพลง/ปุ่ม AI/เมนูล่างเพิ่งถูกสร้าง ฯลฯ) → ทรานซิชัน bottom ใน CSS มีไว้ส่งสัญญาณให้ปุ่มย่อตามไป
+    fab.addEventListener('transitionend', function (e) {
+      if (e.target === fab && e.propertyName === 'bottom') withUntucked(placeMin);
+    });
+    window.addEventListener('load', function () { withUntucked(placeMin); });
 
     window.addEventListener('resize', function () {
       withUntucked(function () {

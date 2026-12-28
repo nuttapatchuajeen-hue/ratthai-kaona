@@ -2257,6 +2257,15 @@
     /* ปุ่มลอยที่อยู่ตรงเดียวกัน หลบให้ก่อนระหว่างเปิดช่องนี้ */
     body:has(#routePlannerDrawer.open) :is(#cyber-bgm-slot, #md-rep-fab, #md-rep-min, #btnGettingAround, #bldgLegendPill, #btnBottomFold) { visibility: hidden; }
   }
+  @media (max-width: 768px) {
+    /* ปุ่มแจ้งข้อมูลผิด (js/site-db-widgets.js): ช่องใต้แถวปุ่ม (การเดินทาง/สีตึก) เหนือเครดิตแผนที่ · เว้นขวาให้ปุ่ม i ของเครดิต */
+    body #md-rep-fab { left: auto; right: 48px; bottom: 34px; }
+    body:has(.stage > :is(.project-drawer, #dcxPanel, #znxPanel).open) :is(#md-rep-fab, #md-rep-min) { visibility: hidden; }
+  }
+  @media (min-width: 769px) and (max-width: 1420px) {
+    /* แผงเงาตึก (กลางล่าง กว้าง 600) ยื่นมาถึงที่จอดปุ่ม → หลบให้ระหว่างเปิดแผง */
+    body:has(#shadowPanel.open) :is(#md-rep-fab, #md-rep-min) { visibility: hidden; }
+  }
   /* จอไม่สูงพอจะโชว์ทั้งช่องเลือกสถานีและผล (มือถือ + โน้ตบุ๊ก): ค้นหาแล้ว (.has-route) เหลือแค่ผลสรุป กด "แก้ไข" เพื่อกลับไปเลือกสถานี */
   @media (max-width: 768px), (max-height: 800px) {
     .route-planner-drawer:not(.has-route) .route-result-card { display: none !important; }
