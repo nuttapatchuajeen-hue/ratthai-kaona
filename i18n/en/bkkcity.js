@@ -79,7 +79,7 @@ MDI18N.add("bkkcity",{"d":{
 "1 ครั้ง":"1 time",
 "0 ครั้ง (สายตรง)":"0 times (direct)",
 "• ขึ้นรถไฟฟ้าที่":"• Board the rail transit at",
-"• เปลี่ยนขบวนที่สถานีเชื่อมต่อ Interchange":"• Change trains at the Interchange station",
+"• เปลี่ยนที่":"• Change at",
 "• ถึงจุดหมายปลายทางที่":"• Arrive at your destination at",
 "ยังไม่มีข้อมูลหมวดนี้":"No data for this category yet",
 "สว่าง":"Light",

@@ -8011,6 +8011,67 @@
     if (stationList.length > 10) selDest.selectedIndex = 10;
   }
 
+  /* 🔁 จำนวนครั้งที่เปลี่ยนสาย: หาเส้นทางตามรางจริงแล้วนับ ไม่ใช่เทียบแค่ว่าสองสถานีอยู่ชุดสายเดียวกันไหม
+     - interchange ในข้อมูลบอกแค่ว่าต่อสายไหนได้ จึงใช้เฉพาะเมื่อสายนั้นมีสถานีในระยะเดิน 500 ม.
+     - ท่าพระของสายสีน้ำเงินมีชานชาลาบน-ล่างคนละขบวน จึงต้องเปลี่ยนเหมือนกัน */
+  var CHANGE_MIN = 6;     // เปลี่ยนขบวนครั้งละ 6 นาที
+  var railNodes = null;   // สถานีของทุกสาย พร้อมทางไปสถานีข้างเคียงและจุดเปลี่ยนสาย
+
+  function buildRailNodes() {
+    var nodes = [];
+    function metres(a, b) { return haversineM(a.st.coords[0], a.st.coords[1], b.st.coords[0], b.st.coords[1]); }
+
+    window.BKK_TRANSIT.rawLines.forEach(function(line) {
+      line.stations.forEach(function(st, i) {
+        var node = { line: line, st: st, links: [] }, prev = nodes[nodes.length - 1];
+        if (i) {
+          // สถานีละ 2.3 นาที · ARL กับสายสีแดงสถานีห่างกันหลายกิโลเมตร จึงคิดตามระยะ
+          var ride = Math.max(2.3, metres(prev, node) / 1000 * 0.9);
+          prev.links.push({ to: node, ride: ride });
+          node.links.push({ to: prev, ride: ride });
+        }
+        nodes.push(node);
+      });
+    });
+    nodes.forEach(function(a) {
+      nodes.forEach(function(b) {
+        var linked = (a.st.interchange || []).indexOf(b.line.id) !== -1 && metres(a, b) < 500;
+        var thaPhra = a !== b && a.line === b.line && metres(a, b) < 50;
+        if (linked || thaPhra) a.links.push({ to: b, change: true });
+      });
+    });
+    return nodes;
+  }
+
+  /* คืนรายการจุดที่ต้องเปลี่ยนขบวน [{ from, to }] ตามลำดับ (Dijkstra)
+     ตอนเลือกทางคิดค่าเปลี่ยนเป็น 2 เท่าของเวลาจริง ไม่อย่างนั้นสถานีที่อยู่สายเดียวกัน
+     เช่น ลาดพร้าว → สำโรง (สายสีเหลือง) จะถูกพาไปเปลี่ยนสายเพื่อให้เร็วขึ้นไม่กี่นาที */
+  function findLineChanges(stA, stB) {
+    railNodes = railNodes || buildRailNodes();
+    function isAt(f, node) {
+      var c = f.geometry.coordinates;
+      return f.properties.lines.split(",").indexOf(node.line.id) !== -1 &&
+             haversineM(c[0], c[1], node.st.coords[0], node.st.coords[1]) < 50;
+    }
+    railNodes.forEach(function(n) { n.cost = isAt(stA, n) ? 0 : Infinity; n.from = null; n.done = false; });
+
+    var here;
+    do {
+      here = null;
+      railNodes.forEach(function(n) { if (!n.done && n.cost < (here ? here.cost : Infinity)) here = n; });
+      if (!here) return null;
+      here.done = true;
+      here.links.forEach(function(link) {
+        var cost = here.cost + (link.change ? CHANGE_MIN * 2 : link.ride);
+        if (cost < link.to.cost) { link.to.cost = cost; link.to.from = here; link.to.changed = !!link.change; }
+      });
+    } while (!isAt(stB, here));
+
+    var changes = [];
+    for (; here.from; here = here.from) if (here.changed) changes.unshift({ from: here.from, to: here });
+    return changes;
+  }
+
   function calculateRoute() {
     var selOrigin = $("#selectOrigin");
     var selDest = $("#selectDest");
@@ -8020,6 +8081,8 @@
     var stA = stationFeatures[parseInt(selOrigin.value, 10)];
     var stB = stationFeatures[parseInt(selDest.value, 10)];
     if (!stA || !stB) return;
+    var changes = findLineChanges(stA, stB);
+    if (!changes) return;
 
     var nameA = stationName(stA.properties);
     var nameB = stationName(stB.properties);
@@ -8029,17 +8092,19 @@
     var coordB = stB.geometry.coordinates;
     var dKm = Math.sqrt(Math.pow((coordA[0] - coordB[0]) * 111, 2) + Math.pow((coordA[1] - coordB[1]) * 110, 2));
     var estimatedStations = Math.max(2, Math.round(dKm / 1.1));
-    var estimatedTime = Math.round(estimatedStations * 2.3 + (stA.properties.lines !== stB.properties.lines ? 6 : 0));
+    var estimatedTime = Math.round(estimatedStations * 2.3 + changes.length * CHANGE_MIN);
     var estimatedFare = Math.min(62, Math.max(17, Math.round(16 + estimatedStations * 2.8)));
-    var isInterchange = stA.properties.lines !== stB.properties.lines;
 
     $("#routeSummaryHeader").textContent = nameA + " ➔ " + nameB;
     $("#routeTimeVal").textContent = estimatedTime + " min";
     $("#routeFareVal").textContent = "฿" + estimatedFare;
     $("#routeStationsVal").textContent = estimatedStations;
-    $("#routeInterchangeVal").textContent = isInterchange ? "1 ครั้ง" : "0 ครั้ง (สายตรง)";
+    $("#routeInterchangeVal").textContent = changes.length ? changes.length + " ครั้ง" : "0 ครั้ง (สายตรง)";
     $("#routeStepDetails").innerHTML = '• ขึ้นรถไฟฟ้าที่ <strong>' + nameA + ' (' + stA.properties.code + ')</strong><br>' +
-      (isInterchange ? '• เปลี่ยนขบวนที่สถานีเชื่อมต่อ Interchange<br>' : '') +
+      changes.map(function(c) {
+        var from = stationName(c.from.st), to = stationName(c.to.st);
+        return '• เปลี่ยนที่ <strong>' + from + (from === to ? '' : ' ➔ ' + to) + '</strong> · ' + stationName(c.to.line) + '<br>';
+      }).join("") +
       '• ถึงจุดหมายปลายทางที่ <strong>' + nameB + ' (' + stB.properties.code + ')</strong>';
 
     $("#routeResultCard").style.display = "flex";
