@@ -9059,5 +9059,19 @@ MDI18N.add("explore",{"d":{
 "เลือกกราฟหรือตัวเลขแล้วถาม AI (Select & Ask)":"Pick a chart or figure to ask AI about it (Select & Ask)",
 "✦ โหมดเลือกแล้วถาม — คลิกการ์ดกราฟหรือตัวเลข KPI เพื่อถาม AI ทันที":"✦ Select & Ask Mode — Click any chart or KPI card to ask AI immediately",
 "ยกเลิก (Esc)":"Cancel (Esc)",
-"แสดง/ซ่อน ปุ่มกลับหน้าหลัก":"Show/hide Back to Home button"
+"แสดง/ซ่อน ปุ่มกลับหน้าหลัก":"Show/hide Back to Home button",
+"ทางด่วน & ป้ายทางแยก":"Expressways & Junction Signs",
+"แผนที่ทางด่วน & ป้ายทางแยก 15 สาย":"Expressway & Junction Sign Map (15 Routes)",
+"ฝึกอ่านป้ายทางด่วน มอเตอร์เวย์ และคำนวณค่าผ่านทางแบบอินเทอร์แอกทีฟ":"Practise reading expressway and motorway signs, and work out the tolls",
+"15 สายทาง · MapLibre GL 3D":"15 routes · MapLibre GL 3D",
+"จำลองการขับตามป้ายทางแยกเหนือศีรษะทีละจุด (เลือกเลนซ้าย / ขวา) ครอบคลุม":"Follow the overhead signs one split at a time (left or right lane) on",
+"ทางพิเศษ กทพ. · ดอนเมืองโทลล์เวย์ · มอเตอร์เวย์ M7 / M9 / M81 / M82 / M6":"EXAT expressways · Don Mueang Tollway · Motorways M7 / M9 / M81 / M82 / M6",
+"พร้อมโหมด":"with",
+"ปิดป้ายฝึกความจำ (Cover Quiz)":"a cover-the-sign memory quiz",
+"หันแผนที่ตามทิศรถ (Road up)":"a road-up map",
+"คำนวณค่าผ่านทางสะสม 3 ประเภทรถ":"running toll totals for 3 vehicle classes",
+"และมุมมองทางยกระดับ 3 มิติ":"and a 3D view of the elevated roads",
+"เปิดแผนที่ทางด่วน & ป้ายทางแยก เต็มหน้าจอ":"Open the Expressway & Junction Sign Map Full Screen",
+"อยู่ในหน้ากรุงเทพฯ ทะลุมิติ · 15 สายทางด่วน-มอเตอร์เวย์ · ป้ายเหนือศีรษะซ้าย/ขวา · ปิดป้ายทายจำ · คำนวณค่าผ่านทาง 4 ล้อ / 6–10 ล้อ / >10 ล้อ · ลิงก์ Street View ตรงหน้าป้าย":"Inside Bangkok Beyond Dimensions · 15 expressways and motorways · overhead left/right signs · cover-the-sign quiz · tolls for 4 wheels / 6–10 wheels / over 10 wheels · Street View links at the signs",
+"จัดทำเพื่อการศึกษาและฝึกอ่านป้ายทางด่วน ไม่ใช่แผนที่ทางการของ กทพ. หรือกรมทางหลวง ห้ามใช้ขณะขับรถ · แนวเส้นทางผสาน OpenStreetMap (ODbL) ร่วมกับข้อมูลอัตราค่าผ่านทาง กทพ. (EXAT) · BEM · กรมทางหลวง · ดอนเมืองโทลล์เวย์ (ตรวจสอบ ธ.ค. 2569)":"Made for learning to read expressway signs. Not an official map of EXAT or the Department of Highways; do not use it while driving · Road lines from OpenStreetMap (ODbL), toll rates from EXAT · BEM · Department of Highways · Don Mueang Tollway (checked Dec 2026)"
 }});

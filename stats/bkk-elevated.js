@@ -44,6 +44,7 @@
   var H = null;                 // BKK_3D
   var T = null, D = null, map = null;
   var visible = false, loading = null, failed = false;
+  var held = false;             // แผงทางด่วน (bkk-toll.js) เปิดอยู่ ขอให้ชั้นนี้แสดงไว้ชั่วคราว
   var group = null, model = null, topMats = {}, hoverMat = null, selMat = null, cableMat = null;
   var ucMat = null, ucTopMat = null;
   var LN = null, paraMats = {};  // BKK_ELV_LINES · วัสดุกำแพงกันตกแยกตามสาย
@@ -447,7 +448,7 @@
   function buildModel() {
     var pal = H.palette();
     group = new T.Group();
-    group.visible = visible;
+    group.visible = isOn();
     H.scene().add(group);
     hoverMat = new T.MeshBasicMaterial({ color: pal.glow, transparent: true, opacity: 0.28, depthWrite: false,
       side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -751,21 +752,30 @@
     var lb = $("#btnElevatedLines");
     if (lb) lb.style.display = visible && (LN || !model) ? "" : "none";      // ข้อมูลสายโหลดไม่ได้ = ไม่มีอะไรให้เปิด
   }
+  function isOn() { return visible || held; }
+  function apply() {
+    if (group) group.visible = isOn();
+    if (LN) LN.show(isOn());
+    if (!isOn()) { H.show(MOD_ID, false); closeCard(); setHover(null); return Promise.resolve(); }
+    if (failed) { failed = false; loading = null; }
+    return ensureLoaded().then(function () {
+      if (!isOn()) return;                        // ปิดไปก่อนโหลดเสร็จ
+      H.show(MOD_ID, true);
+      if (LN) LN.show(true);
+    });
+  }
   function setVisible(v) {
     visible = v;
     lsSet(v ? "1" : "0");
     syncButtons();
-    if (group) group.visible = v;
-    if (LN) LN.show(v);
-    if (!v) { H.show(MOD_ID, false); closeCard(); setHover(null); return; }
-    if (failed) { failed = false; loading = null; }
-    ensureLoaded().then(function () {
-      if (!visible) return;                       // ปิดไปก่อนโหลดเสร็จ
-      H.show(MOD_ID, true);
-      if (LN) { LN.show(true); if (window.innerWidth > 768) LN.openHome(); }   // มือถือ: แผ่นล่างบังจออยู่ ให้เปิดจากปุ่ม "สายทางด่วน" เอง
+    apply().then(function () {
+      if (!visible || held) return;
+      if (LN && window.innerWidth > 768) LN.openHome();   // มือถือ: แผ่นล่างบังจออยู่ ให้เปิดจากปุ่ม "สายทางด่วน" เอง
       if (map.getZoom() < H.minZoom) map.easeTo({ zoom: 13.6, pitch: Math.max(map.getPitch(), 50), duration: 900 });
     });
   }
+  /* แผงทางด่วนเปิด: แสดงชั้นนี้โดยไม่แตะค่าที่ผู้ใช้ตั้งไว้ · แผงปิด: กลับเป็นเหมือนก่อนเปิด */
+  function hold(on) { held = on; return apply(); }
 
   function buildUI() {
     if (uiBuilt) return;
@@ -797,14 +807,14 @@
       if (m2) m2.addEventListener("click", closeCard);      // โหมดแผนที่สี 50 เขต: การ์ดข้อมูลเขตอยู่มุมเดียวกัน
     }
     if (menu && !$("#btnTollwayExplorer")) {
-      var tLink = document.createElement("a");
-      tLink.className = "menu-btn";
-      tLink.id = "btnTollwayExplorer";
-      tLink.href = "bkk-tollway.html";
-      tLink.title = "เปิดแผนที่ทางด่วน ป้ายทางแยก และคำนวณค่าผ่านทาง 15 สาย";
-      tLink.innerHTML = '<span>' + ico("map") + '</span><span class="label-text"> ป้ายทางด่วน 15 สาย</span>';
-      tLink.style.textDecoration = "none";
-      menu.appendChild(tLink);
+      var tb = document.createElement("button");      // แผงอยู่ใน bkk-toll.js
+      tb.type = "button";
+      tb.className = "menu-btn";
+      tb.id = "btnTollwayExplorer";
+      tb.title = "เปิดแผนที่ทางด่วน ป้ายทางแยก และคำนวณค่าผ่านทาง 15 สาย";
+      tb.innerHTML = '<span>' + ico("map") + '</span><span class="label-text"> ป้ายทางด่วน 15 สาย</span>';
+      tb.addEventListener("click", function () { window.BKK_TOLL.open(); });
+      menu.appendChild(tb);
     }
     if (!$("#elvCard")) {
       var card = document.createElement("div");
@@ -879,7 +889,7 @@
         (ramp ? '<div class="elv-row"><b>ทางลาด</b><span>ช่วงนี้ไต่ระดับระหว่าง ' + fmt(R.hmin) + ' กับ ' + fmt(R.hmax) + ' ม.</span></div>' : '') +
         '<div class="elv-actions">' +
           '<button type="button" class="elv-btn primary" data-act="fly">' + ico("map-pin") + ' บินไปดู</button>' +
-          '<a class="elv-btn" href="bkk-tollway.html">' + ico("compass") + ' ป้ายทางแยก &amp; ค่าผ่านทาง</a>' +
+          '<button type="button" class="elv-btn" data-act="toll">' + ico("compass") + ' ป้ายทางแยก &amp; ค่าผ่านทาง</button>' +
           '<a class="elv-btn" href="https://www.openstreetmap.org/way/' + rec.i + '" target="_blank" rel="noopener">' + ico("map") + ' OSM</a>' +
         '</div>' +
         '<p class="elv-note">ความสูงเป็นค่าประมาณจากลำดับชั้น (layer) ใน OpenStreetMap และความชันทางลาด 5–6.5% ไม่ใช่ค่าที่วัดจริง · ข้อมูลเส้นทาง © OpenStreetMap contributors ' + esc(D.date) + '</p>' +
@@ -888,7 +898,9 @@
     card.classList.add("open");
     card.querySelector(".elv-x").addEventListener("click", closeCard);
     card.querySelector('[data-act="fly"]').addEventListener("click", function () { flyToRoad(R); });
+    card.querySelector('[data-act="toll"]').addEventListener("click", function () { closeCard(); window.BKK_TOLL.open({ line: lineKey(R) }); });
   }
+  function lineKey(R) { return R.tl >= 0 ? window.BKK_RAMPS.lines[R.tl][0] : ""; }
   function closeCard() {
     var card = $("#elvCard");
     if (card) card.classList.remove("open");
@@ -914,7 +926,7 @@
     if (savedVis === "1") visible = true;
     else if (savedVis === "0") visible = false;
     buildUI();
-    if (!visible) return;
+    if (!isOn()) return;
     var go = function () {
       ensureLoaded().then(function () { H.show(MOD_ID, true); if (LN) LN.show(true); });
     };
@@ -927,6 +939,7 @@
   window.BKK_ELEVATED3D = {
     mount: mount,
     setVisible: setVisible,
+    hold: hold,
     debug: function () {
       return {
         loaded: !!model, visible: visible, layer: !!(map && map.getLayer("bkk-3d-world")), theme: H && H.theme(),
@@ -948,7 +961,11 @@
       id: MOD_ID,
       get group() { return group; },
       pick: pick,
-      click: function (R) { if (R.ramp) LN.openRamp(R.ramp); else { setSelected(R); showCard(R); } },
+      click: function (R) {
+        if (R.ramp) LN.openRamp(R.ramp);
+        else if (held && window.BKK_TOLL.pickRoad(lineKey(R))) return;      // แผงทางด่วนเปิดอยู่: ดูสายนั้นในแผงแทนการ์ด
+        else { setSelected(R); showCard(R); }
+      },
       hover: function (R) {
         if (!group) return;
         if (LN) LN.hover(R && R.ramp || null);

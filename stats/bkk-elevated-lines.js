@@ -33,12 +33,14 @@
   var lines = [], ways = [], lineByWay = {}, ramps = [];
   var band = null, arrows = [], marks = null, U = null, anchors = [], group = null;
   var only = -1, sign = -1, kinds = [true, true, true];
+  var dock = null;                                    // แผงทางด่วน (bkk-toll.js) เปิดอยู่ = ลำดับสายที่แผงเลือก (ว่าง = ทุกสาย)
   var view = null, ramp = null, hov = null, box = null, tip = null, tags = {}, laidAt = 0;
 
   function en() { return !!(window.MDI18N && window.MDI18N.lang === "en"); }
   function pickName(p) { return en() && p[1] ? p[1] : p[0]; }
   function esc(s) { return C.esc(s); }
-  function shown(li) { return only < 0 || only === li; }
+  function base() { return dock && dock.length === 1 ? dock[0] : -1; }
+  function shown(li) { return only >= 0 ? only === li : !dock || !dock.length || dock.indexOf(li) >= 0; }
 
   /* ------------------------------------------------------------------- สี */
   function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
@@ -120,7 +122,7 @@
       c.pts.forEach(function (p) { b[0] = Math.min(b[0], p.x); b[1] = Math.min(b[1], p.y); b[2] = Math.max(b[2], p.x); b[3] = Math.max(b[3], p.y); });
     });
     band = H.ribbon(chains.map(function (c) { return { p: c.pts, w: 5, c: c.line, thin: c.link, oneway: c.oneway }; }), {
-      colors: lines.map(function (l) { return color(l.i); }), edge: edgeColor(), lift: 0.4, casing: 1.3,
+      colors: bandColors(), edge: edgeColor(), lift: 0.4, casing: 1.3,
       width: bandWidth, fade: function (z) { return Math.max(0, Math.min(1, (BAND_FADE[1] - z) / (BAND_FADE[1] - BAND_FADE[0]))); }
     });
     grp.add(band.group);
@@ -155,6 +157,7 @@
     var t = Math.max(0, z - 11);
     return [Math.min(7.5, 2.3 + t * 1.25), z < 12.2 ? 0.8 : Math.min(4.2, 1.4 + (z - 12.2) * 1.05)];
   }
+  function bandColors() { return lines.map(function (l) { return shown(l.i) ? color(l.i) : H.theme() === "dark" ? "#3a4452" : "#a3abb6"; }); }
   function edgeColor() { return H.theme() === "dark" ? "#0a111c" : H.theme() === "sunset" ? "#2c1c1c" : "#1d2735"; }
 
   var SCALE_GLSL = "float pxPerM(float w) { return length(vec3(projectionMatrix[0][0], projectionMatrix[1][0], projectionMatrix[2][0])) * vp.x * 0.5 / max(w, 1.0e-6); }";
@@ -274,7 +277,7 @@
 
   /* ---------------------------------------------------------------- กรอง */
   function pass(r) {
-    return kinds[r.kind] && (only < 0 || r.line === only || r.line2 === only) && (sign < 0 || r.sign.indexOf(sign) >= 0);
+    return !dock && kinds[r.kind] && (only < 0 || r.line === only || r.line2 === only) && (sign < 0 || r.sign.indexOf(sign) >= 0);
   }
   /* แต่ละหมุดได้ "ซูมที่เริ่มเห็น" ล่วงหน้า (หมุดที่เห็นพร้อมกันห่างกันอย่างน้อย MARK_GAP px) — ไม่กะพริบตอนเลื่อน และไม่ต้องคำนวณทุกเฟรม */
   function refresh() {
@@ -298,7 +301,16 @@
   }
   // ทางเชื่อมสายมาทีหลัง · ที่เหลือสลับขึ้น/ลงคละกัน (ลำดับในข้อมูลเรียงทางลงก่อน ซูมไกลจึงเห็นแต่ทางลง)
   function rank(r) { return (r.kind === 2 ? 2 : 0) + (r.toll < 0 && !r.sign.length ? 1 : 0) + (r.i * 7919 % 997) / 1000; }
-  function reset() { only = sign = -1; kinds = [true, true, true]; refresh(); }
+  function reset() { only = base(); sign = -1; kinds = [true, true, true]; refresh(); }
+  /* แผงทางด่วนเปิดอยู่: ซ่อนหมุดขึ้น-ลงของชั้นนี้ (แผงวาดหมุดเอง) และเน้นเฉพาะสายที่แผงเลือก · keys = รหัสสาย ว่าง = ทุกสาย */
+  function hold(on, keys) {
+    var want = on ? lines.filter(function (l) { return keys.indexOf(l.key) >= 0; }).map(function (l) { return l.i; }) : null;
+    if (String(want) === String(dock)) return;
+    dock = want;
+    reset();
+    if (band) band.colors(bandColors(), edgeColor());
+    clearTags();
+  }
 
   /* ---------------------------------------------------------------- ป้ายชื่อบนแผนที่ */
   function clearTags() { Object.keys(tags).forEach(function (id) { tags[id].el.remove(); }); tags = {}; laidAt = 0; }
@@ -309,7 +321,7 @@
     var cand = [];
     anchors.forEach(function (a) {
       var j = a.line < 0;
-      if (j ? z < (a.tier ? 14.4 : 12.9) || (only >= 0 && !a.near[only]) : !shown(a.line)) return;
+      if (j ? z < (a.tier ? 14.4 : 12.9) || !Object.keys(a.near).some(function (l) { return shown(+l); }) && lines.some(function (l) { return !shown(l.i); }) : !shown(a.line)) return;
       var P = H.project(a.x, a.y, a.z);
       if (!P || P.d > s.ref * 2 || P.x < 40 || P.y < 30 || P.x > s.w - 40 || P.y > s.h - 30) return;
       cand.push({ a: a, P: P, j: j, r: Math.hypot(P.x - s.w / 2, P.y - s.h / 2) + (j ? 120 + a.tier * 200 : 0) - (tags[a.id] ? 160 : 0) });
@@ -318,10 +330,15 @@
     cand.forEach(function (c) {
       var a = c.a, k = c.j ? 1 : 0;
       if (!room[k] || (!c.j && (perLine[a.line] || 0) >= 2)) return;
-      var hw = Math.max(pickName(a.name).length, en() ? 0 : (a.name[1] || "").length * 0.8) * 3.3 + 14, hh = en() ? 11 : 17, y = c.P.y + tagDy(a);
-      if (boxes.some(function (b) { return Math.abs(b.x - c.P.x) < b.w + hw + 6 && Math.abs(b.y - y) < b.h + hh + 4; })) return;
+      var hw = Math.max(pickName(a.name).length, en() ? 0 : (a.name[1] || "").length * 0.8) * 3.3 + 14, hh = en() ? 11 : 17, dy = tagDy(a);
+      // แผงทางด่วนเปิดอยู่มีหมุดเยอะ: ชื่อสายสลับไปอยู่เหนือแนวทางได้ (ที่ติดไว้แล้วอยู่ฝั่งเดิมก่อน)
+      dy = (!dock || c.j ? [dy] : tags[a.id] ? [a.dy, -a.dy] : [dy, -dy]).filter(function (d) {
+        return !boxes.some(function (b) { return Math.abs(b.x - c.P.x) < b.w + hw + 6 && Math.abs(b.y - c.P.y - d) < b.h + hh + 4; });
+      })[0];
+      if (!dy) return;
       if (!c.j && cand.some(function (o) { return keep[o.a.id] && o.a.line === a.line && Math.hypot(o.P.x - c.P.x, o.P.y - c.P.y) < 420; })) return;
-      boxes.push({ x: c.P.x, y: y, w: hw, h: hh });
+      a.dy = dy;
+      boxes.push({ x: c.P.x, y: c.P.y + dy, w: hw, h: hh });
       room[k]--; keep[a.id] = a;
       if (!c.j) perLine[a.line] = (perLine[a.line] || 0) + 1;
     });
@@ -339,15 +356,16 @@
   /* หมุด HTML ของหน้าเว็บ (แลนด์มาร์ก ฯลฯ) การ์ด และปุ่มมุมซ้ายที่อยู่บนจอ — ป้ายชื่อสายต้องหลบ */
   function others() {
     var o = map.getCanvas().getBoundingClientRect(), out = [];
-    Array.prototype.forEach.call(document.querySelectorAll(".landmark-pin,.maplibregl-marker,#elvCard.open,#toolbarStack>*"), function (m) {
+    Array.prototype.forEach.call(document.querySelectorAll(".landmark-pin,.maplibregl-marker,#elvCard.open,#toolbarStack>*,#tollDock"), function (m) {
       var r = m.getBoundingClientRect();
-      if (r.width && r.width < o.width * 0.6 && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) out.push({ x: (r.left + r.right) / 2 - o.left, y: (r.top + r.bottom) / 2 - o.top, w: r.width / 2, h: r.height / 2 });
+      if (r.width && (r.width < o.width * 0.6 || m.id === "tollDock") && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) out.push({ x: (r.left + r.right) / 2 - o.left, y: (r.top + r.bottom) / 2 - o.top, w: r.width / 2, h: r.height / 2 });
     });
+    if (dock) window.BKK_TOLL.boxes().forEach(function (b) { out.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w / 2, h: b.h / 2 }); });
     return out;
   }
   function moveTags() {
     Object.keys(tags).forEach(function (id) {
-      var t = tags[id], P = H.project(t.a.x, t.a.y, t.a.z), v = P ? "translate(-50%,-50%) translate(" + P.x.toFixed(1) + "px," + (P.y + tagDy(t.a)).toFixed(1) + "px)" : "scale(0)";
+      var t = tags[id], P = H.project(t.a.x, t.a.y, t.a.z), v = P ? "translate(-50%,-50%) translate(" + P.x.toFixed(1) + "px," + (P.y + t.a.dy).toFixed(1) + "px)" : "scale(0)";
       if (t.v !== v) t.el.style.transform = t.v = v;
     });
     if (hov && tip) {
@@ -389,11 +407,11 @@
     if (!on || show.bound) return;
     show.bound = true;
     map.on("moveend", function () { laidAt = 0; H.repaint(); });
-    map.on("zoom", function () { if (box) box.style.visibility = map.getZoom() < H.minZoom ? "hidden" : ""; });   // ต่ำกว่านี้ฉาก 3 มิติไม่วาด ป้ายจะค้างที่เดิม
+    map.on("render", function () { var v = H.ray(0, 0) ? "" : "hidden"; if (box && box.style.visibility !== v) box.style.visibility = v; });   // ซูมไกลหรือออกนอก กทม.–ปริมณฑล ฉาก 3 มิติไม่วาด ป้ายจะค้างที่เดิม
   }
   function theme() {
     if (!band) return;
-    band.colors(lines.map(function (l) { return color(l.i); }), edgeColor());
+    band.colors(bandColors(), edgeColor());
     clearTags();
     if (view === "home") openHome(); else if (view === "ramp") openRamp(ramp);
   }
@@ -618,11 +636,12 @@
       selectRamp(null); C.select(null); openHome();
       return true;
     },
-    closed: function () { var dirty = only >= 0 || sign >= 0 || kinds.indexOf(false) >= 0; view = null; ramp = null; if (marks) marks.u.sel.value = -1; if (dirty) reset(); },
+    closed: function () { var dirty = only !== base() || sign >= 0 || kinds.indexOf(false) >= 0; view = null; ramp = null; if (marks) marks.u.sel.value = -1; if (dirty) reset(); },
     debug: function () {
       return { ramps: ramps.length, shown: ramps.filter(function (r) { return r.min <= map.getZoom(); }).length, tags: Object.keys(tags).length, only: only, sign: sign, view: view,
         arrows: arrows.reduce(function (s, a) { return s + (a.mesh.visible ? a.g.instanceCount : 0); }, 0), ramp: ramp && ramp.i };
     },
-    ramps: function () { return ramps; }
+    ramps: function () { return ramps; },
+    hold: hold
   };
 })();

@@ -3,6 +3,8 @@
    =========================================================================== */
 
 (() => {
+  // url ในรายการนับจากโฟลเดอร์รากของเว็บ — หน้าใน hub/ ต้องเติมรากให้ ไม่งั้นกลายเป็น hub/stats/… แล้ว 404
+  const ROOT = new URL("../", document.currentScript.src).href;
   const SEARCH_DATA = [
     // Pages / Navigation
     { title: "หน้าแรก — รัฐไทยก้าวหน้า", category: "หน้าเว็บ", url: "hub/index.html" },
@@ -10,7 +12,7 @@
     { title: "ส.ส. ผู้แทนราษฎร (รายเขต / บัญชีรายชื่อ / พรรค)", category: "ผู้แทนราษฎร", url: "election/index.html" },
     { title: "ทำเนียบคณะรัฐมนตรี", category: "คณะรัฐมนตรี", url: "cabinet/index.html" },
     { title: "แดชบอร์ดสถิติข้อมูลภาครัฐ", category: "สถิติ", url: "stats/index.html" },
-    { title: "แผนที่ทางด่วนและป้ายทางแยกกรุงเทพฯ (15 สาย · คำนวณค่าผ่านทาง)", category: "แผนที่คมนาคม", url: "stats/bkk-tollway.html" },
+    { title: "แผนที่ทางด่วนและป้ายทางแยกกรุงเทพฯ (15 สาย · คำนวณค่าผ่านทาง)", category: "แผนที่คมนาคม", url: "stats/bkk-city.html#toll" },
     { title: "กรุงเทพฯ ทะลุมิติ — แผนที่เมือง 3 มิติ 50 เขต กทม.", category: "แผนที่ 3 มิติ", url: "stats/bkk-city.html" },
     { title: "Human Atlas 3D — แผนที่ร่างกายมนุษย์ 3 มิติ กายวิภาคศาสตร์ สรีรวิทยา & CT/MRI", category: "วิทย์ & การแพทย์ 3D", url: "stats/human-atlas.html" },
     { title: "Bio-Atlas 3D — แผนที่กายวิภาคและสรีรวิทยามนุษย์ 15 ระบบ (Z-Anatomy)", category: "วิทยาศาสตร์การแพทย์", url: "human-atlas/index.html" },
@@ -84,7 +86,7 @@
       }
 
       resultsContainer.innerHTML = filtered.map((item, idx) => `
-        <a href="${item.url}" class="search-result-item ${idx === 0 ? 'is-selected' : ''}">
+        <a href="${ROOT}${item.url}" class="search-result-item ${idx === 0 ? 'is-selected' : ''}">
           <div>
             <strong style="color:#fff; font-weight:600;">${item.title}</strong>
           </div>

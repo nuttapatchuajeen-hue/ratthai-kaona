@@ -3,7 +3,7 @@
  * ปุ่ม "สีตึก" มุมล่างซ้ายของ bkk-city.html (ข้างปุ่ม "การเดินทาง") — บอกว่าสีของตึก/พื้นที่บนแผนที่หมายถึงอะไร
  *
  * - แสดงเฉพาะแถวของชั้นที่เปิดอยู่จริงในตอนนั้น (อ่าน visibility ของชั้น MapLibre) — เปิด/ปิดชั้นแล้วการ์ดอัปเดตเอง
- * - สีอ่านจากข้อมูลชุดเดียวกับที่ชั้นใช้วาด (BKK_ZONING_DATA.categories, BKK_DATACENTERS.tone) จะได้ไม่เพี้ยนกัน
+ * - สีอ่านจากข้อมูลชุดเดียวกับที่ชั้นใช้วาด (BKK_ZONING_DATA.categories, BKK_DATACENTERS.tone, BKK_AM_PINS.legend) จะได้ไม่เพี้ยนกัน
  * - window.BKK_BLDG_LEGEND.mount(map) เรียกทุกครั้งที่ style โหลดใหม่ (สลับธีม) — สร้าง UI ครั้งเดียว
  */
 (function () {
@@ -67,6 +67,12 @@
       return '<span><i style="background:' + k[0] + '"></i>' + k[1] + '</span>';
     }).join("") + '</div>';
   }
+  /** แถบสีแบ่งช่องเท่ากัน ช่องละหมวด */
+  function stripes(ks) {
+    return "linear-gradient(90deg," + ks.map(function (k, i) {
+      return k[0] + " " + (i * 100 / ks.length).toFixed(0) + "% " + ((i + 1) * 100 / ks.length).toFixed(0) + "%";
+    }).join(",") + ")";
+  }
 
   function rows() {
     var out = [], b = BLDG[theme()];
@@ -82,6 +88,10 @@
       sw: OFFICE, t: "ตึกสำนักงาน",
       d: "ยิ่งมีบริษัทเช่ามาก ยิ่งออกส้ม-แดง (ไม่มี → 8 บริษัทขึ้นไป)"
     });
+    if (window.BKK_AM_PINS && shown(["am-bldg-3d"])) {
+      var am = window.BKK_AM_PINS.legend();
+      out.push({ sw: stripes(am.keys), t: am.t, d: am.d, keys: am.keys });
+    }
     var dc = window.BKK_DATACENTERS && window.BKK_DATACENTERS.tone;
     if (dc && shown(["bkk-dc-model"])) out.push({
       sw: "linear-gradient(90deg," + dc.live.hall + " 0 25%," + dc.colo.hall + " 25% 50%," + dc.build.hall + " 50% 75%," + dc.hold.hall + " 75%)",
@@ -95,9 +105,7 @@
     if (zc && shown(["bkk-zoning-fill"])) {
       var ks = Object.keys(zc).map(function (k) { return [zc[k].color, zc[k].name.replace(/^ที่ดินประเภท/, "")]; });
       out.push({
-        sw: "linear-gradient(90deg," + ks.map(function (k, i) {
-          return k[0] + " " + (i * 100 / ks.length).toFixed(0) + "% " + ((i + 1) * 100 / ks.length).toFixed(0) + "%";
-        }).join(",") + ")",
+        sw: stripes(ks),
         t: "ผังเมืองรวม กทม. (ผังสี)", d: "สีพื้นตามประเภทการใช้ที่ดิน", keys: ks
       });
     }

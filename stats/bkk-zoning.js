@@ -163,7 +163,8 @@
    * แต่ละแถว = [กรอบรอบจุดแตะ, ชั้น] ตามที่ตัวจัดการคลิกของโมดูลนั้นตรวจจริง
    *   กรอบ = ตัวเลข → ±px เท่าที่โมดูลใช้ · [ซ้าย, บน, ขวา, ล่าง] → กรอบไม่สมมาตร · null → จุดเดียว (map.on("click", ชั้น, …))
    * ⚠ เพิ่มชั้นใหม่ที่แตะแล้วเปิดการ์ด/แผง → เพิ่มที่นี่ด้วย ไม่งั้นแผงผังสีจะเปิดซ้อน
-   *   (ฉาก 3 มิติไม่ต้อง — bkk-3d-host.js ดักคลิกตั้งแต่ capture แล้ว · หมุด DOM ไม่ต้อง — onZoneClick เช็กเป้าคลิกเอง) */
+   *   (ฉาก 3 มิติและอาคารสีของร้านไม่ต้อง — bkk-3d-host.js / bkk-amenity-pins.js ดักคลิกก่อนถึงแผนที่แล้ว
+   *    · หมุด DOM ไม่ต้อง — onZoneClick เช็กเป้าคลิกเอง) */
   var YIELD_TO = [
     [5, ["pwr-plant-ico", "pwr-plant", "pwr-subst", "pwr-line", "pwr-cable", "pwr-ppoly", "pwr-spoly"]], // bkk-power.js
     [5, ["wat-ico", "wat-pt", "wat-canal", "wat-poly", "wat-mwa-line"]],                                 // bkk-water.js
@@ -184,15 +185,16 @@
     [null, ["nat-pk-fill",                                                                               // bkk-nature.js (อุทยาน)
             "bkk-dc-model", "bkk-dc-glow",                                                               // bkk-datacenter.js
             "lmk-icons",                                                                                 // bkk-landmark-icons.js
-            "landmarks-model", "landmarks-osm-3d", "shops-cluster", "shops-count", "shops-point",        // bkk-city.html
+            "landmarks-model", "landmarks-osm-3d", "shops-cluster", "shops-count", "shops-point", "shops-point-solo",   // bkk-city.html
+            "ashton-towers-3d", "ashton-emb-plots-fill",                                                 // bkk-city.html (ตึกสำนักงาน · ที่ดินสถานทูต)
             "districts-fill"]]                                                                           // bkk-city.html ชั้น 50 เขต: แสดงเฉพาะโหมด "แผนที่สี 50 เขต" (แตะ = บินเข้าเขต) · โหมด 3D ซ่อนไว้ จึงไม่กระทบ
   ];
 
-  function otherLayerHit(pt) {
+  function otherLayerHit(pt, skip) {                 // skip = ชั้นที่ผู้เรียกไม่ต้องหลบ (bkk-amenity-pins.js)
     var z = map.getZoom();
     for (var g = 0; g < YIELD_TO.length; g++) {
       var ids = YIELD_TO[g][1].filter(function(id) {
-        return map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+        return map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none" && !(skip && skip.indexOf(id) >= 0);
       });
       if (!ids.length) continue;
       var b = YIELD_TO[g][0];
@@ -586,6 +588,8 @@
 
   /* ----------------------------------------------------------------- API */
   window.BKK_ZONING = {
+    picking: pickModeActive,
+    otherLayerHit: otherLayerHit,
     mount: function(m) {
       map = m;
       addLayers();

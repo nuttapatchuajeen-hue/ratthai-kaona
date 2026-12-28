@@ -355,8 +355,8 @@
         '<h3 class="elv-name">' + esc(it.name || it.id) + '</h3>' + (it.en ? '<p class="elv-sub">' + esc(it.en) + '</p>' : '') +
         '<button type="button" class="elv-x" aria-label="ปิด">×</button></div>' +
       '<div class="elv-body">' +
-        (it.facts || []).map(function (f) { return '<div class="elv-row"><b>' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></div>'; }).join("") +
-        (it.note ? '<p class="elv-note" style="margin-top:8px">' + esc(it.note) + '</p>' : '') +
+        (it.facts && it.facts.length ? '<div class="elv-specs">' + it.facts.map(function (f) { return '<div class="elv-row"><b>' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></div>'; }).join("") + '</div>' : '') +
+        (it.note ? '<p class="elv-desc">' + esc(it.note) + '</p>' : '') +
         '<div class="elv-actions"><button type="button" class="elv-btn primary" data-act="fly">' + ico("map-pin") + ' บินไปดู</button>' +
           (it.lm && window.BKK_openProjectDrawer ? '<button type="button" class="elv-btn" data-act="proj">' + ico("building-2") + ' ข้อมูลโครงการ</button>' : '') + '</div>' +
         '<p class="elv-note">' + esc(it.src || "") + ' · ผังอาคาร © OpenStreetMap contributors</p>' +

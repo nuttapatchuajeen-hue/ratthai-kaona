@@ -15,7 +15,7 @@
      ข้อความที่สคริปต์ของหน้าสร้างทีหลังก็แปลให้ (MutationObserver)
    - ไฟล์ข้อมูลที่หน้าโหลดทีหลัง (เช่น election/detail-2569.js) จะดึงพจนานุกรมของมันเอง
      ตาม i18n/en/_manifest.js
-   - ส่วนที่ไม่ต้องการให้แปล: ใส่ class="notranslate" หรือ translate="no"
+   - ส่วนที่ไม่ต้องการให้แปล: ใส่ class="notranslate" หรือ translate="no" (บน <canvas> ใช้ translate="no" ที่ตัว canvas เอง)
    - หัวเรื่องที่มีคำเน้นกลางประโยค (จำนวน<span class="o">ที่นั่ง</span>รายพรรค): ใส่ data-i18n-whole
      แล้วเพิ่มคำแปลทั้งประโยค "จำนวน[ที่นั่ง]รายพรรค": "[Seats] by Party" ([..] = ข้อความใน element ลูก)
 
@@ -414,8 +414,8 @@
     var f = obj[k];
     saved[k] = [obj, f];
     obj[k] = function () {
-      var s = arguments[idx];
-      if (typeof s === "string" && TH.test(s)) {
+      var s = arguments[idx], cv = this && this.canvas;
+      if (typeof s === "string" && TH.test(s) && !(cv && cv.getAttribute && cv.getAttribute("translate") === "no")) {
         var a = Array.prototype.slice.call(arguments);
         a[idx] = t(s);
         return f.apply(this, a);

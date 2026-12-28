@@ -39,6 +39,7 @@
     ["move", "btnTransitToggle"],
     ["move", "btnRail3DToggle"],
     ["move", "btnRailTrains", "sub"],
+    ["move", "btnSrtToggle"],
     ["move", "btnBusToggle"],
     ["move", "btnBusSearch", "sub"],
     ["move", "btnElevatedToggle"],

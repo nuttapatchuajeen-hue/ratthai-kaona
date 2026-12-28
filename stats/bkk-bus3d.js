@@ -997,9 +997,12 @@
   function showCard(h) {
     var card = $("#busCard");
     if (!card) return;
-    var keepScroll = card._hit && card._hit.type === h.type && card.classList.contains("open") ? card.scrollTop : 0;
+    var prevBody = card.querySelector(".elv-body");
+    var keepScroll = card._hit && card._hit.type === h.type && card.classList.contains("open") ? (prevBody ? prevBody.scrollTop : card.scrollTop) : 0;
     card.innerHTML = cardHTML(h);
     card.classList.add("open");
+    var nextBody = card.querySelector(".elv-body");
+    if (nextBody) nextBody.scrollTop = keepScroll;
     card.scrollTop = keepScroll;
     card._hit = h;
     card.querySelector(".elv-x").addEventListener("click", closeCard);

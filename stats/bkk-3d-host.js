@@ -97,6 +97,8 @@
         if (!scene) return;
         var z = map.getZoom();
         if (z < MIN_ZOOM) { mvpReady = false; return; }
+        var ctr = map.getCenter();
+        if (ctr.lng < 99.90 || ctr.lng > 101.20 || ctr.lat < 12.90 || ctr.lat > 14.35) { mvpReady = false; return; }
         var mm = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
         camera.projectionMatrix.fromArray(mm).multiply(modelMatrix);
         mvpInv.copy(camera.projectionMatrix).invert();
@@ -154,6 +156,8 @@
       var r = mod.pick(ray);
       if (r && (!best || r.dist < best.dist)) best = { dist: r.dist, hit: r.hit, mod: mod };
     }
+    // อาคารสีของร้าน (bkk-amenity-pins.js) บังอยู่ข้างหน้า → ที่เห็นและที่กดคืออาคาร ไม่ใช่ของที่อยู่ข้างหลัง
+    if (best && window.BKK_AM_PINS && window.BKK_AM_PINS.inFront(ray, best.dist)) return null;
     return best;
   }
   // โหมด "แตะเพื่อเลือกจุด" — ระหว่างนี้ทุกคลิกเป็นของโหมดนั้น ของ 3 มิติต้องหลบ (ไม่ดักคลิก ไม่ไฮไลต์)
