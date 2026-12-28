@@ -1,8 +1,6 @@
 import { defineConfig } from "@neon/config/v1";
 
 // Seeded by `neon config init --from-branch` from production.
-// The AI Gateway is not readable from a branch (always available, credential-gated), so add
-// `aiGateway: true` if the policy should declare it.
 export default defineConfig({
   preview: {
     realtime: true,
@@ -21,6 +19,24 @@ export default defineConfig({
         RESEND_API_KEY: { value: process.env.RESEND_API_KEY, required: false, onUndefined: "skip" },
         ALERT_EMAIL_TO: { value: process.env.ALERT_EMAIL_TO, required: false, onUndefined: "skip" },
       },
+    },
+  },
+  triggers: {
+    // ตรวจสุขภาพ API ข้อมูลสดทั้ง 16 ตัว + อัปเดตแคชสำรองทุกชั่วโมง
+    healthcheck: {
+      type: "schedule",
+      function: "ratthaiapi",
+      cron: "0 * * * *",
+      functionPath: "/api/cron/health",
+      enabled: true,
+    },
+    // ส่งอีเมลสรุปภาพรวมรายสัปดาห์ทุกเช้าวันจันทร์ 09:00 น. เวลาไทย (02:00 UTC)
+    weeklydigest: {
+      type: "schedule",
+      function: "ratthaiapi",
+      cron: "0 2 * * 1",
+      functionPath: "/api/cron/digest",
+      enabled: true,
     },
   },
 });

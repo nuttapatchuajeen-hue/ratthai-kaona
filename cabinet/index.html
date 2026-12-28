@@ -918,12 +918,24 @@ const PHOTOS = {
 function cabEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 /* ลิงก์แหล่งอ้างอิง: รับเฉพาะ http(s) — กัน javascript: */
 function cabUrl(u){ const s = String(u||"").trim(); return /^https?:\/\//i.test(s) ? s : ""; }
-/* ชื่อไฟล์รูป: รับเฉพาะชื่อไฟล์ล้วนใน cabinet/photos/ */
-function cabPhoto(f){ return /^[\w-]+\.(jpe?g|png|webp)$/i.test(f||"") ? f : ""; }
+const CAB_API_ORIGIN = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
+  ? ""
+  : "https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech";
+/* ชื่อไฟล์รูป: รองรับทั้งไฟล์เดิมใน cabinet/photos/ และคีย์ Neon Object Storage (s3:cabinet/...) */
+function cabPhoto(f){
+  const s = String(f||"").trim();
+  if (/^s3:cabinet\/[\w.-]+\.(jpe?g|png|webp|gif)$/i.test(s)) return s;
+  return /^[\w-]+\.(jpe?g|png|webp)$/i.test(s) ? s : "";
+}
+function cabPhotoUrl(f){
+  if (!f) return "";
+  if (String(f).startsWith("s3:")) return CAB_API_ORIGIN + "/api/uploads?key=" + encodeURIComponent(String(f).slice(3));
+  return "../cabinet/photos/" + f;
+}
 function portrait(name){
   const f = PHOTOS[name];
   const cls = "portrait" + (f ? "" : " no-photo");
-  const img = f ? `<img class="pf" src="../cabinet/photos/${cabEsc(f)}" alt="${cabEsc(name)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.classList.add('no-photo');this.remove()">` : "";
+  const img = f ? `<img class="pf" src="${cabEsc(cabPhotoUrl(f))}" alt="${cabEsc(name)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.classList.add('no-photo');this.remove()">` : "";
   return `<div class="${cls}">${img}<span class="mono">${cabEsc(monogram(name))}</span></div>`;
 }
 /* รองนายกรัฐมนตรี 7 ท่านของ ครม.66 (2 ท่านหลังคุมเฉพาะรองนายกฯ ไม่มีกระทรวง) */
@@ -1047,7 +1059,7 @@ function buildChips(){
   MINISTRIES.forEach(m=>{
     const lead = m.ministers[0] && m.ministers[0][0];
     const svg = MIN_EMBLEM[m.id];
-    const pImg = svg ? `../hub/images/ministries/${svg}` : (lead && PHOTOS[lead] ? `../cabinet/photos/${PHOTOS[lead]}` : "");
+    const pImg = svg ? `../hub/images/ministries/${svg}` : (lead && PHOTOS[lead] ? cabPhotoUrl(PHOTOS[lead]) : "");
     const pMode = svg ? "logo" : "portrait";
     const pAttrs = pImg
       ? ` data-preview-img="${cabEsc(pImg)}" data-preview-mode="${pMode}" data-preview-accent="gold" data-preview-tag="${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน" data-preview-title="${cabEsc(m.name)}" data-preview-sub="${cabEsc((lead ? lead + " · " : "") + m.desc)}"`
@@ -1285,7 +1297,7 @@ function renderMinistryDirectory(){
     const leadRole = m.ministers[0] && m.ministers[0][1];
     const photo = lead && PHOTOS[lead];
     const pAttrs = photo
-      ? ` data-preview-img="../cabinet/photos/${cabEsc(photo)}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${cabEsc(m.short)}" data-preview-title="${cabEsc(lead)}" data-preview-sub="${cabEsc(roleShort(leadRole, lead))} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
+      ? ` data-preview-img="${cabEsc(cabPhotoUrl(photo))}" data-preview-mode="portrait" data-preview-accent="gold" data-preview-tag="${cabEsc(m.short)}" data-preview-title="${cabEsc(lead)}" data-preview-sub="${cabEsc(roleShort(leadRole, lead))} · ${m.ministers.length} รัฐมนตรี · ${m.orgs} หน่วยงาน"`
       : "";
     return `
     <div class="minrow" data-f="${cabEsc(m.id)}"${pAttrs}>

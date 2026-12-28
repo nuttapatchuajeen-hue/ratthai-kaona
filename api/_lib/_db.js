@@ -1,13 +1,9 @@
 'use strict';
 /**
- * api/_lib/_db.js — ตัวช่วยกลางสำหรับเชื่อมต่อ Neon Postgres, CORS, Auth, Rate Limit และ JSON
- * รองรับทั้ง:
- *   1. Neon Functions / Node.js long-lived process → ใช้ pg.Pool (max: 5) + attachDatabasePool (ตามแนวทาง Neon)
- *   2. Serverless fallback → ใช้ @neondatabase/serverless over HTTP
+ * api/_lib/_db.js — ตัวช่วยกลางสำหรับ Neon Postgres, CORS, Auth + RBAC, Audit Log, Site Settings, Rate Limit, CSV
  */
 const crypto = require('crypto');
 
-// โหลด .env.local อัตโนมัติเฉพาะตอนรันทดสอบในเครื่อง (ไม่ใช่บน Vercel หรือ Neon Functions)
 if (!process.env.VERCEL && !process.env.DATABASE_URL) {
   try { require('../../db/env-loader').loadEnvFiles(); } catch (_) {}
 }
@@ -24,7 +20,6 @@ function createPgTaggedSql(url) {
     const { attachDatabasePool } = require('@neon/functions');
     attachDatabasePool(pool);
   } catch (_) {
-    // ป้องกัน unhandled error event กรณีไม่มี @neon/functions
     pool.on('error', (err) => console.error('[pg pool] idle error:', err.message));
   }
 
@@ -67,7 +62,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 function isAllowedOrigin(origin) {
-  if (!origin) return true; // same-origin / curl / direct download
+  if (!origin) return true;
   if (ALLOWED_ORIGINS.has(origin)) return true;
   if (/^https:\/\/ratthai-kaona[a-z0-9-]*\.vercel\.app$/i.test(origin)) return true;
   if (/^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/i.test(origin)) return true;
@@ -166,11 +161,21 @@ function getClientIp(req) {
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
-// แฮช IP พร้อมวันที่ (ไม่เก็บ IP จริง — เป็นมิตรต่อ PDPA)
 function hashIpDaily(req) {
   const day = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
   const salt = process.env.IP_HASH_SALT || 'ratthai-kaona-pdpa-salt';
   return sha256(`${getClientIp(req)}|${day}|${salt}`).slice(0, 32);
+}
+
+function networkHash(req) {
+  let ip = getClientIp(req);
+  if (ip.includes(':') && !ip.includes('.')) {
+    const [left, right] = ip.split('::').map((s) => (s ? s.split(':') : []));
+    const gap = right ? Array(Math.max(0, 8 - left.length - right.length)).fill('0') : [];
+    ip = [...left, ...gap, ...(right || [])].slice(0, 4).join(':');
+  }
+  const key = process.env.IP_HASH_SALT || process.env.DATABASE_URL || 'ratthai-kaona-net-key';
+  return crypto.createHmac('sha256', key).update(ip).digest('hex').slice(0, 32);
 }
 
 function extractBearerToken(req) {
@@ -179,26 +184,49 @@ function extractBearerToken(req) {
   return '';
 }
 
+const VALID_ADMIN_ROLES = new Set(['superadmin', 'admin', 'editor', 'moderator', 'viewer']);
+const isSuperAdmin = (role) => role === 'superadmin' || role === 'admin';
+const lastSeenTouch = new Map();
+
 async function getOptionalAdmin(req) {
   const token = extractBearerToken(req);
   if (!token || token.length < 32) return null;
   const tokenHash = sha256(token);
   const sql = getSql();
   const rows = await sql`
-    SELECT u.id, u.username, u.display_name, u.role, s.id AS session_id, s.expires_at
+    SELECT u.id, u.username, u.display_name, u.role, u.is_active, u.totp_enabled,
+           s.id AS session_id, s.expires_at
     FROM admin_sessions s
     JOIN admin_users u ON u.id = s.admin_id
-    WHERE s.token_hash = ${tokenHash} AND s.expires_at > NOW()
+    WHERE s.token_hash = ${tokenHash} AND s.expires_at > NOW() AND u.is_active = TRUE
     LIMIT 1
   `;
-  return rows[0] || null;
+  const row = rows[0] || null;
+  if (row) {
+    const now = Date.now();
+    const prev = lastSeenTouch.get(row.session_id) || 0;
+    if (now - prev > 120000) {
+      lastSeenTouch.set(row.session_id, now);
+      if (lastSeenTouch.size > 1000) lastSeenTouch.clear();
+      sql`UPDATE admin_sessions SET last_seen_at = NOW() WHERE id = ${row.session_id}::uuid`.catch(() => {});
+    }
+  }
+  return row;
 }
 
-async function requireAdmin(req, res) {
+/**
+ * ตรวจสอบสิทธิ์ผู้ดูแลระบบ พร้อมรองรับ RBAC (allowedRoles: array เช่น ['admin', 'editor'])
+ * ถ้าไม่ระบุ allowedRoles = ทุกบทบาทที่ล็อกอินอยู่เข้าได้ (รวม viewer สำหรับอ่าน)
+ */
+async function requireAdmin(req, res, allowedRoles) {
   try {
     const admin = await getOptionalAdmin(req);
     if (!admin) {
       sendJson(res, 401, { error: 'กรุณาเข้าสู่ระบบผู้ดูแลระบบก่อนดำเนินการ' });
+      return null;
+    }
+    if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !isSuperAdmin(admin.role) && !allowedRoles.includes(admin.role)) {
+      sendJson(res, 403, { error: `บทบาท "${admin.role}" ไม่มีสิทธิ์ดำเนินการในส่วนนี้` });
       return null;
     }
     return admin;
@@ -209,7 +237,97 @@ async function requireAdmin(req, res) {
   }
 }
 
-// Rate limiter แบบ best-effort ในหน่วยความจำ (แยก bucket ตาม endpoint)
+// ── Audit Log Helper (ไม่ throw เพื่อไม่ให้ขัดจังหวะงานหลัก) ──
+async function logAudit(sql, admin, { action, resourceType, resourceId = '', summary = '', beforeData = null, afterData = null }) {
+  try {
+    const safeBefore = beforeData !== undefined && beforeData !== null ? JSON.stringify(beforeData) : null;
+    const safeAfter = afterData !== undefined && afterData !== null ? JSON.stringify(afterData) : null;
+    await sql`
+      INSERT INTO audit_logs (admin_id, admin_username, action, resource_type, resource_id, summary, before_data, after_data)
+      VALUES (
+        ${admin && admin.id ? admin.id : null},
+        ${cleanStr((admin && admin.username) || 'system', 64)},
+        ${cleanStr(action, 24)},
+        ${cleanStr(resourceType, 40)},
+        ${cleanStr(String(resourceId), 80)},
+        ${cleanStr(summary, 300)},
+        ${safeBefore}::jsonb,
+        ${safeAfter}::jsonb
+      )
+    `;
+  } catch (err) {
+    console.warn('[audit] log failed:', err.message);
+  }
+}
+
+// ── Site Settings Cache ──
+const settingsCache = new Map();
+const SETTINGS_TTL_MS = 30 * 1000;
+
+function invalidateSettingsCache(key) {
+  if (key) settingsCache.delete(key);
+  else settingsCache.clear();
+}
+
+async function getSiteSetting(sql, key, fallback = {}) {
+  const hit = settingsCache.get(key);
+  if (hit && Date.now() - hit.at < SETTINGS_TTL_MS) return hit.value;
+  try {
+    const rows = await sql`SELECT value FROM site_settings WHERE setting_key = ${key} LIMIT 1`;
+    const val = (rows[0] && rows[0].value && typeof rows[0].value === 'object') ? rows[0].value : fallback;
+    settingsCache.set(key, { at: Date.now(), value: val });
+    return val;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+async function setSiteSetting(sql, key, value, adminId) {
+  await sql`
+    INSERT INTO site_settings (setting_key, value, updated_by, updated_at)
+    VALUES (${key}, ${JSON.stringify(value || {})}::jsonb, ${adminId || null}, NOW())
+    ON CONFLICT (setting_key) DO UPDATE
+    SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = NOW()
+  `;
+  invalidateSettingsCache(key);
+  return value;
+}
+
+// ── Short-lived signed SSE ticket (อายุ 90 วิ เพื่อไม่ให้ส่ง Bearer token ลง query string) ──
+function ticketSecret() {
+  return sha256('ratthai-sse|' + (process.env.IP_HASH_SALT || process.env.DATABASE_URL || 'local-dev'));
+}
+
+function createStreamTicket(admin) {
+  const payload = Buffer.from(JSON.stringify({
+    uid: admin.id,
+    u: admin.username,
+    r: admin.role,
+    sid: admin.session_id,
+    exp: Date.now() + 90 * 1000,
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', ticketSecret()).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+
+function verifyStreamTicket(ticket) {
+  const parts = String(ticket || '').split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expected = crypto.createHmac('sha256', ticketSecret()).update(payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data || !data.exp || Date.now() > data.exp) return null;
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
+// ── Rate limiter (best-effort per isolate) ──
 const buckets = new Map();
 function rateLimit(bucket, key, limit, windowSec) {
   const now = Date.now();
@@ -233,6 +351,20 @@ function cleanStr(val, maxLen) {
   return String(val == null ? '' : val).trim().slice(0, maxLen || 500);
 }
 
+function csvCell(v) {
+  let s = String(v == null ? '' : v);
+  // กัน CSV formula injection ใน Excel (=, +, -, @)
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function buildCsv(headers, rows) {
+  const lines = [headers.map(csvCell).join(',')];
+  for (const r of rows) lines.push(r.map(csvCell).join(','));
+  return '\uFEFF' + lines.join('\r\n');
+}
+
 module.exports = {
   getSql,
   applyCors,
@@ -244,9 +376,20 @@ module.exports = {
   verifyPassword,
   getClientIp,
   hashIpDaily,
+  networkHash,
   extractBearerToken,
   getOptionalAdmin,
   requireAdmin,
+  VALID_ADMIN_ROLES,
+  isSuperAdmin,
+  logAudit,
+  getSiteSetting,
+  setSiteSetting,
+  invalidateSettingsCache,
+  createStreamTicket,
+  verifyStreamTicket,
   rateLimit,
   cleanStr,
+  csvCell,
+  buildCsv,
 };

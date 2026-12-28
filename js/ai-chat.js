@@ -248,7 +248,7 @@
     "padding:1px 5px;border-radius:5px;background:var(--mdai-surface2);border:1px solid var(--mdai-border)}",
     ".mdai-bubble a{color:var(--mdai-accent2);text-decoration:underline;text-underline-offset:2px}",
     ".me .mdai-bubble a,.me .mdai-bubble code{color:inherit}",
-    ".mdai-fignote{margin-top:9px;padding-top:8px;border-top:1px dashed var(--mdai-border);font-size:12px;line-height:1.5;color:var(--mdai-dim)}",
+    ".mdai-fb-bar{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(128,160,180,.18);font-size:11.5px;opacity:.82}.mdai-fb-btn{background:transparent;border:1px solid rgba(128,160,180,.28);color:inherit;border-radius:999px;padding:2px 8px;font-size:11.5px;cursor:pointer;line-height:1.4;transition:all .15s}.mdai-fb-btn:hover{border-color:#00E5FF;color:#00E5FF}.mdai-fb-btn.active{background:rgba(0,229,255,.16);border-color:#00E5FF;color:#00E5FF;font-weight:600}.mdai-fb-btn:disabled{opacity:.65;cursor:default}.mdai-fb-msg{font-size:11px;opacity:.78}.mdai-fignote{margin-top:9px;padding-top:8px;border-top:1px dashed var(--mdai-border);font-size:12px;line-height:1.5;color:var(--mdai-dim)}",
     ".ai .mdai-bubble.err{border-color:var(--mdai-err);color:var(--mdai-err)}",
 
     // ชิปคำถามตัวอย่าง (Suggestion Chips)
@@ -1613,9 +1613,9 @@
 
   // Gemini ตอบ 503 "คนใช้เยอะ" เป็นช่วง ๆ (วัด 12 ธ.ค. 69: ราวครึ่งหนึ่งของคำขอ) ส่วนรุ่น "ล่าสุด" มักค้างจนหมดเวลา
   // → ลองใหม่ให้เองด้วย FILE_MODEL ไม่เกิน 2 ครั้ง และไม่เริ่มรอบใหม่ถ้ารอมาเกิน 35 วินาทีแล้ว
-  function logExternalAi(modelName, body, ms, statusCode, isErr) {
+  function logExternalAi(modelName, body, ms, statusCode, isErr, replyPreview) {
     try {
-      if (location.protocol === "file:") return;
+      if (location.protocol === "file:") return Promise.resolve(null);
       var q = "";
       var msgs = Array.isArray(body.messages) ? body.messages : [];
       for (var i = msgs.length - 1; i >= 0; i--) {
@@ -1624,7 +1624,7 @@
           break;
         }
       }
-      fetch(ANALYTICS_URL, {
+      return fetch(ANALYTICS_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         keepalive: true,
@@ -1632,13 +1632,47 @@
           type: "ai",
           model: modelName,
           question: q.slice(0, 220),
+          reply_preview: String(replyPreview || "").slice(0, 300),
           page_path: location.pathname || "/",
           response_ms: ms,
           status_code: statusCode,
           is_error: !!isErr
         })
-      }).catch(function () {});
-    } catch (_) {}
+      }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { return d && d.id ? d.id : null; }).catch(function () { return null; });
+    } catch (_) { return Promise.resolve(null); }
+  }
+
+  function addFeedbackBar(bubble, logIdPromise, en) {
+    if (!bubble || location.protocol === "file:") return;
+    Promise.resolve(logIdPromise).then(function (logId) {
+      if (!logId) return;
+      var bar = document.createElement("div");
+      bar.className = "mdai-fb-bar";
+      bar.setAttribute("translate", "no");
+      var up = document.createElement("button");
+      up.type = "button"; up.className = "mdai-fb-btn"; up.textContent = "👍";
+      up.title = en ? "Helpful answer" : "คำตอบมีประโยชน์";
+      var down = document.createElement("button");
+      down.type = "button"; down.className = "mdai-fb-btn"; down.textContent = "👎";
+      down.title = en ? "Needs improvement" : "คำตอบไม่ตรง / ควรปรับปรุง";
+      var note = document.createElement("span");
+      note.className = "mdai-fb-msg";
+      function vote(val, btn) {
+        up.disabled = true; down.disabled = true;
+        btn.classList.add("active");
+        note.textContent = en ? "Thanks for your feedback" : "ขอบคุณสำหรับคำติชมครับ";
+        fetch(ANALYTICS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({ type: "ai_feedback", log_id: logId, feedback: val })
+        }).catch(function () {});
+      }
+      up.addEventListener("click", function () { vote(1, up); });
+      down.addEventListener("click", function () { vote(-1, down); });
+      bar.appendChild(up); bar.appendChild(down); bar.appendChild(note);
+      bubble.appendChild(bar);
+    });
   }
 
   function callProxy(body, tries) {
@@ -1653,7 +1687,7 @@
       return r.text().then(function (raw) {
         var data = null;
         try { data = JSON.parse(raw); } catch (err) {} // หมดเวลาที่ Netlify จะได้หน้า HTML ไม่ใช่ JSON
-        if (!isGemini) logExternalAi(body.model, body, Date.now() - t0, r.status, !(r.ok && data));
+        if (!isGemini) { var rp = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || ""; var lp = logExternalAi(body.model, body, Date.now() - t0, r.status, !(r.ok && data), splitThink(rp).text); if (data) data._extLogPromise = lp; }
         if (r.ok && data) return data;
         if (r.status < 502 || r.status > 504 || !readsFiles(body.model)) {
           throw new Error((data && data.error) || "HTTP " + r.status);
@@ -1782,6 +1816,7 @@
         var bubble = addBubble("ai", reply);
         var figs = checkFigures ? unsupportedFigures(reply, source) : [];
         if (figs.length) addFigureNote(bubble, figs, en);
+        addFeedbackBar(bubble, data._ratthai_log_id || data._extLogPromise, en);
       })
       .catch(function (err) {
         hideTyping();

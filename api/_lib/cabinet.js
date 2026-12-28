@@ -1,20 +1,10 @@
 'use strict';
 /**
- * api/_lib/cabinet.js — จัดการข้อมูล 20 กระทรวง + คณะรัฐมนตรี + ประวัติรายบุคคล (Neon Postgres)
- *   GET    /api/cabinet             → รายชื่อกระทรวงและรัฐมนตรีที่เปิดแสดง (Public)
- *   GET    /api/cabinet?mode=admin  → รวมรัฐมนตรีที่ซ่อน/พ้นตำแหน่งแล้ว (Admin)
- *   POST   /api/cabinet             → เพิ่มรัฐมนตรีใหม่ (Admin)
- *   PATCH  /api/cabinet             → แก้ไขรัฐมนตรี (หรือกระทรวงเมื่อ target='ministry') (Admin)
- *   DELETE /api/cabinet?id=123      → ลบชื่อรัฐมนตรี (Admin)
+ * api/_lib/cabinet.js — จัดการข้อมูล 20 กระทรวง + คณะรัฐมนตรี + Audit Log + RBAC (admin|editor)
  */
 const {
-  getSql,
-  applyCors,
-  sendJson,
-  getQuery,
-  readJson,
-  requireAdmin,
-  cleanStr,
+  getSql, applyCors, sendJson, getQuery, readJson,
+  requireAdmin, logAudit, cleanStr,
 } = require('./_db');
 const { invalidatePromptCache } = require('./ai-knowledge');
 
@@ -28,7 +18,6 @@ module.exports = async (req, res) => {
     const sql = getSql();
     const q = getQuery(req);
 
-    // ── GET ──
     if (req.method === 'GET') {
       const isAdminMode = cleanStr(q.mode, 16).toLowerCase() === 'admin';
       if (isAdminMode) {
@@ -37,26 +26,19 @@ module.exports = async (req, res) => {
       }
 
       const [ministries, ministers] = await Promise.all([
-        sql`
-          SELECT id, name, short_name, description, org_count, emblem_file, sort_order, updated_at
-          FROM cabinet_ministries
-          ORDER BY sort_order ASC, id ASC
-        `,
+        sql`SELECT id, name, short_name, description, org_count, emblem_file, sort_order, updated_at FROM cabinet_ministries ORDER BY sort_order ASC, id ASC`,
         isAdminMode
           ? sql`
               SELECT id, ministry_id, full_name, rank_title, role_code, is_deputy_pm, extra_title,
                      party, birth_date_text, age_text, province, education, experience,
                      photo_file, source_url, sort_order, is_active, updated_at
-              FROM cabinet_ministers
-              ORDER BY ministry_id ASC, sort_order ASC, id ASC
+              FROM cabinet_ministers ORDER BY ministry_id ASC, sort_order ASC, id ASC
             `
           : sql`
               SELECT id, ministry_id, full_name, rank_title, role_code, is_deputy_pm, extra_title,
                      party, birth_date_text, age_text, province, education, experience,
                      photo_file, source_url, sort_order, is_active, updated_at
-              FROM cabinet_ministers
-              WHERE is_active = TRUE
-              ORDER BY ministry_id ASC, sort_order ASC, id ASC
+              FROM cabinet_ministers WHERE is_active = TRUE ORDER BY ministry_id ASC, sort_order ASC, id ASC
             `,
       ]);
 
@@ -66,20 +48,14 @@ module.exports = async (req, res) => {
       }, 0);
 
       return sendJson(
-        res,
-        200,
-        {
-          updatedAt: latestUpdated ? new Date(latestUpdated).toISOString() : new Date().toISOString(),
-          ministries,
-          ministers,
-        },
+        res, 200,
+        { updatedAt: latestUpdated ? new Date(latestUpdated).toISOString() : new Date().toISOString(), ministries, ministers },
         isAdminMode ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300'
       );
     }
 
-    // ── POST: เพิ่มรัฐมนตรีใหม่ (Admin) ──
     if (req.method === 'POST') {
-      const admin = await requireAdmin(req, res);
+      const admin = await requireAdmin(req, res, ['admin', 'editor']);
       if (!admin) return;
 
       let body;
@@ -99,33 +75,28 @@ module.exports = async (req, res) => {
           photo_file, source_url, sort_order, is_active, updated_by
         )
         VALUES (
-          ${ministryId},
-          ${fullName},
-          ${cleanStr(body.rank_title, 60)},
-          ${roleCode},
-          ${!!body.is_deputy_pm},
-          ${cleanStr(body.extra_title, 200)},
-          ${cleanStr(body.party, 160)},
-          ${cleanStr(body.birth_date_text, 80)},
-          ${cleanStr(body.age_text, 40)},
-          ${cleanStr(body.province, 120)},
-          ${cleanStr(body.education, 1500)},
-          ${cleanStr(body.experience, 1500)},
-          ${cleanStr(body.photo_file, 160)},
-          ${cleanStr(body.source_url, 500)},
-          ${Number.isFinite(Number(body.sort_order)) ? Math.round(Number(body.sort_order)) : 50},
-          ${body.is_active === undefined ? true : !!body.is_active},
-          ${admin.id}
+          ${ministryId}, ${fullName}, ${cleanStr(body.rank_title, 60)}, ${roleCode},
+          ${!!body.is_deputy_pm}, ${cleanStr(body.extra_title, 200)}, ${cleanStr(body.party, 160)},
+          ${cleanStr(body.birth_date_text, 80)}, ${cleanStr(body.age_text, 40)}, ${cleanStr(body.province, 120)},
+          ${cleanStr(body.education, 1500)}, ${cleanStr(body.experience, 1500)}, ${cleanStr(body.photo_file, 240)},
+          ${cleanStr(body.source_url, 500)}, ${Number.isFinite(Number(body.sort_order)) ? Math.round(Number(body.sort_order)) : 50},
+          ${body.is_active === undefined ? true : !!body.is_active}, ${admin.id}
         )
         RETURNING *
       `;
       invalidatePromptCache();
+      await logAudit(sql, admin, {
+        action: 'create',
+        resourceType: 'cabinet_minister',
+        resourceId: inserted[0].id,
+        summary: `เพิ่มรัฐมนตรี "${fullName}"`,
+        afterData: inserted[0],
+      });
       return sendJson(res, 201, { ok: true, minister: inserted[0] });
     }
 
-    // ── PATCH: แก้ไขรัฐมนตรี หรือ กระทรวง (Admin) ──
     if (req.method === 'PATCH') {
-      const admin = await requireAdmin(req, res);
+      const admin = await requireAdmin(req, res, ['admin', 'editor']);
       if (!admin) return;
 
       let body;
@@ -148,21 +119,21 @@ module.exports = async (req, res) => {
           RETURNING *
         `;
         invalidatePromptCache();
+        await logAudit(sql, admin, {
+          action: 'update', resourceType: 'cabinet_ministry', resourceId: mid,
+          summary: `แก้ไขกระทรวง "${updated[0].name}"`, beforeData: c, afterData: updated[0],
+        });
         return sendJson(res, 200, { ok: true, ministry: updated[0] });
       }
 
       const id = Number(body.id || q.id);
-      if (!Number.isInteger(id) || id <= 0) {
-        return sendJson(res, 400, { error: 'ระบุ id รัฐมนตรีไม่ถูกต้อง' });
-      }
+      if (!Number.isInteger(id) || id <= 0) return sendJson(res, 400, { error: 'ระบุ id รัฐมนตรีไม่ถูกต้อง' });
       const curRows = await sql`SELECT * FROM cabinet_ministers WHERE id = ${id} LIMIT 1`;
       if (!curRows[0]) return sendJson(res, 404, { error: 'ไม่พบข้อมูลรัฐมนตรีรายการนี้' });
       const c = curRows[0];
 
       const nextRole = body.role_code !== undefined ? cleanStr(body.role_code, 20) : c.role_code;
-      if (!VALID_ROLES.has(nextRole)) {
-        return sendJson(res, 400, { error: 'role_code ไม่ถูกต้อง (pm, dpm, pmo, minister, deputy)' });
-      }
+      if (!VALID_ROLES.has(nextRole)) return sendJson(res, 400, { error: 'role_code ไม่ถูกต้อง' });
 
       const updated = await sql`
         UPDATE cabinet_ministers
@@ -178,7 +149,7 @@ module.exports = async (req, res) => {
             province = ${body.province !== undefined ? cleanStr(body.province, 120) : c.province},
             education = ${body.education !== undefined ? cleanStr(body.education, 1500) : c.education},
             experience = ${body.experience !== undefined ? cleanStr(body.experience, 1500) : c.experience},
-            photo_file = ${body.photo_file !== undefined ? cleanStr(body.photo_file, 160) : c.photo_file},
+            photo_file = ${body.photo_file !== undefined ? cleanStr(body.photo_file, 240) : c.photo_file},
             source_url = ${body.source_url !== undefined ? cleanStr(body.source_url, 500) : c.source_url},
             sort_order = ${body.sort_order !== undefined && Number.isFinite(Number(body.sort_order)) ? Math.round(Number(body.sort_order)) : c.sort_order},
             is_active = ${typeof body.is_active === 'boolean' ? body.is_active : c.is_active},
@@ -188,31 +159,33 @@ module.exports = async (req, res) => {
         RETURNING *
       `;
       invalidatePromptCache();
+      await logAudit(sql, admin, {
+        action: 'update', resourceType: 'cabinet_minister', resourceId: id,
+        summary: `แก้ไขข้อมูลรัฐมนตรี "${updated[0].full_name}"`, beforeData: c, afterData: updated[0],
+      });
       return sendJson(res, 200, { ok: true, minister: updated[0] });
     }
 
-    // ── DELETE (Admin) ──
     if (req.method === 'DELETE') {
-      const admin = await requireAdmin(req, res);
+      const admin = await requireAdmin(req, res, ['admin', 'editor']);
       if (!admin) return;
-
       const id = Number(q.id);
-      if (!Number.isInteger(id) || id <= 0) {
-        return sendJson(res, 400, { error: 'ระบุ id ไม่ถูกต้อง' });
-      }
-      const deleted = await sql`DELETE FROM cabinet_ministers WHERE id = ${id} RETURNING id`;
+      if (!Number.isInteger(id) || id <= 0) return sendJson(res, 400, { error: 'ระบุ id ไม่ถูกต้อง' });
+      const deleted = await sql`DELETE FROM cabinet_ministers WHERE id = ${id} RETURNING *`;
       if (!deleted[0]) return sendJson(res, 404, { error: 'ไม่พบข้อมูลรัฐมนตรีรายการนี้' });
 
       invalidatePromptCache();
+      await logAudit(sql, admin, {
+        action: 'delete', resourceType: 'cabinet_minister', resourceId: id,
+        summary: `ลบชื่อรัฐมนตรี "${deleted[0].full_name}"`, beforeData: deleted[0],
+      });
       return sendJson(res, 200, { ok: true, id: deleted[0].id });
     }
 
     return sendJson(res, 405, { error: 'Method Not Allowed' });
   } catch (err) {
     console.error('[api/cabinet] error:', err.message);
-    if (err.code === '23505') {
-      return sendJson(res, 409, { error: 'มีรายชื่อรัฐมนตรีนี้ในกระทรวงเดียวกันอยู่แล้ว' });
-    }
+    if (err.code === '23505') return sendJson(res, 409, { error: 'มีรายชื่อรัฐมนตรีนี้ในกระทรวงเดียวกันอยู่แล้ว' });
     return sendJson(res, 500, { error: 'เกิดข้อผิดพลาดในการจัดการข้อมูลคณะรัฐมนตรี' });
   }
 };

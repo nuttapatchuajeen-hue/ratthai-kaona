@@ -17,6 +17,7 @@ const {
   getClientIp,
   hashIpDaily,
   requireAdmin,
+  logAudit,
   rateLimit,
   cleanStr,
 } = require('./_db');
@@ -231,7 +232,7 @@ module.exports = async (req, res) => {
 
     // ── PATCH: ซ่อน/แสดง หรือแก้ไขข้อความคอมเมนต์ (Admin) ──
     if (req.method === 'PATCH') {
-      const admin = await requireAdmin(req, res);
+      const admin = await requireAdmin(req, res, ['admin', 'editor', 'moderator']);
       if (!admin) return;
 
       let body;
@@ -259,12 +260,17 @@ module.exports = async (req, res) => {
         RETURNING id, is_hidden, edited_comment, updated_at
       `;
 
+      await logAudit(sql, admin, {
+        action: 'update', resourceType: 'survey_response', resourceId: id,
+        summary: `อัปเดตคำตอบแบบประเมิน #${id} (${nextHidden ? 'ซ่อน' : 'แสดง'})`,
+        beforeData: existing[0], afterData: updated[0],
+      });
       return sendJson(res, 200, { ok: true, item: updated[0] });
     }
 
     // ── DELETE: ลบคำตอบ (Admin) ──
     if (req.method === 'DELETE') {
-      const admin = await requireAdmin(req, res);
+      const admin = await requireAdmin(req, res, ['admin', 'editor', 'moderator']);
       if (!admin) return;
 
       const id = Number(q.id);
@@ -274,6 +280,10 @@ module.exports = async (req, res) => {
       const deleted = await sql`DELETE FROM survey_responses WHERE id = ${id} RETURNING id`;
       if (!deleted[0]) return sendJson(res, 404, { error: 'ไม่พบคำตอบรายการนี้' });
 
+      await logAudit(sql, admin, {
+        action: 'delete', resourceType: 'survey_response', resourceId: id,
+        summary: `ลบคำตอบแบบประเมิน #${id}`,
+      });
       return sendJson(res, 200, { ok: true, id: deleted[0].id });
     }
 

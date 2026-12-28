@@ -1,35 +1,32 @@
 'use strict';
 /**
- * api/_lib/auth.js — ระบบยืนยันตัวตนผู้ดูแลระบบฝั่งเซิร์ฟเวอร์ (Neon Postgres)
- *   GET  /api/auth                 → ตรวจ session ปัจจุบัน (ต้องส่ง Authorization: Bearer <token>)
- *   GET  /api/auth?mode=history    → ประวัติเข้าสู่ระบบ + จำนวนครั้งที่ไม่สำเร็จจากเครือข่ายอื่นใน 24 ชม. (Admin)
- *   POST /api/auth { action:'login', username?, password } → ล็อกอิน + ออก Opaque Bearer Token (12 ชม.)
- *   POST /api/auth { action:'logout' }                     → ลบ session ออกจาก DB ทันที
+ * api/_lib/auth.js — ระบบยืนยันตัวตนผู้ดูแลระบบฝั่งเซิร์ฟเวอร์ + Active Sessions + 2FA TOTP + SSE Ticket
+ *   GET  /api/auth                 → ตรวจ session ปัจจุบัน
+ *   GET  /api/auth?mode=history    → ประวัติเข้าสู่ระบบ + สถานะอีเมลเตือน (Admin)
+ *   GET  /api/auth?mode=sessions   → รายการเซสชัน/อุปกรณ์ที่กำลังออนไลน์อยู่ (Admin)
+ *   POST /api/auth { action:'login', username?, password, totp_code? } → ล็อกอิน (รองรับ 2FA)
+ *   POST /api/auth { action:'logout' }                     → ลบ session ปัจจุบัน
+ *   POST /api/auth { action:'revoke-session', session_id } → เตะอุปกรณ์ที่เลือก หรือ 'others' ออกทันที
+ *   POST /api/auth { action:'stream-ticket' }              → ออกตั๋วชั่วคราว 90 วิ สำหรับ SSE /api/live
+ *   POST /api/auth { action:'totp-setup' }                 → สร้าง secret 2FA (ยังไม่เปิดจนกว่าจะยืนยัน)
+ *   POST /api/auth { action:'totp-verify', code }          → ยืนยันโค้ด 6 หลักเพื่อเปิดใช้งาน 2FA
+ *   POST /api/auth { action:'totp-disable', currentPassword } → ปิดใช้งาน 2FA
  *   POST /api/auth { action:'test-alert' }                 → ส่งอีเมลเตือนฉบับทดสอบ (Admin)
- *   PUT  /api/auth { currentPassword, newPassword }        → เปลี่ยนรหัสผ่านแอดมิน (scrypt + salt)
+ *   PUT  /api/auth { currentPassword, newPassword }        → เปลี่ยนรหัสผ่าน (scrypt + salt)
  */
 const crypto = require('crypto');
 const {
-  getSql,
-  applyCors,
-  sendJson,
-  getQuery,
-  readJson,
-  sha256,
-  hashPassword,
-  verifyPassword,
-  getClientIp,
-  extractBearerToken,
-  requireAdmin,
-  rateLimit,
-  cleanStr,
+  getSql, applyCors, sendJson, getQuery, readJson,
+  sha256, hashPassword, verifyPassword, networkHash,
+  extractBearerToken, requireAdmin, logAudit, createStreamTicket,
+  rateLimit, cleanStr,
 } = require('./_db');
 const { alertStatus, sendAlert } = require('./_alert');
+const { generateSecret, verifyTotp, otpAuthUri } = require('./_totp');
 
 const SESSION_TTL_HOURS = 12;
 const MIN_PASSWORD_LENGTH = 12;
 const HISTORY_DAYS = 90;
-// ใส่รหัสผิดได้ 8 ครั้งต่อ 15 นาทีต่อเครือข่าย — นับจากตาราง admin_login_events จึงไม่เริ่มใหม่เมื่อเซิร์ฟเวอร์รีสตาร์ต
 const MAX_FAILS = 8;
 const FAIL_WINDOW_MIN = 15;
 const ALERT_ERROR_TH = {
@@ -40,21 +37,6 @@ const ALERT_ERROR_TH = {
   network: 'ติดต่อ Resend ไม่ได้ ลองใหม่อีกครั้ง',
 };
 
-// รหัสเครือข่าย: แฮช IP ด้วยกุญแจลับ (ไม่เก็บ IP จริง) · คงที่ข้ามวัน แอดมินจึงเทียบได้ว่าเป็นเครือข่ายเดิมไหม
-// IPv6 หนึ่งรายได้ทั้งช่วง /64 → นับรวมเป็นเครือข่ายเดียว ไม่งั้นเปลี่ยนเลขท้ายก็หลุดตัวจำกัด
-function networkHash(req) {
-  let ip = getClientIp(req);
-  if (ip.includes(':') && !ip.includes('.')) {
-    const [left, right] = ip.split('::').map((s) => (s ? s.split(':') : []));
-    const gap = right ? Array(Math.max(0, 8 - left.length - right.length)).fill('0') : [];
-    ip = [...left, ...gap, ...(right || [])].slice(0, 4).join(':');
-  }
-  const key = process.env.IP_HASH_SALT || process.env.DATABASE_URL;
-  return crypto.createHmac('sha256', key).update(ip).digest('hex').slice(0, 32);
-}
-
-// บันทึกเป็น "ไม่สำเร็จ" ก่อน แล้วค่อยนับ — ถ้านับก่อนบันทึก คำขอที่ยิงพร้อมกันจะเห็นเลขเก่าและหลุดเพดานทั้งหมด
-// คืน waitMin เมื่อถูกระงับ · ถ้ารหัสถูก ผู้เรียกต้องเปลี่ยนสถานะด้วย setEvent()
 async function startAttempt(sql, req, event, adminId) {
   const net = networkHash(req);
   const [{ id }] = await sql`
@@ -62,7 +44,6 @@ async function startAttempt(sql, req, event, adminId) {
     VALUES (${event}, ${adminId}, ${net}, ${cleanStr(req.headers['user-agent'], 250)})
     RETURNING id
   `;
-  // ไม่นับครั้งที่ผิดก่อนล็อกอินสำเร็จครั้งล่าสุด (พิมพ์ผิดเองแล้วเข้าได้ = เริ่มนับใหม่)
   const [c] = await sql`
     SELECT COUNT(*)::int AS fails,
            CEIL(EXTRACT(EPOCH FROM MIN(created_at) + make_interval(mins => ${FAIL_WINDOW_MIN}) - NOW()) / 60)::int AS wait_min
@@ -82,8 +63,6 @@ function setEvent(sql, id, event) {
   return sql`UPDATE admin_login_events SET event = ${event} WHERE id = ${id}`;
 }
 
-// รหัสผ่านถูกใช้จากเครือข่ายที่ไม่เคยล็อกอินสำเร็จ (ประวัติเก็บ 90 วัน) → ส่งเมล
-// เรียกก่อนบันทึกว่า "สำเร็จ" เสมอ: ถ้าคำขอถูกตัดกลางทาง เครือข่ายนี้ยังนับเป็นเครือข่ายใหม่ ครั้งหน้าก็เตือนอีก
 async function alertNewNetwork(sql, req, user) {
   if (!alertStatus().ready) return;
   try {
@@ -99,13 +78,11 @@ async function alertNewNetwork(sql, req, user) {
   }
 }
 
-// โดนเดารหัสจนถูกระงับ → ส่งเมลวันละไม่เกิน 1 ฉบับ (เวลาไทย) ยิงทั้งวันก็ไม่ท่วมกล่องจดหมาย
-// ตัวกันซ้ำจริงคือรหัส lockout-<วันที่> ที่ Resend จำไว้ 24 ชม. (ไม่ซ้ำแม้เซิร์ฟเวอร์รีสตาร์ต) · lockoutDay แค่ไม่ให้เรียก Resend ทุกครั้งที่ระงับ
 let lockoutDay = '';
 async function alertLockout(sql) {
   const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
   if (lockoutDay === today || !alertStatus().ready) return;
-  lockoutDay = today; // จองก่อน await — คำขอที่ยิงมาพร้อมกันจะไม่ส่งซ้ำ
+  lockoutDay = today;
   try {
     const [day] = await sql`
       SELECT COUNT(*)::int AS fails, COUNT(DISTINCT ip_hash)::int AS networks
@@ -135,14 +112,14 @@ module.exports = async (req, res) => {
     const sql = getSql();
     const q = getQuery(req);
 
-    // ── GET: ตรวจสอบ session ปัจจุบัน ──
+    // ── GET ──
     if (req.method === 'GET') {
       const admin = await requireAdmin(req, res);
       if (!admin) return;
+      const mode = cleanStr(q.mode, 16).toLowerCase();
 
-      if (cleanStr(q.mode, 16).toLowerCase() === 'history') {
+      if (mode === 'history') {
         const here = networkHash(req);
-        // แยกดึงสองกลุ่ม: ถ้าโดนยิงเดารหัสเป็นร้อยครั้ง รายการล็อกอินสำเร็จต้องไม่ถูกดันจนมองไม่เห็น
         const [events, [recent]] = await Promise.all([
           sql`
             SELECT e.id, e.event, u.username, e.ip_hash, e.user_agent, e.created_at
@@ -169,6 +146,43 @@ module.exports = async (req, res) => {
         });
       }
 
+      if (mode === 'sessions') {
+        const here = networkHash(req);
+        const rows = (admin.role === 'superadmin' || admin.role === 'admin')
+          ? await sql`
+              SELECT s.id, s.admin_id, u.username, u.role, s.user_agent, s.ip_hash,
+                     s.created_at, s.last_seen_at, s.expires_at
+              FROM admin_sessions s
+              JOIN admin_users u ON u.id = s.admin_id
+              WHERE s.expires_at > NOW()
+              ORDER BY s.last_seen_at DESC, s.created_at DESC
+              LIMIT 60
+            `
+          : await sql`
+              SELECT s.id, s.admin_id, u.username, u.role, s.user_agent, s.ip_hash,
+                     s.created_at, s.last_seen_at, s.expires_at
+              FROM admin_sessions s
+              JOIN admin_users u ON u.id = s.admin_id
+              WHERE s.admin_id = ${admin.id} AND s.expires_at > NOW()
+              ORDER BY s.last_seen_at DESC, s.created_at DESC
+              LIMIT 30
+            `;
+        return sendJson(res, 200, {
+          sessions: rows.map((r) => ({
+            id: r.id,
+            username: r.username,
+            role: r.role,
+            user_agent: r.user_agent,
+            network: (r.ip_hash || '').slice(0, 6) || '------',
+            same_network: r.ip_hash === here,
+            is_current: r.id === admin.session_id,
+            created_at: r.created_at,
+            last_seen_at: r.last_seen_at,
+            expires_at: r.expires_at,
+          })),
+        });
+      }
+
       return sendJson(res, 200, {
         ok: true,
         user: {
@@ -176,23 +190,84 @@ module.exports = async (req, res) => {
           username: admin.username,
           display_name: admin.display_name,
           role: admin.role,
+          totp_enabled: !!admin.totp_enabled,
           expires_at: admin.expires_at,
         },
       });
     }
 
-    // ── POST: login / logout / test-alert ──
+    // ── POST ──
     if (req.method === 'POST') {
       let body;
       try { body = await readJson(req); } catch (_) { return sendJson(res, 400, { error: 'รูปแบบ JSON ไม่ถูกต้อง' }); }
-      const action = cleanStr(body.action || q.action || 'login', 20).toLowerCase();
+      const action = cleanStr(body.action || q.action || 'login', 24).toLowerCase();
 
       if (action === 'logout') {
         const token = extractBearerToken(req) || cleanStr(body.token, 128);
-        if (token) {
-          await sql`DELETE FROM admin_sessions WHERE token_hash = ${sha256(token)}`;
-        }
+        if (token) await sql`DELETE FROM admin_sessions WHERE token_hash = ${sha256(token)}`;
         return sendJson(res, 200, { ok: true });
+      }
+
+      if (action === 'stream-ticket') {
+        const admin = await requireAdmin(req, res);
+        if (!admin) return;
+        return sendJson(res, 200, { ok: true, ticket: createStreamTicket(admin) });
+      }
+
+      if (action === 'revoke-session') {
+        const admin = await requireAdmin(req, res);
+        if (!admin) return;
+        const targetSid = cleanStr(body.session_id, 64);
+        if (targetSid === 'others') {
+          await sql`DELETE FROM admin_sessions WHERE admin_id = ${admin.id} AND id <> ${admin.session_id}::uuid`;
+          await logAudit(sql, admin, { action: 'security', resourceType: 'admin_session', resourceId: 'others', summary: 'บังคับออกจากระบบเครื่องอื่นทั้งหมด' });
+          return sendJson(res, 200, { ok: true, message: 'ออกจากระบบเครื่องอื่นทั้งหมดแล้ว' });
+        }
+        if (!/^[0-9a-f-]{36}$/i.test(targetSid)) return sendJson(res, 400, { error: 'รหัสเซสชันไม่ถูกต้อง' });
+        const deleted = (admin.role === 'superadmin' || admin.role === 'admin')
+          ? await sql`DELETE FROM admin_sessions WHERE id = ${targetSid}::uuid RETURNING id`
+          : await sql`DELETE FROM admin_sessions WHERE id = ${targetSid}::uuid AND admin_id = ${admin.id} RETURNING id`;
+        if (!deleted[0]) return sendJson(res, 404, { error: 'ไม่พบเซสชันนี้หรือไม่มีสิทธิ์ลบ' });
+        await logAudit(sql, admin, { action: 'security', resourceType: 'admin_session', resourceId: targetSid, summary: 'บังคับออกจากระบบ 1 เครื่อง' });
+        return sendJson(res, 200, { ok: true, revoked: targetSid });
+      }
+
+      if (action === 'totp-setup') {
+        const admin = await requireAdmin(req, res);
+        if (!admin) return;
+        const secret = generateSecret();
+        await sql`UPDATE admin_users SET totp_secret = ${secret}, totp_enabled = FALSE WHERE id = ${admin.id}`;
+        return sendJson(res, 200, {
+          ok: true,
+          secret,
+          otpauth_uri: otpAuthUri(admin.username, secret),
+        });
+      }
+
+      if (action === 'totp-verify') {
+        const admin = await requireAdmin(req, res);
+        if (!admin) return;
+        const code = cleanStr(body.code, 12);
+        const rows = await sql`SELECT totp_secret FROM admin_users WHERE id = ${admin.id} LIMIT 1`;
+        const secret = rows[0] && rows[0].totp_secret;
+        if (!secret) return sendJson(res, 400, { error: 'กรุณากดสร้างรหัส 2FA ใหม่ก่อนยืนยัน' });
+        if (!verifyTotp(secret, code)) return sendJson(res, 400, { error: 'รหัส 6 หลักไม่ถูกต้องหรือหมดอายุ ลองกรอกรหัสล่าสุดอีกครั้ง' });
+        await sql`UPDATE admin_users SET totp_enabled = TRUE WHERE id = ${admin.id}`;
+        await logAudit(sql, admin, { action: 'security', resourceType: 'totp', resourceId: admin.id, summary: 'เปิดใช้งานยืนยันตัวตน 2 ชั้น (2FA TOTP)' });
+        return sendJson(res, 200, { ok: true, totp_enabled: true });
+      }
+
+      if (action === 'totp-disable') {
+        const admin = await requireAdmin(req, res);
+        if (!admin) return;
+        const currentPassword = String(body.currentPassword || '').trim();
+        const rows = await sql`SELECT password_hash FROM admin_users WHERE id = ${admin.id} LIMIT 1`;
+        if (!rows[0] || !verifyPassword(currentPassword, rows[0].password_hash)) {
+          return sendJson(res, 403, { error: 'รหัสผ่านเดิมไม่ถูกต้อง' });
+        }
+        await sql`UPDATE admin_users SET totp_secret = NULL, totp_enabled = FALSE WHERE id = ${admin.id}`;
+        await logAudit(sql, admin, { action: 'security', resourceType: 'totp', resourceId: admin.id, summary: 'ปิดใช้งานยืนยันตัวตน 2 ชั้น (2FA)' });
+        return sendJson(res, 200, { ok: true, totp_enabled: false });
       }
 
       if (action === 'test-alert') {
@@ -205,45 +280,53 @@ module.exports = async (req, res) => {
         return sent.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, 502, { error: ALERT_ERROR_TH[sent.why] });
       }
 
-      if (action !== 'login') {
-        return sendJson(res, 400, { error: 'action ไม่ถูกต้อง' });
-      }
+      if (action !== 'login') return sendJson(res, 400, { error: 'action ไม่ถูกต้อง' });
 
-      // ด่านแรกในหน่วยความจำ กันยิงถล่มฐานข้อมูล · ตัวจำกัดจริงคือ startAttempt()
       if (!rateLimit('auth-login', networkHash(req), 30, FAIL_WINDOW_MIN * 60)) {
         return sendTooMany(res, FAIL_WINDOW_MIN);
       }
 
       const username = cleanStr(body.username || 'admin', 64).toLowerCase();
       const password = String(body.password || '').trim();
-      if (!password) {
-        return sendJson(res, 400, { error: 'กรุณากรอกรหัสผ่าน' });
-      }
+      const totpCode = cleanStr(body.totp_code || '', 12);
+      if (!password) return sendJson(res, 400, { error: 'กรุณากรอกรหัสผ่าน' });
 
       const rows = await sql`
-        SELECT id, username, password_hash, display_name, role
-        FROM admin_users
-        WHERE username = ${username}
-        LIMIT 1
+        SELECT id, username, password_hash, display_name, role, is_active, totp_secret, totp_enabled
+        FROM admin_users WHERE username = ${username} LIMIT 1
       `;
       const user = rows[0];
       const attempt = await startAttempt(sql, req, 'failed', user ? user.id : null);
       if (attempt.waitMin) return sendTooMany(res, attempt.waitMin);
-      if (!user || !verifyPassword(password, user.password_hash)) {
-        return sendJson(res, 401, { error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' });
+
+      if (!user || !user.is_active || !verifyPassword(password, user.password_hash)) {
+        return sendJson(res, 401, { error: user && !user.is_active ? 'บัญชีนี้ถูกระงับการใช้งาน' : 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' });
       }
+
+      // ถ้าบัญชีเปิด 2FA → ต้องยืนยันรหัส 6 หลักก่อนออกเซสชัน
+      if (user.totp_enabled && user.totp_secret) {
+        if (!totpCode) {
+          // ไม่นับการถามรหัส 2FA เป็นความผิดพลาด
+          await sql`DELETE FROM admin_login_events WHERE id = ${attempt.id}`.catch(() => {});
+          return sendJson(res, 200, { ok: false, require_totp: true, message: 'กรุณากรอกรหัส 6 หลักจากแอป Authenticator' });
+        }
+        if (!verifyTotp(user.totp_secret, totpCode)) {
+          return sendJson(res, 401, { error: 'รหัส 2FA (6 หลัก) ไม่ถูกต้องหรือหมดอายุ', require_totp: true });
+        }
+      }
+
       await alertNewNetwork(sql, req, user);
-      await setEvent(sql, attempt.id, 'success'); // ก่อนออก session เสมอ: ไม่มีการล็อกอินที่ไม่ถูกบันทึก
+      await setEvent(sql, attempt.id, 'success');
 
       const rawToken = crypto.randomBytes(32).toString('hex');
       const tokenHash = sha256(rawToken);
       const expiresAt = new Date(Date.now() + SESSION_TTL_HOURS * 3600 * 1000).toISOString();
       const ua = cleanStr(req.headers['user-agent'] || '', 250);
+      const net = networkHash(req);
 
-      // เก็บ session + อัปเดตเวลาล็อกอินล่าสุด + ล้าง session ที่หมดอายุและประวัติที่เก่าเกินกำหนด
       await sql`
-        INSERT INTO admin_sessions (admin_id, token_hash, user_agent, expires_at)
-        VALUES (${user.id}, ${tokenHash}, ${ua}, ${expiresAt}::timestamptz)
+        INSERT INTO admin_sessions (admin_id, token_hash, user_agent, ip_hash, expires_at)
+        VALUES (${user.id}, ${tokenHash}, ${ua}, ${net}, ${expiresAt}::timestamptz)
       `;
       await sql`UPDATE admin_users SET last_login_at = NOW() WHERE id = ${user.id}`;
       await sql`DELETE FROM admin_sessions WHERE expires_at < NOW()`;
@@ -258,6 +341,7 @@ module.exports = async (req, res) => {
           username: user.username,
           display_name: user.display_name,
           role: user.role,
+          totp_enabled: !!user.totp_enabled,
         },
       });
     }
@@ -280,15 +364,13 @@ module.exports = async (req, res) => {
       const attempt = await startAttempt(sql, req, 'password_failed', admin.id);
       if (attempt.waitMin) return sendTooMany(res, attempt.waitMin);
       if (!rows[0] || !verifyPassword(currentPassword, rows[0].password_hash)) {
-        // 403 ไม่ใช่ 401 — หน้าแอดมินถือว่า 401 = เซสชันหมดอายุ แล้วจะเด้งออกจากระบบ
         return sendJson(res, 403, { error: 'รหัสผ่านเดิมไม่ถูกต้อง' });
       }
 
       const nextHash = hashPassword(newPassword);
-      await sendAlert('password', who(req, admin)); // ก่อนเปลี่ยนจริง: ไม่มีการเปลี่ยนรหัสที่ไม่ได้พยายามแจ้ง
+      await sendAlert('password', who(req, admin));
       await setEvent(sql, attempt.id, 'password_changed');
       await sql`UPDATE admin_users SET password_hash = ${nextHash} WHERE id = ${admin.id}`;
-      // ลบ session อื่นทั้งหมดของบัญชีนี้ (คง session ปัจจุบันไว้)
       await sql`DELETE FROM admin_sessions WHERE admin_id = ${admin.id} AND id <> ${admin.session_id}::uuid`;
 
       return sendJson(res, 200, { ok: true, message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว' });

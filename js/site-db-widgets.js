@@ -114,7 +114,26 @@
     '#md-rep-box button{padding:8px 16px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .16s}',
     '#md-rep-box .mr-cancel{background:transparent;border:1px solid rgba(142,165,182,.35);color:inherit}',
     '#md-rep-box .mr-submit{border:none;background:linear-gradient(100deg,#00E5FF,#6DF3FF);color:#03161E;font-weight:700}',
-    '#md-rep-box .mr-submit:disabled{opacity:.55;cursor:not-allowed}'
+    '#md-rep-box .mr-submit:disabled{opacity:.55;cursor:not-allowed}',
+    '#md-cms-stack{position:relative;z-index:8500;width:100%;font-family:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif}',
+    '.md-cms-bar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 40px 8px 16px;font-size:13px;line-height:1.45;position:relative;border-bottom:1px solid rgba(0,229,255,.22);background:linear-gradient(90deg,#061622,#0a2233);color:#E5F4FC}',
+    '.md-cms-bar.tone-warn{background:linear-gradient(90deg,#2a1b05,#3d2607);border-color:rgba(245,158,11,.4);color:#FEF3C7}',
+    '.md-cms-bar.tone-urgent{background:linear-gradient(90deg,#330a0a,#4c1111);border-color:rgba(248,113,113,.45);color:#FEE2E2}',
+    '.md-cms-bar.tone-success{background:linear-gradient(90deg,#05261a,#093827);border-color:rgba(44,230,155,.4);color:#D1FAE5}',
+    '.md-cms-bar.tone-mourning{background:#111317;border-color:rgba(255,255,255,.18);color:#E5E7EB}',
+    '.md-cms-bar img.md-cms-thumb{height:28px;width:auto;border-radius:6px;object-fit:cover}',
+    '.md-cms-bar a.md-cms-cta{padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.14);color:inherit;text-decoration:none;font-weight:600;font-size:12px;border:1px solid rgba(255,255,255,.25)}',
+    '.md-cms-bar a.md-cms-cta:hover{background:rgba(255,255,255,.24)}',
+    '.md-cms-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:inherit;opacity:.75;font-size:18px;line-height:1;cursor:pointer;padding:4px 7px}',
+    '.md-cms-close:hover{opacity:1}',
+    '#md-rep-box .mr-tabs{display:flex;gap:6px;margin:0 0 12px}',
+    '#md-rep-box .mr-tab{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(0,229,255,.22);background:transparent;color:inherit}',
+    '#md-rep-box .mr-tab.active{background:rgba(0,229,255,.16);border-color:#00E5FF;color:#00E5FF}',
+    'html[data-theme="light"] #md-rep-box .mr-tab.active{background:rgba(5,90,117,.12);border-color:#055A75;color:#055A75}',
+    '#md-rep-box .mr-cl-item{padding:10px 12px;border-radius:10px;border:1px solid rgba(0,229,255,.16);background:rgba(0,229,255,.04);margin-bottom:8px;font-size:12.5px}',
+    '#md-rep-box .mr-cl-meta{font-size:11px;opacity:.72;margin-bottom:4px;font-family:ui-monospace,monospace}',
+    '#md-rep-box .mr-file-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '#md-rep-box .mr-file-prev{max-height:72px;border-radius:8px;border:1px solid rgba(0,229,255,.25);display:none}'
   ].join('');
 
   function mountWidget() {
@@ -330,6 +349,11 @@
       '<div id="md-rep-box">' +
         '<span class="mr-tag">CITIZEN FEEDBACK · NEON DB</span>' +
         '<h3 id="md-rep-title">แจ้งข้อมูลคลาดเคลื่อน / เสนอแก้ไข</h3>' +
+        '<div class="mr-tabs">' +
+          '<button type="button" class="mr-tab active" id="mr-tab-form">ส่งรายงานใหม่</button>' +
+          '<button type="button" class="mr-tab" id="mr-tab-cl">บันทึกการแก้ไขแล้ว</button>' +
+        '</div>' +
+        '<div id="mr-pane-form">' +
         '<p class="mr-sub">พบตัวเลข ชื่อตำแหน่ง ลิงก์ หรือเนื้อหาที่ไม่อัปเดตในหน้านี้ แจ้งทีมผู้จัดทำได้ทันทีครับ ข้อมูลจะถูกส่งตรงเข้าสู่ระบบหลังบ้าน</p>' +
         '<form id="md-rep-form" autocomplete="off">' +
           '<input type="text" class="mr-hp" id="mr-hp-web" tabindex="-1" autocomplete="off" />' +
@@ -350,12 +374,20 @@
             '<input type="url" id="mr-ref" maxlength="450" placeholder="https://..." /></div>' +
           '<div class="mr-f"><label for="mr-who">ชื่อผู้แจ้ง (ไม่บังคับ)</label>' +
             '<input type="text" id="mr-who" maxlength="100" placeholder="เว้นว่างได้หากไม่ประสงค์ออกนาม" /></div>' +
+          '<div class="mr-f"><label for="mr-file">แนบภาพหน้าจอประกอบ (ไม่บังคับ · JPEG/PNG/WebP)</label>' +
+            '<div class="mr-file-row"><input type="file" id="mr-file" accept="image/jpeg,image/png,image/webp,image/gif" style="padding:6px" />' +
+            '<img id="mr-file-prev" class="mr-file-prev" alt="ตัวอย่างภาพแนบ" /></div></div>' +
           '<div class="mr-msg" id="mr-msg" role="status"></div>' +
           '<div class="mr-act">' +
             '<button type="button" class="mr-cancel" id="mr-cancel">ปิด</button>' +
             '<button type="submit" class="mr-submit" id="mr-submit">ส่งรายงาน</button>' +
           '</div>' +
-        '</form>' +
+        '</form></div>' +
+        '<div id="mr-pane-cl" hidden>' +
+          '<p class="mr-sub">รายการข้อมูลที่ผู้ใช้ช่วยแจ้งเข้ามาและทีมผู้จัดทำตรวจสอบแก้ไขเรียบร้อยแล้ว</p>' +
+          '<div id="mr-cl-list" style="max-height:52vh;overflow-y:auto">กำลังโหลด…</div>' +
+          '<div class="mr-act"><button type="button" class="mr-cancel" id="mr-cl-close">ปิด</button></div>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(ov);
 
@@ -405,18 +437,24 @@
       msgEl.className = 'mr-msg';
       msgEl.textContent = 'กำลังบันทึกข้อมูลส่งไปยังผู้ดูแลระบบ…';
 
-      fetch(API_ORIGIN + '/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          page_path: location.pathname || '/',
-          section_name: (secInput.value || '').trim(),
-          category: document.getElementById('mr-cat').value,
-          description: desc,
-          reference_url: (document.getElementById('mr-ref').value || '').trim(),
-          reporter_name: (document.getElementById('mr-who').value || '').trim(),
-          website: (document.getElementById('mr-hp-web').value || '').trim()
-        })
+      var fileInput = document.getElementById('mr-file');
+      var fileObj = fileInput && fileInput.files && fileInput.files[0];
+      var uploadStep = fileObj ? resizeAndUploadReportImage(fileObj) : Promise.resolve('');
+      uploadStep.then(function (attKey) {
+        return fetch(API_ORIGIN + '/api/reports', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            page_path: location.pathname || '/',
+            section_name: (secInput.value || '').trim(),
+            category: document.getElementById('mr-cat').value,
+            description: desc,
+            reference_url: (document.getElementById('mr-ref').value || '').trim(),
+            reporter_name: (document.getElementById('mr-who').value || '').trim(),
+            attachment_key: attKey || '',
+            website: (document.getElementById('mr-hp-web').value || '').trim()
+          })
+        });
       })
         .then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (d) {
@@ -439,12 +477,184 @@
         });
     });
 
+    var fileInputEl = document.getElementById('mr-file');
+    var filePrevEl = document.getElementById('mr-file-prev');
+    if (fileInputEl && filePrevEl) {
+      fileInputEl.addEventListener('change', function () {
+        var f = fileInputEl.files && fileInputEl.files[0];
+        if (!f) { filePrevEl.style.display = 'none'; filePrevEl.src = ''; return; }
+        var rdr = new FileReader();
+        rdr.onload = function () { filePrevEl.src = rdr.result; filePrevEl.style.display = 'block'; };
+        rdr.readAsDataURL(f);
+      });
+    }
+
+    function resizeAndUploadReportImage(file) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        var url = URL.createObjectURL(file);
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var maxW = 1280;
+          var scale = Math.min(1, maxW / Math.max(img.width || 1, img.height || 1));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          var dataUrl = cv.toDataURL('image/jpeg', 0.82);
+          fetch(API_ORIGIN + '/api/uploads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scope: 'report', filename: file.name || 'screenshot.jpg', contentType: 'image/jpeg', dataBase64: dataUrl })
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+              if (!r.ok) throw new Error(d.error || 'อัปโหลดภาพไม่สำเร็จ');
+              resolve(d.key || '');
+            });
+          }).catch(reject);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('อ่านไฟล์รูปไม่สำเร็จ')); };
+        img.src = url;
+      });
+    }
+
+    function escHtml(x) {
+      return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    var tabForm = document.getElementById('mr-tab-form');
+    var tabCl = document.getElementById('mr-tab-cl');
+    var paneForm = document.getElementById('mr-pane-form');
+    var paneCl = document.getElementById('mr-pane-cl');
+    var clClose = document.getElementById('mr-cl-close');
+    if (clClose) clClose.addEventListener('click', closeModal);
+    function renderChangelog() {
+      var listEl = document.getElementById('mr-cl-list');
+      if (!listEl) return;
+      var items = (window.MDSiteCMS && window.MDSiteCMS.changelog) || [];
+      if (!items.length) {
+        listEl.innerHTML = '<p class="mr-sub">ยังไม่มีรายการบันทึกการแก้ไขสาธารณะในขณะนี้</p>';
+        return;
+      }
+      listEl.innerHTML = items.map(function (c) {
+        var dt = c.updated_at ? new Date(c.updated_at).toLocaleDateString('th-TH', { dateStyle: 'medium' }) : '';
+        return '<div class="mr-cl-item">' +
+          '<div class="mr-cl-meta">#' + c.id + ' · ' + escHtml(c.category || '') + ' · ' + escHtml(c.page_path || '') + (dt ? ' · ' + escHtml(dt) : '') + '</div>' +
+          '<div><strong>' + escHtml(c.section_name || 'ปรับปรุงข้อมูล') + '</strong>' +
+          (c.summary ? '<div style="margin-top:3px;opacity:.9">' + escHtml(c.summary) + '</div>' : '') + '</div></div>';
+      }).join('');
+    }
+    if (tabForm && tabCl) {
+      tabForm.addEventListener('click', function () {
+        tabForm.classList.add('active'); tabCl.classList.remove('active');
+        paneForm.hidden = false; paneCl.hidden = true;
+      });
+      tabCl.addEventListener('click', function () {
+        tabCl.classList.add('active'); tabForm.classList.remove('active');
+        paneForm.hidden = true; paneCl.hidden = false;
+        renderChangelog();
+      });
+    }
+
     window.MDReportModal = { open: openModal, close: closeModal };
+  }
+
+  /* ── 3. Dynamic Site CMS (Banners, Maintenance Notice, Public Changelog) ── */
+  function loadSiteCms() {
+    if (window.top !== window.self) return;
+    var CACHE_KEY = 'md-site-cms-v1';
+    function applyCms(data) {
+      if (!data || typeof data !== 'object') return;
+      window.MDSiteCMS = data;
+      var banners = Array.isArray(data.banners) ? data.banners.slice() : [];
+      if (data.controls && data.controls.maintenance_mode) {
+        banners.unshift({
+          id: 'maint',
+          title: 'แจ้งปรับปรุงระบบ',
+          message_th: data.controls.maintenance_message || 'เว็บไซต์อยู่ระหว่างปรับปรุงข้อมูลบางส่วน ขออภัยในความไม่สะดวกครับ',
+          tone: 'warn',
+          target_pages: 'all',
+          dismissible: true,
+          updated_at: 'maint'
+        });
+      }
+      if (!banners.length || !document.body) return;
+      var curPath = (location.pathname || '/').replace(/^\/ratthai-kaona(?=\/|$)/i, '') || '/';
+      var isEn = window.MDI18N && window.MDI18N.lang === 'en';
+      var visible = banners.filter(function (b) {
+        var tp = String(b.target_pages || 'all').trim();
+        if (tp && tp !== 'all' && curPath.indexOf(tp) !== 0) return false;
+        try {
+          if (b.dismissible && localStorage.getItem('md-cms-dismiss-' + b.id) === String(b.updated_at || '1')) return false;
+        } catch (_) {}
+        return true;
+      });
+      if (!visible.length) return;
+      var old = document.getElementById('md-cms-stack');
+      if (old) old.remove();
+      var stack = document.createElement('div');
+      stack.id = 'md-cms-stack';
+      visible.forEach(function (b) {
+        var bar = document.createElement('div');
+        bar.className = 'md-cms-bar tone-' + (b.tone || 'info');
+        if (b.image_key) {
+          var im = document.createElement('img');
+          im.className = 'md-cms-thumb';
+          im.alt = '';
+          im.src = API_ORIGIN + '/api/uploads?key=' + encodeURIComponent(String(b.image_key).replace(/^s3:/, ''));
+          bar.appendChild(im);
+        }
+        var txt = document.createElement('span');
+        var msg = (isEn && b.message_en) ? b.message_en : (b.message_th || '');
+        txt.textContent = (b.title ? b.title + ' — ' : '') + msg;
+        bar.appendChild(txt);
+        if (b.link_url && /^(https?:\/\/|\/)/i.test(b.link_url)) {
+          var a = document.createElement('a');
+          a.className = 'md-cms-cta';
+          a.href = b.link_url;
+          if (/^https?:\/\//i.test(b.link_url)) { a.target = '_blank'; a.rel = 'noopener'; }
+          a.textContent = b.link_label || 'ดูรายละเอียด ↗';
+          bar.appendChild(a);
+        }
+        if (b.dismissible !== false) {
+          var x = document.createElement('button');
+          x.type = 'button'; x.className = 'md-cms-close'; x.setAttribute('aria-label', 'ปิดประกาศ'); x.textContent = '×';
+          x.addEventListener('click', function () {
+            bar.remove();
+            try { localStorage.setItem('md-cms-dismiss-' + b.id, String(b.updated_at || '1')); } catch (_) {}
+          });
+          bar.appendChild(x);
+        }
+        stack.appendChild(bar);
+      });
+      document.body.insertBefore(stack, document.body.firstChild);
+    }
+
+    try {
+      var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+      if (cached && cached.ts && Date.now() - cached.ts < 60000 && cached.data) {
+        applyCms(cached.data);
+        return;
+      }
+    } catch (_) {}
+
+    fetch(API_ORIGIN + '/api/site-cms?public=1', { credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: d })); } catch (_) {}
+        applyCms(d);
+      })
+      .catch(function () {});
   }
 
   function boot() {
     sendPageView();
     mountWidget();
+    loadSiteCms();
   }
 
   if (document.readyState === 'loading') {

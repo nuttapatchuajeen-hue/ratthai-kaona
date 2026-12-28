@@ -1,16 +1,16 @@
 'use strict';
 /**
- * api/_lib/_alert.js — อีเมลเตือนความปลอดภัยของหลังบ้าน ส่งผ่าน Resend
- *   ต้องมีค่า 2 ตัวใน Neon: RESEND_API_KEY (คีย์แบบส่งได้อย่างเดียว) และ ALERT_EMAIL_TO (อีเมลที่ใช้สมัคร Resend)
- *   ยังไม่ใส่ค่า หรือ Resend ล่ม → ล็อกอินใช้ได้ตามปกติ แค่ไม่มีเมล
- *   ในเมลไม่มีลิงก์ (เมลปลอมที่ชวนกดลิงก์จะได้ดูออก) ไม่มี IP และไม่มีข้อความที่คนล็อกอินเขียนเองได้
+ * api/_lib/_alert.js — อีเมลเตือนหลังบ้าน ส่งผ่าน Resend
+ *   รองรับ: ความปลอดภัยล็อกอิน (network, password, lockout, test),
+ *           แจ้งข้อมูลผิดรายการใหม่ (report), API ภายนอกล่ม (api_down), สรุปรายสัปดาห์ (weekly_digest)
+ *   ต้องมีค่า 2 ตัวใน Neon: RESEND_API_KEY และ ALERT_EMAIL_TO
+ *   ในเมลไม่มีลิงก์ให้กด (กันฟิชชิง) ไม่มี IP จริง
  */
 const crypto = require('crypto');
 
 const RESEND_URL = 'https://api.resend.com/emails';
-// ผู้ส่งกลางของ Resend: ไม่ต้องมีโดเมนเอง แต่ส่งถึงได้เฉพาะอีเมลเจ้าของบัญชี Resend
 const FROM = 'Ratthai Kaona Admin <onboarding@resend.dev>';
-const TIMEOUT_MS = 5000; // ล็อกอินรอเมลได้นานสุดราวนี้ ถ้า Resend ไม่ตอบ
+const TIMEOUT_MS = 5000;
 const RETRY_WAIT_MS = 1000;
 
 function config() {
@@ -19,13 +19,11 @@ function config() {
   return /^[\x21-\x7e]+$/.test(key) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) ? { key, to } : null;
 }
 
-// สถานะสำหรับหน้าแอดมิน — ปิดบางส่วนของอีเมล และไม่ส่งคีย์ออกไป
 function alertStatus() {
   const c = config();
   return c ? { ready: true, to: c.to.replace(/^(.).*(@.*)$/, '$1•••$2') } : { ready: false };
 }
 
-// User-Agent เป็นข้อความที่ผู้โจมตีตั้งเองได้ → ใส่ในเมลเฉพาะชื่อที่รู้จัก
 const BROWSERS = [['Edge', /Edg/], ['Opera', /OPR\//], ['Samsung Internet', /SamsungBrowser/], ['Firefox', /Firefox|FxiOS/], ['Chrome', /Chrome|CriOS/], ['Safari', /Safari/]];
 const SYSTEMS = [['Windows', /Windows/], ['Android', /Android/], ['iPhone', /iPhone/], ['iPad', /iPad/], ['Mac', /Mac OS X/], ['ChromeOS', /CrOS/], ['Linux', /Linux/]];
 function deviceName(ua) {
@@ -33,14 +31,20 @@ function deviceName(ua) {
   return browser && system ? `${browser[0]} · ${system[0]}` : 'ไม่ใช่เบราว์เซอร์ทั่วไป';
 }
 
+function thNow() {
+  return new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }) + ' น.';
+}
+
 const details = ({ username, userAgent, network }) => [
   '',
-  `เวลา: ${new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' })} น.`,
+  `เวลา: ${thNow()}`,
   `บัญชี: ${username}`,
   `อุปกรณ์: ${deviceName(userAgent)}`,
   `เครือข่าย: #${network}`,
   '',
 ];
+
+const safeLine = (s, n) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').replace(/https?:\/\/\S+/gi, '[ลิงก์]').trim().slice(0, n || 160);
 
 const MAILS = {
   network: (d) => ['มีการเข้าสู่ระบบแอดมินจากเครือข่ายใหม่', [
@@ -64,11 +68,48 @@ const MAILS = {
     'ถ้าไม่ใช่คุณ การเดารอบนี้ยังไม่ถูก ดูรายละเอียดได้ที่หน้าแอดมิน แท็บ "7. ความปลอดภัย"',
     'อีเมลเรื่องนี้ส่งไม่เกินวันละ 1 ฉบับ',
   ]],
+  report: (d) => [`มีรายงานแจ้งข้อมูลผิดใหม่ #${d.id}`, [
+    'มีผู้ใช้งานส่งรายงานแจ้งข้อมูลผิด / เสนอแก้ไขเข้ามาในระบบ',
+    '',
+    `เวลา: ${thNow()}`,
+    `เลขที่รายงาน: #${d.id}`,
+    `ประเภท: ${safeLine(d.category, 60)}`,
+    `หน้าเว็บ: ${safeLine(d.page_path, 120)}`,
+    `หัวข้อ: ${safeLine(d.section_name || '-', 120)}`,
+    `รายละเอียดโดยย่อ: ${safeLine(d.description, 220)}`,
+    `ภาพแนบ: ${d.attachment_key ? 'มีภาพแนบ (เปิดดูได้ในหน้าแอดมิน)' : 'ไม่มี'}`,
+    '',
+    'เปิดดูและอัปเดตสถานะได้ที่หน้าแอดมิน แท็บ "5. แจ้งข้อมูลผิด"',
+  ]],
+  api_down: (d) => [`เตือน API ข้อมูลสดขัดข้อง (${d.down.length} รายการ)`, [
+    'ระบบตรวจสุขภาพ API อัตโนมัติพบว่า API ภายนอกบางตัวไม่ตอบสนองหรือส่งค่าผิดพลาด:',
+    '',
+    `เวลาตรวจ: ${thNow()}`,
+    ...d.down.slice(0, 12).map((x) => `• /api/${safeLine(x.api_name, 30)} — HTTP ${x.status_code || 0} (${x.latency_ms} ms) ${safeLine(x.error_msg, 90)}`),
+    '',
+    `ปกติ: ${d.okCount} รายการ · ขัดข้อง: ${d.down.length} รายการ`,
+    'ถ้าเว็บต้นทางล่ม ระบบจะใช้แคชสำรองใน Neon Postgres ให้โดยอัตโนมัติ (ถ้ามี)',
+    'ดูรายละเอียดได้ที่หน้าแอดมิน แท็บ "9. สถานะ API & แคชสำรอง"',
+  ]],
+  weekly_digest: (d) => ['สรุปภาพรวมรายสัปดาห์ — รัฐไทยก้าวหน้า', [
+    'รายงานสรุปสถานะเว็บไซต์รอบ 7 วันที่ผ่านมา',
+    '',
+    `เวลาสรุป: ${thNow()}`,
+    `• ยอดเข้าชม 7 วันล่าสุด: ${Number(d.views_7d || 0).toLocaleString('th-TH')} ครั้ง (สะสมทั้งหมด ${Number(d.total_views || 0).toLocaleString('th-TH')} ครั้ง)`,
+    `• แบบประเมินใหม่ใน 7 วัน: ${d.surveys_7d || 0} คน (คะแนนเฉลี่ยรวมออนไลน์ ${Number(d.survey_avg || 0).toFixed(2)})`,
+    `• รายงานแจ้งข้อมูลผิด: รอตรวจ ${d.reports_open || 0} รายการ · แก้ไขแล้วใน 7 วัน ${d.reports_resolved_7d || 0} รายการ`,
+    `• ผู้ช่วย AI (7 วัน): ${d.ai_chats_7d || 0} คำถาม · ผิดพลาด ${d.ai_errors_7d || 0} · 👍 ${d.ai_up_7d || 0} / 👎 ${d.ai_down_7d || 0}`,
+    `• สถานะ API ล่าสุด: ปกติ ${d.api_ok || 0} / ${d.api_total || 0} รายการ`,
+    `• ความปลอดภัย (7 วัน): ล็อกอินสำเร็จ ${d.logins_ok_7d || 0} · ไม่สำเร็จ ${d.logins_bad_7d || 0} ครั้ง`,
+    '',
+    'ดูรายละเอียดทั้งหมดได้ที่หน้าแอดมิน รัฐไทยก้าวหน้า',
+  ]],
   test: () => ['ทดสอบอีเมลเตือน', [
-    'ระบบอีเมลเตือนใช้งานได้แล้ว คุณจะได้รับอีเมลเมื่อ',
-    '1. มีการเข้าสู่ระบบจากเครือข่ายใหม่',
-    '2. รหัสผ่านถูกเปลี่ยน',
-    '3. มีการใส่รหัสผิดจนถูกระงับ (ไม่เกินวันละ 1 ฉบับ)',
+    'ระบบอีเมลเตือนใช้งานได้แล้ว คุณจะได้รับอีเมลเมื่อ:',
+    '1. มีการเข้าสู่ระบบจากเครือข่ายใหม่ หรือเปลี่ยนรหัสผ่าน หรือใส่รหัสผิดจนถูกระงับ',
+    '2. มีรายงานแจ้งข้อมูลผิดรายการใหม่ (เปิด-ปิดได้ในแท็บ 8)',
+    '3. API ข้อมูลสดขัดข้อง (ตรวจอัตโนมัติทุกชั่วโมง)',
+    '4. สรุปภาพรวมรายสัปดาห์ทุกเช้าวันจันทร์',
   ]],
 };
 const FOOTER = '— ระบบเตือนของเว็บรัฐไทยก้าวหน้า · อีเมลนี้ไม่มีลิงก์ให้กด และจะไม่ขอรหัสผ่านของคุณ';
@@ -76,24 +117,23 @@ const FOOTER = '— ระบบเตือนของเว็บรัฐไ
 async function post(request) {
   try {
     const r = await fetch(RESEND_URL, { ...request, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (r.ok || r.status === 409) return { ok: true }; // 409 = เมลที่ใช้รหัสกันซ้ำนี้ส่งไปแล้ว
+    if (r.ok || r.status === 409) return { ok: true };
     const { name } = await r.json().catch(() => ({}));
     console.error('[alert] Resend ไม่รับ:', r.status, name);
     if (r.status >= 500 || name === 'rate_limit_exceeded') return { why: 'network', retry: true };
     if (r.status === 429) return { why: 'quota' };
     return { why: r.status === 422 || (r.status === 403 && name === 'validation_error') ? 'recipient' : 'key' };
   } catch (err) {
-    console.error('[alert] ติดต่อ Resend ไม่ได้:', err.name); // ไม่พิมพ์ err.message — อาจมีคีย์ติดมา
-    return { why: 'network', retry: err.name !== 'TimeoutError' }; // รอจนหมดเวลาแล้วไม่ลองซ้ำ ล็อกอินจะช้าเกินไป
+    console.error('[alert] ติดต่อ Resend ไม่ได้:', err.name);
+    return { why: 'network', retry: err.name !== 'TimeoutError' };
   }
 }
 
-// ส่งเมล 1 ฉบับ · ไม่ throw · คืน { ok } หรือ { why: 'setup' | 'key' | 'recipient' | 'quota' | 'network' }
-// สะดุดชั่วคราว → ลองซ้ำ 1 ครั้งด้วยรหัสกันซ้ำ (onceKey) เดิม จึงไม่ได้เมลสองฉบับ
 async function sendAlert(kind, data, onceKey = crypto.randomUUID()) {
   const c = config();
   if (!c) return { why: 'setup' };
-  const [subject, lines] = MAILS[kind](data);
+  if (!MAILS[kind]) return { why: 'setup' };
+  const [subject, lines] = MAILS[kind](data || {});
   const request = {
     method: 'POST',
     headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json', 'Idempotency-Key': onceKey },
@@ -105,4 +145,4 @@ async function sendAlert(kind, data, onceKey = crypto.randomUUID()) {
   return post(request);
 }
 
-module.exports = { alertStatus, sendAlert };
+module.exports = { alertStatus, sendAlert, deviceName };
