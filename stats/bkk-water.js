@@ -405,7 +405,7 @@
     if (map.isMoving()) { afterMove(function () { fitPopup(me); }); return; }
     var el = me.getElement(), ct = el && el.querySelector(".maplibregl-popup-content");
     if (!ct) return;
-    var b = safeBox(el.classList.contains("wt-popup-m")), h = Math.max(150, b.B - b.T - 22);
+    var mob = el.classList.contains("wt-popup-m"), b = safeBox(mob), h = Math.max(mob ? 110 : 150, b.B - b.T - 22);   // มือถือจอเตี้ย: ยอมให้เตี้ยลง ขอบบนกับปุ่ม × จะได้ไม่โดนตัด
     ct.style.maxHeight = (me._capH ? Math.min(h, me._capH) : h) + "px";
     var r = el.getBoundingClientRect(), dx = 0, dy = 0;
     if (r.top < b.T) dy = r.top - b.T; else if (r.bottom > b.B) dy = Math.min(r.bottom - b.B, r.top - b.T);
