@@ -21,7 +21,8 @@ const API = PAGE + '/api';
 const UA = 'ratthai-kaona election/sso.html (unofficial results mirror)';
 const CONCURRENCY = 8;
 const TTL = 3 * 60000;
-let memo = null, inflight = null, provCache = null;
+const ARCHIVED_TTL = 30 * 60000;
+let memo = null, archivedMemo = null, inflight = null, provCache = null;
 
 function get(url) {
   return new Promise((resolve, reject) => {
@@ -82,7 +83,11 @@ async function pool(items, n, fn) {
 /* opts.raw = true → คืน candidateId/มีรูปไหม ของต้นทางด้วย (ให้ sso-fetch.js ดาวน์โหลดรูป) — ไม่ส่งออกทาง API */
 async function build(opts) {
   opts = opts || {};
-  const [provs, nat] = await Promise.all([provinces(), getJSON('')]);
+  const nat = await getJSON('');
+  if (!nat || !Array.isArray(nat.employerCandidates) || !nat.employerCandidates.length || !Array.isArray(nat.employeeCandidates) || !nat.employeeCandidates.length) {
+    throw Object.assign(new Error('sso: live dashboard returned empty candidate data (election ended or unavailable)'), { code: 'SSO_EMPTY' });
+  }
+  const provs = await provinces();
   const E = nat.employerCandidates.map(c => candRow(c, 'e'));
   const I = nat.employeeCandidates.map(c => candRow(c, 'i'));
   const idxE = new Map(nat.employerCandidates.map((c, k) => [c.candidateId, k]));
@@ -91,7 +96,7 @@ async function build(opts) {
   const per = await pool(provs, CONCURRENCY, p => getJSON('&provinceCode=' + p.code));
   const out = {};
   provs.forEach((p, k) => {
-    const d = per[k];
+    const d = per[k] || {};
     const se = new Array(E.length).fill(0), si = new Array(I.length).fill(0);
     (d.employerCandidates || []).forEach(c => { const j = idxE.get(c.candidateId); if (j != null) se[j] = c.totalScore || 0; });
     (d.employeeCandidates || []).forEach(c => { const j = idxI.get(c.candidateId); if (j != null) si[j] = c.totalScore || 0; });
@@ -120,7 +125,27 @@ async function build(opts) {
 
 async function load() {
   if (memo && Date.now() - memo.at < TTL) return memo.body;
-  if (!inflight) inflight = build().then(body => { memo = { at: Date.now(), body }; return body; }).finally(() => { inflight = null; });
+  if (archivedMemo && Date.now() - archivedMemo.at < ARCHIVED_TTL) return archivedMemo.body;
+  if (!inflight) {
+    inflight = build()
+      .then(body => { memo = { at: Date.now(), body }; archivedMemo = null; return body; })
+      .catch(e => {
+        if (e && e.code === 'SSO_EMPTY') {
+          if (memo && Date.now() - memo.at < 6 * 3600000) return memo.body;
+          const body = {
+            ok: false,
+            live: false,
+            archived: true,
+            source: PAGE,
+            message: 'สำนักงานประกันสังคมไม่มีข้อมูลนับคะแนนสดในขณะนี้ — หน้าเว็บแสดงผลจากข้อมูลบันทึกใน sso-data.js',
+          };
+          archivedMemo = { at: Date.now(), body };
+          return body;
+        }
+        throw e;
+      })
+      .finally(() => { inflight = null; });
+  }
   try {
     return await inflight;
   } catch (e) {
@@ -135,7 +160,9 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
   try {
     const body = await load();
-    res.setHeader('Cache-Control', 'public, s-maxage=180, stale-while-revalidate=600');
+    res.setHeader('Cache-Control', body && body.archived
+      ? 'public, s-maxage=1800, stale-while-revalidate=3600'
+      : 'public, s-maxage=180, stale-while-revalidate=600');
     res.statusCode = 200;
     res.end(JSON.stringify(body));
   } catch (e) {

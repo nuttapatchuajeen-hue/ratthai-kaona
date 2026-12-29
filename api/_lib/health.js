@@ -24,12 +24,12 @@ const API_TARGETS = [
   { name: 'warn',      label: 'ประกาศเตือนภัย (ปภ./อุตุฯ)',       path: '/api/warn',                 cacheable: true,  method: 'GET' },
   { name: 'floodhub',  label: 'พยากรณ์น้ำท่วม (Flood Hub)',      path: '/api/floodhub',             cacheable: true,  method: 'GET' },
   { name: 'flights',   label: 'เรดาร์เที่ยวบิน (ADS-B)',         path: '/api/flights',              cacheable: true,  method: 'GET' },
-  { name: 'ships',     label: 'ตำแหน่งเรือเดินสมุทร (AIS)',       path: '/api/ships',                cacheable: true,  method: 'GET' },
-  { name: 'tle',       label: 'วงโคจรดาวเทียม (TLE)',            path: '/api/tle',                  cacheable: true,  method: 'GET' },
-  { name: 'traffic',   label: 'สภาพจราจร กทม.',                path: '/api/traffic',              cacheable: true,  method: 'GET' },
-  { name: 'opendata',  label: 'ชุดข้อมูลเปิด (data.go.th)',      path: '/api/opendata',             cacheable: true,  method: 'GET' },
+  { name: 'ships',     label: 'ตำแหน่งเรือเดินสมุทร (AIS · ปิดต้นทางแล้ว)', path: '/api/ships', cacheable: false, method: 'GET' },
+  { name: 'tle',       label: 'วงโคจรดาวเทียม (TLE · ISS)',      path: '/api/tle?ids=25544',        cacheable: false, method: 'GET' },
+  { name: 'traffic',   label: 'สภาพจราจร กทม. (TomTom Tile)',   path: '/api/traffic?k=flow&s=relative0-dark&z=13&x=6382&y=3778', cacheable: false, method: 'GET' },
+  { name: 'opendata',  label: 'ชุดข้อมูลเปิด (data.go.th · เบราว์เซอร์ดึงตรง)', path: '/api/opendata', cacheable: true, method: 'GET' },
   { name: 'slide',     label: 'ดินถล่ม / แจ้งเตือนลุ่มน้ำ',        path: '/api/slide',                cacheable: true,  method: 'GET' },
-  { name: 'sso',       label: 'ข้อมูลประกันสังคม',               path: '/api/sso',                  cacheable: false, method: 'GET' },
+  { name: 'sso',       label: 'ข้อมูลประกันสังคม (สปส. · บันทึกผลแล้ว)', path: '/api/sso',       cacheable: false, method: 'GET' },
   { name: 'yt-search', label: 'ค้นหาวิดีโอ (YouTube)',           path: '/api/yt-search?q=thai',     cacheable: false, method: 'GET' },
   { name: 'chat',      label: 'ผู้ช่วย AI (Gemini Endpoint)',     path: '/api/chat',                 cacheable: false, method: 'OPTIONS' },
 ];
@@ -45,7 +45,7 @@ async function probeOne(target, baseOrigin) {
       method: target.method || 'GET',
       headers: target.method === 'OPTIONS'
         ? { Origin: 'https://ratthai-kaona.vercel.app', 'Access-Control-Request-Method': 'POST' }
-        : { Accept: 'application/json', 'User-Agent': 'RatthaiKaona-HealthMonitor/1.0' },
+        : { Accept: 'application/json, image/*, */*;q=0.8', 'User-Agent': 'RatthaiKaona-HealthMonitor/1.0' },
       signal: AbortSignal.timeout(10000),
     });
     const latency = Date.now() - t0;
@@ -54,14 +54,19 @@ async function probeOne(target, baseOrigin) {
     let errorMsg = '';
 
     if (target.method !== 'OPTIONS') {
-      const txt = await r.text();
       if (!isOk) {
+        const txt = await r.text();
         errorMsg = cleanStr(txt, 180) || `HTTP ${r.status}`;
-      } else if (target.cacheable && txt.length > 2 && txt.length <= 800 * 1024) {
-        try {
-          const parsed = JSON.parse(txt);
-          if (parsed && typeof parsed === 'object' && !parsed.error) payload = parsed;
-        } catch (_) {}
+      } else if (target.cacheable) {
+        const txt = await r.text();
+        if (txt.length > 2 && txt.length <= 800 * 1024) {
+          try {
+            const parsed = JSON.parse(txt);
+            if (parsed && typeof parsed === 'object' && !parsed.error && parsed.ok !== false) payload = parsed;
+          } catch (_) {}
+        }
+      } else {
+        await r.arrayBuffer();
       }
     } else if (!isOk) {
       errorMsg = `HTTP ${r.status}`;

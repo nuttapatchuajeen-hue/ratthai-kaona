@@ -137,7 +137,9 @@ async function fetchFresh() {
   });
 
   if (count == null && !datasets.length && !orgs.length) {
-    throw Object.assign(new Error('data.go.th returned empty payload'), { upstream });
+    const errs = Object.values(upstream);
+    const cfBlocked = errs.length > 0 && errs.every((u) => u && u.status === 403 && /cloudflare/i.test(String(u.server || '')));
+    throw Object.assign(new Error('data.go.th returned empty payload'), { upstream, cfBlocked });
   }
 
   const body = {
@@ -229,6 +231,22 @@ module.exports = async (req, res) => {
       res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=1800');
       res.statusCode = 200;
       res.end(JSON.stringify(Object.assign({}, memo.body, { stale: true })));
+      return;
+    }
+    if (err && err.cfBlocked) {
+      // data.go.th (Cloudflare) จำกัดการเข้าถึงจากเซิร์ฟเวอร์ต่างประเทศ (เช่น Vercel sin1)
+      // หน้า stats/index.html ดึงตรงจากเบราว์เซอร์ผู้ชมผ่าน JSONP เป็นหลักอยู่แล้ว — แคช CDN 15 นาทีเพื่อให้กลับมาใช้ได้อัตโนมัติหากต้นทางปลดบล็อก
+      res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=1800');
+      res.statusCode = 200;
+      res.end(JSON.stringify({
+        ok: false,
+        blocked: true,
+        mode: 'browser-direct',
+        source: 'data.go.th',
+        error: 'data.go.th (Cloudflare) จำกัดการเข้าถึงจากเซิร์ฟเวอร์ต่างประเทศ — หน้าเว็บดึงข้อมูลตรงจากเบราว์เซอร์ผู้ชมแทน',
+        upstream: err.upstream || undefined,
+        region: process.env.VERCEL_REGION || undefined
+      }));
       return;
     }
     res.setHeader('Cache-Control', 'no-store');

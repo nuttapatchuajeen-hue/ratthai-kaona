@@ -43,7 +43,7 @@ const NEON_ONLY = new Set([
 
 const CACHEABLE_PROXIES = new Set([
   'air', 'dam', 'fuel', 'quake', 'thaiwater', 'warn',
-  'floodhub', 'flights', 'ships', 'tle', 'traffic', 'opendata', 'slide',
+  'floodhub', 'flights', 'opendata', 'slide',
 ]);
 
 const NEON_API_BASE = (process.env.NEON_API_BASE || 'https://br-proud-bird-bir1mvcs-ratthaiapi.compute.c-5.ap-southeast-1.aws.neon.tech').replace(/\/+$/, '');
