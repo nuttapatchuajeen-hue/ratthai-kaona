@@ -1,12 +1,13 @@
-/* election/world/build-gb-shapes.js — สร้างเส้นแบ่งเขตเลือกตั้ง 650 เขตของสหราชอาณาจักร → subgeo/gb.js
-   ใช้: node build-gb-shapes.js <โฟลเดอร์ geojson> [ไฟล์ผลลัพธ์]
+/* election/world/build-gb-shapes.js — สร้างเส้นแบ่งเขตเลือกตั้ง 650 เขตของสหราชอาณาจักร → subgeo/gb.js และเส้นขอบ 12 ภาค → geo/gb.js
+   ใช้: node build-gb-shapes.js <โฟลเดอร์ geojson>
    ไฟล์ต้นทาง = ONS Westminster_Parliamentary_Constituencies_July_2024_Boundaries_UK_BSC (Open Government Licence v3)
      https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Westminster_Parliamentary_Constituencies_July_2024_Boundaries_UK_BSC/FeatureServer/0/query
        ?where=1%3D1&outFields=PCON24CD,PCON24NM,LONG,LAT&outSR=4326&geometryPrecision=5&orderByFields=PCON24CD&f=geojson  (แบ่งดึงทีละ 130 ด้วย resultOffset)
    จับคู่กับ data/gb-2024.js ด้วยชื่อเขต · เส้นที่สองเขตใช้ร่วมกันลดจุดครั้งเดียว เขตที่ติดกันจึงไม่มีช่องว่าง
+   เส้นขอบภาคต่อจากเส้นเขตชุดเดียวกัน เปิดภาคไหนเส้นก็ชนกับภาคข้าง ๆ พอดี · แก้ใน geo/gb.js เฉพาะช่อง d กับเครดิต ที่เหลือ (ชื่อ จุดวางชื่อ กรอบซูม) คงเดิม
    ผลลัพธ์: EWORLD_SUBGEO.gb.regions['ภาค'] = [{ no, d: path, c: [x, y] จุดวางหมุด }] อ่านโดย renderRegionDistricts ใน world-engine.js */
 const fs = require('fs'), path = require('path');
-const OUT = process.argv[3] || path.join(__dirname, 'subgeo/gb.js');
+const OUT = path.join(__dirname, 'subgeo/gb.js'), GEO = path.join(__dirname, 'geo/gb.js');
 const win = {}; win.window = win;
 for (const f of ['world-geo.js', 'geo/gb.js', 'data/gb-2024.js']) new Function('window', fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/^\uFEFF/, ''))(win);
 const proj = Object.values(win).map(v => v && v.proj).find(Boolean);           // สูตรฉายเดียวกับแผนที่โลก
@@ -28,10 +29,16 @@ if (byName.size) throw new Error('มีรูปเขตที่ไม่ม�
 
 /* ---- 2) ตัดเส้นขอบเป็นท่อนที่จุดซึ่งเขตมาชนกัน แล้วลดจุดทีละท่อน (ท่อนเดียวกัน = ผลเดียวกันเสมอ) ---- */
 const id = p => p[0] + ',' + p[1];
+const edge = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const near = new Map();                                       // จุด → เพื่อนบ้านทั้งหมดจากทุกเขต เกิน 2 = จุดที่เส้นแยก
+const touch = new Map();                                      // จุด → ภาคที่ใช้จุดนี้
+const owners = new Map();                                     // เส้นย่อย → ภาคของเขตที่ใช้เส้นนี้ (1 = ชายฝั่ง, 2 = รอยต่อ)
+const at = (map, k, make) => map.get(k) || map.set(k, make()).get(k);
 for (const s of shapes) for (const r of s.rings) r.forEach((p, i) => {
-  const k = id(p), set = near.get(k) || near.set(k, new Set()).get(k);
-  set.add(id(r[(i + 1) % r.length])).add(id(r[(i + r.length - 1) % r.length]));
+  const k = id(p), next = id(r[(i + 1) % r.length]);
+  at(near, k, () => new Set()).add(next).add(id(r[(i + r.length - 1) % r.length]));
+  at(touch, k, () => new Set()).add(s.region);
+  at(owners, edge(k, next), () => []).push(s.region);
 });
 function rdp(pts, eps) {
   const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
@@ -49,12 +56,17 @@ function rdp(pts, eps) {
   return pts.filter((_, i) => keep[i]);
 }
 // ระยะคลาดเคลื่อนที่ยอมได้ต่อภาค (1 หน่วยแผนที่ ≈ 0.7 กม.): ลอนดอนเขตเล็กและซูมลึกกว่า จึงเก็บละเอียดกว่า · สกอตแลนด์ชายฝั่งยาวมาก จึงเก็บหยาบกว่า
+// เส้นที่สองภาคใช้ร่วมกันใช้ค่าละเอียดกว่าของสองฝั่ง ทั้งระยะคลาดเคลื่อนและทศนิยม
 const fine = region => region === 'LDN';
 const EPS = { LDN: .03, SCT: .18 };
-function simplifyRing(ring, region) {
-  const eps = EPS[region] || .09, n = ring.length;
+const COAST = 1;                                              // ชายฝั่งของเส้นขอบภาค (ไม่ต้องชนกับอะไร) เก็บหยาบกว่าเส้นเขต ไฟล์จะได้ไม่หนัก
+const put = p => Object.assign(project(p), { f: [...touch.get(id(p))].some(fine) ? 100 : 10 });
+const snap = p => p.map(v => Math.round(v * p.f) / p.f);
+// → ท่อนเส้นเรียงตามวง: pts = จุดที่ลดแล้ว, raw = จุดเต็ม, own = ภาคของเขตสองฝั่ง, from/to = จุดปลาย
+function ringArcs(ring) {
+  const n = ring.length;
   let start = ring.findIndex(p => near.get(id(p)).size > 2);
-  const lone = start < 0;                                     // เกาะที่ไม่ติดเขตไหน: แบ่งครึ่งที่จุดไกลสุดแทน
+  const lone = start < 0;                                     // วงที่ไม่มีจุดแยก (เกาะ): แบ่งครึ่งที่จุดไกลสุดแทน
   if (lone) start = 0;
   const pts = ring.slice(start).concat(ring.slice(0, start), [ring[start]]);
   const cuts = pts.map((p, i) => i).filter(i => i === 0 || i === n || (!lone && near.get(id(pts[i])).size > 2));
@@ -62,11 +74,12 @@ function simplifyRing(ring, region) {
   const out = [];
   for (let i = 1; i < cuts.length; i++) {
     let arc = pts.slice(cuts[i - 1], cuts[i] + 1);
-    const back = id(arc[0]) > id(arc[arc.length - 1]);        // ไล่ทางเดียวกันทั้งสองเขต ผลลดจุดจะตรงกัน
+    const from = id(arc[0]), to = id(arc[arc.length - 1]), own = owners.get(edge(from, id(arc[1])));
+    const back = from > to;                                   // ไล่ทางเดียวกันทั้งสองเขต ผลลดจุดจะตรงกัน
     if (back) arc = arc.reverse();
-    arc = rdp(arc.map(project), eps);
-    if (back) arc.reverse();
-    out.push(...arc.slice(0, -1));
+    const raw = arc.map(put), slim = rdp(raw, Math.min(...own.map(r => EPS[r] || .09))).map(snap);
+    if (back) { raw.reverse(); slim.reverse(); }
+    out.push({ from, to, own, raw, pts: slim });
   }
   return out;
 }
@@ -92,11 +105,13 @@ function pinPoint(rings, [x0, y0, x1, y1]) {
   return best;
 }
 
-/* ---- 4) เขียนไฟล์: path แบบพิกัดต่อเนื่อง (l dx dy) ---- */
-const regions = {}; let vertices = 0;
+/* ---- 4) เขียนเส้นเขต: path แบบพิกัดต่อเนื่อง (l dx dy) ---- */
+const regions = {}, edges = {}; let vertices = 0;
 for (const s of shapes) {
-  const f = fine(s.region) ? 100 : 10, tiny = fine(s.region) ? .02 : .5;
-  let rings = s.rings.map(r => simplifyRing(r, s.region).map(p => p.map(v => Math.round(v * f))))
+  const arcs = s.rings.map(ringArcs), tiny = fine(s.region) ? .02 : .5;
+  (edges[s.region] = edges[s.region] || []).push(...arcs.flat().filter(a => a.own.filter(r => r === s.region).length === 1));   // อีกฝั่งไม่ใช่เขตในภาคเดียวกัน = ขอบภาค
+  const f = s.rings.flat().some(p => [...touch.get(id(p))].some(fine)) ? 100 : 10;
+  let rings = arcs.map(r => r.flatMap(a => a.pts.slice(0, -1)).map(p => p.map(v => Math.round(v * f))))
     .map(r => r.filter((p, i) => { const q = r[(i + r.length - 1) % r.length]; return p[0] !== q[0] || p[1] !== q[1]; }))
     .filter(r => r.length > 2).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
   rings = rings.filter((r, i) => !i || Math.abs(area(r)) / f / f >= tiny);   // เกาะเล็กกว่าที่จอแสดงได้ ไม่เก็บ
@@ -119,3 +134,29 @@ ${Object.entries(regions).map(([k, v]) => k + ':[\n' + v.map(x => JSON.stringify
 }};
 `);
 console.log(`${path.basename(OUT)}: ${Object.values(regions).flat().length} เขต · ${vertices} จุด · ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
+
+/* ---- 5) เขียนเส้นขอบภาค: ต่อท่อนขอบเป็นวง รอยต่อภาคใช้จุดเดียวกับเส้นเขต ชายฝั่งลดจุดเพิ่ม ---- */
+const geo = win.EWORLD_COUNTRY_GEO.gb; let outline = 0;
+geo.subCredit = 'ONS Open Geography Portal';              // ที่มาแผนที่ท้ายแผง ขึ้นแทน mapCredit ของทุกปี
+for (const reg of geo.regions) {
+  const from = new Map();
+  for (const a of edges[reg.id]) at(from, a.from, () => []).push({ to: a.to, pts: a.own.length > 1 ? a.pts : rdp(a.raw, COAST).map(snap) });
+  const rings = [];
+  for (const k of from.keys()) while (from.get(k).length) {
+    const ring = [];
+    let a = from.get(k).pop(), end;
+    do { ring.push(...a.pts.slice(0, -1)); end = a.to; } while (end !== k && (a = from.get(end).pop()));
+    if (end !== k) throw new Error('เส้นขอบภาคต่อไม่ครบวง: ' + reg.id);
+    rings.push(ring.filter((p, i) => { const q = ring[(i + ring.length - 1) % ring.length]; return p[0] !== q[0] || p[1] !== q[1]; }));
+  }
+  rings.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
+  const keep = rings.filter((r, i) => !i || (r.length > 2 && Math.abs(area(r)) >= 4));   // เกาะเล็กกว่า 4 ตารางหน่วย (≈ 2 ตร.กม.) ไม่เก็บ
+  reg.d = keep.map(r => 'M' + r.map(p => p.join(',')).join('L') + 'Z').join('');
+  outline += keep.flat().length;
+}
+fs.writeFileSync(GEO, `/* world/geo/gb.js — เส้นขอบ 12 ภาค สหราชอาณาจักร · ช่อง d สร้างจาก build-gb-shapes.js (ต่อจากเส้นเขตใน subgeo/gb.js)
+   Source: Office for National Statistics licensed under the Open Government Licence v.3.0
+   Contains OS data © Crown copyright and database right 2024 */
+window.EWORLD_COUNTRY_GEO=window.EWORLD_COUNTRY_GEO||{};window.EWORLD_COUNTRY_GEO.gb=${JSON.stringify(geo)};
+`);
+console.log(`geo/gb.js: ${geo.regions.length} ภาค · ${outline} จุด · ${(fs.statSync(GEO).size / 1024).toFixed(0)} KB`);

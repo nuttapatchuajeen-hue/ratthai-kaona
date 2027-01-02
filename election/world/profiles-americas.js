@@ -75,7 +75,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Bukele is highly popular for his crackdown on criminal gangs. Nuevas Ideas controls both the executive and the legislature.'
   },
   '558': {
-    cont: 'americas', subTh: 'อเมริกากลาง', subEn: 'Central America', gov: 'pres', flag: '../stats/flags/ni.svg', hasMap: true,
+    cont: 'americas', subTh: 'อเมริกากลาง', subEn: 'Central America', gov: 'pres', flag: '../stats/flags/ni.svg', hasMap: 'ni',
     govDetailTh: 'สาธารณรัฐประธานาธิบดีร่วม (แก้รัฐธรรมนูญปี 2025 ตั้งระบบประธานาธิบดีร่วม · รวมศูนย์อำนาจ)', govDetailEn: 'Republic with co-presidents (created by a 2025 constitutional reform · centralised power)',
     headState: 'ประธานาธิบดีร่วม ดาเนียล ออร์เตกา และ โรซาริโอ มูรีโย', headStateEn: 'Co-Presidents Daniel Ortega and Rosario Murillo',
     headGov: 'ประธานาธิบดีร่วม ดาเนียล ออร์เตกา และ โรซาริโอ มูรีโย', headGovEn: 'Co-Presidents Daniel Ortega and Rosario Murillo',
@@ -122,7 +122,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The US launched airstrikes on Havana Harbor on 28 Dec 2026, after a fuel blockade of almost a year. As of 31 Dec 2026 the same government is still in power and says it will not surrender.'
   },
   '332': {
-    cont: 'americas', subTh: 'แคริบเบียน', subEn: 'Caribbean', gov: 'transition',
+    cont: 'americas', subTh: 'แคริบเบียน', subEn: 'Caribbean', gov: 'transition', hasMap: 'ht', flag: '../stats/flags/ht.svg', mapTh: 'เปิดแผนที่ 10 จังหวัด (42 อำเภอ)', mapEn: 'Open map of 10 departments (42 arrondissements)',
     flag: '../stats/flags/ht.svg',
     govDetailTh: 'รัฐบาลเปลี่ยนผ่านในภาวะวิกฤตความมั่นคง (ตำแหน่ง ปธน. ว่าง · ไม่มีสภาตั้งแต่ 2023)', govDetailEn: 'Transitional government in a security crisis (presidency vacant · no parliament since 2023)',
     headState: 'ตำแหน่งประธานาธิบดีว่าง (คณะรัฐมนตรีบริหารชั่วคราว)', headStateEn: 'Presidency vacant (the cabinet is governing for now)',

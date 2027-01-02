@@ -560,7 +560,7 @@
 
   window.EWORLD_SPECIAL = {
     ids, has, group, tag, nameEn, icon: id => icon(group(id)), match,
-    legendHTML, tipHTML, statusHTML, moreHTML,
+    legendHTML, tipHTML, statusHTML, moreHTML, detailsHTML: id => (C[id] ? moreHTML(id) : ''),
     pin, movePin, onScale,
     chip: () => pick(`ระบอบพิเศษ (${ids.length})`, `Special status (${ids.length})`),
     groups: () => Object.keys(G).map(g => ({ key: g, title: pick(G[g].th, G[g].en), ids: ids.filter(id => C[id].g === g) })).filter(x => x.ids.length)

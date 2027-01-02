@@ -186,7 +186,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'A federation of 9 states, and the first EU country to let people vote in national elections from the age of 16.'
   },
   '492': {
-    cont: 'europe', subTh: 'ยุโรปตะวันตก', subEn: 'Western Europe', gov: 'parl_mon', flag: '../stats/flags/mc.svg', hasMap: true,
+    cont: 'europe', subTh: 'ยุโรปตะวันตก', subEn: 'Western Europe', gov: 'parl_mon', flag: '../stats/flags/mc.svg', hasMap: 'mc',
     govDetailTh: 'ราชรัฐราชาธิปไตยภายใต้รัฐธรรมนูญแบบกึ่งอำนาจนำ (เจ้าชายมีอำนาจบริหารร่วมกับรัฐมนตรีแห่งรัฐ)', govDetailEn: 'Principality, a semi-constitutional monarchy (the prince shares executive power with the minister of state)',
     headState: 'เจ้าชายอัลแบร์ที่ 2 แห่งโมนาโก', headStateEn: 'Prince Albert II of Monaco',
     headGov: 'รัฐมนตรีแห่งรัฐ คริสตอฟ มีร์มองด์', headGovEn: 'Minister of State Christophe Mirmand',
@@ -279,7 +279,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The only country whose 2 joint heads of state are foreign office-holders: a Spanish bishop and the French president. Executive power belongs to the prime minister.'
   },
   '674': {
-    cont: 'europe', subTh: 'ยุโรปใต้', subEn: 'Southern Europe', gov: 'parl_rep', flag: '../stats/flags/sm.svg', hasMap: true,
+    cont: 'europe', subTh: 'ยุโรปใต้', subEn: 'Southern Europe', gov: 'parl_rep', flag: '../stats/flags/sm.svg', hasMap: 'sm',
     govDetailTh: 'สาธารณรัฐระบบรัฐสภาเก่าแก่ที่สุดในโลก (ประมุขร่วม 2 คนหมุนเวียนทุก 6 เดือน)', govDetailEn: 'The world\'s oldest parliamentary republic (2 heads of state, replaced every 6 months)',
     headState: 'ผู้สำเร็จราชการร่วม 2 คน (Captains Regent · เปลี่ยนทุก เม.ย. และ ต.ค.)', headStateEn: '2 Captains Regent (change every April and October)',
     headGov: 'สภาแห่งรัฐ (Congress of State)', headGovEn: 'Congress of State',
@@ -472,7 +472,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Bulgaria voted for parliament again and again in 2021–2026, before former president Rumen Radev moved into parliamentary politics.'
   },
   '112': {
-    cont: 'europe', subTh: 'ยุโรปตะวันออก', subEn: 'Eastern Europe', gov: 'semi_pres', flag: '../stats/flags/by.svg', hasMap: true,
+    cont: 'europe', subTh: 'ยุโรปตะวันออก', subEn: 'Eastern Europe', gov: 'semi_pres', flag: '../stats/flags/by.svg', hasMap: 'by',
     govDetailTh: 'สาธารณรัฐประธานาธิบดีรวมศูนย์อำนาจเบ็ดเสร็จ (ครองอำนาจต่อเนื่องตั้งแต่ 1994)', govDetailEn: 'Authoritarian presidential republic (same ruler since 1994)',
     headState: 'ประธานาธิบดี อเล็กซานเดอร์ ลูกาเชนโก', headStateEn: 'President Alexander Lukashenko',
     headGov: 'ประธานาธิบดี อเล็กซานเดอร์ ลูกาเชนโก (ควบประธานสมัชชาประชาชนฯ)', headGovEn: 'President Alexander Lukashenko (also chairs the All-Belarusian People\'s Assembly)',

@@ -170,7 +170,8 @@ window.EWORLD_REGISTRY = {
       { id: '2015', label: '2015', dateTh: '7 พ.ค. 2015 · สภาสามัญชน 650 เขต', dateEn: '7 May 2015 · House of Commons', subTh: 'Con 330 · Labour 232 · SNP 56 · LD 8', subEn: 'Con 330 · Labour 232 · SNP 56 · LD 8' }
     ],
     defaultYear: '2024', geoSrc: 'world/geo/gb.js', dataSrc: y => 'world/data/gb-' + y + '.js',
-    candSrc: y => 'world/data/gb-' + y + '-cand.js'  // ผู้สมัครทุกคนรายเขต โหลดตอนกดกางการ์ดเขต
+    candSrc: y => 'world/data/gb-' + y + '-cand.js',  // ผู้สมัครทุกคนรายเขต โหลดตอนกดกางการ์ดเขต
+    namePins: true  // เลข no เป็นแค่ลำดับตัวอักษรในภาค ไม่ใช่เลขเขตจริง → บนแผนที่ใช้ชื่อเขตแทนเลข
   },
   fr: {
     id: 'fr', worldId: '250', iso2: 'fr', asia: false, flag: '../stats/flags/fr.svg',

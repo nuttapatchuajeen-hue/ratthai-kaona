@@ -331,25 +331,35 @@
     return out;
   }
 
-  /* ---- สร้างการ์ดละเอียดอัตโนมัติสำหรับ 13 ประเทศพรรคเดียว / กองทัพคุมอำนาจ ---- */
+  /* ---- สร้างการ์ดละเอียดอัตโนมัติสำหรับประเทศระบอบพิเศษ/พรรคเดียว/กองทัพ (29 ประเทศใน regimes.js) ---- */
+  const REGIME_META = {
+    one_party: { th: 'พรรคเดียว', en: 'One-party state', c1: '#EF4444', c2: '#D97706' },
+    military: { th: 'กองทัพคุมอำนาจ', en: 'Military in power', c1: '#8A9452', c2: '#D97706' },
+    monarchy: { th: 'สมบูรณาญาสิทธิ์', en: 'Ruling monarchy', c1: '#B45309', c2: '#D97706' },
+    theocracy: { th: 'รัฐศาสนา', en: 'Theocracy', c1: '#7E22CE', c2: '#A855F7' },
+    transition: { th: 'เปลี่ยนผ่าน/สงคราม', en: 'Transition or war', c1: '#A81982', c2: '#D946EF' }
+  };
   function fromRegime(wid, entry, prof) {
     const m = window.EWORLD_REGIME && window.EWORLD_REGIME.meta && window.EWORLD_REGIME.meta(entry.id);
     if (!m) return null;
-    const cols = ['#EF4444', '#64748B', '#F59E0B', '#94A3B8'];
+    const rm = REGIME_META[m.regime] || REGIME_META.one_party;
+    const cols = [rm.c1, '#64748B', '#F59E0B', '#94A3B8'];
     const seats = m.seats ? {
       t: m.seats.th, tEn: m.seats.en, top: 6,
-      parties: m.seats.parts.map((pt, i) => [pt[1], pt[2], pt[0] === 1 ? (m.regime === 'military' ? '#8A9452' : '#EF4444') : pt[0] === 2 ? '#D97706' : cols[i % cols.length], pt[3]]),
+      parties: m.seats.parts.map((pt, i) => [pt[1], pt[2], pt[0] === 1 ? rm.c1 : pt[0] === 2 ? rm.c2 : cols[i % cols.length], pt[3]]),
       note: m.seats.asTh || '', noteEn: m.seats.asEn || ''
     } : null;
-    const facts = [
+    const facts = [];
+    if (m.tagTh) facts.push({ k: 'สถานะการเลือกตั้ง', kEn: 'Electoral status', v: m.tagTh, vEn: m.tagEn || m.tagTh });
+    facts.push(
       { k: 'เหตุผลที่ไม่มีผลเลือกตั้งรายจังหวัด', kEn: 'Why no competitive map', v: m.whyTh, vEn: m.whyEn },
       { k: 'เขตการปกครองบนแผนที่', kEn: 'Mapped subdivisions', v: `${m.n} ${m.unitTh}`, vEn: `${m.n} ${m.unitEn}` }
-    ];
+    );
     if (m.borderTh) facts.push({ k: 'หมายเหตุเขตแดน', kEn: 'Map note', v: m.borderTh, vEn: m.borderEn || m.borderTh });
     return {
-      asOf: '2026', asOfEn: '2026',
+      asOf: '2026–2027', asOfEn: '2026–2027',
       seats,
-      system: { t: 'โครงสร้างอำนาจและการปกครอง', tEn: 'Power structure & governance', sub: m.regime === 'military' ? 'กองทัพคุมอำนาจ' : 'พรรคเดียว', subEn: m.regime === 'military' ? 'Military rule' : 'One-party state', facts },
+      system: { t: 'โครงสร้างอำนาจและการปกครอง', tEn: 'Power structure & governance', sub: rm.th, subEn: rm.en, facts },
       sources: (m.src || []).map(s => ({ t: s[0], tEn: s[1], href: s[2] }))
     };
   }

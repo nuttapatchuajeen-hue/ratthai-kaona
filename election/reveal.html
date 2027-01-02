@@ -76,6 +76,7 @@ body{
 .card .nme{font-size:1rem;font-weight:500;line-height:1.35;margin:3px 0 7px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .pty{display:flex;align-items:center;gap:6px;font-size:.78rem;color:#cfe0f7}
+.wlogo{display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:#fff;flex:0 0 auto;font-family:Kanit,sans-serif;font-weight:700;line-height:1}
 .card .vt{font-size:.72rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
 .emptybox{color:var(--muted);font-size:.9rem;text-align:center;line-height:1.9;max-width:520px}
 
@@ -172,6 +173,52 @@ body #md-rep-fab{left:20px;right:auto;bottom:calc(var(--dockh,96px) + 12px)}
   #cyber-bgm-slot.bgm-side-r:not(.is-dragging){right:12px!important;left:auto!important}
   body #md-rep-fab{left:auto;right:18px;bottom:calc(var(--dockh,200px) + 19px)}   /* แถวเดียวกับปุ่มเพลง ชิดขวา */
 }
+
+/* ---------- ตัวเลือกประเทศ & ปี สำหรับโหมดโลก (?country=<code>) ---------- */
+.bar{position:relative}
+.bar .bmaj{position:absolute;top:-1px;bottom:-1px;width:2px;background:rgba(255,204,77,.85);pointer-events:none}
+.trow.won-maj .n{color:var(--gold)}
+.wrev-pick{position:fixed;top:calc(14px + var(--mourn-h,0px));right:14px;z-index:59;display:inline-flex;align-items:center;gap:8px;
+  font-family:Kanit,sans-serif;font-size:.84rem;color:var(--ink);background:rgba(22,36,60,.94);
+  border:1px solid var(--line);border-radius:14px;padding:8px 13px;cursor:pointer;
+  box-shadow:0 12px 30px -14px rgba(0,0,0,.9);transition:border-color .14s}
+.wrev-pick:hover{border-color:var(--gold)}
+.wrev-pick img{width:20px;height:14px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.wrev-pick small{color:var(--gold);font-weight:500;margin-left:3px}
+.wrev-veil{position:fixed;inset:0;z-index:68;background:rgba(4,9,18,.55);opacity:0;pointer-events:none;transition:opacity .16s}
+.wrev-veil.open{opacity:1;pointer-events:auto}
+.wrev-pop{position:fixed;top:calc(62px + var(--mourn-h,0px));right:14px;z-index:70;width:min(340px,calc(100vw - 24px));
+  max-height:min(72vh,540px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 22px 50px -16px rgba(0,0,0,.9);padding:12px;gap:8px;
+  opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;transition:opacity .16s,transform .16s}
+.wrev-pop.open{opacity:1;transform:none;pointer-events:auto}
+.wrev-phead{display:flex;align-items:center;justify-content:space-between;font-size:.76rem;color:var(--muted)}
+.wrev-thlink,.wrev-an{color:var(--gold);text-decoration:none;font-size:.74rem;font-weight:500}
+.wrev-thlink:hover,.wrev-an:hover{text-decoration:underline}
+.wrev-yrs{background:rgba(11,20,35,.7);border:1px solid var(--line);border-radius:11px;padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+.wrev-cur{display:flex;align-items:center;gap:7px;font-size:.86rem}
+.wrev-cur img{width:20px;height:14px;border-radius:3px;object-fit:cover}
+.wrev-cur .wrev-an{margin-left:auto}
+.wrev-yrow{display:flex;flex-wrap:wrap;gap:5px}
+.wrev-yb{font-family:inherit;font-size:.74rem;color:var(--ink);background:#16243c;border:1px solid var(--line);border-radius:8px;padding:4px 9px;cursor:pointer}
+.wrev-yb:hover{border-color:var(--gold)}
+.wrev-yb.on{background:var(--gold);border-color:var(--gold);color:#20180a;font-weight:600}
+.wrev-q{width:100%;font-family:inherit;font-size:.82rem;color:var(--ink);background:#0c1627;border:1px solid var(--line);border-radius:10px;padding:8px 10px;outline:none}
+.wrev-q:focus{border-color:var(--gold)}
+.wrev-list{overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:2px}
+.wrev-ci{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-family:inherit;font-size:.82rem;color:var(--ink);
+  background:transparent;border:1px solid transparent;border-radius:9px;padding:6px 8px;cursor:pointer}
+.wrev-ci:hover{background:#182a45}
+.wrev-ci.on{background:rgba(255,204,77,.14);border-color:rgba(255,204,77,.45)}
+.wrev-ci img,.wrev-fph{width:20px;height:14px;border-radius:3px;object-fit:cover;flex:0 0 auto;background:#1e3050}
+.wrev-cn{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.wrev-cn small{font-size:.68rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrev-cy{margin-left:auto;font-size:.7rem;color:var(--muted);white-space:nowrap}
+@media(max-width:860px){
+  .wrev-pick{right:10px;padding:7px 10px;font-size:.78rem}
+  .wrev-pop{left:10px;right:10px;width:auto}
+}
+
 @media(max-width:560px){
   /* การ์ดเตี้ยลงนิด → ชุดละ 8 ใบ (2×4) พอดีจอ 375×812 เหนือปุ่มเพลงและแถบควบคุม */
   .card{padding:8px 10px}
@@ -222,7 +269,7 @@ body #md-rep-fab{left:20px;right:auto;bottom:calc(var(--dockh,96px) + 12px)}
     <button class="ctl pri" id="bPlay" type="button"><svg class="mdico"><use href="#i-play"></use></svg> เริ่ม</button>
     <button class="ctl" id="bSkip" type="button"><svg class="mdico"><use href="#i-skip-forward"></use></svg> ข้ามไปท้าย</button>
     <button class="ctl" id="bReset" type="button">↺ เริ่มใหม่</button>
-    <span class="sp">ชุดละ <input id="rBatch" type="range" min="5" max="10" value="8"><b id="vBatch">8</b> คน</span>
+    <span class="sp">ชุดละ <input id="rBatch" type="range" min="4" max="10" value="8"><b id="vBatch">8</b> คน</span>
     <span class="sp">จังหวะ <input id="rSpeed" type="range" min="60" max="260" step="10" value="150"><b id="vSpeed">1.5</b>วิ</span>
     <span class="grow"></span>
     <button class="ctl" id="bSound" type="button"><svg class="mdico"><use href="#i-volume-x"></use></svg> เปิดเสียง</button>
@@ -237,13 +284,27 @@ body #md-rep-fab{left:20px;right:auto;bottom:calc(var(--dockh,96px) + 12px)}
      ต้องเป็น <script> ธรรมดา ห้าม defer/async
      timeline-data.js = ข้อมูลรายครั้งครบ 2476–2569 (นายกฯ · ผู้มาใช้สิทธิ · พรรคชนะ · หมายเหตุ)
        ใช้ตัวนี้แทน standings-<ปี>.js เพราะ standings ของปีใหม่ไม่มี eyInfo               -->
-<script>window.EYEARSET = 'year';</script>
-<script src="year-switch.js"></script>
-<script src="timeline-data.js"></script>
+<script>
+(function () {
+  var sp = new URLSearchParams(location.search);
+  var isW = !!(sp.get('country') || sp.get('world') === '1');
+  window.__REVEAL_WORLD__ = isW;
+  if (isW) {
+    document.write('<script src="world/registry.js"><\/script>');
+    document.write('<script src="world/world-media.js"><\/script>');
+    document.write('<script src="world/world-reveal.js"><\/script>');
+  } else {
+    window.EYEARSET = 'year';
+    document.write('<script src="year-switch.js"><\/script>');
+    document.write('<script src="timeline-data.js"><\/script>');
+  }
+})();
+</script>
 
 <script>
 (function () {
   'use strict';
+  if (window.__REVEAL_WORLD__) return;
   var D = window.DATA || {}, YI = window.EYEARINFO || {};
   var PM = D.partyMeta || {};
   var ZONE = (D.zone || []).slice();

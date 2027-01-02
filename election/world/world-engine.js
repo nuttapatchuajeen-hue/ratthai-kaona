@@ -127,16 +127,33 @@
   let isTransitioning = false;
   let transTimer = 0;
 
-  // ชั้นขอบเขตเลือกตั้งระดับเขต (subgeo) + หมุดหมายเลขเขต (.mk) สำหรับฝั่งโลก
+  // ชั้นขอบเขตระดับอำเภอ/เทศบาล (ADM2) + ขอบเขตเลือกตั้งระดับเขต (subgeo) + หมุดหมายเลขเขต (.mk)
+  const wcAdm2G = document.createElementNS(NS, 'g');
+  wcAdm2G.setAttribute('class', 'wc-adm2-g');
   const wcSubG = document.createElementNS(NS, 'g');
   wcSubG.setAttribute('class', 'wc-sub-g');
+  const wcAdm2LabelG = document.createElementNS(NS, 'g');
+  wcAdm2LabelG.setAttribute('class', 'wc-adm2-label-g');
   const wcMkG = document.createElementNS(NS, 'g');
   wcMkG.setAttribute('class', 'wc-mkg');
   if (E.wcG && E.wcG.parentNode) {
+    E.wcG.parentNode.insertBefore(wcAdm2G, E.wcLabelG || E.wcG.nextSibling);
     E.wcG.parentNode.insertBefore(wcSubG, E.wcLabelG || E.wcG.nextSibling);
-    E.wcG.parentNode.insertBefore(wcMkG, (E.wcLabelG && E.wcLabelG.nextSibling) || wcSubG.nextSibling);
+    E.wcG.parentNode.insertBefore(wcAdm2LabelG, (E.wcLabelG && E.wcLabelG.nextSibling) || wcSubG.nextSibling);
+    E.wcG.parentNode.insertBefore(wcMkG, wcAdm2LabelG.nextSibling);
   }
+  let wcAdm2CountryOn = false;
+  let wcAdm2RegionPref = false;
+  let wcAdm2RenderSeq = 0;
+  let wcAdm2LabelEls = [];
+  let lastAdm2LabelScale = -1;
+  let wcAdm2SavedFill = null;
+  let wcAdm2HiddenLabel = null;
+  let wcAdm2FlashTimer = 0;
+  let wcAdm2FlashEls = [];
+  let wcAdm2PendingFlashId = null;
   let wcFitScale = 1;
+  const MAX_ZOOM = E.getMaxZoom ? E.getMaxZoom() : 40;   // เพดานซูมปกติของหน้า
   let wcActiveMkData = [];
   let wcSavedFill = null;
   let wcHiddenLabel = null;
@@ -320,6 +337,8 @@
       loadScript('world/world-stats.js').catch(() => null),
       loadScript('world/world-history.js').catch(() => null),
       loadScript('world/subgeo/index.js').catch(() => null),
+      loadScript('world/adm2/index.js').catch(() => null),
+      loadScript('world/world-media.js').catch(() => null),
       loadScript('world/profiles-asia.js').catch(() => null),
       loadScript('world/profiles-europe.js').catch(() => null),
       loadScript('world/profiles-americas.js').catch(() => null),
@@ -645,9 +664,25 @@
     syncMkToggle();
   }
 
+  // ประเทศที่ใช้ชื่อเขตแทนเลข: คำและตัวอักษรบนปุ่มซ่อน/แสดงหมุดต้องตรงกับที่เห็น ออกจากประเทศนั้นแล้วคืนค่าเดิม
+  function labelMkToggle(mkBtn) {
+    const on = mode === 'country' && usesNamePins(), num = mkBtn.querySelector('.num');
+    if (on === ('wTitle' in mkBtn.dataset)) return;
+    if (on) {
+      mkBtn.dataset.wTitle = mkBtn.title;
+      mkBtn.dataset.wAria = mkBtn.getAttribute('aria-label') || '';
+    }
+    const lab = EN ? 'Hide/Show Constituency Names' : 'ซ่อน/แสดงชื่อเขต';
+    mkBtn.title = on ? lab : mkBtn.dataset.wTitle;
+    mkBtn.setAttribute('aria-label', on ? lab : mkBtn.dataset.wAria);
+    if (num) num.textContent = on ? 'A' : '1';
+    if (!on) { delete mkBtn.dataset.wTitle; delete mkBtn.dataset.wAria; }
+  }
+
   function syncMkToggle() {
     const mkBtn = document.getElementById('mktoggle');
     if (!mkBtn) return;
+    labelMkToggle(mkBtn);
     if (mode === 'th') {
       if ('wHide' in mkBtn.dataset) {
         mkBtn.style.display = mkBtn.dataset.wHide;
@@ -775,7 +810,7 @@
     if (!c || !prof) return;
     activeProfileId = wid;
     const gov = GOVS[prof.gov] || { th: prof.gov, shortTh: prof.gov, en: prof.gov, color: '#64748B' };
-    const lit = prof.hasMap ? REG[prof.hasMap] : null;
+    const lit = (typeof prof.hasMap === 'string' && REG[prof.hasMap]) || litByWorldId[wid] || null;
     const flagSrc = c.id === '764' ? TH_FLAG_SVG : (prof.flag || (lit && lit.flag) || '');
     const title = EN ? enOf(c) : c.th;
     const sub = EN ? prof.subEn : `${enOf(c)} · ${prof.subTh}`;
@@ -797,6 +832,7 @@
           ${flagSrc ? `<img src="${flagSrc}" alt="">` : ''}
           <div class="ptit">${esc(title)}<small>${esc(sub)}</small></div>
         </div>
+        ${window.EWORLD_MEDIA ? window.EWORLD_MEDIA.leaderCardHTML(wid, EN) : ''}
         ${spc ? SPC.statusHTML(wid) : ''}
         ${hasRich ? ctaHTML + `<div class="wcd-links" id="wcdLinks"${det ? ' style="min-height:50px"' : ''}></div>` : ''}
         <div class="wc-profgrid">
@@ -1235,8 +1271,9 @@
         const c = worldCountryById[wid];
         const p = PROFS[wid];
         if (!c || !p) return;
-        if (worldViewMode === 'election' && p.hasMap) {
-          openCountry(p.hasMap);
+        const mapCode = (typeof p.hasMap === 'string' && REG[p.hasMap]) ? p.hasMap : (litByWorldId[wid] && litByWorldId[wid].id);
+        if (worldViewMode === 'election' && mapCode) {
+          openCountry(mapCode);
           return;
         }
         pingCountry(wid);
@@ -1268,6 +1305,10 @@
 
   function clearCountryLayer() {
     clearWcDistricts();
+    clearWcAdm2();
+    wcAdm2CountryOn = false;
+    wcAdm2RegionPref = false;
+    wcAdm2PendingFlashId = null;
     if (activeCode && REG[activeCode]) {
       const wp = worldPathMap[REG[activeCode].worldId];
       if (wp) wp.classList.remove('wc-covered');
@@ -1363,7 +1404,11 @@
       if (wp) wp.classList.add('wc-covered');
 
       clearWcDistricts();
+      clearWcAdm2();
       syncMkToggle();
+      if (!sameCountry && geo.regions.length === 1 && !geo.sub && hasAdm2Index(code)) {
+        wcAdm2CountryOn = true;
+      }
       if (!sameCountry || !Object.keys(regionPathEls).length) {
         drawCountryGeo(entry, geo, data);
       } else {
@@ -1374,9 +1419,10 @@
         const regObj = geo.regions.find(r => r.id === activeRegion);
         if (regObj) wcFitScale = computeFit(regObj.bb, E.isMobile() ? 0.56 : 0.72).s;
         renderRegionDetail(activeRegion);
-        renderRegionDistricts(activeRegion);
+        applyRegionLayers(activeRegion);
       } else {
         renderCountryList('');
+        if (wcAdm2CountryOn && hasAdm2Index(code)) renderCountryAdm2();
       }
       updateCountryLabels(true);
     }).catch(err => {
@@ -1602,6 +1648,10 @@
   function recolorCountryGeo(data) {
     Object.entries(regionPathEls).forEach(([id, p]) => {
       const st = data.regionStats[id];
+      p.setAttribute('fill', st ? pColor(data, st.winner) : '#CBD5E1');
+    });
+    wcAdm2G.querySelectorAll('.wcadm2:not(.wc-adm2-all)').forEach(p => {
+      const st = data.regionStats[p.dataset.reg];
       p.setAttribute('fill', st ? pColor(data, st.winner) : '#CBD5E1');
     });
   }
@@ -2022,7 +2072,7 @@
         : (isEV ? (s.pct != null ? `${s.pct}%` : '') : (s.smd != null ? `(${s.smd}+${s.pr})` : (s.pct != null ? `${s.pct}%` : '')));
       const canPick = isSeats && (s.total || 0) > 0;
       return `<div class="wc-natitem${canPick ? ' coal-pick' : ''}${coalitionSet.has(s.code) ? ' coal-on' : ''}"${canPick ? ` data-coal="${esc(s.code)}"` : ''}>
-        <span class="sw" style="background:${pColor(data, s.code)}"></span>
+        ${window.EWORLD_MEDIA ? window.EWORLD_MEDIA.partyBadgeHTML(activeCode, s.code, pColor(data, s.code), 16) : `<span class="sw" style="background:${pColor(data, s.code)}"></span>`}
         <span class="nm" title="${esc(pName(data, s.code))}">${esc(isEV || isVotes ? pName(data, s.code) : pCodeShort(data, s.code))}</span>
         <span class="val">${val}</span>
         ${sub ? `<span class="dl">${sub}</span>` : ''}
@@ -2047,7 +2097,13 @@
       });
       flipInfo = `<span class="wc-flipnote">${EN ? `Flipped ${fl}/${tot} vs ${prevCompareData.year}` : `พลิกสี ${fl}/${tot} พื้นที่ เทียบปี ${prevCompareData.year}`}</span>`;
     }
-    const flipBtn = prevY ? `<div class="wc-natacts"><button type="button" class="wc-flipbtn${comparePrev ? ' on' : ''}">${comparePrev ? (EN ? `Showing flips vs ${prevY}` : `กำลังแสดงพื้นที่พลิกสีเทียบปี ${prevY}`) : (EN ? `Compare flips vs ${prevY}` : `เทียบปี ${prevY} (พลิกสี)`)}</button>${flipInfo}</div>` : '';
+    const revHref = activeCode ? `reveal.html?country=${encodeURIComponent(activeCode)}&cy=${encodeURIComponent(data.year)}` : '';
+    const anHref = activeCode ? `world-analytics.html?country=${encodeURIComponent(activeCode)}&cy=${encodeURIComponent(data.year)}` : '';
+    const flipBtn = `<div class="wc-natacts">` +
+      (prevY ? `<button type="button" class="wc-flipbtn${comparePrev ? ' on' : ''}">${comparePrev ? (EN ? `Showing flips vs ${prevY}` : `กำลังแสดงพื้นที่พลิกสีเทียบปี ${prevY}`) : (EN ? `Compare flips vs ${prevY}` : `เทียบปี ${prevY} (พลิกสี)`)}</button>` : '') +
+      (revHref ? `<a class="wc-flipbtn wc-natlink" href="${revHref}">▶ ${EN ? 'Reveal' : 'ไล่เผยผล'}</a>` : '') +
+      (anHref ? `<a class="wc-flipbtn wc-natlink" href="${anHref}">${EN ? 'Full Analytics ↗' : 'วิเคราะห์เต็มจอ ↗'}</a>` : '') +
+      flipInfo + `</div>`;
     return `<div class="wc-natbox">
       <div class="wc-nathd">${hdLeft}<span>${hdRight}</span></div>
       ${hemi}
@@ -2097,6 +2153,25 @@
         html += `<div class="list-head">${EN ? (curData.distUnitEn ? 'Matching constituencies' : 'Elected MPs (SMD)') : 'ส.ส. เขตที่ตรงคำค้น'} <span class="cnt">${distHits.length}</span></div>`;
         html += distHits.slice(0, 60).map(d => districtCardHTML(d, true)).join('');
       }
+      const admLoaded = window.EWORLD_ADM2 && window.EWORLD_ADM2[activeCode];
+      if (admLoaded && admLoaded.byReg) {
+        const admHits = [];
+        for (const [rid, arr] of Object.entries(admLoaded.byReg)) {
+          const rObj = curGeo.regions.find(r => r.id === rid);
+          for (const it of arr) {
+            if (it.n.toLowerCase().includes(query)) admHits.push({ it, rid, rObj });
+          }
+        }
+        if (admHits.length) {
+          html += `<div class="list-head">${EN ? admLoaded.uEn : admLoaded.uTh} <span class="cnt">${admHits.length}</span></div>`;
+          html += admHits.slice(0, 35).map(({ it, rid, rObj }) => {
+            const st = curData.regionStats[rid];
+            const col = st ? pColor(curData, st.winner) : '#94A3B8';
+            const rLabel = rObj ? (EN ? rObj.en : rObj.th) : rid;
+            return `<div class="prow wc-adm2-hit" data-reg="${esc(rid)}" data-adm2="${it.i}"><span class="dot" style="background:${col}"></span><span class="pn">${esc(it.n)}<small>${esc(rLabel)}</small></span>${ARR_SVG}</div>`;
+          }).join('');
+        }
+      }
       if (!html) html = `<div class="empty">${EN ? 'No matching region or candidate' : 'ไม่พบพื้นที่หรือรายชื่อที่ตรงคำค้น'}</div>`;
       wcScroll.innerHTML = html;
       bindCountryListEvents();
@@ -2106,6 +2181,7 @@
     const isRg = curData.metric === 'regime';
     wcScroll.innerHTML = (isRg ? RGM.summaryHTML(activeCode) : nationalSummaryHTML(curData)) +
       (isRg ? '' : countryTimelineHTML(activeCode)) +
+      adm2CountryBarHTML(activeCode, unitTh, unitEn) +
       `<div class="list-head">${EN ? `Select ${unitEn}` : `เลือก${unitTh} (${entry.nameTh})`} <span class="cnt">${curGeo.regions.length} ${EN ? unitEn.toLowerCase() : unitTh}</span></div>` +
       curGeo.regions.map(regionRowHTML).join('') + subNoteHTML() + (isRg ? RGM.sourcesHTML(activeCode) : '');
 
@@ -2170,8 +2246,12 @@
     const status = districtStatus(d.status);
     const gap = ppGap(d.pct, d.runnerPct);
     const init = (d.winner || '•').trim().charAt(0).toUpperCase();
+    const lMatch = window.EWORLD_MEDIA ? window.EWORLD_MEDIA.leaderForCandidate(activeCode, d.winner) : null;
+    const avInner = lMatch
+      ? `<img class="cav-img" src="${esc(lMatch.src)}" alt="${esc(d.winner)}" loading="lazy" onerror="this.remove()">`
+      : (window.EWORLD_MEDIA ? window.EWORLD_MEDIA.partyBadgeHTML(activeCode, d.code, col, 34) : esc(init));
     return `<div class="ccard wc-dcard" data-reg="${esc(d.region)}" data-no="${d.no}">
-      <div class="cav" style="background:${col};box-shadow:0 0 0 3px var(--paper),0 0 0 4px ${col}">${esc(init)}${d.name ? '' : `<span class="cavno">${d.no}</span>`}</div>
+      <div class="cav${lMatch ? ' has-photo' : ''}" style="background:${col};box-shadow:0 0 0 3px var(--paper),0 0 0 4px ${col}">${avInner}${d.name ? '' : `<span class="cavno">${d.no}</span>`}</div>
       <div class="cinfo">
         <div class="ctop">
           <span class="cname">${esc(d.winner)}</span>
@@ -2222,10 +2302,15 @@
         <td class="p">${(Math.round(votes / x.v * 1000) / 10).toFixed(1)}%</td>
       </tr>`;
     }).join('');
+    const castTot = x.vt || ((x.b || x.nv) ? (Math.round(x.v || 0) + (x.b || 0) + (x.nv || 0)) : 0);
+    const pctOfCast = n => (castTot > 0 ? ` <small>(${(n / castTot * 100).toFixed(2)}%)</small>` : '');
     return `<div class="cdstats">` +
       (x.e ? cell(EN ? 'Eligible voters' : 'ผู้มีสิทธิเลือกตั้ง', fmtN(x.e)) : '') +
-      (x.t ? cell(EN ? 'Turnout' : 'ผู้มาใช้สิทธิ', x.t.toFixed(2) + '%') : '') +
-      cell((EN ? cand.validEn : cand.validTh) || (EN ? 'Valid votes' : 'บัตรดี'), fmtN(Math.round(x.v))) + '</div>' +
+      (x.t || x.vt ? cell(EN ? 'Turnout' : 'ผู้มาใช้สิทธิ', (x.t ? x.t.toFixed(2) + '%' : '') + (x.vt ? (x.t ? ` <small>(${fmtN(x.vt)})</small>` : fmtN(x.vt)) : '')) : '') +
+      cell((EN ? cand.validEn : cand.validTh) || (EN ? 'Valid votes' : 'บัตรดี'), fmtN(Math.round(x.v))) +
+      (x.b != null && x.b > 0 ? cell(EN ? 'Invalid ballots' : 'บัตรเสีย', fmtN(x.b) + pctOfCast(x.b)) : '') +
+      (x.nv != null && x.nv > 0 ? cell(EN ? 'Blank / No vote' : 'โหวตโน / บัตรเปล่า', fmtN(x.nv) + pctOfCast(x.nv)) : '') +
+      (x.ps != null && x.ps > 0 ? cell(EN ? 'Polling stations' : 'หน่วยเลือกตั้ง', fmtN(x.ps)) : '') + '</div>' +
       `<table class="cdtab"><thead><tr><th class="n">#</th><th>${EN ? 'Candidate' : 'ผู้สมัคร'}</th><th>${EN ? 'Party' : 'พรรค'}</th><th class="v">${EN ? 'Votes' : 'คะแนน'}</th><th class="p">%</th></tr></thead><tbody>${rows}</tbody></table>` +
       (x.c[0][6] === 2 ? `<div class="wc-dn">${EN ? 'Ran as an independent; the LDP admitted the winner right after the vote, so the seat counts as LDP.' : 'ลงสมัครอิสระ แล้ว LDP รับเข้าพรรคทันทีหลังชนะ ที่นั่งนี้จึงนับเป็นของ LDP'}</div>` : '');
   }
@@ -2313,6 +2398,7 @@
 
   function clearWcDistricts() {
     wcDistRenderSeq++;
+    if (E.setMaxZoom) E.setMaxZoom(MAX_ZOOM);
     clearTimeout(wcFlashCardTimer);
     clearTimeout(wcFlashMkTimer);
     wcFlashEls.forEach(el => el && el.classList && el.classList.remove('flash'));
@@ -2340,16 +2426,143 @@
     return (r.width && r.height) ? (Math.min(r.width / E.M.width, r.height / E.M.height) || 1) : 1;
   }
 
+  /* ---- ชื่อเขตแทนเลขบนหมุด (namePins ในทะเบียนประเทศ) ----
+     ใช้เมื่อ no เป็นแค่ลำดับในไฟล์ ไม่ใช่เลขเขตจริง: หมุดเป็นจุดเปล่า ซูมจนมีที่พอเมื่อไร ชื่อจะขึ้นแทนจุด
+     คิดไว้ครั้งเดียวตอนเปิดภาคว่าแต่ละชื่อเริ่มขึ้นที่ซูมเท่าไร (k) ตอนซูมจึงแค่เทียบตัวเลข ไม่ต้องตรวจชนกันทุกเฟรม */
+  const NAME_PX = 11.5, NAME_LH = 1.1, NAME_DOT = 3.2;   // ขนาดอักษร · ระยะบรรทัด (เท่าของอักษร) · รัศมีจุด
+  let nameCtx = null;
+  function usesNamePins() { return !!(REG[activeCode] && REG[activeCode].namePins); }
+
+  // แบ่งชื่อเป็น 1–4 บรรทัด แต่ละแบบเลือกที่บรรทัดยาวสุดสั้นที่สุด · w = ความกว้าง (เท่าของขนาดอักษร)
+  function nameWraps(name) {
+    if (!nameCtx) nameCtx = document.createElement('canvas').getContext('2d');
+    nameCtx.font = '500 100px Kanit, sans-serif';
+    const wide = t => nameCtx.measureText(t).width / 100;
+    // ตัดบรรทัดที่ช่องว่าง และหลังขีดของคำที่มีขีดหลายตัว (Newcastle-under-Lyme) แต่ไม่ตัด Ross-shire
+    // ให้ St อยู่กับคำถัดไป (St Pancras) และไม่ปล่อยคำเชื่อมอย่าง and ไว้บรรทัดเดียวโดด ๆ
+    const parts = name.replace(/\bSt /g, 'St\u00A0').split(' ').flatMap(p => /-.*-/.test(p) ? p.match(/[^-]+-?/g) : p);
+    const ws = parts.map(wide), gap = parts.map(p => p.endsWith('-') ? 0 : wide(' '));
+    const best = [];
+    for (let cut = 0; cut < 1 << (parts.length - 1); cut++) {
+      const lines = [parts[0]];
+      let w = ws[0], max = 0;
+      for (let i = 1; i < parts.length; i++) {
+        if (cut >> (i - 1) & 1) { max = Math.max(max, w); lines.push(parts[i]); w = ws[i]; }
+        else { lines[lines.length - 1] += (gap[i - 1] ? ' ' : '') + parts[i]; w += gap[i - 1] + ws[i]; }
+      }
+      max = Math.max(max, w);
+      const n = lines.length;
+      if (n <= 4 && (!best[n] || max < best[n].w) && !lines.some(t => /^(and|of|the|upon)$/i.test(t))) best[n] = { lines, w: max };
+    }
+    return best.filter(Boolean);
+  }
+
+  // มุมของรูปเขต [x,y,x,y,…] ต่อวง · path ใช้ M L Z แบบพิกัดเต็ม หรือ l แบบระยะต่อจากจุดก่อน
+  function pathRings(d) {
+    const rings = [];
+    let rel = false, start = true, x = 0, y = 0, half = null, ring = null;
+    for (const t of d.match(/[a-zA-Z]|-?\d*\.?\d+/g) || []) {
+      const ch = t.charCodeAt(0);
+      if (ch > 64) {                        // ตัวคำสั่ง
+        rel = ch > 96; start = t === 'M' || t === 'm';
+        if (/z/i.test(t) && ring) { x = ring[0]; y = ring[1]; }
+      } else if (half == null) half = +t;
+      else {
+        x = half + (rel ? x : 0); y = +t + (rel ? y : 0); half = null;
+        if (start) { rings.push(ring = []); start = false; }
+        ring.push(x, y);
+      }
+    }
+    return rings;
+  }
+
+  // กล่องกว้าง 2hw สูง 2hh ที่มีจุดกลางอยู่ที่ x,y ขยายได้กี่เท่าจึงชนเส้นเขต (0 = อยู่นอกเขต หรือไม่ดีกว่า floor)
+  function boxRoom(rings, x, y, hw, hh, floor) {
+    let inside = false, room = Infinity;
+    for (const r of rings) {
+      let px = (r[r.length - 2] - x) / hw, py = (r[r.length - 1] - y) / hh;
+      for (let i = 0; i < r.length; i += 2) {
+        const qx = (r[i] - x) / hw, qy = (r[i + 1] - y) / hh, dx = qx - px, dy = qy - py;
+        if ((qy > 0) !== (py > 0) && px - py * dx / dy > 0) inside = !inside;
+        let m = Math.max(Math.abs(qx), Math.abs(qy));
+        let t = (py - px) / (dx - dy);      // จุดที่เส้นเขตตัดแนวทแยงของกล่อง
+        if (t > 0 && t < 1) m = Math.min(m, Math.abs(px + t * dx));
+        t = -(px + py) / (dx + dy);
+        if (t > 0 && t < 1) m = Math.min(m, Math.abs(px + t * dx));
+        if (m < room) { room = m; if (room <= floor) return 0; }
+        px = qx; py = qy;
+      }
+    }
+    return inside ? room : 0;
+  }
+
+  // ที่วางชื่อซึ่งขึ้นได้เร็วสุดเมื่อซูมเข้า · k = ต้องมีกี่พิกเซลจอต่อ 1 หน่วยแผนที่ ชื่อจึงลงในเขตได้ทั้งคำ
+  function fitName(name, d, c) {
+    const parts = pathRings(d).map(r => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < r.length; i += 2) {
+        x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]);
+      }
+      return { r, x0, y0, x1, y1, size: Math.max(x1 - x0, y1 - y0) };
+    }).sort((a, b) => b.size - a.size);
+    const { x0, y0, x1, y1, size } = parts[0];                            // แผ่นดินผืนใหญ่สุดของเขต
+    const rings = parts.filter(p => p.size > size * 0.12).map(p => p.r);   // เกาะเล็ก ๆ ไม่มีผลกับที่วางชื่อ
+    let top = null;
+    for (const w of nameWraps(name)) {
+      const hw = (w.w * NAME_PX + 5) / 2, hh = (((w.lines.length - 1) * NAME_LH + 0.95) * NAME_PX + 3) / 2;
+      let room = 0, bx = c[0], by = c[1];
+      const look = (x, y) => {
+        const r = boxRoom(rings, x, y, hw, hh, room);
+        if (r) { room = r; bx = x; by = y; }
+      };
+      look(c[0], c[1]);
+      const N = 7;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) look(x0 + (i + 0.5) / N * (x1 - x0), y0 + (j + 0.5) / N * (y1 - y0));
+      for (let sx = (x1 - x0) / N / 2, sy = (y1 - y0) / N / 2, n = 0; n < 4; n++, sx /= 2, sy /= 2) {
+        const ox = bx, oy = by;
+        for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (i || j) look(ox + i * sx, oy + j * sy);
+      }
+      // ได้ที่พอ ๆ กันให้เลือกแบบบรรทัดน้อย แต่ไม่เอาบรรทัดเดียวที่ยาวมาก เพราะจะล้นไปเขตข้าง ๆ
+      const score = room * [1, 1, 0.93, 0.85][w.lines.length - 1] * (w.w > 8 ? 0.75 : 1);
+      if (room && (!top || score > top.score)) top = { score, k: 1 / room, lines: w.lines, x: bx, y: by, hw, hh };
+    }
+    return top;
+  }
+
+  // ชื่อยาวในเขตแคบ: ให้ล้นเส้นเขตได้บ้างเมื่อไม่ทับชื่อหรือจุดของเขตอื่น จะได้ขึ้นครบแม้บนจอมือถือ
+  // สองกล่องห่างพอเมื่อ k ≥ (ครึ่งกว้างรวมกัน ÷ ระยะแนวนอน) หรือ (ครึ่งสูงรวมกัน ÷ ระยะแนวตั้ง) และซูมลึกกว่านั้นก็ไม่ชนอีก
+  function easeNames(names, dots) {
+    const SPILL = 0.6, R = NAME_DOT + 2, all = [...names].filter(([, n]) => n);
+    const apart = (a, x, y, hw, hh) => Math.min((a.hw + hw) / Math.abs(a.x - x), (a.hh + hh) / Math.abs(a.y - y));
+    const ks = all.map(([no, a]) => {
+      let k = a.k * SPILL;
+      for (const [o, b] of all) {
+        if (o === no) continue;
+        const d = dots.get(o);
+        k = Math.max(k, apart(a, b.x, b.y, b.hw, b.hh), apart(a, d[0], d[1], R, R));
+      }
+      return Math.min(a.k, k);
+    });
+    all.forEach(([, a], i) => { a.k = ks[i]; });
+    // จอเล็กซูมสุดแล้วยังตื้นกว่าจอคอม → ขยายเพดานซูมให้ชื่อขึ้นครบทุกเขตของภาคนี้ (คืนค่าเดิมใน clearWcDistricts)
+    if (E.setMaxZoom) E.setMaxZoom(Math.max(MAX_ZOOM, 1.05 * Math.max(...ks) / getSvgResScale()));
+  }
+
   function scaleWcMarkers() {
     if (!wcActiveMkData.length) return;
     const sc = E.getView().scale;
     const rs = getSvgResScale();
     const effSc = Math.max(sc, wcFitScale);
     const px = 1 / (Math.max(effSc, 0.01) * rs);
+    const k = Math.max(sc, 0.01) * rs;      // พิกเซลจอต่อ 1 หน่วยแผนที่
     for (const m of wcActiveMkData) {
       const r = Math.min(m.rPx * px, m.rcap);
       m.c.setAttribute('r', r);
-      m.t.setAttribute('font-size', r * (m.digits >= 3 ? 0.80 : m.digits === 2 ? 1.00 : 1.18));
+      if (m.nm) {
+        const on = k >= m.nm.k;
+        m.g.classList.toggle('named', on);
+        if (on) m.t.setAttribute('transform', `translate(${m.nm.x} ${m.nm.y}) scale(${1 / k})`);   // ขนาดบนจอคงที่
+      } else m.t.setAttribute('font-size', r * (m.digits >= 3 ? 0.80 : m.digits === 2 ? 1.00 : 1.18));
     }
   }
 
@@ -2359,7 +2572,7 @@
     const regName = reg ? (EN ? reg.en : reg.th) : d.region;
     const col = pColor(curData, d.code);
     const title = d.name
-      ? (String(d.name).startsWith(String(d.no)) ? d.name : `${d.name} (#${d.no})`)
+      ? (usesNamePins() || String(d.name).startsWith(String(d.no)) ? d.name : `${d.name} (#${d.no})`)
       : `${regName} ${EN ? 'Dist.' : 'เขต'} ${d.no}`;
     const pctStr = d.pct != null ? ` · ${d.pct}%` : '';
     const runStr = d.runner
@@ -2477,7 +2690,8 @@
       if (seq !== wcDistRenderSeq || mode !== 'country' || activeCode !== code || activeRegion !== regId || !curData) return;
       const rs = getSvgResScale();
       const fitPx = 1 / (Math.max(wcFitScale, 0.01) * rs);
-      const rPx = mkRadiusPx(recs.length);
+      const byName = usesNamePins(), names = new Map();
+      const rPx = byName ? NAME_DOT : mkRadiusPx(recs.length);
       const recByNo = new Map(recs.map(d => [d.no, d]));
       const rawPolys = sub && sub.regions && sub.regions[regId];
       const matchedPolys = Array.isArray(rawPolys) ? rawPolys.filter(p => recByNo.has(p.no)) : [];
@@ -2503,6 +2717,7 @@
           }
           sFrag.appendChild(p);
           mkCoords.set(d.no, [poly.c[0], poly.c[1]]);
+          if (byName) names.set(d.no, fitName(d.name, poly.d, poly.c));
         }
         wcSubG.appendChild(sFrag);
         const pts = recs.map(d => {
@@ -2532,6 +2747,7 @@
           }
         }
         pts.forEach(p => mkCoords.set(p.no, [p.x, p.y]));
+        if (byName) easeNames(names, mkCoords);
         if (sub.credit && wcFoot && !wcFoot.textContent.includes(sub.credit)) {
           wcFoot.innerHTML += ` · ${EN ? 'Constituencies' : 'ขอบเขตเขต'}: ${esc(sub.credit)}`;
         }
@@ -2554,17 +2770,28 @@
         const fitR = rPx * fitPx;
         const rcap = Number.isFinite(near) ? Math.max(fitR * 0.58, Math.min(fitR * 1.45, near * 0.48)) : fitR * 1.45;
         const g = document.createElementNS(NS, 'g');
-        g.setAttribute('class', 'mk');
+        const nm = names.get(d.no);
+        g.setAttribute('class', nm ? 'mk nm' : 'mk');
         g.dataset.no = String(d.no);
         g.style.setProperty('--c', pColor(curData, d.code));
         const c = document.createElementNS(NS, 'circle');
         c.setAttribute('cx', x);
         c.setAttribute('cy', y);
         const t = document.createElementNS(NS, 'text');
-        t.setAttribute('x', x);
-        t.setAttribute('y', y);
+        if (nm) t.setAttribute('font-size', NAME_PX);
+        else {
+          t.setAttribute('x', x);
+          t.setAttribute('y', y);
+        }
         const lbl = String(d.no);
-        t.textContent = lbl;
+        if (nm) nm.lines.forEach((line, i) => {
+          const ts = document.createElementNS(NS, 'tspan');
+          ts.setAttribute('x', 0);
+          ts.setAttribute('dy', (i ? NAME_LH : 0.32 - (nm.lines.length - 1) * NAME_LH / 2) + 'em');
+          ts.textContent = line;
+          t.appendChild(ts);
+        });
+        else if (!byName) t.textContent = lbl;
         g.appendChild(c);
         g.appendChild(t);
         if (E.canHover) {
@@ -2573,7 +2800,7 @@
           g.addEventListener('mouseleave', () => E.tip.classList.remove('on'));
         }
         mFrag.appendChild(g);
-        wcActiveMkData.push({ g, c, t, rPx, rcap, digits: lbl.length, no: d.no });
+        wcActiveMkData.push({ g, c, t, rPx, rcap, digits: lbl.length, no: d.no, nm });
       });
       wcMkG.appendChild(mFrag);
 
@@ -2658,6 +2885,17 @@
         }
       };
     });
+    wcScroll.querySelectorAll('.wc-adm2-hit').forEach(row => {
+      row.onclick = () => {
+        const rid = row.dataset.reg, aid = +row.dataset.adm2;
+        wcAdm2RegionPref = true;
+        wcAdm2PendingFlashId = Number.isFinite(aid) ? aid : null;
+        if (E.search) E.search.value = '';
+        selectRegion(rid);
+      };
+    });
+    const tgl = document.getElementById('wcAdm2ToggleBtn');
+    if (tgl) tgl.onclick = () => toggleCountryAdm2(tgl);
   }
 
   function highlightRegion(regId) {
@@ -2668,6 +2906,361 @@
     });
   }
 
+  /* ---- ชั้นขอบเขตระดับอำเภอ/เทศบาล (ADM2 lazy-load: world/adm2/<รหัส>.js) ---- */
+  function hasAdm2Index(code) {
+    return !!((window.EWORLD_ADM2_INDEX || {})[code]);
+  }
+  function hasSubGeoFor(code) {
+    return !!((window.EWORLD_SUBGEO_INDEX || {})[code]);
+  }
+  function ensureAdm2(code) {
+    const cache = window.EWORLD_ADM2 && window.EWORLD_ADM2[code];
+    if (cache) return Promise.resolve(cache);
+    const info = (window.EWORLD_ADM2_INDEX || {})[code];
+    if (!info || !info.src) return Promise.resolve(null);
+    return loadScript(info.src)
+      .then(() => (window.EWORLD_ADM2 && window.EWORLD_ADM2[code]) || null)
+      .catch(() => null);
+  }
+  function clearWcAdm2() {
+    wcAdm2RenderSeq++;
+    clearTimeout(wcAdm2FlashTimer);
+    wcAdm2FlashEls.forEach(el => el && el.classList && el.classList.remove('flash'));
+    wcAdm2FlashEls = [];
+    wcAdm2G.textContent = '';
+    wcAdm2LabelG.textContent = '';
+    wcAdm2LabelEls = [];
+    lastAdm2LabelScale = -1;
+    if (wcAdm2SavedFill) {
+      wcAdm2SavedFill.el.classList.remove('wc-has-adm2');
+      wcAdm2SavedFill = null;
+    }
+    if (wcAdm2HiddenLabel) {
+      if (wcAdm2HiddenLabel !== wcHiddenLabel) wcAdm2HiddenLabel.style.display = '';
+      wcAdm2HiddenLabel = null;
+    }
+  }
+  function adm2CountryBarHTML(code, unitTh, unitEn) {
+    const info = (window.EWORLD_ADM2_INDEX || {})[code];
+    if (!info) return '';
+    const uLbl = EN ? info.uEn : info.uTh;
+    const btnTxt = wcAdm2CountryOn
+      ? (EN ? `Showing ${fmtN(info.n)} ${uLbl} · Hide` : `กำลังแสดง ${fmtN(info.n)} ${uLbl} · ซ่อน`)
+      : (EN ? `Show ${uLbl} (${fmtN(info.n)})` : `แสดงเส้น${uLbl}ทั้งประเทศ (${fmtN(info.n)})`);
+    const hint = EN
+      ? `Tap any ${unitEn.toLowerCase()} to zoom into its ${uLbl.toLowerCase()}.`
+      : `แตะ${unitTh}บนแผนที่เพื่อซูมดูราย${info.uTh}`;
+    return `<div class="wc-adm2-bar">
+      <button type="button" class="wc-adm2-toggle${wcAdm2CountryOn ? ' on' : ''}" id="wcAdm2ToggleBtn">
+        <span class="wc-adm2-ico" aria-hidden="true">⊞</span>
+        <span>${esc(btnTxt)}</span>
+      </button>
+      <div class="wc-adm2-hint">${esc(hint)}</div>
+    </div>`;
+  }
+  function adm2SwitchHTML(code, regId) {
+    if (!hasAdm2Index(code) || !hasSubGeoFor(code)) return '';
+    if (!(curData && curData.districts && curData.districts.some(d => d.region === regId))) return '';
+    const info = window.EWORLD_ADM2_INDEX[code];
+    return `<div class="wc-adm2-sw" role="tablist">
+      <button type="button" class="wc-adm2-swb${!wcAdm2RegionPref ? ' on' : ''}" data-mode="sub">${EN ? 'Constituencies' : 'เขตเลือกตั้ง'}</button>
+      <button type="button" class="wc-adm2-swb${wcAdm2RegionPref ? ' on' : ''}" data-mode="adm2">${esc(EN ? info.uEn : info.uTh)}</button>
+    </div>`;
+  }
+  function showAdm2Tip(item, reg, adm, evt) {
+    if (!curData || !curGeo) return;
+    const entry = REG[activeCode];
+    const unitTh = curData.regionUnitTh || (entry && entry.regionUnitTh) || 'จังหวัด';
+    const unitEn = curData.regionUnitEn || (entry && entry.regionUnitEn) || 'region';
+    const rName = reg ? (EN ? reg.en : reg.th) : '';
+    const st = reg && curData.regionStats && curData.regionStats[reg.id];
+    let subLine = '';
+    if (curData.metric === 'regime') {
+      subLine = `<div class="tt-mix">${esc(EN ? `${rName} · ${adm.u1En}` : `${rName} · เส้นเขตระดับ${adm.u1Th}`)}</div>`;
+    } else if (st) {
+      subLine =
+        `<div class="tt-win"><span class="sw" style="background:${pColor(curData, st.winner)}"></span>${esc(rName)} · ${esc(pName(curData, st.winner))}</div>` +
+        `<div class="tt-mix">${esc(EN ? `ADM2 ${adm.u1En} boundary · coloured by ${unitEn.toLowerCase()} result` : `ขอบเขตระดับ${adm.u1Th} · สีตามผลระดับ${unitTh} (ยังไม่มีผลราย${adm.u1Th})`)}</div>`;
+    } else {
+      subLine = `<div class="tt-mix">${esc(rName)}</div>`;
+    }
+    E.tip.innerHTML = `<div class="tt-prov">${esc(item.n)}</div>` + subLine;
+    E.tip.classList.add('on');
+    if (evt) E.moveTip(evt);
+  }
+  function updateAdm2Labels(force) {
+    if (mode !== 'country' || !wcAdm2LabelEls.length) return;
+    const sc = E.getView().scale;
+    if (!force && lastAdm2LabelScale > 0 && Math.abs(sc / lastAdm2LabelScale - 1) < 0.06) return;
+    lastAdm2LabelScale = sc;
+    const rs = getSvgResScale();
+    const px = 1 / (Math.max(sc, 0.02) * rs);
+    const kept = [];
+    for (const l of wcAdm2LabelEls) {
+      const screenPx = clamp(9.2 + Math.log10(Math.max(10, l.area)) * 0.55, 9.2, 11.8);
+      const fs = screenPx * px;
+      l.el.setAttribute('font-size', fs);
+      l.el.setAttribute('stroke-width', fs * 0.24);
+      const b = l.el.getBBox(), pad = fs * 0.24;
+      const x0 = b.x - pad, y0 = b.y - pad, x1 = b.x + b.width + pad, y1 = b.y + b.height + pad;
+      let ok = true;
+      for (const k of kept) {
+        if (!(x1 < k[0] || x0 > k[2] || y1 < k[1] || y0 > k[3])) { ok = false; break; }
+      }
+      if (ok) { kept.push([x0, y0, x1, y1]); l.el.classList.add('show'); }
+      else l.el.classList.remove('show');
+    }
+  }
+  function flashAdm2(admId, fromMap) {
+    clearTimeout(wcAdm2FlashTimer);
+    wcAdm2FlashEls.forEach(el => el && el.classList && el.classList.remove('flash'));
+    wcAdm2FlashEls = [];
+    const pathEl = wcAdm2G.querySelector(`.wcadm2[data-adm2="${admId}"]`);
+    const chipEl = wcScroll.querySelector(`.wc-adm2-chip[data-adm2="${admId}"]`);
+    if (pathEl) {
+      pathEl.parentNode.appendChild(pathEl);
+      pathEl.classList.add('flash');
+      wcAdm2FlashEls.push(pathEl);
+    }
+    if (chipEl) {
+      chipEl.classList.add('flash');
+      wcAdm2FlashEls.push(chipEl);
+      if (fromMap) chipEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    if (!E.canHover && pathEl && pathEl._admItem) {
+      const adm = window.EWORLD_ADM2 && window.EWORLD_ADM2[activeCode];
+      const reg = curGeo && curGeo.regions.find(r => r.id === pathEl.dataset.reg);
+      if (adm) {
+        showAdm2Tip(pathEl._admItem, reg, adm, null);
+        E.tip.style.left = '50%';
+        E.tip.style.top = '88px';
+        E.tip.style.transform = 'translateX(-50%)';
+      }
+    }
+    wcAdm2FlashTimer = setTimeout(() => {
+      wcAdm2FlashEls.forEach(el => el && el.classList && el.classList.remove('flash'));
+      wcAdm2FlashEls = [];
+      if (!E.canHover) { E.tip.classList.remove('on'); E.tip.style.transform = ''; }
+    }, 1800);
+  }
+  function renderAdm2PanelBox(adm, regId, items) {
+    const box = document.getElementById('wcAdm2Box');
+    if (!box || !items.length) return;
+    const entry = REG[activeCode];
+    const unitTh = curData.regionUnitTh || (entry && entry.regionUnitTh) || 'จังหวัด';
+    const unitEn = curData.regionUnitEn || (entry && entry.regionUnitEn) || 'region';
+    const sorted = items.slice().sort((a, b) => a.n.localeCompare(b.n, 'en'));
+    const limit = 60;
+    let expanded = false;
+    let qStr = '';
+
+    const drawChips = () => {
+      const q = qStr.trim().toLowerCase();
+      const filtered = q ? sorted.filter(it => it.n.toLowerCase().includes(q)) : sorted;
+      const shown = (expanded || q) ? filtered : filtered.slice(0, limit);
+      const listEl = box.querySelector('.wc-adm2-chips');
+      const moreBtn = box.querySelector('.wc-adm2-more');
+      if (listEl) {
+        listEl.innerHTML = shown.length
+          ? shown.map(it => `<button type="button" class="wc-adm2-chip" data-adm2="${it.i}">${esc(it.n)}</button>`).join('')
+          : `<span class="wc-adm2-none">${EN ? 'No match' : 'ไม่พบชื่อที่ตรงคำค้น'}</span>`;
+        listEl.querySelectorAll('.wc-adm2-chip').forEach(btn => {
+          btn.onclick = () => {
+            flashAdm2(+btn.dataset.adm2, false);
+            if (E.isMobile()) E.expandSheet(false);
+          };
+          if (E.canHover) {
+            btn.onmouseenter = () => {
+              const p = wcAdm2G.querySelector(`.wcadm2[data-adm2="${btn.dataset.adm2}"]`);
+              if (p) p.classList.add('hov');
+            };
+            btn.onmouseleave = () => {
+              const p = wcAdm2G.querySelector(`.wcadm2[data-adm2="${btn.dataset.adm2}"]`);
+              if (p) p.classList.remove('hov');
+            };
+          }
+        });
+      }
+      if (moreBtn) {
+        const rem = filtered.length - shown.length;
+        moreBtn.style.display = rem > 0 ? '' : 'none';
+        moreBtn.textContent = EN ? `Show all ${filtered.length}` : `แสดงครบทั้งหมด ${filtered.length} แห่ง (+${rem})`;
+      }
+    };
+
+    const noteTxt = curData.metric === 'regime'
+      ? (EN ? `Official ${adm.year} ADM2 boundaries (${adm.credit}). Tap a name to highlight on the map.` : `เส้นเขตปกครองระดับ${adm.u1Th} ปี ${adm.year} (${adm.credit}) · แตะชื่อเพื่อไฮไลต์บนแผนที่`)
+      : (EN ? `Official ${adm.year} ADM2 boundaries (${adm.credit}) · coloured by ${unitEn.toLowerCase()} result. Tap a name to highlight on the map.` : `เส้นเขตระดับ${adm.u1Th} ปี ${adm.year} (${adm.credit}) · สีตามผลระดับ${unitTh} · แตะชื่อเพื่อไฮไลต์บนแผนที่`);
+
+    box.innerHTML = `<div class="wc-adm2-sec">
+      <div class="wc-adm2-hd">
+        <span>${esc(EN ? adm.uEn : adm.uTh)}</span>
+        <span class="cnt">${items.length}</span>
+      </div>
+      ${items.length > 12 ? `<input type="search" class="wc-adm2-q" placeholder="${esc(EN ? `Filter ${adm.uEn.toLowerCase()}...` : `ค้นหา${adm.u1Th}ใน${unitTh}นี้...`)}" autocomplete="off">` : ''}
+      <div class="wc-adm2-chips"></div>
+      <button type="button" class="wc-adm2-more" style="display:none"></button>
+      <div class="wc-adm2-note">${esc(noteTxt)}</div>
+    </div>`;
+
+    const inp = box.querySelector('.wc-adm2-q');
+    if (inp) inp.oninput = () => { qStr = inp.value; drawChips(); };
+    const moreBtn = box.querySelector('.wc-adm2-more');
+    if (moreBtn) moreBtn.onclick = () => { expanded = true; drawChips(); };
+    drawChips();
+  }
+  function renderRegionAdm2(regId) {
+    clearWcAdm2();
+    if (!curGeo || !curData || !hasAdm2Index(activeCode)) return;
+    const reg = curGeo.regions.find(r => r.id === regId);
+    const regPath = regionPathEls[regId];
+    if (!reg || !regPath) return;
+
+    const seq = ++wcAdm2RenderSeq;
+    const code = activeCode;
+    ensureAdm2(code).then(adm => {
+      if (seq !== wcAdm2RenderSeq || mode !== 'country' || activeCode !== code || activeRegion !== regId || !curData || !adm) return;
+      const items = (adm.byReg && adm.byReg[regId]) || [];
+      if (!items.length) return;
+
+      const st = curData.regionStats && curData.regionStats[regId];
+      const fill = st ? pColor(curData, st.winner) : '#CBD5E1';
+      wcAdm2SavedFill = { el: regPath };
+      regPath.classList.add('wc-has-adm2');
+
+      const pFrag = document.createDocumentFragment();
+      const lFrag = document.createDocumentFragment();
+      wcAdm2LabelEls = [];
+
+      for (const it of items) {
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', it.d);
+        p.setAttribute('class', 'wcadm2');
+        p.setAttribute('fill-rule', 'evenodd');
+        p.setAttribute('fill', fill);
+        p.dataset.reg = regId;
+        p.dataset.adm2 = String(it.i);
+        p._admItem = it;
+        if (E.canHover) {
+          p.addEventListener('mouseenter', e => showAdm2Tip(it, reg, adm, e));
+          p.addEventListener('mousemove', E.moveTip);
+          p.addEventListener('mouseleave', () => E.tip.classList.remove('on'));
+        }
+        pFrag.appendChild(p);
+
+        const t = document.createElementNS(NS, 'text');
+        t.setAttribute('class', 'wcadm2lbl');
+        t.setAttribute('x', it.c[0]);
+        t.setAttribute('y', it.c[1]);
+        t.textContent = it.n;
+        lFrag.appendChild(t);
+        wcAdm2LabelEls.push({ id: it.i, el: t, area: it.a || 1 });
+      }
+      wcAdm2G.appendChild(pFrag);
+      wcAdm2LabelG.appendChild(lFrag);
+
+      const lblObj = regionLabelEls.find(l => l.id === regId);
+      if (lblObj && lblObj.el) {
+        lblObj.el.style.display = 'none';
+        wcAdm2HiddenLabel = lblObj.el;
+      }
+
+      if (adm.credit && wcFoot && !wcFoot.textContent.includes(adm.credit)) {
+        wcFoot.innerHTML += ` · ${EN ? 'ADM2' : 'ขอบเขต' + adm.u1Th}: ${esc(adm.credit)}`;
+      }
+      renderAdm2PanelBox(adm, regId, items);
+      updateAdm2Labels(true);
+
+      if (wcAdm2PendingFlashId != null) {
+        const tid = wcAdm2PendingFlashId;
+        wcAdm2PendingFlashId = null;
+        setTimeout(() => flashAdm2(tid, true), 180);
+      }
+    });
+  }
+  function renderCountryAdm2() {
+    clearWcAdm2();
+    if (!curGeo || !curData || !hasAdm2Index(activeCode) || activeRegion) return;
+    const seq = ++wcAdm2RenderSeq;
+    const code = activeCode;
+    ensureAdm2(code).then(adm => {
+      if (seq !== wcAdm2RenderSeq || mode !== 'country' || activeCode !== code || activeRegion || !wcAdm2CountryOn || !adm) return;
+      const regById = new Map(curGeo.regions.map(r => [r.id, r]));
+      const singleFill = curGeo.regions.length === 1 && !curGeo.sub;
+      if (singleFill) {
+        const onlyPath = regionPathEls[curGeo.regions[0].id];
+        if (onlyPath) { wcAdm2SavedFill = { el: onlyPath }; onlyPath.classList.add('wc-has-adm2'); }
+      }
+      const pFrag = document.createDocumentFragment();
+      for (const [rid, items] of Object.entries(adm.byReg || {})) {
+        const reg = regById.get(rid);
+        const st = singleFill && curData.regionStats && curData.regionStats[rid];
+        const col = singleFill ? (st ? pColor(curData, st.winner) : '#CBD5E1') : 'transparent';
+        for (const it of items) {
+          const p = document.createElementNS(NS, 'path');
+          p.setAttribute('d', it.d);
+          p.setAttribute('class', singleFill ? 'wcadm2' : 'wcadm2 wc-adm2-all');
+          p.setAttribute('fill-rule', 'evenodd');
+          p.setAttribute('fill', col);
+          p.dataset.reg = rid;
+          p.dataset.adm2 = String(it.i);
+          p._admItem = it;
+          if (E.canHover) {
+            p.addEventListener('mouseenter', e => showAdm2Tip(it, reg, adm, e));
+            p.addEventListener('mousemove', E.moveTip);
+            p.addEventListener('mouseleave', () => E.tip.classList.remove('on'));
+          }
+          pFrag.appendChild(p);
+        }
+      }
+      wcAdm2G.appendChild(pFrag);
+      if (adm.credit && wcFoot && !wcFoot.textContent.includes(adm.credit)) {
+        wcFoot.innerHTML += ` · ${EN ? 'ADM2' : 'ขอบเขต' + adm.u1Th}: ${esc(adm.credit)}`;
+      }
+      const tgl = document.getElementById('wcAdm2ToggleBtn');
+      const info = (window.EWORLD_ADM2_INDEX || {})[code];
+      if (tgl && info) {
+        tgl.classList.add('on');
+        const sp = tgl.querySelector('span:last-child');
+        if (sp) sp.textContent = EN ? `Showing ${fmtN(info.n)} ${info.uEn} · Hide` : `กำลังแสดง ${fmtN(info.n)} ${info.uTh} · ซ่อน`;
+      }
+    });
+  }
+  function toggleCountryAdm2(btn) {
+    if (!hasAdm2Index(activeCode)) return;
+    wcAdm2CountryOn = !wcAdm2CountryOn;
+    const info = window.EWORLD_ADM2_INDEX[activeCode];
+    if (wcAdm2CountryOn) {
+      if (btn) {
+        btn.classList.add('on');
+        const sp = btn.querySelector('span:last-child');
+        if (sp) sp.textContent = EN ? 'Loading boundaries…' : 'กำลังโหลดขอบเขต…';
+      }
+      renderCountryAdm2();
+    } else {
+      clearWcAdm2();
+      if (btn && info) {
+        btn.classList.remove('on');
+        const sp = btn.querySelector('span:last-child');
+        if (sp) sp.textContent = EN ? `Show ${info.uEn} (${fmtN(info.n)})` : `แสดงเส้น${info.uTh}ทั้งประเทศ (${fmtN(info.n)})`;
+      }
+    }
+  }
+  function applyRegionLayers(regId) {
+    const useSubGeoOnly = hasSubGeoFor(activeCode) && curData && curData.districts && curData.districts.some(d => d.region === regId);
+    if (useSubGeoOnly && !wcAdm2RegionPref) {
+      clearWcAdm2();
+      renderRegionDistricts(regId);
+    } else if (useSubGeoOnly && wcAdm2RegionPref) {
+      clearWcDistricts();
+      renderRegionAdm2(regId);
+    } else {
+      renderRegionDistricts(regId);
+      if (hasAdm2Index(activeCode)) renderRegionAdm2(regId);
+      else clearWcAdm2();
+    }
+  }
+
   function selectRegion(regId) {
     if (!curGeo || !curData) return;
     const reg = curGeo.regions.find(r => r.id === regId);
@@ -2676,17 +3269,19 @@
     highlightRegion(regId);
     wcFitScale = flyToBBox(reg.bb, E.isMobile() ? 0.56 : 0.72, 720);
     renderRegionDetail(regId);
-    renderRegionDistricts(regId);
+    applyRegionLayers(regId);
     if (E.isMobile()) E.expandSheet(true);
   }
 
   function backToCountryAll() {
     const entry = REG[activeCode];
     clearWcDistricts();
+    clearWcAdm2();
     activeRegion = null;
     highlightRegion(null);
     if (entry) flyToBBox(entry.bbox, E.isMobile() ? 0.70 : 0.78, 720);
     renderCountryList('');
+    if (wcAdm2CountryOn && hasAdm2Index(activeCode)) renderCountryAdm2();
     E.expandSheet(false);
   }
 
@@ -2723,9 +3318,11 @@
     const unitEn = curData.regionUnitEn || entry.regionUnitEn || 'regions';
     const loc = reg.local || reg.ja || '';
 
+    const admSw = adm2SwitchHTML(activeCode, regId);
+    const admBox = hasAdm2Index(activeCode) ? '<div id="wcAdm2Box"></div>' : '';
     if (curData.metric === 'regime') {
       wcScroll.innerHTML = `<div class="dback" id="wcDback">‹ ${EN ? `All ${curGeo.regions.length} ${unitEn.toLowerCase()}` : `กลับไปทุก${unitTh} (${curGeo.regions.length})`}</div>` +
-        RGM.regionHTML(activeCode, reg);
+        RGM.regionHTML(activeCode, reg) + admBox;
     } else if (curData.districts && curData.districts.some(d => d.region === regId)) {
       const recs = curData.districts.filter(d => d.region === regId).sort((a, b) => a.no - b.no);
       const blockLabel = EN ? reg.block : (JP_BLOCK_TH[reg.block] || reg.block);
@@ -2735,8 +3332,8 @@
       const hasSubMap = !!((window.EWORLD_SUBGEO_INDEX || {})[activeCode]);
       const subBadge = hasSubMap ? `<span class="wc-subbadge">${EN ? 'Constituency map' : 'แผนที่รายเขต'}</span>` : '';
       const distHint = EN
-        ? (hasSubMap ? 'Tap a constituency or numbered marker on the map, or tap a card below to highlight it.' : 'Tap a numbered marker on the map, or tap a card below to flash its marker.')
-        : (hasSubMap ? 'แตะเขตหรือวงหมายเลขบนแผนที่ หรือแตะการ์ดด้านล่างเพื่อกระพริบตำแหน่งเขตบนแผนที่' : 'แตะวงหมายเลขเขตบนแผนที่ หรือแตะการ์ดด้านล่างเพื่อกระพริบจุดบนแผนที่');
+        ? (usesNamePins() ? 'Tap a constituency on the map, or tap a card below to highlight it. Zoom in to see constituency names.' : hasSubMap ? 'Tap a constituency or numbered marker on the map, or tap a card below to highlight it.' : 'Tap a numbered marker on the map, or tap a card below to flash its marker.')
+        : (usesNamePins() ? 'แตะเขตบนแผนที่ หรือแตะการ์ดด้านล่างเพื่อกะพริบตำแหน่งเขต · ซูมเข้าเพื่อดูชื่อเขต' : hasSubMap ? 'แตะเขตหรือวงหมายเลขบนแผนที่ หรือแตะการ์ดด้านล่างเพื่อกระพริบตำแหน่งเขตบนแผนที่' : 'แตะวงหมายเลขเขตบนแผนที่ หรือแตะการ์ดด้านล่างเพื่อกระพริบจุดบนแผนที่');
       wcScroll.innerHTML =
         `<div class="dback" id="wcDback">‹ ${EN ? `All ${curGeo.regions.length} ${unitEn.toLowerCase()}` : `กลับไปทุก${unitTh} (${curGeo.regions.length} ${unitTh})`}</div>` +
         `<div class="dhead">
@@ -2747,9 +3344,10 @@
           </div>
         </div>` +
         `<div class="wc-mixpills">${pills}</div>` +
+        admSw +
         `<div class="dnote">${distHint}</div>` +
         worldAiBarHTML('reg', { reg: regId }) +
-        recs.map(d => districtCardHTML(d, false)).join('');
+        (hasSubGeoFor(activeCode) && wcAdm2RegionPref ? admBox : recs.map(d => districtCardHTML(d, false)).join('') + admBox);
     } else {
       const pills = [];
       if (st.ev != null) pills.push(`<span class="wc-mpill">${EN ? 'Electoral Votes' : 'คณะผู้เลือกตั้ง'} <b>${st.ev} EV</b></span>`);
@@ -2769,9 +3367,18 @@
         (pills.length ? `<div class="wc-statpills">${pills.join('')}</div>` : '') +
         ((EN ? (st.noteEn || st.note || st.noteTh) : (st.noteTh || st.note || st.noteEn)) ? `<div class="dnote">${esc(EN ? (st.noteEn || st.note || st.noteTh) : (st.noteTh || st.note || st.noteEn))}</div>` : '') +
         (st.candidates || []).map((c, idx) => candidateBarCardHTML(c, idx, curData)).join('') +
-        worldAiBarHTML('reg', { reg: regId });
+        worldAiBarHTML('reg', { reg: regId }) + admBox;
     }
 
+    wcScroll.querySelectorAll('.wc-adm2-swb').forEach(btn => {
+      btn.onclick = () => {
+        const wantAdm2 = btn.dataset.mode === 'adm2';
+        if (wantAdm2 === wcAdm2RegionPref) return;
+        wcAdm2RegionPref = wantAdm2;
+        renderRegionDetail(regId);
+        applyRegionLayers(regId);
+      };
+    });
     const backBtn = document.getElementById('wcDback');
     if (backBtn) backBtn.onclick = () => backToCountryAll();
     wcScroll.querySelectorAll('.wc-dcard[data-no]').forEach(card => {
@@ -2851,7 +3458,10 @@
     if (!light) lastWlSc = sc;
     if (mode === 'country') {
       if (wcActiveMkData.length) scaleWcMarkers();
-      if (!light) updateCountryLabels(false);
+      if (!light) {
+        updateCountryLabels(false);
+        if (wcAdm2LabelEls.length) updateAdm2Labels(false);
+      }
     }
 
     if (isTransitioning || light) return;
@@ -2910,6 +3520,19 @@
     if (downEl.classList && downEl.classList.contains('wctam') && downEl.dataset.no) {
       flashWcCard(+downEl.dataset.no);
       return true;
+    }
+
+    if (downEl.classList && downEl.classList.contains('wcadm2')) {
+      const rid = downEl.dataset.reg;
+      const aid = +downEl.dataset.adm2;
+      if (!activeRegion && rid && curGeo && curGeo.regions.length > 1) {
+        selectRegion(rid);
+        return true;
+      }
+      if (Number.isFinite(aid)) {
+        flashAdm2(aid, true);
+        return true;
+      }
     }
 
     if (downEl.classList && downEl.classList.contains('wcpv')) {

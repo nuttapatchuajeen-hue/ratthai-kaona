@@ -418,7 +418,7 @@ mdSyncToggle();
   let scale=1,tx=0,ty=0,lastLabelScale=-1,MINZ=1,worldBounds=null;
   let aim=null;                                 // จุดที่กำลังซูมเข้าหา (เคอร์เซอร์ / กลางสองนิ้ว) ส่งให้แผนที่โลกรู้ว่าจะเข้าประเทศไหน
   const viewCbs=[];
-  const MAXZ=40;                                // เพดานซูม — ต้องสูงพอให้จังหวัดเล็ก (สมุทรสงคราม/ภูเก็ต) เต็มกรอบได้
+  let MAXZ=40;                                  // เพดานซูม — ต้องสูงพอให้จังหวัดเล็ก (สมุทรสงคราม/ภูเก็ต) เต็มกรอบได้
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function apply(light){
     if(scale<MINZ)scale=MINZ;
@@ -1002,7 +1002,7 @@ mdSyncToggle();
   window.ELMAP={NS,svg,zg,pg,dg,lg,mkG,worldG,wcG,wcLabelG,worldLabelG,M,pathEls,en2th,th2en,tip,moveTip,canHover,panelScroll,search,legendbar,
     clearMarkers,ensureDistrict,getDist,prepDistrict,scaleMarkers,updateLabels,mkRadius:N=>mkR(N,fitScale),
     selectProvince,backToAll,expandSheet,bindSheet,isMobile,initialOf,fmtN,
-    flyTo,apply,getView:()=>({scale,tx,ty}),setMinZoom:z=>{MINZ=z;},getMinZoom:()=>MINZ,
+    flyTo,apply,getView:()=>({scale,tx,ty}),setMinZoom:z=>{MINZ=z;},getMinZoom:()=>MINZ,setMaxZoom:z=>{MAXZ=z;},getMaxZoom:()=>MAXZ,
     setWorldClamp:b=>{worldBounds=b;apply(true);},onViewChange:fn=>{viewCbs.push(fn);},
     get curProvince(){return curProvince;}};
 

@@ -22,7 +22,10 @@
 
   const R = {
     one_party: { th: 'พรรคเดียว', en: 'One-party state' },
-    military: { th: 'กองทัพคุมอำนาจ', en: 'Military in power' }
+    military: { th: 'กองทัพคุมอำนาจ', en: 'Military in power' },
+    monarchy: { th: 'สมบูรณาญาสิทธิ์', en: 'Ruling monarchy' },
+    theocracy: { th: 'รัฐศาสนา', en: 'Theocracy' },
+    transition: { th: 'เปลี่ยนผ่าน/สงคราม', en: 'Transition or war' }
   };
 
   const C = {
@@ -370,6 +373,351 @@
         ['ตั้งหัวหน้าแคว้นชั่วคราว ธ.ค. 2025 (Newsmada)', 'Interim heads of region, Dec 2025 (Newsmada, French)', 'https://newsmada.com/2025/12/04/ministere-de-linterieur-les-chefs-de-region-sont-nommes-a-titre-provisoire/'],
         ['แคว้นของมาดากัสการ์ (Wikipedia)', 'Regions of Madagascar (Wikipedia)', 'https://en.wikipedia.org/wiki/Regions_of_Madagascar']
       ]
+    },
+
+    /* ---------------- ชุดที่สาม: 16 ประเทศระบอบพิเศษ (สมบูรณาญาสิทธิ์ / รัฐศาสนา / เปลี่ยนผ่าน) ---------------- */
+    sa: {
+      wid: '682', regime: 'monarchy', nameTh: 'ซาอุดีอาระเบีย', nameEn: 'Saudi Arabia', unitTh: 'แคว้น', unitEn: 'Provinces', n: 13,
+      bbox: [-5549, -1144, -3682, 394],
+      lineTh: '13 แคว้น (149 เขตผู้ว่าการ) · สมบูรณาญาสิทธิ์', lineEn: '13 provinces (149 governorates) · absolute monarchy',
+      tagTh: 'ไม่มีเลือกตั้งระดับชาติ', tagEn: 'No national vote',
+      whyTh: 'ประชาชนไม่ได้เลือกผู้นำหรือสภาชูราระดับชาติ กษัตริย์ทรงแต่งตั้งผู้ว่าการแคว้นทั้ง 13 แห่งโดยตรง',
+      whyEn: 'Voters do not elect national leaders or the Shura Council. The king appoints all 13 provincial governors.',
+      noteLbTh: 'ข้อมูลแคว้น', noteLbEn: 'About this province',
+      kinds: {
+        cap: { tone: 3, th: 'แคว้นเมืองหลวง', en: 'Capital province',
+          txTh: 'ที่ตั้งกรุงริยาดและศูนย์กลางรัฐบาล ผู้ว่าการแคว้นเป็นเจ้าชายในราชวงศ์ที่กษัตริย์ทรงแต่งตั้ง',
+          txEn: 'Home to Riyadh, the national capital. Governed by a royal governor appointed by the king.' },
+        holy: { tone: 2, th: 'แคว้นเมืองศักดิ์สิทธิ์', en: 'Holy city province',
+          txTh: 'แคว้นที่ตั้งนครศักดิ์สิทธิ์มักกะฮ์หรือมะดีนะฮ์ กษัตริย์ทรงแต่งตั้งผู้ว่าการแคว้นและสภาแคว้น',
+          txEn: 'Province of the holy cities of Makkah or Madinah. The king appoints its governor and provincial council.' },
+        reg: { tone: 1, th: 'แคว้น (Emirate)', en: 'Province',
+          txTh: 'บริหารโดยผู้ว่าการแคว้น (เอมีร์) ที่กษัตริย์ทรงแต่งตั้ง พร้อมสภาแคว้นที่แต่งตั้งจากข้าราชการและตัวแทนท้องถิ่น',
+          txEn: 'Led by a governor (emir) appointed by the king, assisted by an appointed provincial council.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2 (CC BY 4.0)', creditEn: 'geoBoundaries ADM1/ADM2 (CC BY 4.0)',
+      src: [['การเลือกตั้งในซาอุดีอาระเบีย (Wikipedia)', 'Elections in Saudi Arabia (Wikipedia)', 'https://en.wikipedia.org/wiki/Elections_in_Saudi_Arabia']]
+    },
+
+    ae: {
+      wid: '784', regime: 'monarchy', nameTh: 'สหรัฐอาหรับเอมิเรตส์', nameEn: 'United Arab Emirates', unitTh: 'รัฐเอมิเรต', unitEn: 'Emirates', n: 7,
+      bbox: [-4043, -530, -3616, -195],
+      lineTh: '7 รัฐเอมิเรต · สหพันธรัฐกษัตริย์ (ไม่มีพรรคการเมือง)', lineEn: '7 emirates · federal ruling monarchy (no political parties)',
+      tagTh: 'เลือกตั้งครึ่งสภา (คัดรายชื่อ)', tagEn: 'Half elected (selected voters)',
+      whyTh: 'แต่ละเอมิเรตปกครองโดยเจ้าผู้ครองที่สืบทอดในราชวงศ์ การเลือกตั้งสภาแห่งชาติสหพันธรัฐจำกัดเฉพาะผู้มีชื่อที่รัฐคัดเลือก และไม่มีพรรคการเมือง',
+      whyEn: 'Each emirate is ruled by a hereditary monarch. Federal National Council elections use a state-selected electoral college with no parties.',
+      noteLbTh: 'ข้อมูลเอมิเรต', noteLbEn: 'About this emirate',
+      kinds: {
+        cap: { tone: 3, th: 'เอมิเรตเมืองหลวง', en: 'Capital emirate',
+          txTh: 'เอมิเรตที่ใหญ่ที่สุดและที่ตั้งเมืองหลวง ตามธรรมเนียมเจ้าผู้ครองอาบูดาบีดำรงตำแหน่งประธานาธิบดีสหพันธรัฐ',
+          txEn: 'Largest emirate and seat of the federal capital. By custom its ruler serves as UAE president.' },
+        hub: { tone: 2, th: 'เอมิเรตศูนย์กลางเศรษฐกิจ', en: 'Commercial hub emirate',
+          txTh: 'ปกครองโดยราชวงศ์อัลมักตูม ตามธรรมเนียมเจ้าผู้ครองดูไบดำรงตำแหน่งนายกรัฐมนตรีสหพันธรัฐ',
+          txEn: 'Ruled by the Al Maktoum family. By custom the ruler of Dubai serves as UAE prime minister.' },
+        reg: { tone: 1, th: 'รัฐเอมิเรต', en: 'Emirate',
+          txTh: 'มีเจ้าผู้ครองเอมิเรตสืบทอดในราชวงศ์ของตน และร่วมเป็นสมาชิกสภาสูงสุดแห่งสหพันธรัฐ',
+          txEn: 'Governed by its own hereditary ruling family, with a seat on the Federal Supreme Council.' }
+      },
+      creditTh: 'geoBoundaries ADM1 · OpenStreetMap (ODbL)', creditEn: 'geoBoundaries ADM1 · OpenStreetMap (ODbL)',
+      src: [['สภาแห่งชาติสหพันธรัฐ UAE (Wikipedia)', 'Federal National Council (Wikipedia)', 'https://en.wikipedia.org/wiki/Federal_National_Council']]
+    },
+
+    qa: {
+      wid: '634', regime: 'monarchy', nameTh: 'กาตาร์', nameEn: 'Qatar', unitTh: 'เทศบาล', unitEn: 'Municipalities', n: 8,
+      bbox: [-4116, -539, -4034, -373],
+      lineTh: '8 เทศบาล (90 โซน) · แต่งตั้งสภาชูราทั้งหมดตั้งแต่ปี 2024', lineEn: '8 municipalities (90 zones) · Shura Council fully appointed since 2024',
+      tagTh: 'แต่งตั้งทั้งสภา', tagEn: 'All appointed',
+      whyTh: 'ประชามติปี 2024 ยกเลิกการเลือกตั้งสภาชูราให้กลับไปแต่งตั้งทั้งหมดโดยเอมีร์ เหลือเพียงสภาเทศบาลกลางที่ปรึกษาที่มาจากการเลือกตั้ง',
+      whyEn: 'A 2024 referendum ended Shura Council elections so all members are appointed by the emir; only an advisory municipal council is elected.',
+      noteLbTh: 'ข้อมูลเทศบาล', noteLbEn: 'About this municipality',
+      kinds: {
+        cap: { tone: 3, th: 'เทศบาลเมืองหลวง', en: 'Capital municipality',
+          txTh: 'กรุงโดฮา ศูนย์กลางรัฐบาลและการปกครอง บริหารภายใต้กระทรวงเทศบาลของรัฐบาลกลาง',
+          txEn: 'Doha, the national capital, administered under the Ministry of Municipality.' },
+        reg: { tone: 1, th: 'เทศบาล (Baladiyah)', en: 'Municipality',
+          txTh: 'เขตบริหารท้องถิ่นภายใต้กระทรวงเทศบาล มีผู้แทนในสภาเทศบาลกลางเพื่อให้คำปรึกษาเรื่องสาธารณูปโภค',
+          txEn: 'Local administrative municipality under the central ministry, represented on the advisory Central Municipal Council.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['ประชามติกาตาร์ 2024 (Wikipedia)', '2024 Qatari constitutional referendum (Wikipedia)', 'https://en.wikipedia.org/wiki/2024_Qatari_constitutional_referendum']]
+    },
+
+    kw: {
+      wid: '414', regime: 'monarchy', nameTh: 'คูเวต', nameEn: 'Kuwait', unitTh: 'เขตผู้ว่าการ', unitEn: 'Governorates', n: 6,
+      bbox: [-4488, -936, -4320, -774],
+      lineTh: '6 เขตผู้ว่าการ (138 ย่าน/เขต) · ยุบสภาและระงับรัฐธรรมนูญชั่วคราวตั้งแต่ พ.ค. 2024', lineEn: '6 governorates (138 areas) · parliament dissolved since May 2024',
+      tagTh: 'ระงับรัฐสภา 4 ปี', tagEn: 'Parliament suspended',
+      whyTh: 'เอมีร์ทรงยุบสภาแห่งชาติและระงับบางมาตราของรัฐธรรมนูญเป็นเวลาไม่เกิน 4 ปีตั้งแต่ พ.ค. 2024 จึงไม่มีสภาที่มาจากการเลือกตั้งในปัจจุบัน',
+      whyEn: 'The emir dissolved the National Assembly and suspended parts of the constitution for up to four years in May 2024.',
+      noteLbTh: 'ข้อมูลเขตผู้ว่าการ', noteLbEn: 'About this governorate',
+      kinds: {
+        cap: { tone: 3, th: 'เขตเมืองหลวง', en: 'Capital governorate',
+          txTh: 'ที่ตั้งกรุงคูเวตซิตีและหน่วยงานรัฐบาลกลาง ผู้ว่าการมาจากการแต่งตั้งของเอมีร์',
+          txEn: 'Home to Kuwait City and central ministries; its governor is appointed by the emir.' },
+        reg: { tone: 1, th: 'เขตผู้ว่าการ', en: 'Governorate',
+          txTh: 'บริหารโดยผู้ว่าการที่เอมีร์ทรงแต่งตั้งตามคำแนะนำของนายกรัฐมนตรี มีวาระ 4 ปี',
+          txEn: 'Administered by a governor appointed by the emir on the prime minister\'s recommendation.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['การเมืองคูเวต (Wikipedia)', 'Politics of Kuwait (Wikipedia)', 'https://en.wikipedia.org/wiki/Politics_of_Kuwait']]
+    },
+
+    om: {
+      wid: '512', regime: 'monarchy', nameTh: 'โอมาน', nameEn: 'Oman', unitTh: 'เขตผู้ว่าการ', unitEn: 'Governorates', n: 11,
+      bbox: [-4005, -562, -3310, 368],
+      lineTh: '11 เขตผู้ว่าการ (63 อำเภอ) · สุลต่านทรงกุมอำนาจบริหาร ไม่มีพรรคการเมือง', lineEn: '11 governorates (63 wilayats) · ruling sultanate, no political parties',
+      tagTh: 'สภาที่ปรึกษา (ไร้พรรค)', tagEn: 'Advisory assembly (no parties)',
+      whyTh: 'สุลต่านทรงเป็นทั้งประมุขและนายกรัฐมนตรี ประชาชนเลือกสมาชิกสภาชูราที่ปรึกษาเป็นรายบุคคลโดยห้ามตั้งพรรคการเมือง',
+      whyEn: 'The sultan is both head of state and prime minister. Citizens elect individuals to a consultative Shura Council with no parties.',
+      noteLbTh: 'ข้อมูลเขตผู้ว่าการ', noteLbEn: 'About this governorate',
+      kinds: {
+        cap: { tone: 3, th: 'เขตเมืองหลวง', en: 'Capital governorate',
+          txTh: 'กรุงมัสกัต มีผู้ว่าการระดับรัฐมนตรีที่สุลต่านทรงแต่งตั้งดูแลโดยตรง',
+          txEn: 'Muscat, administered by a minister-rank governor appointed by the sultan.' },
+        reg: { tone: 1, th: 'เขตผู้ว่าการ (Muhafazah)', en: 'Governorate',
+          txTh: 'บริหารโดยผู้ว่าการที่สุลต่านทรงแต่งตั้ง แบ่งย่อยเป็นอำเภอ (Wilayat) ที่มีข้าหลวง (Wali) ประจำเขต',
+          txEn: 'Led by a sultan-appointed governor and subdivided into wilayats run by appointed walis.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['เลือกตั้งโอมาน 2023 (Wikipedia)', '2023 Omani general election (Wikipedia)', 'https://en.wikipedia.org/wiki/2023_Omani_general_election']]
+    },
+
+    bh: {
+      wid: '048', regime: 'monarchy', nameTh: 'บาห์เรน', nameEn: 'Bahrain', unitTh: 'เขตผู้ว่าการ', unitEn: 'Governorates', n: 4,
+      bbox: [-4149, -556, -4109, -480],
+      lineTh: '4 เขตผู้ว่าการ · กษัตริย์ทรงแต่งตั้งรัฐบาลและวุฒิสภา พรรคฝ่ายค้านหลักถูกยุบ', lineEn: '4 governorates · king appoints cabinet & upper house; main opposition banned',
+      tagTh: 'ฝ่ายค้านหลักถูกห้าม', tagEn: 'Main opposition banned',
+      whyTh: 'มีการเลือกตั้งสภาผู้แทนราษฎร 40 ที่นั่ง แต่พรรคฝ่ายค้านหลักถูกสั่งยุบและห้ามลงสมัคร ส่วนรัฐบาลและสภาสูงมาจากการแต่งตั้งของกษัตริย์',
+      whyEn: 'An elected 40-seat lower house exists, but major opposition societies are dissolved and barred; the king appoints the cabinet and upper house.',
+      noteLbTh: 'ข้อมูลเขตผู้ว่าการ', noteLbEn: 'About this governorate',
+      kinds: {
+        cap: { tone: 3, th: 'เขตเมืองหลวง', en: 'Capital governorate',
+          txTh: 'ครอบคลุมกรุงมานามา ศูนย์กลางการปกครองและการเงิน ผู้ว่าการมาจากการแต่งตั้งของกษัตริย์',
+          txEn: 'Covers Manama, the national capital, under a governor appointed by the king.' },
+        reg: { tone: 1, th: 'เขตผู้ว่าการ', en: 'Governorate',
+          txTh: 'ผู้ว่าการมาจากการแต่งตั้งของรัฐบาลกลาง โดยมีสภาเทศบาลท้องถิ่นทำหน้าที่ประสานงานบริการชุมชน',
+          txEn: 'Led by a centrally appointed governor alongside a local municipal council.' }
+      },
+      creditTh: 'geoBoundaries ADM1', creditEn: 'geoBoundaries ADM1',
+      src: [['เลือกตั้งบาห์เรน 2022 (Wikipedia)', '2022 Bahraini general election (Wikipedia)', 'https://en.wikipedia.org/wiki/2022_Bahraini_general_election']]
+    },
+
+    bn: {
+      wid: '096', regime: 'monarchy', nameTh: 'บรูไน', nameEn: 'Brunei', unitTh: 'เขต', unitEn: 'Districts', n: 4,
+      bbox: [1495, 1416, 1610, 1510],
+      lineTh: '4 เขต (38 ตำบล/มูกิม) · สมบูรณาญาสิทธิ์ ไม่มีการเลือกตั้งระดับชาติตั้งแต่ปี 1962', lineEn: '4 districts (38 mukims) · absolute monarchy, no national vote since 1962',
+      tagTh: 'ไม่มีเลือกตั้งระดับชาติ', tagEn: 'No national vote',
+      whyTh: 'สุลต่านทรงเป็นทั้งประมุขและนายกรัฐมนตรี สภานิติบัญญัติมาจากการแต่งตั้งทั้งหมด ไม่มีการเลือกตั้งระดับชาติตั้งแต่ปี 1962',
+      whyEn: 'The sultan is both head of state and prime minister; the Legislative Council is appointed, with no national election since 1962.',
+      noteLbTh: 'ข้อมูลเขต', noteLbEn: 'About this district',
+      kinds: {
+        cap: { tone: 3, th: 'เขตเมืองหลวง', en: 'Capital district',
+          txTh: 'ที่ตั้งกรุงบันดาร์เสรีเบกาวัน เขตที่มีประชากรมากที่สุด บริหารโดยนายอำเภอที่กระทรวงมหาดไทยแต่งตั้ง',
+          txEn: 'Home to Bandar Seri Begawan, the capital, run by a district officer under the Ministry of Home Affairs.' },
+        reg: { tone: 1, th: 'เขต (Daerah)', en: 'District',
+          txTh: 'บริหารโดยสำนักงานเขตภายใต้กระทรวงมหาดไทย แบ่งย่อยเป็นตำบล (Mukim) และหมู่บ้าน (Kampong)',
+          txEn: 'Administered by a district office under the Ministry of Home Affairs, divided into mukims and kampongs.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['การเมืองบรูไน (Wikipedia)', 'Politics of Brunei (Wikipedia)', 'https://en.wikipedia.org/wiki/Politics_of_Brunei']]
+    },
+
+    af: {
+      wid: '004', regime: 'theocracy', nameTh: 'อัฟกานิสถาน', nameEn: 'Afghanistan', unitTh: 'จังหวัด', unitEn: 'Provinces', n: 34,
+      bbox: [-3246, -1837, -1976, -858],
+      lineTh: '34 จังหวัด (398 อำเภอ) · รัฐศาสนาภายใต้กลุ่มตอลิบานตั้งแต่ ส.ค. 2021', lineEn: '34 provinces (398 districts) · Taliban theocratic emirate since Aug 2021',
+      tagTh: 'ไม่มีเลือกตั้งและไม่มีรัฐสภา', tagEn: 'No elections or parliament',
+      whyTh: 'กลุ่มตอลิบานยึดอำนาจในเดือน ส.ค. 2021 ยกเลิกรัฐธรรมนูญและรัฐสภา ผู้นำสูงสุดแต่งตั้งคณะรัฐมนตรีและผู้ว่าการจังหวัดทั้งหมด',
+      whyEn: 'The Taliban took power in Aug 2021, abolished the constitution and parliament, and the Supreme Leader appoints all ministers and governors.',
+      noteLbTh: 'ข้อมูลจังหวัด', noteLbEn: 'About this province',
+      kinds: {
+        cap: { tone: 3, th: 'จังหวัดเมืองหลวง', en: 'Capital province',
+          txTh: 'ที่ตั้งกรุงคาบูลและกระทรวงหลักของรัฐบาลตอลิบาน ผู้ว่าการจังหวัดมาจากการแต่งตั้งของผู้นำสูงสุด',
+          txEn: 'Home to Kabul and central ministries; its governor is appointed by the Supreme Leader.' },
+        core: { tone: 2, th: 'ศูนย์กลางผู้นำสูงสุด', en: 'Supreme Leader seat',
+          txTh: 'กันดาฮาร์เป็นฐานที่มั่นหลักและที่พำนักของผู้นำสูงสุดตอลิบาน ซึ่งออกคำสั่งนโยบายระดับชาติจากที่นี่',
+          txEn: 'Kandahar is the ideological base and seat of the Taliban Supreme Leader.' },
+        reg: { tone: 1, th: 'จังหวัด (Wilayat)', en: 'Province',
+          txTh: 'บริหารโดยผู้ว่าการจังหวัดและสภาอุละมาอ์ระดับจังหวัดที่ผู้นำสูงสุดแต่งตั้ง',
+          txEn: 'Led by a provincial governor and clerical council appointed by the Supreme Leader.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['เอมิเรตอิสลามอัฟกานิสถาน (Wikipedia)', 'Taliban government of Afghanistan (Wikipedia)', 'https://en.wikipedia.org/wiki/Islamic_Emirate_of_Afghanistan']]
+    },
+
+    sy: {
+      wid: '760', regime: 'transition', nameTh: 'ซีเรีย', nameEn: 'Syria', unitTh: 'เขตผู้ว่าการ', unitEn: 'Governorates', n: 14,
+      bbox: [-5457, -1705, -4856, -1164],
+      lineTh: '14 เขตผู้ว่าการ (61 อำเภอ) · รัฐบาลเปลี่ยนผ่านหลังการล่มสลายของระบอบอัสซาด', lineEn: '14 governorates (61 districts) · transitional government after Assad\'s fall',
+      tagTh: 'รัฐบาลเปลี่ยนผ่าน', tagEn: 'Transitional rule',
+      whyTh: 'หลังระบอบอัสซาดล่มสลายเมื่อ ธ.ค. 2024 ซีเรียอยู่ภายใต้รัฐบาลเปลี่ยนผ่านและประกาศรัฐธรรมนูญชั่วคราว รอจัดการเลือกตั้งทั่วไปตามกรอบเปลี่ยนผ่าน',
+      whyEn: 'Following the fall of the Assad regime in Dec 2024, Syria is under a transitional government pending future nationwide elections.',
+      noteLbTh: 'ข้อมูลเขตผู้ว่าการ', noteLbEn: 'About this governorate',
+      kinds: {
+        cap: { tone: 3, th: 'เขตเมืองหลวง', en: 'Capital governorate',
+          txTh: 'กรุงดามัสกัส ศูนย์กลางรัฐบาลเปลี่ยนผ่าน ผู้ว่าการมาจากการแต่งตั้งของประธานาธิบดีเปลี่ยนผ่าน',
+          txEn: 'Damascus, seat of the transitional government, with an appointed governor.' },
+        reg: { tone: 1, th: 'เขตผู้ว่าการ (Muhafazah)', en: 'Governorate',
+          txTh: 'ผู้ว่าการมาจากการแต่งตั้งของรัฐบาลกลางเปลี่ยนผ่าน บางพื้นที่ทางตะวันออกเฉียงเหนือและใต้ยังคงอยู่ระหว่างการบูรณาการอำนาจบริหาร',
+          txEn: 'Governors are appointed by the transitional leadership, while full administrative integration across all regions remains ongoing.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      borderTh: 'เส้นเขตแดนแสดงเขตผู้ว่าการตามกรอบทางการ บางพื้นที่ภาคเหนือและตะวันออกเฉียงเหนือมีสถานะการควบคุมพิเศษระหว่างเปลี่ยนผ่าน',
+      borderEn: 'Borders show official governorates; parts of the north and northeast remain under transitional security arrangements.',
+      src: [['รัฐบาลเปลี่ยนผ่านซีเรีย (Wikipedia)', 'Syrian transitional government (Wikipedia)', 'https://en.wikipedia.org/wiki/Syrian_transitional_government']]
+    },
+
+    ye: {
+      wid: '887', regime: 'transition', nameTh: 'เยเมน', nameEn: 'Yemen', unitTh: 'เขตผู้ว่าการ', unitEn: 'Governorates', n: 22,
+      bbox: [-4844, 148, -3780, 782],
+      lineTh: '22 เขตผู้ว่าการ (335 อำเภอ) · สงครามกลางเมืองและแบ่งอำนาจปกครอง', lineEn: '22 governorates (335 districts) · civil war and divided control',
+      tagTh: 'สงครามกลางเมือง', tagEn: 'Civil war',
+      whyTh: 'ไม่มีการเลือกตั้งระดับชาติตั้งแต่ปี 2012 พื้นที่ประเทศแบ่งการควบคุมระหว่างกลุ่มฮูตีในภาคเหนือกับรัฐบาลที่นานาชาติรับรองในภาคใต้',
+      whyEn: 'No national election has been held since 2012; territorial control is split between the Houthi movement in the north and the internationally recognized government in the south.',
+      noteLbTh: 'ข้อมูลเขตผู้ว่าการ', noteLbEn: 'About this governorate',
+      kinds: {
+        cap: { tone: 3, th: 'กรุงซานา (เมืองหลวงตามรัฐธรรมนูญ)', en: 'Constitutional capital',
+          txTh: 'เมืองหลวงตามรัฐธรรมนูญ ปัจจุบันอยู่ภายใต้การควบคุมของกลุ่มฮูตีตั้งแต่ปี 2014',
+          txEn: 'Constitutional capital, held by the Houthi movement since 2014.' },
+        south: { tone: 2, th: 'เมืองหลวงชั่วคราว (เอเดน)', en: 'Interim capital (Aden)',
+          txTh: 'ที่ตั้งชั่วคราวของสภาผู้นำประธานาธิบดีและรัฐบาลเยเมนที่นานาชาติรับรอง',
+          txEn: 'Interim seat of the internationally recognized Presidential Leadership Council.' },
+        reg: { tone: 1, th: 'เขตผู้ว่าการ', en: 'Governorate',
+          txTh: 'การปกครองจริงขึ้นกับฝ่ายที่ควบคุมพื้นที่ในแต่ละเขตผู้ว่าการระหว่างความขัดแย้ง',
+          txEn: 'Effective local administration depends on the faction controlling each governorate during the conflict.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      borderTh: 'แสดงเส้นเขตผู้ว่าการทางการทั้ง 22 แห่ง สีไม่ได้จำแนกแนวรบทางทหารที่เปลี่ยนแปลงตลอดเวลา',
+      borderEn: 'Shows the 22 official governorates; colours do not depict shifting military frontlines.',
+      src: [['สงครามกลางเมืองเยเมน (Wikipedia)', 'Yemeni civil war (Wikipedia)', 'https://en.wikipedia.org/wiki/Yemeni_civil_war_(2014%E2%80%93present)']]
+    },
+
+    ps: {
+      wid: '275', regime: 'transition', nameTh: 'ปาเลสไตน์', nameEn: 'Palestine', unitTh: 'พื้นที่', unitEn: 'Territories', n: 2,
+      bbox: [-5581, -1190, -5460, -1050],
+      lineTh: '2 พื้นที่ (เวสต์แบงก์ & ฉนวนกาซา · 16 เขตผู้ว่าการ) · เลื่อนเลือกตั้งระดับชาติตั้งแต่ปี 2021', lineEn: '2 territories (West Bank & Gaza · 16 governorates) · national vote postponed since 2021',
+      tagTh: 'เลื่อนเลือกตั้งระดับชาติ', tagEn: 'National vote postponed',
+      whyTh: 'ไม่มีการเลือกตั้งสภาหรือประธานาธิบดีตั้งแต่ปี 2005–2006 การบริหารแบ่งแยกระหว่างองค์การบริหารปาเลสไตน์ในเวสต์แบงก์กับสถานการณ์ความขัดแย้งในฉนวนกาซา',
+      whyEn: 'No presidential or parliamentary election has been held since 2005–2006; governance is split between the Palestinian Authority in the West Bank and conflict in Gaza.',
+      noteLbTh: 'ข้อมูลพื้นที่', noteLbEn: 'About this territory',
+      kinds: {
+        wb: { tone: 1, th: 'เวสต์แบงก์ (11 เขตผู้ว่าการ)', en: 'West Bank (11 governorates)',
+          txTh: 'องค์การบริหารปาเลสไตน์ (PA) บริหารพลเรือนในเขต A และ B ขณะที่อิสราเอลควบคุมความมั่นคงและเขต C (คลิกดู 11 เขตผู้ว่าการด้านล่าง)',
+          txEn: 'The Palestinian Authority administers civil affairs in Areas A and B while Israel controls security and Area C (see 11 governorates below).' },
+        gaza: { tone: 2, th: 'ฉนวนกาซา (5 เขตผู้ว่าการ)', en: 'Gaza Strip (5 governorates)',
+          txTh: 'พื้นที่ชายฝั่งทะเลเมดิเตอร์เรเนียน 5 เขตผู้ว่าการ ซึ่งเผชิญสงครามและการพลัดถิ่นอย่างรุนแรงตั้งแต่ ต.ค. 2023',
+          txEn: 'Coastal territory of 5 governorates severely affected by war and displacement since Oct 2023.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['การเลือกตั้งในปาเลสไตน์ (Wikipedia)', 'Elections in Palestine (Wikipedia)', 'https://en.wikipedia.org/wiki/Elections_in_Palestine']]
+    },
+
+    ly: {
+      wid: '434', cont: 'africa', regime: 'transition', nameTh: 'ลิเบีย', nameEn: 'Libya', unitTh: 'เขต (Shabiyah)', unitEn: 'Districts', n: 22,
+      bbox: [-7790, -1256, -6383, 103],
+      lineTh: '22 เขต · รัฐบาลคู่ขนานตะวันตก–ตะวันออก เลื่อนเลือกตั้งตั้งแต่ปี 2021', lineEn: '22 districts · rival west/east governments, elections delayed since 2021',
+      tagTh: 'สองรัฐบาลคู่ขนาน', tagEn: 'Rival governments',
+      whyTh: 'การเลือกตั้งระดับชาติถูกเลื่อนอย่างไม่มีกำหนดตั้งแต่ ธ.ค. 2021 โดยมีรัฐบาลเอกภาพแห่งชาติในตริโปลี (ตะวันตก) และรัฐบาลฝั่งสภาผู้แทนราษฎรในเบงกาซี (ตะวันออก)',
+      whyEn: 'National elections have been delayed since Dec 2021, with rival administrations based in Tripoli (west) and Benghazi (east).',
+      noteLbTh: 'ข้อมูลเขต', noteLbEn: 'About this district',
+      kinds: {
+        cap: { tone: 3, th: 'กรุงตริโปลี (รัฐบาลตะวันตก)', en: 'Tripoli (western seat)',
+          txTh: 'ที่ตั้งรัฐบาลเอกภาพแห่งชาติ (GNU) ที่สหประชาชาติรับรอง',
+          txEn: 'Seat of the UN-recognized Government of National Unity (GNU).' },
+        east: { tone: 2, th: 'ภูมิภาคตะวันออก (ไซรีไนกา)', en: 'Eastern region (Cyrenaica)',
+          txTh: 'พื้นที่ฝั่งตะวันออกซึ่งสภาผู้แทนราษฎรและกองทัพแห่งชาติลิเบีย (LNA) มีอิทธิพลหลัก',
+          txEn: 'Eastern districts aligned primarily with the House of Representatives and Libyan National Army (LNA).' },
+        reg: { tone: 1, th: 'เขต (Shabiyah)', en: 'District',
+          txTh: 'มีการเลือกตั้งสภาเทศบาลท้องถิ่นเป็นระยะในหลายเมือง แม้ยังไม่มีการเลือกตั้งระดับชาติ',
+          txEn: 'Local municipal council elections occur periodically in many towns despite stalled national polls.' }
+      },
+      creditTh: 'geoBoundaries ADM1', creditEn: 'geoBoundaries ADM1',
+      src: [['วิกฤตการณ์ลิเบีย (Wikipedia)', 'Libyan crisis (Wikipedia)', 'https://en.wikipedia.org/wiki/Libyan_crisis']]
+    },
+
+    so: {
+      wid: '706', cont: 'africa', regime: 'transition', nameTh: 'โซมาเลีย', nameEn: 'Somalia', unitTh: 'แคว้น', unitEn: 'Regions', n: 18,
+      bbox: [-4981, 794, -4056, 2012],
+      lineTh: '18 แคว้น (118 อำเภอ) · เลือกตั้งทางอ้อมตามสัดส่วนชนเผ่า + ความขัดแย้งในพื้นที่', lineEn: '18 regions (118 districts) · indirect clan-based elections & insurgency',
+      tagTh: 'เลือกตั้งทางอ้อมตามชนเผ่า', tagEn: 'Indirect clan vote',
+      whyTh: 'รัฐสภาและประธานาธิบดีสหพันธรัฐมาจากการคัดเลือกทางอ้อมผ่านผู้แทนชนเผ่า ยังไม่สามารถจัดเลือกตั้งทางตรงหนึ่งคนหนึ่งเสียงได้ทั่วประเทศ',
+      whyEn: 'Federal lawmakers and the president are chosen indirectly through clan delegates rather than nationwide direct voting.',
+      noteLbTh: 'ข้อมูลแคว้น', noteLbEn: 'About this region',
+      kinds: {
+        cap: { tone: 3, th: 'แคว้นเมืองหลวง', en: 'Capital region',
+          txTh: 'แคว้นบานาดีร์ (กรุงโมกาดิชู) ที่ตั้งรัฐบาลสหพันธรัฐโซมาเลีย',
+          txEn: 'Banaadir region (Mogadishu), seat of the Federal Government of Somalia.' },
+        sl: { tone: 2, th: 'พื้นที่โซมาลิแลนด์ (ปกครองตนเองโดยพฤตินัย)', en: 'Somaliland (de facto self-governing)',
+          txTh: 'ภาคเหนือที่ประกาศเอกราชฝ่ายเดียวตั้งแต่ปี 1991 มีรัฐบาล รัฐธรรมนูญ และการเลือกตั้งประธานาธิบดีของตัวเองแยกจากโมกาดิชู',
+          txEn: 'Northern regions operating as the self-declared Republic of Somaliland since 1991, with its own direct elections.' },
+        reg: { tone: 1, th: 'แคว้น (Gobol)', en: 'Region',
+          txTh: 'จัดตั้งเป็นรัฐสมาชิกสหพันธรัฐ (เช่น พุนต์แลนด์ จูบาแลนด์ กัลมูดุก) โดยบางพื้นที่ชนบทยังเผชิญกลุ่มติดอาวุธอัลชาบับ',
+          txEn: 'Grouped into federal member states (such as Puntland, Jubaland, Galmudug), while some rural districts face Al-Shabaab insurgency.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      borderTh: 'แสดง 18 แคว้นตามกรอบสหพันธรัฐ (รวม 5 แคว้นทางเหนือที่โซมาลิแลนด์ปกครองอยู่จริง)',
+      borderEn: 'Shows the 18 federal regions (highlighting northern regions administered de facto by Somaliland).',
+      src: [['การเลือกตั้งในโซมาเลีย (Wikipedia)', 'Elections in Somalia (Wikipedia)', 'https://en.wikipedia.org/wiki/Elections_in_Somalia']]
+    },
+
+    ss: {
+      wid: '728', cont: 'africa', regime: 'transition', nameTh: 'ซูดานใต้', nameEn: 'South Sudan', unitTh: 'รัฐ', unitEn: 'States', n: 10,
+      bbox: [-6473, 771, -5426, 1556],
+      lineTh: '10 รัฐ (78 เคาน์ตี) · รัฐบาลเปลี่ยนผ่าน ยังไม่เคยเลือกตั้งตั้งแต่แยกเอกราชปี 2011', lineEn: '10 states (78 counties) · transitional government, no election since independence in 2011',
+      tagTh: 'เลื่อนเลือกตั้งหลายครั้ง', tagEn: 'Elections repeatedly delayed',
+      whyTh: 'ซูดานใต้ยังไม่เคยจัดการเลือกตั้งทั่วไปเลยนับตั้งแต่ประกาศเอกราชปี 2011 โดยรัฐบาลเปลี่ยนผ่านเลื่อนกำหนดเลือกตั้งออกไปหลายครั้ง',
+      whyEn: 'South Sudan has not held a general election since independence in 2011; its transitional unity government has repeatedly postponed the vote.',
+      noteLbTh: 'ข้อมูลรัฐ', noteLbEn: 'About this state',
+      kinds: {
+        cap: { tone: 3, th: 'รัฐที่ตั้งเมืองหลวง', en: 'Capital state',
+          txTh: 'รัฐอิเควทอเรียกลาง ที่ตั้งกรุงจูบาและรัฐบาลเปลี่ยนผ่านเอกภาพแห่งชาติ ผู้ว่าการรัฐมาจากการแต่งตั้งตามโควต้าข้อตกลงสันติภาพ',
+          txEn: 'Central Equatoria, home to Juba; state governor appointed under the peace agreement power-sharing formula.' },
+        reg: { tone: 1, th: 'รัฐ (State)', en: 'State',
+          txTh: 'ผู้ว่าการรัฐและสมาชิกสภานิติบัญญัติรัฐมาจากการแต่งตั้งตามสัดส่วนข้อตกลงสันติภาพระหว่างฝ่ายต่าง ๆ',
+          txEn: 'State governors and assemblies are appointed under the power-sharing peace agreement pending elections.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['การเลือกตั้งทั่วไปซูดานใต้ (Wikipedia)', 'Next South Sudanese general election (Wikipedia)', 'https://en.wikipedia.org/wiki/Next_South_Sudanese_general_election']]
+    },
+
+    sz: {
+      wid: '748', cont: 'africa', regime: 'monarchy', nameTh: 'เอสวาตินี', nameEn: 'Eswatini', unitTh: 'ภูมิภาค', unitEn: 'Regions', n: 4,
+      bbox: [-5884, 4222, -5764, 4382],
+      lineTh: '4 ภูมิภาค (53 เขตทิงคุนด์ลา) · สมบูรณาญาสิทธิ์ ห้ามพรรคการเมืองลงสมัคร', lineEn: '4 regions (53 tinkhundla) · absolute monarchy, political parties barred',
+      tagTh: 'ห้ามพรรคการเมือง', tagEn: 'Political parties barred',
+      whyTh: 'กษัตริย์ทรงแต่งตั้งนายกรัฐมนตรีและมีอำนาจยับยั้งกฎหมาย แม้ประชาชนเลือก ส.ส. ใน 59 เขตทิงคุนด์ลาแต่ห้ามพรรคการเมืองส่งผู้สมัคร',
+      whyEn: 'The king appoints the prime minister and holds veto power; voters elect MPs in tinkhundla constituencies only as non-party individuals.',
+      noteLbTh: 'ข้อมูลภูมิภาค', noteLbEn: 'About this region',
+      kinds: {
+        cap: { tone: 3, th: 'ภูมิภาคเมืองหลวง', en: 'Capital region',
+          txTh: 'ภูมิภาคโฮโฮ ที่ตั้งกรุงอึมบาบาเนและพระราชวังโลบัมบา บริหารโดยผู้บริหารภูมิภาคที่กษัตริย์ทรงแต่งตั้ง',
+          txEn: 'Hhohho region, home to Mbabane and Lobamba, led by a regionally appointed administrator.' },
+        reg: { tone: 1, th: 'ภูมิภาค (Region)', en: 'Region',
+          txTh: 'บริหารโดยผู้บริหารภูมิภาคที่กษัตริย์ทรงแต่งตั้ง แบ่งย่อยเป็นเขตทิงคุนด์ลา (Tinkhundla) สำหรับเลือกผู้แทนอิสระ',
+          txEn: 'Led by an appointed regional administrator and subdivided into tinkhundla constituencies.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['เลือกตั้งเอสวาตินี 2023 (Wikipedia)', '2023 Eswatini general election (Wikipedia)', 'https://en.wikipedia.org/wiki/2023_Eswatini_general_election']]
+    },
+
+    ht: {
+      wid: '332', cont: 'americas', regime: 'transition', nameTh: 'เฮติ', nameEn: 'Haiti', unitTh: 'จังหวัด', unitEn: 'Departments', n: 10,
+      bbox: [-15211, 46, -14957, 241],
+      lineTh: '10 จังหวัด (42 อำเภอ) · รัฐบาลเปลี่ยนผ่าน ไม่มีผู้ดำรงตำแหน่งที่มาจากการเลือกตั้ง', lineEn: '10 departments (42 arrondissements) · transitional rule, no elected officials left',
+      tagTh: 'ไม่มีตำแหน่งเลือกตั้งเหลืออยู่', tagEn: 'No elected officials in office',
+      whyTh: 'ไม่มีการเลือกตั้งระดับชาติตั้งแต่ปี 2016 วาระของประธานาธิบดีและรัฐสภาสิ้นสุดลงทั้งหมด ประเทศบริหารโดยกลไกเปลี่ยนผ่านท่ามกลางวิกฤตความมั่นคง',
+      whyEn: 'No national election has been held since 2016; all elected national mandates expired and transitional authorities govern amid a severe security crisis.',
+      noteLbTh: 'ข้อมูลจังหวัด', noteLbEn: 'About this department',
+      kinds: {
+        cap: { tone: 3, th: 'จังหวัดเมืองหลวง', en: 'Capital department',
+          txTh: 'จังหวัดแวสต์ ที่ตั้งกรุงปอร์โตแปรงซ์ ศูนย์กลางรัฐบาลเปลี่ยนผ่านและพื้นที่ที่ได้รับผลกระทบจากกลุ่มติดอาวุธหนักที่สุด',
+          txEn: 'Ouest department, home to Port-au-Prince, seat of transitional authorities and epicenter of the security crisis.' },
+        reg: { tone: 1, th: 'จังหวัด (Département)', en: 'Department',
+          txTh: 'บริหารโดยผู้แทนรัฐบาลกลาง (Délégué) ที่แต่งตั้งขึ้น แบ่งย่อยเป็นอำเภอ (Arrondissement) และเทศบาล',
+          txEn: 'Administered by a centrally appointed delegate and divided into arrondissements and communes.' }
+      },
+      creditTh: 'geoBoundaries ADM1/ADM2', creditEn: 'geoBoundaries ADM1/ADM2',
+      src: [['วิกฤตการณ์เฮติ (Wikipedia)', 'Haitian crisis (Wikipedia)', 'https://en.wikipedia.org/wiki/Haitian_crisis_(2018%E2%80%93present)']]
     }
   };
 
@@ -459,6 +807,8 @@
 
   function sourcesHTML(code) {
     const c = C[code], b = tx(c, 'border');
+    const spMore = window.EWORLD_SPECIAL && window.EWORLD_SPECIAL.detailsHTML ? window.EWORLD_SPECIAL.detailsHTML(c.wid) : '';
+    if (spMore) return (b ? `<div class="wc-rgsrc"><p>${esc(b)}</p></div>` : '') + spMore;
     return `<div class="wc-rgsrc">${b ? `<p>${esc(b)}</p>` : ''}<p>${EN ? 'Sources' : 'ที่มา'}: ` +
       c.src.map(s => `<a href="${esc(s[2])}" target="_blank" rel="noopener">${esc(EN ? s[1] : s[0])}</a>`).join(' · ') + `</p></div>`;
   }
@@ -495,7 +845,7 @@
 
   window.EWORLD_REGIME = {
     entries, legendHTML, tipHTML, summaryHTML, sourcesHTML, regionHTML, onScale, meta: code => C[code] || null,
-    listHead: () => (EN ? 'One-party states and military rule' : 'พรรคเดียว / กองทัพคุมอำนาจ'),
+    listHead: () => (EN ? 'One-party, military & special regimes' : 'พรรคเดียว / กองทัพ / ระบอบพิเศษ'),
     kindName: (code, reg) => { const k = kindOf(code, reg); return EN ? k.en : k.th; }
   };
 })();

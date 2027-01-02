@@ -12,7 +12,7 @@
     note: 'พรรค BJP ได้ 240 ที่นั่ง (ลดจาก 303 ในปี 2019 · ต่ำกว่าเกณฑ์พรรคเดียว 272) จึงตั้งรัฐบาลผสม NDA นำโดยนายกฯ นเรนทรา โมดี สมัยที่ 3',
     noteEn: 'BJP won 240 seats (down from 303 in 2019), forming a third-term NDA coalition under PM Narendra Modi (293 seats)'
   },
-  turnout: { t: 'ผู้มาใช้สิทธิ (19 เม.ย. – 1 มิ.ย. 2024)', tEn: 'Turnout (19 Apr – 1 Jun 2024)', eligible: 968821926, voted: 642000000 },
+  turnout: { t: 'ผู้มาใช้สิทธิ (19 เม.ย. – 1 มิ.ย. 2024)', tEn: 'Turnout (19 Apr – 1 Jun 2024)', pct: 66.1, note: 'มาใช้สิทธิ 646,420,869 คน จากผู้มีสิทธิ 979,751,847 คน · กกต. อินเดียคิด % โดยไม่รวมเขตสุรัต ซึ่งมีผู้สมัครคนเดียวจึงไม่ต้องลงคะแนน', noteEn: '646,420,869 people voted out of 979,751,847 registered electors · the Election Commission’s % leaves out Surat, which was uncontested' },
   system: {
     t: 'วิธีเลือกตั้งอินเดีย (ใหญ่ที่สุดในโลก)', tEn: 'How Indian elections work (World’s largest)',
     sub: '7 เฟส · เครื่องลงคะแนน EVM', subEn: '7 phases · Electronic Voting (EVM)',
@@ -20,7 +20,7 @@
       { t: 'สภาโลกสภา (Lok Sabha)', tEn: 'House of the People (Lok Sabha)', seats: 543, how: 'แบ่งเขตคนเดียว FPTP 543 เขต ทยอยลงคะแนน 7 ระยะตลอด 6 สัปดาห์', howEn: '543 single-member FPTP constituencies voting across 7 phases over 6 weeks.' }
     ],
     facts: [
-      { k: 'ผู้มีสิทธิเลือกตั้ง', kEn: 'Electorate', v: 'ราว 969 ล้านคน (ใหญ่ที่สุดในโลก · อายุ 18 ปีขึ้นไป)', vEn: 'About 969 million eligible voters (world’s largest, aged 18+)' },
+      { k: 'ผู้มีสิทธิเลือกตั้ง', kEn: 'Electorate', v: 'ราว 980 ล้านคน (ใหญ่ที่สุดในโลก · อายุ 18 ปีขึ้นไป)', vEn: 'About 980 million eligible voters (world’s largest, aged 18+)' },
       { k: 'วาระของสภา', kEn: 'Term', v: '5 ปี (สภาสูง Rajya Sabha 245 ที่นั่ง วาระ 6 ปี เลือกทางอ้อมโดยสภารัฐ)', vEn: '5 years (Upper house Rajya Sabha: 245 seats, 6-year indirect terms)' },
       { k: 'ปุ่ม NOTA', kEn: 'NOTA option', v: 'เครื่องลงคะแนน EVM ทุกเครื่องมีปุ่ม "ไม่เลือกใครเลย" (None of the Above)', vEn: 'Every EVM includes a “None of the Above” (NOTA) button' }
     ]
@@ -42,6 +42,8 @@
     }
   },
   sources: [
+    { t: 'กกต. อินเดีย · Atlas 2024 หน้า 27 (% ผู้มาใช้สิทธิ)', tEn: 'ECI Atlas 2024, page 27 (turnout %)', href: 'https://www.eci.gov.in/EBooks/atlas-2024/files/basic-html/page27.html' },
+    { t: 'กกต. อินเดีย · จำนวนผู้มีสิทธิและผู้มาใช้สิทธิ 2024 (PIB)', tEn: 'ECI release on electors and votes polled, 2024 (PIB)', href: 'https://pib.gov.in/PressReleasePage.aspx?PRID=2088064' },
     { t: 'คณะกรรมการการเลือกตั้งอินเดีย (ECI)', tEn: 'Election Commission of India (ECI)', href: 'https://results.eci.gov.in/' },
     { t: 'การเลือกตั้งทั่วไปอินเดีย 2024 (Wikipedia)', tEn: '2024 Indian general election (Wikipedia)', href: 'https://en.wikipedia.org/wiki/2024_Indian_general_election' }
   ]

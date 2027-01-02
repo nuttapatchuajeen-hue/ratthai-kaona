@@ -130,7 +130,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The NLD, which won the 2020 election, was dissolved in 2023. The military then held an election without its main rival, and the new parliament chose the coup leader as president.'
   },
   '096': {
-    subTh: 'เอเชียตะวันออกเฉียงใต้', subEn: 'Southeast Asia', gov: 'abs_mon',
+    subTh: 'เอเชียตะวันออกเฉียงใต้', subEn: 'Southeast Asia', gov: 'abs_mon', hasMap: 'bn', flag: '../stats/flags/bn.svg', mapTh: 'เปิดแผนที่ 4 เขต (38 ตำบล)', mapEn: 'Open map of 4 districts (38 mukims)',
     flag: '../stats/flags/bn.svg',
     govDetailTh: 'สมบูรณาญาสิทธิราชย์ (สุลต่านทรงเป็นทั้งประมุขและนายกรัฐมนตรี)', govDetailEn: 'Absolute monarchy (the sultan is both head of state and prime minister)',
     headState: 'สมเด็จพระราชาธิบดีฮัจญี ฮัสซานัล โบลเกียห์', headStateEn: 'Sultan Haji Hassanal Bolkiah',
@@ -142,7 +142,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The only ASEAN country ruled as a full absolute monarchy, under the MIB (Malay Islamic Monarchy) philosophy.'
   },
   '626': {
-    subTh: 'เอเชียตะวันออกเฉียงใต้', subEn: 'Southeast Asia', gov: 'semi_pres', flag: '../stats/flags/tl.svg', hasMap: true,
+    subTh: 'เอเชียตะวันออกเฉียงใต้', subEn: 'Southeast Asia', gov: 'semi_pres', flag: '../stats/flags/tl.svg', hasMap: 'tl',
     govDetailTh: 'สาธารณรัฐประชาธิปไตยกึ่งประธานาธิบดี (ประชาธิปไตยเสรีที่สุดในอาเซียน)', govDetailEn: 'Semi-presidential democratic republic (the freest democracy in ASEAN)',
     headState: 'ประธานาธิบดี โจเซ รามอส-ฮอร์ตา', headStateEn: 'President José Ramos-Horta',
     headGov: 'นายกรัฐมนตรี ซานานา กุสเมา', headGovEn: 'Prime Minister Xanana Gusmão',
@@ -306,7 +306,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The president is elected directly in 2 rounds every 5 years, and MPs are elected in 93 districts.'
   },
   '004': {
-    subTh: 'เอเชียใต้', subEn: 'South Asia', gov: 'theocracy',
+    subTh: 'เอเชียใต้', subEn: 'South Asia', gov: 'theocracy', hasMap: 'af', flag: '../stats/flags/af.svg', mapTh: 'เปิดแผนที่ 34 จังหวัด (398 อำเภอ)', mapEn: 'Open map of 34 provinces (398 districts)',
     flag: '../stats/flags/af.svg',
     govDetailTh: 'เอมิเรตอิสลามภายใต้การปกครองของกลุ่มตาลีบัน (ไม่มีรัฐสภา/เลือกตั้ง)', govDetailEn: 'Islamic emirate under Taliban rule (no parliament or elections)',
     headState: 'ผู้นำสูงสุด ฮิบาตุลเลาะห์ อาคุนด์ซาดา', headStateEn: 'Supreme Leader Hibatullah Akhundzada',
@@ -331,7 +331,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The largest country in Central Asia. A March 2026 referendum approved a new constitution that replaced the two-chamber parliament with a single one and brought back the post of vice president.'
   },
   '860': {
-    subTh: 'เอเชียกลาง', subEn: 'Central Asia', gov: 'pres', flag: '../stats/flags/uz.svg', hasMap: true,
+    subTh: 'เอเชียกลาง', subEn: 'Central Asia', gov: 'pres', flag: '../stats/flags/uz.svg', hasMap: 'uz',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (อำนาจบริหารรวมศูนย์ที่ ปธน.)', govDetailEn: 'Presidential republic (executive power concentrated in the president)',
     headState: 'ประธานาธิบดี ชัฟคัต เมียร์ซิโยเยฟ', headStateEn: 'President Shavkat Mirziyoyev',
     headGov: 'นายกรัฐมนตรี อับดุลลา อาริพอฟ', headGovEn: 'Prime Minister Abdulla Aripov',
@@ -342,7 +342,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'A mixed voting system (75 districts + 75 proportional) was used for the first time in 2024. Every party in parliament supports the government.'
   },
   '795': {
-    subTh: 'เอเชียกลาง', subEn: 'Central Asia', gov: 'pres', flag: '../stats/flags/tm.svg', hasMap: true,
+    subTh: 'เอเชียกลาง', subEn: 'Central Asia', gov: 'pres', flag: '../stats/flags/tm.svg', hasMap: 'tm',
     govDetailTh: 'สาธารณรัฐประธานาธิบดีอำนาจเบ็ดเสร็จ (พรรคเดียวครองอำนาจนำ)', govDetailEn: 'Authoritarian presidential republic (one dominant party)',
     headState: 'ประธานาธิบดี เซอร์ดาร์ เบอร์ดีมูคาเมดอฟ', headStateEn: 'President Serdar Berdimuhamedow',
     headGov: 'ประธานาธิบดี (ควบหัวหน้ารัฐบาล)', headGovEn: 'President Serdar Berdimuhamedow (also heads the government)',
@@ -364,7 +364,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Kyrgyzstan had a parliamentary system in the 2010s. A 2021 referendum returned full executive power to the president.'
   },
   '762': {
-    subTh: 'เอเชียกลาง', subEn: 'Central Asia', gov: 'pres', flag: '../stats/flags/tj.svg', hasMap: true,
+    subTh: 'เอเชียกลาง', subEn: 'Central Asia', gov: 'pres', flag: '../stats/flags/tj.svg', hasMap: 'tj',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (พรรคเดียวครองอำนาจนำ)', govDetailEn: 'Presidential republic (one dominant party)',
     headState: 'ประธานาธิบดี เอโมมาลี ราห์มอน', headStateEn: 'President Emomali Rahmon',
     headGov: 'นายกรัฐมนตรี โคคีร์ ราซูลโซดา', headGovEn: 'Prime Minister Qohir Rasulzoda',
@@ -399,7 +399,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The whole country is one proportional district, so many parties win seats and every government has to be a coalition.'
   },
   '275': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'semi_pres',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'semi_pres', hasMap: 'ps', flag: '../stats/flags/ps.svg', mapTh: 'เปิดแผนที่เวสต์แบงก์ & กาซา (16 เขตผู้ว่าการ)', mapEn: 'Open map of West Bank & Gaza (16 governorates)',
     flag: '../stats/flags/ps.svg',
     govDetailTh: 'สาธารณรัฐกึ่งประธานาธิบดี (รัฐผู้สังเกตการณ์ UN · การปกครองแบ่งแยก)', govDetailEn: 'Semi-presidential republic (UN observer state · divided administration)',
     headState: 'ประธานาธิบดี มาห์มูด อับบาส (องค์การปาเลสไตน์)', headStateEn: 'President Mahmoud Abbas (Palestinian Authority)',
@@ -411,7 +411,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'One of the 2 permanent observer states at the United Nations, with Vatican City. 157 of the 193 UN members recognise it (as of September 2025).'
   },
   '682': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', flag: '../stats/flags/sa.svg',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', hasMap: 'sa', flag: '../stats/flags/sa.svg', mapTh: 'เปิดแผนที่ 13 แคว้น (149 เขตผู้ว่าการ)', mapEn: 'Open map of 13 provinces (149 governorates)', flag: '../stats/flags/sa.svg',
     govDetailTh: 'สมบูรณาญาสิทธิราชย์อิสลาม (ราชวงศ์ซะอูด · ไม่มีรัฐสภาเลือกตั้ง)', govDetailEn: 'Islamic absolute monarchy (House of Saud · no elected parliament)',
     headState: 'สมเด็จพระราชาธิบดีซัลมาน บิน อับดุลอะซีซ', headStateEn: 'King Salman bin Abdulaziz',
     headGov: 'เจ้าชายมุฮัมมัด บิน ซัลมาน (มกุฎราชกุมาร & นายกฯ)', headGovEn: 'Prince Mohammed bin Salman (crown prince and prime minister)',
@@ -422,7 +422,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Executive and legislative power rest with the king and the cabinet. The Vision 2030 plan drives the country\'s reforms.'
   },
   '784': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', flag: '../stats/flags/ae.svg',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', hasMap: 'ae', flag: '../stats/flags/ae.svg', mapTh: 'เปิดแผนที่ 7 รัฐเอมิเรต (371 เขตย่อย)', mapEn: 'Open map of 7 emirates (371 communities)', flag: '../stats/flags/ae.svg',
     govDetailTh: 'สหพันธรัฐสมบูรณาญาสิทธิราชย์ (7 รัฐเอมิเรต)', govDetailEn: 'Federation of absolute monarchies (7 emirates)',
     headState: 'ชีค โมฮัมเหม็ด บิน ซายิด อัล นาห์ยาน (เจ้าผู้ครองอาบูดาบี)', headStateEn: 'President Sheikh Mohamed bin Zayed Al Nahyan (ruler of Abu Dhabi)',
     headGov: 'ชีค โมฮัมเหม็ด บิน ราชิด อัล มักตูม (เจ้าผู้ครองดูไบ)', headGovEn: 'Prime Minister Sheikh Mohammed bin Rashid Al Maktoum (ruler of Dubai)',
@@ -433,7 +433,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'A federation of 7 emirates. The 7 rulers choose the president, by custom the ruler of Abu Dhabi.'
   },
   '634': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', hasMap: 'qa', flag: '../stats/flags/qa.svg', mapTh: 'เปิดแผนที่ 8 เทศบาล (90 โซน)', mapEn: 'Open map of 8 municipalities (90 zones)',
     flag: '../stats/flags/qa.svg',
     govDetailTh: 'ราชาธิปไตย (เอมิเรต · ราชวงศ์อัล ธานี)', govDetailEn: 'Monarchy (emirate · House of Al Thani)',
     headState: 'ชีค ตะมีม บิน ฮะมัด อัล ธานี (เอมีร์แห่งกาตาร์)', headStateEn: 'Sheikh Tamim bin Hamad Al Thani (Emir of Qatar)',
@@ -445,7 +445,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The emir is head of state and holds supreme executive power. Qatar held its first Shura Council election in 2021, then changed the constitution by referendum in late 2024.'
   },
   '414': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', flag: '../stats/flags/kw.svg',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', hasMap: 'kw', flag: '../stats/flags/kw.svg', mapTh: 'เปิดแผนที่ 6 เขตผู้ว่าการ (138 ย่าน)', mapEn: 'Open map of 6 governorates (138 areas)', flag: '../stats/flags/kw.svg',
     govDetailTh: 'ราชาธิปไตยภายใต้รัฐธรรมนูญ (ระงับสภาชั่วคราวตั้งแต่ พ.ค. 2024)', govDetailEn: 'Constitutional monarchy (parliament suspended since May 2024)',
     headState: 'ชีค เมชาล อัล-อะห์มัด อัล-จาเบอร์ อัล-ซาบาห์', headStateEn: 'Emir Sheikh Mishal Al-Ahmad Al-Jaber Al-Sabah',
     headGov: 'ชีค อะห์มัด อับดุลเลาะห์ อัล-ซาบาห์', headGovEn: 'Prime Minister Sheikh Ahmad Al-Abdullah Al-Sabah',
@@ -456,7 +456,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Kuwait used to have the most assertive parliament of the Gulf Arab states. The emir has suspended it for now.'
   },
   '048': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', hasMap: 'bh', flag: '../stats/flags/bh.svg', mapTh: 'เปิดแผนที่ 4 เขตผู้ว่าการ', mapEn: 'Open map of 4 governorates',
     flag: '../stats/flags/bh.svg',
     govDetailTh: 'ราชาธิปไตยภายใต้รัฐธรรมนูญแบบกึ่งอำนาจนำ (กษัตริย์กุมอำนาจหลัก)', govDetailEn: 'Semi-constitutional monarchy (the king holds the main powers)',
     headState: 'สมเด็จพระราชาธิบดีฮะมัด บิน อีซา อัล เคาะลีฟะฮ์', headStateEn: 'King Hamad bin Isa Al Khalifa',
@@ -468,7 +468,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'A small island country in the Persian Gulf. The lower house is elected every 4 years, and the king appoints the upper house. The current term has been extended to December 2027.'
   },
   '512': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'abs_mon', hasMap: 'om', flag: '../stats/flags/om.svg', mapTh: 'เปิดแผนที่ 11 เขตผู้ว่าการ (63 อำเภอ)', mapEn: 'Open map of 11 governorates (63 wilayats)',
     flag: '../stats/flags/om.svg',
     govDetailTh: 'สมบูรณาญาสิทธิราชย์ (สุลต่านแห่งโอมาน)', govDetailEn: 'Absolute monarchy (Sultanate of Oman)',
     headState: 'สุลต่านฮัยษัม บิน ฏอริก อัล ซะอีด', headStateEn: 'Sultan Haitham bin Tariq Al Said',
@@ -480,7 +480,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The sultan holds supreme legislative and executive power. The elected Shura Council helps to review laws.'
   },
   '887': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'transition',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'transition', hasMap: 'ye', flag: '../stats/flags/ye.svg', mapTh: 'เปิดแผนที่ 22 เขตผู้ว่าการ (335 อำเภอ)', mapEn: 'Open map of 22 governorates (335 districts)',
     flag: '../stats/flags/ye.svg',
     govDetailTh: 'ภาวะสงครามกลางเมือง / รัฐบาลแบ่งแยก (สภาผู้นำปธน. vs กลุ่มฮูตี)', govDetailEn: 'Civil war and divided rule (Presidential Leadership Council vs the Houthis)',
     headState: 'ราชัด อัล-อาลิมี (ประธานสภาผู้นำปธน. รัฐบาลที่นานาชาติรับรอง)', headStateEn: 'Rashad al-Alimi (chairs the Presidential Leadership Council of the internationally recognised government)',
@@ -525,7 +525,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The president and parliament are elected every 4 years, but every candidate must first be cleared by the Guardian Council.'
   },
   '760': {
-    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'transition',
+    subTh: 'เอเชียตะวันตก', subEn: 'West Asia', gov: 'transition', hasMap: 'sy', flag: '../stats/flags/sy.svg', mapTh: 'เปิดแผนที่ 14 เขตผู้ว่าการ (61 อำเภอ)', mapEn: 'Open map of 14 governorates (61 districts)',
     flag: '../stats/flags/sy.svg',
     govDetailTh: 'รัฐบาลเปลี่ยนผ่าน (หลังการล่มสลายของระบอบอัสซาด ธ.ค. 2024)', govDetailEn: 'Transitional government (after the fall of the Assad regime in Dec 2024)',
     headState: 'ประธานาธิบดีรักษาการ อาเหม็ด อัล-ชารา (Ahmed al-Sharaa)', headStateEn: 'Interim President Ahmed al-Sharaa',
@@ -588,7 +588,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Transitioned from a semi-presidential system to a full parliamentary republic in 2018 following the Velvet Revolution.'
   },
   '031': {
-    subTh: 'เอเชียตะวันตก (คอเคซัส)', subEn: 'West Asia (Caucasus)', gov: 'pres', flag: '../stats/flags/az.svg', hasMap: true,
+    subTh: 'เอเชียตะวันตก (คอเคซัส)', subEn: 'West Asia (Caucasus)', gov: 'pres', flag: '../stats/flags/az.svg', hasMap: 'az',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (พรรคเดียวครองอำนาจนำ)', govDetailEn: 'Presidential republic (one dominant party)',
     headState: 'ประธานาธิบดี อิลฮัม อาลีเยฟ', headStateEn: 'President Ilham Aliyev',
     headGov: 'นายกรัฐมนตรี อาลี อาซาดอฟ', headGovEn: 'Prime Minister Ali Asadov',

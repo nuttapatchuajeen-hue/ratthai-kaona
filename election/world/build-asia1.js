@@ -754,3 +754,6 @@ const bMY = want('my') ? buildMalaysia() : null;
 const bPH = want('ph') ? buildPhilippines() : null;
 console.log('\nALL 4 ASIAN COUNTRIES BUILT SUCCESSFULLY!');
 console.log('BBOXES:', { in: bIN, id: bID, my: bMY, ph: bPH });
+
+// ค่าที่ตรวจเทียบผลทางการแล้วว่าต้องแก้ เก็บไว้ใน fix-data.js ต้องเรียกเป็นบรรทัดสุดท้ายเสมอ
+require('./fix-data.js').run(['in-2024']);

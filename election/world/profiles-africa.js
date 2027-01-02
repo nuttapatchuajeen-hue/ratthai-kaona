@@ -6,7 +6,7 @@ window.EWORLD_PROFILES = window.EWORLD_PROFILES || {};
 Object.assign(window.EWORLD_PROFILES, {
   /* ===== แอฟริกาเหนือ (6 ประเทศ) ===== */
   '818': {
-    cont: 'africa', subTh: 'แอฟริกาเหนือ', subEn: 'North Africa', gov: 'semi_pres', flag: '../stats/flags/eg.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาเหนือ', subEn: 'North Africa', gov: 'semi_pres', flag: '../stats/flags/eg.svg', hasMap: 'eg',
     govDetailTh: 'สาธารณรัฐกึ่งประธานาธิบดี 2 สภา (ประธานาธิบดีกุมอำนาจบริหารหลัก)', govDetailEn: 'Semi-presidential republic, 2 chambers (the president holds the main executive power)',
     headState: 'ประธานาธิบดี อับเดล ฟัตตาห์ เอล-ซีซี', headStateEn: 'President Abdel Fattah el-Sisi',
     headGov: 'นายกรัฐมนตรี มุสตาฟา มัดบูลี', headGovEn: 'Prime Minister Mostafa Madbouly',
@@ -50,7 +50,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'After the Arab Spring, Tunisia had a semi-parliamentary system. The 2022 constitution replaced it with a centralised presidential one.'
   },
   '434': {
-    cont: 'africa', subTh: 'แอฟริกาเหนือ', subEn: 'North Africa', gov: 'transition',
+    cont: 'africa', subTh: 'แอฟริกาเหนือ', subEn: 'North Africa', gov: 'transition', hasMap: 'ly', flag: '../stats/flags/ly.svg', mapTh: 'เปิดแผนที่ 22 เขต', mapEn: 'Open map of 22 districts',
     flag: '../stats/flags/ly.svg',
     govDetailTh: 'รัฐบาลเปลี่ยนผ่านแบ่งแยก 2 ขั้ว (ตะวันตกที่ตริโปลี vs ตะวันออกที่เบงกาซี)', govDetailEn: 'Transitional government split in 2 (Tripoli in the west vs Benghazi in the east)',
     headState: 'โมฮาเหม็ด อัล-เมนฟี (ประธานสภาประธานาธิบดี)', headStateEn: 'Mohamed al-Menfi (chairs the Presidential Council)',
@@ -109,7 +109,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'One of West Africa\'s pillars of democracy. In 2024 power passed peacefully to a younger generation in PASTEF.'
   },
   '384': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'pres', flag: '../stats/flags/ci.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'pres', flag: '../stats/flags/ci.svg', hasMap: 'ci',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี 2 สภา (ศูนย์กลางเศรษฐกิจแอฟริกาตะวันตกฝั่งฝรั่งเศส)', govDetailEn: 'Presidential republic, 2 chambers (economic hub of French-speaking West Africa)',
     headState: 'ประธานาธิบดี อาลาสซาน วัตตารา (Alassane Ouattara)', headStateEn: 'President Alassane Ouattara',
     headGov: 'นายกรัฐมนตรี โรแบร์ เบอเกร มองเบ', headGovEn: 'Prime Minister Robert Beugré Mambé',
@@ -156,7 +156,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The 2025 transition charter lets the five-year period change with the security situation, so its end date is not certain. An attempted coup against the junta on 28–29 Aug 2026 failed.'
   },
   '324': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'pres', flag: '../stats/flags/gn.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'pres', flag: '../stats/flags/gn.svg', hasMap: 'gn',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (เปลี่ยนผ่านจากรัฐบาลทหารสู่การเลือกตั้ง 2025–2026)', govDetailEn: 'Presidential republic (moved from military rule to elections in 2025–2026)',
     headState: 'ประธานาธิบดี มามาดี ดุมบูยา (ชนะเลือกตั้ง ปธน. 2025)', headStateEn: 'President Mamady Doumbouya (won the 2025 presidential election)',
     headGov: 'นายกรัฐมนตรี บาห์ อูรี', headGovEn: 'Prime Minister Bah Oury',
@@ -167,7 +167,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'After the 2021 coup Guinea wrote a new constitution and held presidential and parliamentary elections in 2025–2026. The former coup leader ran and won.'
   },
   '204': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'pres', flag: '../stats/flags/bj.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'pres', flag: '../stats/flags/bj.svg', hasMap: 'bj',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (ปฏิรูปตั้งสภาสูงและขยายวาระปี 2026)', govDetailEn: 'Presidential republic (2026 reforms created an upper house and lengthened terms)',
     headState: 'ประธานาธิบดี โรมูอัลด์ วาดาญี (Romuald Wadagni · ชนะเลือกตั้ง เม.ย. 2026)', headStateEn: 'President Romuald Wadagni (won the Apr 2026 election)',
     headGov: 'ประธานาธิบดี โรมูอัลด์ วาดาญี', headGovEn: 'President Romuald Wadagni',
@@ -178,7 +178,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'In 2026 the presidency passed on schedule from Patrice Talon to the former finance minister, Romuald Wadagni.'
   },
   '768': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'parl_rep', flag: '../stats/flags/tg.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันตก', subEn: 'West Africa', gov: 'parl_rep', flag: '../stats/flags/tg.svg', hasMap: 'tg',
     govDetailTh: 'สาธารณรัฐระบบรัฐสภา (แก้รัฐธรรมนูญปี 2024 เปลี่ยนเป็นระบบรัฐสภา ตั้งประธานคณะรัฐมนตรี)', govDetailEn: 'Parliamentary republic (changed from a presidential system by the 2024 constitution, which created a President of the Council of Ministers)',
     headState: 'ประธานาธิบดี ฌอง-ลูเซียง ซาวี เดอ โตเว (ประมุขพิธีการ)', headStateEn: 'President Jean-Lucien Savi de Tové (ceremonial head of state)',
     headGov: 'ประธานคณะรัฐมนตรี ฟอร์ ญาสซิงเบ (Faure Gnassingbé)', headGovEn: 'President of the Council of Ministers Faure Gnassingbé',
@@ -269,7 +269,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'A country rich in key minerals, with more than 100 million people. The president is elected by plurality in one round every 5 years.'
   },
   '120': {
-    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/cm.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/cm.svg', hasMap: 'cm',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี 2 สภา (ผู้นำครองตำแหน่งยาวนานที่สุดคนหนึ่งของโลก)', govDetailEn: 'Presidential republic, 2 chambers (one of the world\'s longest-serving leaders)',
     headState: 'ประธานาธิบดี ปอล บิยา (ครองตำแหน่งตั้งแต่ปี 1982)', headStateEn: 'President Paul Biya (in office since 1982)',
     headGov: 'นายกรัฐมนตรี โจเซฟ งูเต', headGovEn: 'Prime Minister Joseph Ngute',
@@ -291,7 +291,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The MPLA has ruled Angola since independence in 1975. In 2022 the opposition UNITA came closer to it than ever before.'
   },
   '148': {
-    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'semi_pres', flag: '../stats/flags/td.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'semi_pres', flag: '../stats/flags/td.svg', hasMap: 'td',
     govDetailTh: 'สาธารณรัฐกึ่งประธานาธิบดี (เปลี่ยนผ่านจากสภาทหารสู่การเลือกตั้งปี 2024)', govDetailEn: 'Semi-presidential republic (moved from a military council to elections in 2024)',
     headState: 'ประธานาธิบดี มาฮามัต อิดริส เดบี (Mahamat Déby)', headStateEn: 'President Mahamat Idriss Déby',
     headGov: 'นายกรัฐมนตรี อัลลามาเย ฮาลีนา', headGovEn: 'Prime Minister Allamaye Halina',
@@ -302,7 +302,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Mahamat Déby led the military council after his father died in 2021, then won the presidential and parliamentary elections in 2024.'
   },
   '178': {
-    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'semi_pres', flag: '../stats/flags/cg.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'semi_pres', flag: '../stats/flags/cg.svg', hasMap: 'cg',
     govDetailTh: 'สาธารณรัฐกึ่งประธานาธิบดี 2 สภา (สาธารณรัฐคองโก-บราซซาวิล)', govDetailEn: 'Semi-presidential republic, 2 chambers (Congo-Brazzaville)',
     headState: 'ประธานาธิบดี เดอนีส์ ซัสซู อึนเกสโซ', headStateEn: 'President Denis Sassou Nguesso',
     headGov: 'นายกรัฐมนตรี อานาโตล โกลิเนต์ มาโกสโซ', headGovEn: 'Prime Minister Anatole Collinet Makosso',
@@ -313,7 +313,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Sassou Nguesso has ruled almost without a break since 1979 (except 1992–1997), in a system where the president holds the main powers.'
   },
   '140': {
-    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/cf.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/cf.svg', hasMap: 'cf',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (รัฐธรรมนูญปี 2023 ขยายวาระ ปธน. เป็น 7 ปี ไม่จำกัดสมัย)', govDetailEn: 'Presidential republic (the 2023 constitution extended terms to 7 years with no limit)',
     headState: 'ประธานาธิบดี โฟสแตง-อาร์กังช์ ตูอาเดรา', headStateEn: 'President Faustin-Archange Touadéra',
     headGov: 'นายกรัฐมนตรี เฟลิกซ์ โมลูอา', headGovEn: 'Prime Minister Félix Moloua',
@@ -324,7 +324,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The 2023 constitution removed the limit of 2 terms and extended the presidential term from 5 to 7 years.'
   },
   '266': {
-    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/ga.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/ga.svg', hasMap: 'ga',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (กลับสู่รัฐบาลเลือกตั้ง เม.ย. 2025 หลังรัฐประหาร 2023)', govDetailEn: 'Presidential republic (elected government returned in Apr 2025 after the 2023 coup)',
     headState: 'ประธานาธิบดี บริซ โอลีกี อึนเกมา (ชนะเลือกตั้ง เม.ย. 2025)', headStateEn: 'President Brice Oligui Nguema (won the Apr 2025 election)',
     headGov: 'ประธานาธิบดี บริซ โอลีกี อึนเกมา (ยกเลิกตำแหน่งนายกฯ ตาม รธน. 2024)', headGovEn: 'President Brice Oligui Nguema (the 2024 constitution abolished the post of prime minister)',
@@ -335,7 +335,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'After 56 years of Bongo family rule ended in 2023, Gabon approved a fully presidential constitution by referendum and held elections in 2025.'
   },
   '226': {
-    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/gq.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกากลาง', subEn: 'Central Africa', gov: 'pres', flag: '../stats/flags/gq.svg', hasMap: 'gq',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (พรรคเดียวครองอำนาจนำเบ็ดเสร็จตั้งแต่ปี 1979)', govDetailEn: 'Presidential republic (one party has dominated since 1979)',
     headState: 'ประธานาธิบดี เตโอโดโร โอเบียง อึนเกมา เอ็มบาโซโก (ครองอำนาจตั้งแต่ 1979)', headStateEn: 'President Teodoro Obiang Nguema Mbasogo (in power since 1979)',
     headGov: 'นายกรัฐมนตรี มานูเอล โอซา อึนซูเอ อึนซูอา', headGovEn: 'Prime Minister Manuel Osa Nsue Nsua',
@@ -381,7 +381,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'To win in one round a candidate needs over 50% of the vote and at least 25% in 24 of the 47 counties. The Supreme Court annulled an election in 2017.'
   },
   '834': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/tz.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/tz.svg', hasMap: 'tz',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (สหภาพแทนกันยิกา + เขตปกครองตนเองแซนซิบาร์)', govDetailEn: 'Presidential republic (union of Tanganyika + semi-autonomous Zanzibar)',
     headState: 'ประธานาธิบดี ซาเมีย ซูลูฮู ฮัสซัน (ปธน. หญิงคนแรก · ชนะเลือกตั้ง ต.ค. 2025)', headStateEn: 'President Samia Suluhu Hassan (first female president · won the Oct 2025 election)',
     headGov: 'ประธานาธิบดี ซาเมีย ซูลูฮู ฮัสซัน', headGovEn: 'President Samia Suluhu Hassan',
@@ -392,7 +392,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The CCM has governed since independence. Zanzibar has its own president and parliament within the union.'
   },
   '800': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/ug.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/ug.svg', hasMap: 'ug',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (พรรคเดียวครองอำนาจนำตั้งแต่ปี 1986)', govDetailEn: 'Presidential republic (one party has dominated since 1986)',
     headState: 'ประธานาธิบดี โยเวรี มูเซเวนี (ครองอำนาจตั้งแต่ปี 1986)', headStateEn: 'President Yoweri Museveni (in power since 1986)',
     headGov: 'ประธานาธิบดี โยเวรี มูเซเวนี (และนายกฯ โรบินาห์ นาบันจา)', headGovEn: 'President Yoweri Museveni (with Prime Minister Robinah Nabbanja)',
@@ -425,7 +425,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The constitution shares power by ethnicity (60% Hutu and 40% Tutsi in the lower house, 50:50 in the Senate) and reserves at least 30% of seats for women.'
   },
   '706': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'transition',
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'transition', hasMap: 'so', flag: '../stats/flags/so.svg', mapTh: 'เปิดแผนที่ 18 แคว้น (118 อำเภอ)', mapEn: 'Open map of 18 regions (118 districts)',
     flag: '../stats/flags/so.svg',
     govDetailTh: 'สหพันธรัฐสาธารณรัฐเปลี่ยนผ่าน (เลือกตั้งทางอ้อมระบบโควตาตระกูล 4.5 · อยู่ระหว่างปฏิรูปสู่ 1 คน 1 เสียง)', govDetailEn: 'Federal republic in transition (indirect elections by the 4.5 clan quota · moving to 1 person, 1 vote)',
     headState: 'ประธานาธิบดี ฮัสซัน ชีค โมฮามุด', headStateEn: 'President Hassan Sheikh Mohamud',
@@ -437,7 +437,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'Power is shared by the 4.5 clan formula (4 major clans + a group of minorities), while the country faces security problems and the question of Somaliland. The opposition says the president\'s term ended in May 2026. The government says it runs to May 2027.'
   },
   '728': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'transition',
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'transition', hasMap: 'ss', flag: '../stats/flags/ss.svg', mapTh: 'เปิดแผนที่ 10 รัฐ (78 เคาน์ตี)', mapEn: 'Open map of 10 states (78 counties)',
     flag: '../stats/flags/ss.svg',
     govDetailTh: 'รัฐบาลรักษาการก่อนเลือกตั้งครั้งแรก (ประเทศเอกราชอายุน้อยที่สุดในโลก · ยังไม่เคยจัดเลือกตั้งหลังเอกราช)', govDetailEn: 'Caretaker government before a first election (the world\'s youngest country · no election since independence)',
     headState: 'ประธานาธิบดี ซัลวา กีร์ มายาร์ดิต (ครองตำแหน่งตั้งแต่เอกราชปี 2011)', headStateEn: 'President Salva Kiir Mayardit (in office since independence in 2011)',
@@ -486,7 +486,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'After mass protests in 2025, the CAPSAT army unit took power. President Andry Rajoelina fled the country and was impeached by parliament. The government plans a constitutional referendum before a presidential election.'
   },
   '508': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'semi_pres', flag: '../stats/flags/mz.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'semi_pres', flag: '../stats/flags/mz.svg', hasMap: 'mz',
     govDetailTh: 'สาธารณรัฐกึ่งประธานาธิบดี (พรรค FRELIMO ครองอำนาจตั้งแต่เอกราชปี 1975)', govDetailEn: 'Semi-presidential republic (FRELIMO has ruled since independence in 1975)',
     headState: 'ประธานาธิบดี ดาเนียล ชาโป (รับตำแหน่ง ม.ค. 2025)', headStateEn: 'President Daniel Chapo (in office since Jan 2025)',
     headGov: 'นายกรัฐมนตรี มาเรีย เบนวินดา เลวี', headGovEn: 'Prime Minister Maria Benvinda Levy',
@@ -530,7 +530,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'ZANU-PF has ruled for more than 4 decades. A change in the law has been proposed to extend the leader\'s term.'
   },
   '174': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/km.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/km.svg', hasMap: 'km',
     govDetailTh: 'สหพันธรัฐสาธารณรัฐระบบประธานาธิบดี (3 เกาะหลัก · ยกเลิกระบบหมุนเวียน ปธน. ในปี 2018)', govDetailEn: 'Federal presidential republic (3 main islands · rotating presidency ended in 2018)',
     headState: 'ประธานาธิบดี อาซาลี อัสซูมานี', headStateEn: 'President Azali Assoumani',
     headGov: 'ประธานาธิบดี อาซาลี อัสซูมานี', headGovEn: 'President Azali Assoumani',
@@ -552,7 +552,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The only African country ranked as a "full democracy". The Best Loser system guarantees seats for every ethnic community.'
   },
   '690': {
-    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/sc.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาตะวันออก', subEn: 'East Africa', gov: 'pres', flag: '../stats/flags/sc.svg', hasMap: 'sc',
     govDetailTh: 'สาธารณรัฐระบบประธานาธิบดี (ประเทศประชากรน้อยสุดและรายได้ต่อหัวสูงสุดในแอฟริกา)', govDetailEn: 'Presidential republic (Africa\'s smallest population and highest income per person)',
     headState: 'ประธานาธิบดี แพทริก เฮอร์มินี (ชนะเลือกตั้ง ต.ค. 2025)', headStateEn: 'President Patrick Herminie (won the Oct 2025 election)',
     headGov: 'ประธานาธิบดี แพทริก เฮอร์มินี', headGovEn: 'President Patrick Herminie',
@@ -598,7 +598,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'A historic change in Oct 2024: the BDP, which had ruled since independence in 1966, accepted defeat and handed over power within a day.'
   },
   '426': {
-    cont: 'africa', subTh: 'แอฟริกาใต้', subEn: 'Southern Africa', gov: 'parl_mon', flag: '../stats/flags/ls.svg', hasMap: true,
+    cont: 'africa', subTh: 'แอฟริกาใต้', subEn: 'Southern Africa', gov: 'parl_mon', flag: '../stats/flags/ls.svg', hasMap: 'ls',
     govDetailTh: 'ราชาธิปไตยภายใต้รัฐธรรมนูญ · รัฐสภา 2 สภา (ระบบบัตร 2 ใบ MMP)', govDetailEn: 'Constitutional monarchy · Bicameral parliament (mixed-member proportional, MMP)',
     headState: 'สมเด็จพระราชาธิบดีเลตซีที่ 3 (King Letsie III)', headStateEn: 'King Letsie III',
     headGov: 'นายกรัฐมนตรี แซม มาเตคาเน', headGovEn: 'Prime Minister Sam Matekane',
@@ -609,7 +609,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The only African country with a German-style mixed-member proportional system (MMP). It is completely surrounded by South Africa.'
   },
   '748': {
-    cont: 'africa', subTh: 'แอฟริกาใต้', subEn: 'Southern Africa', gov: 'abs_mon',
+    cont: 'africa', subTh: 'แอฟริกาใต้', subEn: 'Southern Africa', gov: 'abs_mon', hasMap: 'sz', flag: '../stats/flags/sz.svg', mapTh: 'เปิดแผนที่ 4 ภูมิภาค (53 เขต)', mapEn: 'Open map of 4 regions (53 tinkhundla)',
     flag: '../stats/flags/sz.svg',
     govDetailTh: 'สมบูรณาญาสิทธิราชย์แห่งสุดท้ายในทวีปแอฟริกา (ห้ามพรรคการเมืองลงสมัครเลือกตั้ง)', govDetailEn: 'Africa\'s last absolute monarchy (political parties cannot contest elections)',
     headState: 'สมเด็จพระราชาธิบดีอึมสวาตีที่ 3 (King Mswati III)', headStateEn: 'King Mswati III',

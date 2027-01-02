@@ -42,7 +42,7 @@ Object.assign(window.EWORLD_PROFILES, {
     summaryEn: 'The most linguistically diverse country in the world. Voters rank 3 candidates (Limited Preferential Voting).'
   },
   '242': {
-    cont: 'oceania', subTh: 'เมลานีเซีย', subEn: 'Melanesia', gov: 'parl_rep', flag: '../stats/flags/fj.svg', hasMap: true,
+    cont: 'oceania', subTh: 'เมลานีเซีย', subEn: 'Melanesia', gov: 'parl_rep', flag: '../stats/flags/fj.svg', hasMap: 'fj',
     govDetailTh: 'สาธารณรัฐระบบรัฐสภาสภาเดียว (ระบบสัดส่วนเปิดบัญชีรายชื่อ)', govDetailEn: 'Parliamentary republic, single chamber (open-list proportional)',
     headState: 'ประธานาธิบดี ไนกามา ลาลาบาลาวู', headStateEn: 'President Naiqama Lalabalavu',
     headGov: 'นายกรัฐมนตรี ซิติเวนี ราบูคา', headGovEn: 'Prime Minister Sitiveni Rabuka',

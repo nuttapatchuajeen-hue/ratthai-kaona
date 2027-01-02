@@ -29,13 +29,14 @@
 
   /* เมนู "เลือกตั้งอื่น ▾" — รวมการเลือกตั้งที่ไม่ใช่ ส.ส. ไว้ปุ่มเดียว (ใหม่สุดอยู่บน)
      เพิ่มการเลือกตั้งอื่นในอนาคต (สว., อบจ. ฯลฯ) = เพิ่มแถวในนี้ + ชื่อไฟล์ใน MORE_PAGES */
-  var MORE_PAGES = ['sso.html', 'bangkok.html', 'referendum.html'];
+  var MORE_PAGES = ['sso.html', 'bangkok.html', 'referendum.html', 'world-analytics.html'];
   var NAVMORE = `<div class="smveil" id="navMoreVeil" hidden></div>
 <div class="smpop nmpop" id="navMorePop" role="menu" aria-label="การเลือกตั้งอื่น" hidden>
   <div class="smhead">การเลือกตั้งอื่น</div>
   <a class="smlink" role="menuitem" href="sso.html"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 4.4 3 8.4 7 9.5 4-1.1 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nmtx">บอร์ดประกันสังคม<small>นายจ้าง + ผู้ประกันตน · 11 ต.ค. 2569</small></span></a>
   <a class="smlink" role="menuitem" href="bangkok.html" data-preview-img="../hub/images/showcase/bangkok.jpg" data-preview-side="left" data-preview-tag="ผู้ว่าฯ + ส.ก. 50 เขต" data-preview-accent="emerald" data-preview-title="เลือกตั้ง กทม." data-preview-sub="แผนที่ผลคะแนนรายเขต ย้อนดูได้ 17 ครั้ง ตั้งแต่ พ.ศ. 2518"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span><span class="nmtx">เลือกตั้ง กทม.<small>ผู้ว่าฯ + ส.ก. · 28 มิ.ย. 2569</small></span></a>
   <a class="smlink" role="menuitem" href="index.html?world=1"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="nmtx">แผนที่เลือกตั้งโลก<small>ครบ 195/195 ประเทศทั่วโลก + ระบบการปกครอง</small></span></a>
+  <a class="smlink" role="menuitem" href="world-analytics.html"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19a8 8 0 0 1 16 0"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/><circle cx="7.5" cy="9" r="1.2" fill="currentColor"/><circle cx="16.5" cy="9" r="1.2" fill="currentColor"/></svg></span><span class="nmtx">วิเคราะห์เลือกตั้งโลก<small>ผังที่นั่ง · ไทม์ไลน์ · สภาสูง · ประชามติโลก</small></span></a>
   <a class="smlink" role="menuitem" href="referendum.html" data-preview-img="../hub/images/showcase/referendum.jpg" data-preview-side="left" data-preview-tag="พ.ศ. 2569 · รายจังหวัด" data-preview-accent="orange" data-preview-title="ประชามติรัฐธรรมนูญ" data-preview-sub="ผลประชามติรัฐธรรมนูญแยกรายจังหวัดบนแผนที่ประเทศไทย"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2.5h8.5L19 7v14.5H6Z"/><path d="M14.5 2.5V7H19"/><path d="m9 14 2.2 2.2L15 12.4"/></svg></span><span class="nmtx">ประชามติรัฐธรรมนูญ<small>14 ก.พ. 2569</small></span></a>
 </div>`;
 

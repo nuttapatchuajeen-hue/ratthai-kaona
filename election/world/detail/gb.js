@@ -19,7 +19,7 @@
     note: 'แรงงานได้ 33.7% ของคะแนนรวม แต่ระบบแบ่งเขต FPTP ส่งให้คว้าถึง 411/650 ที่นั่ง (63.2%) · Reform UK ได้ 14.3% แต่ได้ 5 ที่นั่ง',
     noteEn: 'Labour won 411 of 650 seats (63.2%) on 33.7% of votes under FPTP; Reform UK won 5 seats on 14.3%'
   },
-  turnout: { t: 'ผู้มาใช้สิทธิ (4 ก.ค. 2024)', tEn: 'Turnout (4 Jul 2024)', eligible: 48224212, voted: 28925593 },
+  turnout: { t: 'ผู้มาใช้สิทธิ (4 ก.ค. 2024)', tEn: 'Turnout (4 Jul 2024)', pct: 59.7, votes: 28809340, note: 'จากผู้มีสิทธิ 48,224,212 คน · คิดจากบัตรดี ไม่รวมบัตรเสีย 116,253 ใบ', noteEn: 'out of 48,224,212 registered voters · based on valid votes, leaving out 116,253 invalid ballots' },
   system: {
     t: 'วิธีเลือกตั้งสหราชอาณาจักร', tEn: 'How UK general elections work',
     sub: 'กาบัตร 1 ใบ (FPTP เขตเดียว)', subEn: 'Single ballot (First-Past-the-Post)',
@@ -53,6 +53,7 @@
     }
   },
   sources: [
+    { t: 'ผลเลือกตั้งทางการ รัฐสภาสหราชอาณาจักร (ผู้มีสิทธิและบัตรดี)', tEn: 'UK Parliament election results (electorate and valid votes)', href: 'https://electionresults.parliament.uk/general-elections/6' },
     { t: 'หอสมุดสภาสามัญชน (House of Commons Library · ผลปี 2024)', tEn: 'House of Commons Library (2024 General Election Results)', href: 'https://commonslibrary.parliament.uk/research-briefings/cbp-10009/' },
     { t: 'การเลือกตั้งทั่วไปสหราชอาณาจักร 2024 (Wikipedia)', tEn: '2024 United Kingdom general election (Wikipedia)', href: 'https://en.wikipedia.org/wiki/2024_United_Kingdom_general_election' }
   ]
