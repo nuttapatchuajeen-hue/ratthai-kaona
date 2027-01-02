@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>HomeTwin 3D · โมเดลบ้าน 3 มิติ & ชุดแบบก่อสร้าง 2D (CAD / Structural)</title>
+  <meta name="description" content="โมเดลบ้าน Interactive 3D Digital Twin พร้อมชุดแบบก่อสร้าง 2D แปลนโครงสร้าง ฐานราก เสา คาน รูปด้าน รูปตัด และวัดระยะ 3D/2D">
+  <meta name="theme-color" content="#f8f7f3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- แถบด้านบน -->
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="brand" aria-label="HomeTwin 3D">
+        <svg class="brand-ico" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="8" fill="#1d2126"/>
+          <path d="M8 17.5L18 9.5L28 17.5" stroke="#f8f7f3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 16V26.5H25V16" stroke="#f8f7f3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="15.8" y="19.5" width="4.4" height="7" rx="0.8" fill="#d97745"/>
+        </svg>
+        <div class="brand-txt">
+          <strong>HomeTwin 3D</strong>
+          <span>3D Model · Structural CAD</span>
+        </div>
+      </div>
+
+      <button id="house-switcher" class="house-pill" type="button" title="สลับแบบบ้าน / ดูคิวสร้างบ้านหลายหลัง">
+        <span class="hp-code" id="hp-code">HM-01</span>
+        <span class="hp-name" id="hp-name">Modern Tropical 220</span>
+        <span class="hp-caret">4 แบบ ▾</span>
+      </button>
+    </div>
+
+    <!-- สลับโหมดพื้นที่ทำงาน: 3D / แบ่งครึ่ง 3D+2D / แบบก่อสร้าง 2D -->
+    <div class="tb-modes" role="group" aria-label="มุมมองหลัก">
+      <button type="button" data-layout="3d" aria-pressed="true">โมเดล 3D</button>
+      <button type="button" data-layout="split" aria-pressed="false">3D + แบบ 2D คู่กัน</button>
+      <button type="button" data-layout="2d" aria-pressed="false">ชุดแบบก่อสร้าง 2D</button>
+    </div>
+
+    <div class="tb-right">
+      <button id="btn-schedule" class="tb-btn" type="button">ตารางโครงสร้าง &amp; พื้นที่</button>
+      <button id="btn-assets" class="tb-btn tb-btn-primary" type="button">
+        <span>ชิ้นส่วน</span>
+        <b class="badge-open mono" id="asset-count">48</b>
+      </button>
+    </div>
+  </header>
+
+  <!-- พื้นที่ทำงานหลัก (รองรับทั้ง 3D เต็มจอ / แบ่งครึ่ง / แบบ 2D เต็มจอ) -->
+  <main id="workspace" data-layout="3d">
+    <!-- ฝั่งซ้าย: 3D Digital Twin Stage -->
+    <section id="stage" aria-label="พื้นที่โมเดล 3 มิติ">
+      <canvas id="gl" aria-label="โมเดลบ้าน 3 มิติ ลากเพื่อหมุนและคลิกชิ้นส่วนเพื่อดูข้อมูลโครงสร้าง"></canvas>
+      <div id="grid-labels" aria-hidden="true"></div>
+      <div id="measure-tag" class="measure-tag" hidden></div>
+      <div id="hover-tip" hidden></div>
+
+      <div class="loading-overlay" id="loader">
+        <div class="spinner"></div>
+        <div class="load-title">กำลังประกอบโมเดล 3 มิติและชุดแบบก่อสร้าง</div>
+        <div class="load-sub" id="load-sub">HM-01 · โครงสร้าง เสาเข็ม ฐานราก สถาปัตย์ ประปา ระบายน้ำ ไฟฟ้า โซลาร์ และแอร์</div>
+      </div>
+
+      <div class="nogl-msg" hidden id="nogl">
+        เบราว์เซอร์นี้ไม่รองรับ WebGL 3D กรุณาเปิดด้วย Chrome หรือ Edge เวอร์ชันล่าสุดและเปิด Hardware Acceleration
+      </div>
+
+      <!-- แถบโหมดย่อยสำหรับ 3D ด้านบนกลาง -->
+      <div class="quick-3d-bar" role="group" aria-label="โหมดดูโมเดล 3D">
+        <button type="button" data-v3d="realistic" aria-pressed="true">ปกติ</button>
+        <button type="button" data-v3d="struct" aria-pressed="false">โครงสร้างล้วน</button>
+        <button type="button" data-v3d="xray" aria-pressed="false">มองทะลุ MEP</button>
+        <button type="button" data-v3d="cut" aria-pressed="false">ผ่าดูชั้น</button>
+        <button type="button" id="t-measure3d" aria-pressed="false" title="คลิก 2 จุดบนโมเดลเพื่อวัดระยะจริง">วัดระยะ 3D</button>
+      </div>
+
+      <!-- แผงควบคุมด้านซ้าย -->
+      <aside id="panel" aria-label="เครื่องมือสำรวจโมเดล 3 มิติ">
+        <div class="ph">
+          <div>
+            <h2 id="p-house-title">HM-01 Modern Tropical</h2>
+            <p class="p-sub" id="p-house-sub">224 ตร.ม. · 4 นอน 3 น้ำ · 2 จอด</p>
+          </div>
+          <button id="fold" type="button" aria-expanded="true" aria-controls="pbody" title="ย่อ/ขยายแผง">
+            <span>ย่อ</span><span>เปิด</span>
+          </button>
+        </div>
+
+        <div id="pbody">
+          <div class="sec-label">มุมกล้องด่วน</div>
+          <div id="views" class="view-grid" role="group" aria-label="มุมกล้อง"></div>
+
+          <div class="sec-label">ชั้นข้อมูล (7 ระบบ)</div>
+          <div class="lay-grid">
+            <button type="button" data-layer="arch" aria-pressed="true"><i style="--c:#c49d72"></i>ผิวอาคาร</button>
+            <button type="button" data-layer="fit" aria-pressed="true"><i style="--c:#8c5a3c"></i>ภายในห้อง</button>
+            <button type="button" data-layer="struct" aria-pressed="true"><i style="--c:#86847e"></i>โครงสร้าง</button>
+            <button type="button" data-layer="water" aria-pressed="true"><i style="--c:#1f86e8"></i>ประปา</button>
+            <button type="button" data-layer="drain" aria-pressed="true"><i style="--c:#28a07a"></i>ระบายน้ำ</button>
+            <button type="button" data-layer="elec" aria-pressed="true"><i style="--c:#e59a00"></i>ไฟฟ้า/โซลาร์</button>
+            <button type="button" data-layer="hvac" aria-pressed="true"><i style="--c:#d47034"></i>ปรับอากาศ</button>
+            <button type="button" id="btn-struct-only" class="btn-mep-all">เฉพาะโครงสร้าง</button>
+          </div>
+
+          <div class="sec-label">การแสดงผลวิศวกรรม</div>
+          <div class="tg-grid">
+            <button type="button" id="t-ghost" aria-pressed="false">มองทะลุ X-Ray</button>
+            <button type="button" id="t-flow" aria-pressed="false">ทิศทางการไหล</button>
+            <button type="button" id="t-grid" aria-pressed="true">เส้นกริด A–E</button>
+            <button type="button" id="t-clay" aria-pressed="false">โมเดลสีขาว</button>
+          </div>
+
+          <div class="slider-group">
+            <label for="r-cut">
+              <span>ตัดดูทีละชั้น</span>
+              <output id="o-cut">ทั้งหลัง (ไม่ตัด)</output>
+            </label>
+            <input id="r-cut" type="range" min="0" max="3" step="1" value="3">
+          </div>
+
+          <div class="slider-group">
+            <label for="r-depth">
+              <span>ผ่าบ้านจากด้านหน้า</span>
+              <output id="o-depth">ไม่ผ่า</output>
+            </label>
+            <input id="r-depth" type="range" min="10" max="100" step="1" value="100">
+          </div>
+
+          <div class="sec-label">บรรยากาศแสง</div>
+          <div class="mood-grid">
+            <button type="button" data-mood="day" aria-pressed="true">กลางวัน</button>
+            <button type="button" data-mood="dusk" aria-pressed="false">เย็น</button>
+            <button type="button" data-mood="night" aria-pressed="false">กลางคืน</button>
+          </div>
+
+          <button type="button" id="reset" class="btn-reset">รีเซ็ตมุมมองทั้งหมด</button>
+        </div>
+      </aside>
+
+      <!-- การ์ดข้อมูลชิ้นส่วน/โครงสร้างที่คลิก (ไม่มีระบบแจ้งซ่อม) -->
+      <section id="part-card" hidden aria-live="polite">
+        <button id="pc-close" class="icon-x" type="button" aria-label="ปิดหน้าต่างชิ้นส่วน">✕</button>
+        <div class="pc-badges">
+          <span class="pc-code mono" id="pc-code">HM01-ST-01</span>
+          <span class="pc-layer" id="pc-layer">โครงสร้าง</span>
+        </div>
+        <h3 id="pc-name">ชื่อชิ้นส่วน</h3>
+        <div class="pc-loc" id="pc-loc">ห้อง · ระดับความสูง</div>
+
+        <dl class="pc-specs">
+          <div><dt>สเปก / รุ่น</dt><dd id="pc-brand">-</dd></div>
+          <div><dt>แผ่นแบบ 2D</dt><dd class="mono" id="pc-sheet">-</dd></div>
+        </dl>
+        <p class="pc-desc" id="pc-desc"></p>
+
+        <div class="pc-actions">
+          <button id="pc-open2d" class="btn-cta" type="button">ดูตำแหน่งในแบบ 2D</button>
+          <button id="pc-focus" class="btn-ghost" type="button">ซูมดูใกล้</button>
+        </div>
+      </section>
+
+      <div class="hint-bar" id="hint-bar">
+        <span>ลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · <b>คลิกชิ้นส่วนใดก็ได้บนบ้าน</b> เพื่อดูสเปกและซิงค์กับแบบ 2D</span>
+      </div>
+    </section>
+
+    <!-- ฝั่งขวา / เต็มจอ: ชุดแบบก่อสร้าง 2 มิติ (CAD / Blueprint Viewer) -->
+    <section id="bp-pane" aria-label="ชุดแบบก่อสร้าง 2 มิติ">
+      <div class="bp-header">
+        <div class="bp-title-wrap">
+          <span class="bp-eyebrow">CAD / LAYOUT BLUEPRINT SET</span>
+          <h2 id="bp-title">S-101 · แปลนฐานราก เสาเข็ม &amp; คานคอดิน</h2>
+        </div>
+        <div class="bp-tools">
+          <button type="button" id="bp-theme" class="bp-tool-btn" title="สลับโหมดพิมพ์เขียว / กระดาษขาว">กระดาษขาว</button>
+          <button type="button" id="bp-measure" class="bp-tool-btn" aria-pressed="false" title="คลิก 2 จุดบนแบบเพื่อวัดระยะ">วัดระยะ 2D</button>
+          <button type="button" id="bp-zout" class="bp-tool-btn mono" title="ย่อ">−</button>
+          <button type="button" id="bp-zfit" class="bp-tool-btn" title="พอดีหน้าจอ">100%</button>
+          <button type="button" id="bp-zin" class="bp-tool-btn mono" title="ขยาย">+</button>
+          <button type="button" id="bp-export" class="bp-tool-btn bp-tool-accent">ส่งออก SVG</button>
+        </div>
+      </div>
+
+      <div class="bp-tabs" id="bp-tabs" role="tablist" aria-label="เลือกแผ่นแบบก่อสร้าง"></div>
+
+      <div class="bp-viewport" id="bp-canvas" data-theme="blueprint" aria-label="แผ่นแบบก่อสร้าง 2 มิติ ลากเพื่อแพน เลื่อนล้อเพื่อซูม คลิกชิ้นส่วนเพื่อซิงค์กับ 3D"></div>
+
+      <div class="bp-foot">
+        <span>เลื่อนล้อเพื่อซูม · ลากเพื่อขยับแผ่นแบบ · <b>คลิกเสา ฐานราก คาน ห้อง หรือท่อบนแบบ</b> เพื่อบินกล้องไปดูใน 3D ทันที</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- โมดอลเลือกแบบอาคาร (ทำทีละหลัง) -->
+  <div class="modal-backdrop" id="houses-modal" hidden role="dialog" aria-modal="true" aria-labelledby="hm-title">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">คลังโมเดล 3D + ชุดแบบก่อสร้าง · สร้างทีละหลัง</div>
+          <h3 id="hm-title">เลือกแบบบ้าน / อาคาร</h3>
+        </div>
+        <button type="button" class="icon-x" data-close-modal="houses-modal" aria-label="ปิด">✕</button>
+      </div>
+      <div class="house-grid" id="house-grid"></div>
+      <div class="modal-note">
+        แยกโมดูลแต่ละหลังไว้ที่ <code>house-twin/js/houses/</code> พร้อมชุดแบบ 2D และตารางโครงสร้าง — พร้อมสร้างหลังที่ 2 (เช่น หอพัก 18 ห้อง 3 ชั้น หรือพูลวิลล่า) ต่อได้ทันที
+      </div>
+    </div>
+  </div>
+
+  <!-- โมดอลตารางโครงสร้าง พื้นที่ห้อง และปริมาณวัสดุ (Engineering & BOQ Summary) -->
+  <div class="modal-backdrop" id="schedule-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sm-title">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">รายการคำนวณเบื้องต้น · ตารางโครงสร้างและพื้นที่ใช้สอย</div>
+          <h3 id="sm-title">ตารางโครงสร้าง &amp; พื้นที่ห้อง (HM-01)</h3>
+        </div>
+        <button type="button" class="icon-x" data-close-modal="schedule-modal" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="sch-tabs" role="tablist">
+        <button type="button" data-schtab="structural" aria-pressed="true">ตารางโครงสร้าง (P/F/C/B/TR)</button>
+        <button type="button" data-schtab="rooms" aria-pressed="false">ตารางพื้นที่ห้อง (224 ตร.ม.)</button>
+        <button type="button" data-schtab="quantities" aria-pressed="false">ปริมาณวัสดุโดยประมาณ</button>
+      </div>
+      <div id="sch-body" class="sch-body"></div>
+    </div>
+  </div>
+
+  <!-- โมดอลค้นหาชิ้นส่วนทั้งหมดในบ้าน -->
+  <div class="modal-backdrop" id="assets-modal" hidden role="dialog" aria-modal="true" aria-labelledby="am-title">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">สารบัญชิ้นส่วน โครงสร้าง และงานระบบ (48 รายการ)</div>
+          <h3 id="am-title">ค้นหาชิ้นส่วนเพื่อดูใน 3D หรือแบบ 2D</h3>
+        </div>
+        <button type="button" class="icon-x" data-close-modal="assets-modal" aria-label="ปิด">✕</button>
+      </div>
+      <div class="am-toolbar">
+        <input id="am-search" type="search" placeholder="พิมพ์ค้นหา เช่น เสาเข็ม, ฐานราก, โครงถัก, บันได, โซลาร์, ปั๊มน้ำ, แอร์...">
+        <select id="am-layer">
+          <option value="all">ทุกหมวดระบบ</option>
+          <option value="struct">โครงสร้าง คสล./เหล็ก</option>
+          <option value="arch">ผิวอาคาร &amp; สถาปัตย์</option>
+          <option value="fit">ภายใน &amp; เฟอร์นิเจอร์</option>
+          <option value="water">ประปา &amp; สุขภัณฑ์</option>
+          <option value="drain">ระบายน้ำ &amp; บำบัด</option>
+          <option value="elec">ไฟฟ้า โซลาร์ &amp; EV</option>
+          <option value="hvac">ปรับอากาศ &amp; ระบายอากาศ</option>
+        </select>
+      </div>
+      <div class="am-list" id="am-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

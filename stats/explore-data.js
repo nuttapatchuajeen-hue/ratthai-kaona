@@ -1623,6 +1623,7 @@ var NAV = [
           { pane:"eng-bim-mep",     ico:"<svg class='mdico'><use href='#i-building-2'></use></svg>", label:"ตึก 8 ชั้น 3D BIM & แปลน MEP (Interactive)", existing:true },
           { pane:"design-building", ico:"<svg class='mdico'><use href='#i-ruler'></use></svg>", label:"เครื่องมือออกแบบตึก 3D (Interactive)", existing:true },
           { pane:"design-house",    ico:"<svg class='mdico'><use href='#i-house'></use></svg>",      label:"บ้านตัวอย่าง 3D เดินชมได้ (Interactive)", existing:true },
+          { pane:"design-house-twin", ico:"<svg class='mdico'><use href='#i-layers'></use></svg>", label:"โมเดลบ้าน 3D & ชุดแบบโครงสร้าง 2D (Interactive)", existing:true },
           { pane:"eng-structural",  ico:"<svg class='mdico'><use href='#i-ruler'></use></svg>",      label:"โครงสร้าง: สะพาน แรงในคาน & แผ่นดินไหว", existing:true },
           { pane:"eng-mechanical",  ico:"<svg class='mdico'><use href='#i-settings'></use></svg>",   label:"เครื่องกล: เครื่องยนต์ vs EV & เกียร์", existing:true },
           { pane:"eng-electrical",  ico:"<svg class='mdico'><use href='#i-zap'></use></svg>",        label:"ไฟฟ้ากำลัง: สายส่ง 500kV & คลื่น 3 เฟส", existing:true },
