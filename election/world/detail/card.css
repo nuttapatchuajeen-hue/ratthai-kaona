@@ -1,0 +1,327 @@
+/* ============================================================================
+   election/world/detail/card.css — หน้าตา "การ์ดละเอียด" รายประเทศ (คู่กับ card.js)
+   ใช้ตัวแปรสีของ election/style.css · ช่องพรรคใช้ .wc-natgrid/.wc-natitem ร่วมกับ world.css
+   ========================================================================== */
+
+/* สีพรรค 2 ชุด: --c พื้นสว่าง · --d พื้นมืด (card.js คำนวณให้) */
+.wcd-c { background: var(--c); }
+html[data-theme="dark"] .wcd-c { background: var(--d); }
+.wcd-etc { background: #9FB0BC; }
+html[data-theme="dark"] .wcd-etc { background: #6B8090; }
+
+/* บรรทัดเสริมใต้ค่าในช่องข้อมูล (เช่น วันที่ของข้อมูลพรรคร่วมรัฐบาล) */
+.wc-profi small {
+  display: block;
+  font-size: .72rem;
+  color: var(--muted);
+}
+
+/* ปุ่มลัด */
+.wcd-links {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  margin: -4px 14px 3px;
+}
+.wcd-links a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 2px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-family: 'Kanit', sans-serif;
+  font-size: .72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  transition: background .14s, border-color .14s;
+}
+.wcd-links a .mdico { font-size: 1.05rem; color: var(--green); }
+.wcd-links a:hover { background: var(--orange-soft); border-color: var(--orange-line); }
+
+/* แต่ละส่วน */
+.wcd-sec {
+  padding: 13px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+.wcd-sec h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  font-size: .86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.wcd-sec h4 span {
+  flex: 0 0 auto;
+  font-size: .72rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.wcd-note {
+  margin-top: 8px;
+  font-size: .72rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ที่นั่งรายพรรค */
+.wcd-barwrap {
+  position: relative;
+  padding-top: 18px;
+  margin-bottom: 11px;
+}
+.wcd-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.wcd-bar i { flex: 0 1 0; min-width: 1px; border-radius: 2px; }
+.wcd-bar i:first-child { border-radius: 7px 2px 2px 7px; }
+.wcd-bar i:last-child { border-radius: 2px 7px 7px 2px; }
+.wcd-maj {
+  position: absolute;
+  top: 15px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--card);
+  pointer-events: none;
+}
+.wcd-maj span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Kanit', sans-serif;
+  font-size: .68rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+/* จอแคบ (ราว 360px) ลดเหลือคอลัมน์เดียว ชื่อพรรคจะได้ไม่ถูกตัด */
+.wcd-seats .wc-natgrid { grid-template-columns: repeat(auto-fit, minmax(149px, 1fr)); column-gap: 12px; }
+.wcd-rest {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: .73rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.wcd-rest b { font-family: 'Kanit', sans-serif; font-weight: 600; color: var(--ink); }
+.wcd-rest span { white-space: nowrap; }
+
+/* ผู้มาใช้สิทธิ */
+.wcd-turnrow { display: flex; align-items: center; gap: 13px; }
+.wcd-turnrow > b {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.wcd-turnrow p { font-size: .78rem; line-height: 1.5; color: var(--ink-2); }
+.wcd-turnrow strong { font-family: 'Kanit', sans-serif; font-weight: 600; color: var(--ink); }
+.wcd-meter {
+  height: 8px;
+  margin-top: 9px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.wcd-meter i { display: block; height: 100%; border-radius: 4px; background: var(--green); }
+
+/* วิธีเลือกตั้ง */
+.wcd-ballots { display: flex; gap: 8px; margin-bottom: 10px; }
+.wcd-ballots > div {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 11px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--wash);
+  font-size: .74rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.wcd-ballots h5 {
+  font-family: 'Kanit', sans-serif;
+  font-size: .76rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.wcd-ballots b {
+  font-family: 'Kanit', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--green-deep);
+}
+html[data-theme="dark"] .wcd-ballots b { color: var(--green); }
+.wcd-facts > div {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: .76rem;
+  line-height: 1.5;
+}
+.wcd-facts dt { flex: 0 0 76px; color: var(--muted); }
+.wcd-facts dd { flex: 1 1 auto; min-width: 0; color: var(--ink); }
+
+/* เส้นเวลา: แท่ง = การเลือกตั้ง · เส้นตั้ง = รัฐประหาร/เหตุการณ์ */
+.wcd-strip {
+  display: flex;
+  height: 62px;
+  border-bottom: 1px solid var(--line-2);
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wcd-strip:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 4px; }
+.wcd-strip .it {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.wcd-strip .it i { display: block; width: calc(100% - 2px); border-radius: 2px 2px 0 0; }
+.wcd-strip .it.void i { height: 30%; border: 1px solid var(--muted); border-bottom: 0; }
+.wcd-strip .it.event i { width: 2px; height: 100%; border-radius: 1px; background: var(--ink); }
+.wcd-strip .it.event::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+.wcd-strip .it:hover { background: var(--wash); }
+.wcd-strip .it.on { background: var(--orange-line); }
+.wcd-strip .it.on::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin: 2px 0 0 -4px;
+  border: 4px solid transparent;
+  border-top: 0;
+  border-bottom: 5px solid var(--ink);
+}
+html[data-theme="dark"] .wcd-strip .it.on { background: #24445A; }
+.wcd-axis {
+  position: relative;
+  height: 15px;
+  margin-top: 8px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .68rem;
+  line-height: 15px;
+  color: var(--muted);
+}
+.wcd-axis span { position: absolute; transform: translateX(-50%); }
+.wcd-axis span.first { left: 0 !important; transform: none; }
+.wcd-axis span.last { left: auto !important; right: 0; transform: none; }
+.wcd-read {
+  margin-top: 7px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--wash);
+}
+.wcd-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .8rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.wcd-step button {
+  flex: 0 0 44px;
+  height: 36px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink-2);
+  font: 500 1.15rem/1 'Kanit', sans-serif;
+  cursor: pointer;
+}
+.wcd-step button:hover:not(:disabled) { background: var(--orange-soft); }
+.wcd-step button:disabled { opacity: .35; cursor: default; }
+/* ข้อความทุกปีซ้อนอยู่ช่องเดียวกัน กล่องจึงสูงเท่าปีที่ยาวที่สุด ลากไล่ปีแล้วการ์ดไม่ขยับ */
+.wcd-readtx {
+  display: grid;
+  padding: 7px 5px 2px;
+  font-size: .75rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.wcd-readtx > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.wcd-readtx > .on { visibility: visible; }
+.wcd-readtx b {
+  display: block;
+  font-family: 'Kanit', sans-serif;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.wcd-readtx b i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+.wcd-readtx a {
+  display: inline-block;
+  padding: 2px 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  color: var(--green-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html[data-theme="dark"] .wcd-readtx a { color: var(--green); }
+
+/* แหล่งที่มา */
+.wcd-src ul { list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.wcd-src a {
+  display: inline-block;
+  padding: 2px 0;
+  font-size: .74rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.wcd-src a:hover { color: var(--green-deep); text-decoration-color: currentColor; }
+html[data-theme="dark"] .wcd-src a:hover { color: var(--green); }
+
+/* นิ้วแตะ: ปุ่มไล่ปีสูงขึ้น ลิงก์ห่างกันพอให้กดไม่พลาด */
+@media (max-width: 860px) {
+  .wcd-step button { height: 42px; }
+  .wcd-src a, .wcd-readtx a { padding: 8px 0; }
+}

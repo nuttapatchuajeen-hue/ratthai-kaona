@@ -1731,7 +1731,7 @@ $('hemi').addEventListener('click', () => {
     cancelAnimationFrame(raf);
     const f = { ...vb }, t0 = performance.now();
     (function step(now){
-      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.max(0, Math.min(1, (now - t0) / ms)), e = 1 - Math.pow(1 - k, 3);   // ค่าติดลบ (เฟรมแรกมาก่อน t0) = ซูมผิดทาง
       vb = { x:f.x+(t.x-f.x)*e, y:f.y+(t.y-f.y)*e, w:f.w+(t.w-f.w)*e, h:f.h+(t.h-f.h)*e };
       apply(); if(k < 1) raf = requestAnimationFrame(step);
     })(performance.now());

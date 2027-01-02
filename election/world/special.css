@@ -1,0 +1,136 @@
+/* ============================================================================
+   election/world/special.css — หมุดสถานะและการ์ดของ 17 ประเทศที่ไม่มีผลเลือกตั้งรายจังหวัด (คู่กับ special.js)
+   โหลดหลัง world.css และ regimes.css
+
+   --rg-transition = สีประเภท "เปลี่ยนผ่าน/สงคราม" ในโหมดระบบการปกครอง
+   วัดระยะห่างกับสีระบอบอีก 8 สีแล้ว ทั้งตาปกติและตาบอดสี 3 แบบ และตัวหนังสือขาวบนสีนี้อ่านได้ทั้งสองโหมด
+   --sp-… = สีหมุดบนแผนที่ เลือกให้แยกกันออกทั้งสามสีบนพื้น --sp-land ของแต่ละโหมด (ตรวจด้วยตัวตรวจตาบอดสีแล้ว)
+   ========================================================================== */
+:root {
+  --rg-transition: #A81982;
+  --sp-mon: #B45309;
+  --sp-theo: #7E22CE;
+  --sp-trans: #A81982;
+  --sp-land: #D5E3ED;
+}
+html[data-theme="dark"] {
+  --rg-transition: #B1438D;
+  --sp-mon: #DB870A;
+  --sp-theo: #A085FF;
+  --sp-trans: #EF5F9B;
+  --sp-land: #16273A;
+}
+.sp-mon { --sp: var(--sp-mon); }
+.sp-theo { --sp: var(--sp-theo); }
+.sp-trans { --sp: var(--sp-trans); }
+
+/* ---- แผนที่โลก: พื้นลายจุด + หมุดรูปทรงตามกลุ่ม ---- */
+.spp-land { fill: var(--sp-land); }
+.spp-dot { fill: var(--sp); }
+body.world-overview-mode .world-g path.wco.wc-prof.wc-sp { stroke: var(--sp); stroke-opacity: .85; stroke-width: 1; }
+body.world-overview-mode .world-g path.wco.wc-prof.wc-sp.sp-mon { fill: url(#spp-mon) var(--sp-land); }
+body.world-overview-mode .world-g path.wco.wc-prof.wc-sp.sp-theo { fill: url(#spp-theo) var(--sp-land); }
+body.world-overview-mode .world-g path.wco.wc-prof.wc-sp.sp-trans { fill: url(#spp-trans) var(--sp-land); }
+body.world-overview-mode .world-g path.wco.wc-prof.wc-sp:hover { stroke-opacity: 1; stroke-width: 2; }
+body.world-overview-mode .world-g path.wco.wc-prof.wc-sp.wc-ping { fill-opacity: 1; stroke: var(--green, #0089A9); stroke-opacity: 1; stroke-width: 2.4; }
+html[data-theme="dark"] body.world-overview-mode .world-g path.wco.wc-prof.wc-sp.wc-ping { stroke: #00E5FF; }
+.world-labels-g .wl-pin {
+  fill: var(--sp);
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* กดชิป "ระบอบพิเศษ": ประเทศอื่นถอยเป็นฉากหลัง เหลือ 17 ประเทศนี้เด่น */
+body.world-sp-focus:not(.world-gov-mode) .world-g path.wco.wc-lit { fill-opacity: .16 !important; stroke-opacity: .3; filter: none; }
+body.world-sp-focus .world-labels-g .wl-lit:not(.wl-sp) { opacity: 0; pointer-events: none; }
+
+/* ---- เลเจนด์ รายชื่อ ป้ายชี้เมาส์ ---- */
+.sp-ico { width: 13px; height: 13px; flex: 0 0 auto; }
+.sp-ico path { fill: var(--sp); stroke: none; }
+.tt-win .sp-ico { vertical-align: -2px; margin-right: 5px; }
+.wc-gov-row .sp-ico { width: 14px; height: 14px; margin: 0 -2px; }
+
+/* ---- การ์ด ---- */
+.wc-spst {
+  margin: 12px 14px 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: var(--wash);
+}
+.wc-spst-h { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; font-family: 'Kanit', sans-serif; }
+.wc-spst-h b { font-size: .84rem; font-weight: 600; color: var(--ink); }
+.wc-spst-h em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--sp);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.wc-spst p { margin: 6px 0 0; font-size: .78rem; line-height: 1.55; color: var(--ink-2); }
+
+.wc-spsec { margin: 4px 14px 14px; }
+.wc-spsec ~ .wc-rgsrc { margin-left: 14px; margin-right: 14px; padding-left: 0; padding-right: 0; }
+.wc-spsec h4 { margin: 0 0 7px; font-family: 'Kanit', sans-serif; font-size: .84rem; font-weight: 600; color: var(--ink); }
+.wc-spsec ul, .wc-spsec ol { list-style: none; margin: 0; padding: 0; }
+
+.wc-sppost li { padding: 8px 0; border-top: 1px solid var(--line); }
+.wc-sppost li:first-child { border-top: 0; padding-top: 2px; }
+.wc-sppost .pn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: .8rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.wc-sppost .px { margin-top: 2px; font-size: .74rem; line-height: 1.5; color: var(--muted); }
+/* ที่มาของตำแหน่ง: ทึบ = ประชาชนเลือกทั้งหมด · เส้นประ = ว่าง ระงับ หรือเลยวาระ · นอกนั้นเส้นขอบ */
+.wc-sppost .pm {
+  flex: 0 0 auto;
+  font-family: 'Kanit', sans-serif;
+  font-size: .68rem;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  background: var(--card);
+}
+.wc-sppost .pm-elect { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.wc-sppost .pm-vacant, .wc-sppost .pm-halt, .wc-sppost .pm-over { border-style: dashed; border-color: var(--muted); }
+
+/* เส้นเวลา: จุดทึบ = จัดแล้ว · จุดโปร่ง = ยังไม่ถึง/ยังไม่มีวัน · ขีด = เลื่อน โมฆะ หรือถูกยุติ */
+.wc-sphist li { position: relative; padding: 0 0 12px 20px; }
+.wc-sphist li:last-child { padding-bottom: 2px; }
+.wc-sphist li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--sp);
+  border: 2px solid var(--sp);
+}
+.wc-sphist li::after { content: ""; position: absolute; left: 7px; top: 17px; bottom: -3px; width: 1px; background: var(--line-2); }
+.wc-sphist li:last-child::after { display: none; }
+.wc-sphist .k-plan::before, .wc-sphist .k-due::before, .wc-sphist .k-talk::before { background: transparent; }
+.wc-sphist .k-off::before, .wc-sphist .k-void::before, .wc-sphist .k-stop::before { height: 3px; top: 8px; border: 0; border-radius: 2px; }
+.wc-sphist .hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .78rem; font-weight: 600; line-height: 1.45; color: var(--ink); }
+.wc-sphist .hd span { font-size: .7rem; font-weight: 400; color: var(--muted); }
+.wc-sphist .hx { margin-top: 1px; font-size: .76rem; line-height: 1.5; color: var(--ink-2); }
+
+/* หัวการ์ดสีทองของกลุ่มกษัตริย์: ตัวหนังสือขาวบนทองอ่านยาก (2.1:1) ใช้สีเข้มแทน (8.5:1) */
+.wc-profcard[style*="#F59E0B"] .wc-profbanner { color: #1F1300; }

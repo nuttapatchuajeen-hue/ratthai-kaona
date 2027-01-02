@@ -29,6 +29,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="world/world.css">
+<link rel="stylesheet" href="world/regimes.css">
+<link rel="stylesheet" href="world/special.css">
 <link rel="stylesheet" href="../css/bb8-toggle.css">
 <style>
 /* ปุ่มเข้าหน้า "ไล่เผยผล" (reveal.html) — วางในการ์ดค้นหา ใต้ช่องค้นหา
@@ -49,6 +52,14 @@
   /* แผนที่เดิมเต็มจอ → เหนือสุด (เชียงราย/พะเยา) จมใต้การ์ดค้นหา ใต้สุด (สตูล/ยะลา/นราฯ/ปัตตานี) จมใต้แผงล่าง
      → จัดให้พอดีช่องระหว่างการ์ดค้นหา (ล่างสุด ~176px) กับแถวปุ่มลอยเหนือแผงรายชื่อ (58 + 104 + 58px) */
   .maparea{top:176px;bottom:220px}
+  /* hidden ยังถูกสคริปต์สั่งเลื่อนได้: เรียกการ์ดให้โผล่ตอนแผงยังพับอยู่ ทั้งหน้าเคยเลื่อนขึ้น ช่องค้นหาหลุดจอ → clip เลื่อนไม่ได้เลย */
+  .stage{overflow:clip}
+  /* กรอบนี้ใช้คำนวณขนาดเท่านั้น ไม่ใช่ขอบตัดภาพ: ซูมแล้วแผนที่วาดต่อได้เต็มจอ และเมาส์/นิ้วจับที่ว่างรอบกรอบได้ (::before) */
+  svg.thmap{overflow:visible}
+  .maparea:has(.thmap){touch-action:none;cursor:grab}
+  .maparea:has(.thmap)::before{content:"";position:fixed;inset:0;z-index:-1}   /* fixed: ถ้ายืดเลยจอด้วยค่าติดลบ .stage จะเลื่อนเองตอน scrollIntoView */
+  /* จอเตี้ยมาก (หน้าต่างแคบ/แป้นพิมพ์เปิดอยู่ · มือถือแนวนอนมีผังของตัวเองด้านล่าง): กรอบเคยเหลือสูง 0 แผนที่จึงหายทั้งแผ่น → คงไว้ 120px กลางช่องที่มองเห็น */
+  @media(max-height:515px){.maparea:has(.thmap){top:calc(50% - 53px);bottom:calc(50% - 67px)}}
   /* กางแผงรายชื่อแล้วขอบบนเคยทับปุ่ม "ไล่เผยผลทีละชุด" → หยุดใต้การ์ดค้นหา */
   .panel{max-height:min(78vh,calc(100vh - 240px))}
   /* แถวปุ่มลอยเพลง/AI: ยกขึ้นเหนือแผงรายชื่อตอนย่อ (ไม่ทับหัวแผง "เลือกจังหวัด") */
@@ -59,7 +70,100 @@
   /* BB-8: คอลัมน์ขวาเต็มแล้ว (ปุ่มปี · ซูม · ปุ่มเสียง) → ย้ายไปซ้ายบน ใต้การ์ดค้นหา */
   body:has(#panel) .bb8-toggle{left:10px;right:auto;top:186px;bottom:auto}
   /* กางแผงรายชื่อ = โหมดอ่าน → ซ่อนของลอยที่เคยทับการ์ดผู้สมัคร (ย่อแผงแล้วกลับมา) */
-  body:has(.panel.expanded) :is(#cyber-bgm-slot,#md-rep-fab,#md-rep-min,#mdai-fab-slot,.bb8-toggle,.yearbtn,#eintrodock,#eintroyt){visibility:hidden}
+  @media not all and (min-width:560px) and (max-height:515px){
+    body:has(.panel.expanded) :is(#cyber-bgm-slot,#md-rep-fab,#md-rep-min,#mdai-fab-slot,.bb8-toggle,.md-tgl-min,.yearbtn,#eintrodock,#eintroyt){visibility:hidden}
+  }
+}
+/* ===== มือถือแนวนอน (30 ธ.ค. 2569) =====
+   เดิมช่องค้นหาเต็มความกว้าง + แผงรายชื่อ + เมนูล่างซ้อนกันสามชั้น เหลือแผนที่ให้เห็นไม่ถึง 10% ของจอ
+   → เมนูเป็นแถบตั้งชิดซ้าย · ช่องค้นหากับรายชื่อเป็นคอลัมน์ถัดมา · ที่เหลือเป็นแผนที่เต็มความสูงจอ ของลอยจอดตามมุม
+   ⚠ เงื่อนไขจอต้องตรงกับ LANDMQ ในสคริปต์ท้ายหน้า (และ @media not all ข้างบน)
+   ⚠ !important ของที่จอด: สคริปต์ของปุ่มลอยใส่ตำแหน่งเป็น inline (ที่ลากไว้/คำนวณเอง)
+   --lt สูงของแถบบนสุด (สคริปต์วัดให้) · --lr แถบเมนู · --lw คอลัมน์รายชื่อ · --le ขอบซ้ายของแผนที่ */
+#landTab{display:none}
+body.land-turn *{transition:none!important}
+@media(min-width:560px) and (max-width:1000px) and (max-height:515px){
+  body{--lr:54px;--lw:clamp(248px,36vw,304px);--le:calc(var(--lr) + var(--lw) + 8px);--ly:calc(var(--lt,0px) + 8px)}
+  body.land-wide{--le:var(--lr)}
+  /* เมนู */
+  body .navpill{display:none}
+  body .mobnav{display:flex;flex-direction:column;gap:1px;position:fixed;left:0;right:auto;top:var(--lt,0px);bottom:0;z-index:120;
+    box-sizing:border-box;width:var(--lr);padding:4px 3px;overflow-y:auto;scrollbar-width:none;background:var(--paper);
+    border:0;border-right:1px solid var(--line-2);box-shadow:6px 0 24px -12px rgba(10,40,60,.22)}
+  body .mobnav a{flex:1 0 38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;
+    font:500 .6rem/1.1 'Kanit';text-align:center;color:var(--muted);border-radius:10px}
+  body .mobnav a svg{width:19px;height:19px;stroke-width:1.9}
+  body .mobnav a.active{color:var(--orange-deep);background:var(--orange-soft)}
+  body .smpop{top:var(--ly);left:calc(var(--lr) + 8px);right:auto;bottom:auto;width:var(--lw);padding:6px;border-radius:14px;transform-origin:top left;
+    max-height:calc(100vh - var(--ly) - 8px);max-height:calc(100dvh - var(--ly) - 8px);overflow-y:auto;overscroll-behavior:contain}
+  body .smhead{padding:4px 10px 5px}
+  body .smlink{padding:7px 10px;font-size:.86rem}
+  body .smlang{margin-top:3px;padding:6px 10px 3px}
+  /* คอลัมน์ซ้าย: ช่องค้นหา (สูงตามเนื้อหา) + รายชื่อ (ที่เหลือ) */
+  body .stage{overflow:clip;display:grid;grid-template:auto minmax(0,1fr)/var(--lw);gap:8px;box-sizing:border-box;padding:var(--ly) 0 8px calc(var(--lr) + 8px)}
+  body .searchcard,body #panel{position:relative;inset:auto!important;box-sizing:border-box;width:auto;max-width:none;min-width:0;max-height:none;
+    border:1px solid var(--line);border-radius:14px;transform:none;transition:transform .2s ease,visibility .2s}
+  body.land-wide :is(.searchcard,#panel){visibility:hidden;transform:translateX(-125%)}
+  body.land-ghost :is(.searchcard,#panel,#landTab){pointer-events:none}
+  body .searchcard{grid-area:1/1;padding:7px}
+  body .searchcard>.brand,body:not(.world-country-mode) .searchcard>.wc-brand{display:none}
+  body .searchcard>.wc-brand{gap:8px;margin-bottom:7px}
+  body .wc-brand .wc-flag{width:28px;height:20px}
+  body .wc-brand .bt{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body .wc-brand .bt small{display:none}
+  body .searchbox input{padding:8px 10px 8px 34px;font-size:.84rem;text-overflow:ellipsis}
+  body .searchbox svg{left:11px}
+  body .searchcard :is(.wc-th-row,.wc-quickbar){margin-top:7px}
+  body .searchcard :is(.revealbtn,.wc-world-pill){padding:5px 9px;font-size:.76rem;border-radius:10px}
+  /* แผงเลื่อนได้ทั้งแผง: รายชื่อสูงเต็มแผง ส่วนที่มา/เครดิตต่อท้ายอยู่ใต้รายชื่อ (ไม่กินที่รายชื่อ) */
+  body #panel{grid-area:2/1;z-index:45;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding-top:42px}
+  body #panel>*{flex:0 0 auto}
+  body #panel .grabber,html:not(.oldmode) #panel .legendbar{display:none}
+  body #panel :is(.panel-scroll,.wc-scroll){height:calc(100% - 42px);overflow-y:auto;overscroll-behavior:auto;touch-action:pan-y;padding:6px 4px 10px}
+  body #panel .modeseg{margin:6px 7px 2px;padding:3px}
+  body #panel .modeseg button{padding:3px 6px;font-size:.78rem}
+  body #panel .prow{padding:8px 10px}
+  body #panel .ccard{gap:11px;padding:9px 10px;margin:0 4px 8px}
+  body #panel .cbot{flex-wrap:wrap;gap:2px 8px}
+  body #panel :is(.cpt,.cvt){white-space:nowrap}
+  body #panel #md-data-notice{flex-wrap:wrap}
+  body #panel #md-data-notice .mddn-tx{flex:1 1 calc(100% - 34px)}
+  body #panel .wc-legend{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:7px 10px}
+  body #panel .wc-legend>*{flex:0 0 auto}
+  body #panel .wc-viewseg{margin:0 4px 7px;padding:3px}
+  body #panel .wc-viewseg button{padding:4px 5px;font-size:.74rem}
+  body #panel .wc-filterbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 4px 8px}
+  /* แผนที่ + ปุ่มซ่อนรายชื่อ */
+  body #maparea{top:var(--lt,0px);left:var(--le);right:0;bottom:0;padding:0}
+  body #maparea::before{content:none}
+  body svg.thmap{overflow:hidden}                                        /* กรอบ = พื้นที่แผนที่ทั้งหมดแล้ว ไม่ต้องวาดเลยเข้าไปใต้คอลัมน์รายชื่อ */
+  body #landTab{display:grid;place-items:center;position:absolute;z-index:46;left:var(--le);top:calc(50% + var(--lt,0px) / 2);transform:translateY(-50%);
+    width:20px;height:54px;padding:0;border:1px solid var(--line-2);border-left:0;border-radius:0 11px 11px 0;background:var(--paper);color:var(--ink-2);
+    box-shadow:var(--shadow-lg);cursor:pointer;touch-action:manipulation}
+  body #landTab::after{content:"";position:absolute;inset:-8px -14px -8px 0}   /* แตะง่ายขึ้น หน้าตาเท่าเดิม */
+  body.land-wide #landTab svg{transform:rotate(180deg)}
+  /* มุมขวาบน: ปี + ซูม */
+  body .zoomctl{top:var(--ly);right:8px;bottom:auto;transform:none;border-radius:13px}
+  body .zoomctl button{width:38px;height:35px;height:clamp(28px,calc((100dvh - var(--ly) - 62px) / 5),35px);font-size:1.2rem}   /* จอเตี้ยมาก: ปุ่มเตี้ยลง ไม่ชนปุ่ม AI ข้างล่าง */
+  html body .yearbtn.yearbtn{top:var(--ly);right:54px;height:36px;padding:0 11px;border-radius:13px}
+  html.yr-tucked body .yearbtn.yearbtn{display:flex}
+  body .yearmenu{top:calc(var(--ly) + 42px);right:54px;left:auto;bottom:auto;width:250px;
+    max-height:calc(100vh - var(--ly) - 50px);max-height:calc(100dvh - var(--ly) - 50px)}
+  /* มุมซ้ายบน: สลับธีม + แจ้งข้อมูลผิด · ซ้ายล่าง: เพลง · ขวาล่าง: AI + ปุ่มฉากเปิด */
+  body .bb8-toggle{--toggle-size:6px;left:calc(var(--le) + 8px)!important;top:var(--ly)!important;right:auto!important;bottom:auto!important;transform:none!important}
+  body #md-rep-fab{left:calc(var(--le) + 80px)!important;top:var(--ly)!important;right:auto!important;bottom:auto!important;transform:none!important;
+    width:34px;height:34px;padding:0;justify-content:center}
+  body:has(#panel) #cyber-bgm-slot{left:calc(var(--le) + 8px)!important;bottom:8px!important;right:auto!important;top:auto!important;transform:none!important}
+  body:has(#panel) #mdai-fab-slot{right:8px!important;bottom:8px!important;left:auto!important;top:auto!important;transform:none!important}
+  body #mdai-fab{width:42px;height:42px;padding:0;gap:0;justify-content:center}
+  body #eintrodock{right:58px!important;bottom:8px!important;top:auto!important;flex-direction:row}
+  body #eintroyt{right:58px!important;bottom:60px!important;width:clamp(188px,calc(100vw - var(--le) - 74px),270px);z-index:60}   /* กางบนจอเตี้ยแล้วต้องยังเห็นปุ่มย่อ/ปิดของการ์ด */
+  body #eintroyt .ytframe{max-height:calc(100vh - var(--ly) - 152px);max-height:calc(100dvh - var(--ly) - 152px)}
+  body :is(#md-rep-fab span,#mdai-fab b,#mdai-fab-hint,.md-tgl-min,#md-rep-min,.md-ai-min,.cyber-bgm-min,.bgm-pill-info,.yeartuck,.yearbtn .yl){display:none!important}
+}
+/* จอแนวนอนแคบสุด: แถวล่างมีสามอย่าง (เพลง · ฉากเปิด+ลำโพง · AI) → ตัดแท่งเสียงของปุ่มเพลงออก ไม่งั้นทับกัน */
+@media(min-width:560px) and (max-width:600px) and (max-height:515px){
+  body #cyber-bgm-slot:not(.is-tucked) .bgm-eq-visual{display:none}
 }
 </style>
   <script src="../js/icons.js"></script>
@@ -144,10 +248,15 @@ mdSyncToggle();
         <line class="slash" x1="4.5" y1="19.5" x2="19.5" y2="4.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
       </svg>
     </button>
+    <button id="zworld" aria-label="แผนที่โลก (ทุกประเทศ)" title="ดูแผนที่โลก (ทุกประเทศ)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    </button>
     <button id="zin" aria-label="ขยาย">+</button>
     <button id="zout" aria-label="ย่อ">−</button>
     <button id="zreset" aria-label="กลับทั้งแผนที่" title="กลับทั้งแผนที่">⤢</button>
   </div>
+  <!-- มือถือแนวนอนเท่านั้น: ซ่อนคอลัมน์รายชื่อให้แผนที่กว้างขึ้น (ชื่อปุ่ม + การทำงานอยู่ในสคริปต์ LANDMQ) -->
+  <button type="button" id="landTab" aria-controls="panel"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
 </div>
 
 <!-- mobile nav -->
@@ -180,6 +289,55 @@ mdSyncToggle();
 })();
 </script>
 <script>
+/* มือถือแนวนอน (คู่กับบล็อก CSS "มือถือแนวนอน" ด้านบน) — แยกจากสคริปต์แผนที่เพราะปีเก่าที่เป็นผังที่นั่งใช้ด้วย */
+(function () {
+  var L = window.LANDMQ = matchMedia('(min-width:560px) and (max-width:1000px) and (max-height:515px)');
+  var body = document.body, tab = document.getElementById('landTab'), panel = document.getElementById('panel');
+  window.landList = function (show) {                 // ซ่อน/แสดงคอลัมน์รายชื่อ (จออื่นไม่มีผล)
+    if (show && body.classList.contains('land-wide')) {  // แตะแผนที่แล้วรายชื่อโผล่มาใต้นิ้ว → click ที่ตามมาต้องไม่ไปโดนของในคอลัมน์
+      body.classList.add('land-ghost'); setTimeout(function () { body.classList.remove('land-ghost'); }, 400);
+    }
+    body.classList.toggle('land-wide', !show);
+    var en = window.MDI18N && MDI18N.lang === 'en';
+    var t = show ? (en ? 'Hide list, wider map' : 'ซ่อนรายชื่อ ดูแผนที่กว้างขึ้น') : (en ? 'Show list' : 'แสดงรายชื่อ');
+    tab.title = t; tab.setAttribute('aria-label', t); tab.setAttribute('aria-expanded', String(show));
+  };
+  landList(true);
+  tab.onclick = function () { landList(body.classList.contains('land-wide')); };
+  // เนื้อหาในแผงเปลี่ยน (รายชื่อเด้งกลับบนสุด) → แผงที่เลื่อนลงไปถึงเครดิตต้องกลับขึ้นด้วย
+  panel.addEventListener('scroll', function (e) { if (L.matches && e.target !== panel && !e.target.scrollTop) panel.scrollTop = 0; }, true);
+  // ของลอยมีที่จอดตายตัวตอนแนวนอน → ไม่ให้ลาก ไม่งั้นตำแหน่งที่จำไว้ใช้ตอนแนวตั้งเพี้ยน
+  addEventListener('pointermove', function (e) {
+    if (L.matches && e.target.closest && e.target.closest('.bb8-toggle,#md-rep-fab,#mdai-fab,.cyber-bgm-pill')) e.stopPropagation();
+  }, true);
+  // ปุ่มที่ผู้ใช้ย่อเก็บไว้: แนวนอนโชว์เต็มอยู่แล้ว แต่แตะครั้งแรกสคริปต์ของปุ่มจะแค่ "กางกลับ" → กดซ้ำให้ ปุ่มจะได้ทำงานตั้งแต่แตะแรก
+  var woke;
+  addEventListener('pointerdown', function (e) {
+    woke = L.matches && e.target.closest && e.target.closest('.md-tgl-tuck,.md-rep-tuck,#mdai-fab.mdai-tuck');
+  }, true);
+  addEventListener('click', function (e) {
+    var el = woke; woke = null;
+    if (el && el.contains(e.target)) setTimeout(function () { el.click(); });
+  }, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    var bar = document.getElementById('md-mourn-bar');  // สร้างโดย js/mourning.js ตอน DOMContentLoaded (มาก่อนตัวนี้)
+    if (bar) new ResizeObserver(function () { body.style.setProperty('--lt', bar.offsetHeight + 'px'); }).observe(bar);
+  });
+  // แถบ ⓘ: จอกว้างกว่า 860px สร้างเป็นการ์ดลอยทับแผนที่ → เอาไปต่อท้ายแผงเหมือนมือถือจอแคบ
+  function notice() {
+    var n = document.getElementById('md-data-notice');
+    if (L.matches && n && n.classList.contains('mddn-float')) { n.classList.remove('mddn-float'); document.getElementById('panelScroll').after(n); }
+  }
+  addEventListener('load', notice);
+  L.addEventListener('change', function () {
+    notice();
+    body.classList.add('land-turn'); void body.offsetWidth;             // ของลอยเปลี่ยนขนาดทันที ไม่ค่อย ๆ หด (ปุ่มเล็กข้าง ๆ วัดตำแหน่งตอน resize เลยเหลื่อม)
+    dispatchEvent(new Event('resize'));
+    setTimeout(function () { body.classList.remove('land-turn'); }, 60);
+  });
+})();
+</script>
+<script>
 (function(){
   if(window.EYOLD) return;              // โหมดปีเก่า: index-oldyear.js จัดการหน้านี้ทั้งหมดแล้ว
   const D=window.DATA, PM=D.partyMeta, M=D.map;
@@ -189,7 +347,8 @@ mdSyncToggle();
   const NS='http://www.w3.org/2000/svg';
   const zoneRecs=D.zone, provStats=D.provStats, en2th=D.provEn2Th, th2en=D.provTh2En;
   const provNames=Object.keys(provStats).sort((a,b)=>a.localeCompare(b,'th'));
-  const isMobile=()=>matchMedia('(max-width:860px)').matches;
+  const isLand=()=>window.LANDMQ.matches;                                  // มือถือแนวนอน: รายชื่อเป็นคอลัมน์ซ้าย ไม่ใช่แผ่นล่าง
+  const isMobile=()=>isLand()||matchMedia('(max-width:860px)').matches;
   /* ปีเก่าบางยุค (เช่น 2512) แหล่งข้อมูลไม่ได้แยก "เขตเลือกตั้ง" ไว้ มีแค่ว่าใครเป็น ส.ส. จังหวัดไหน
      → ไม่ต้องวาดวงหมายเลขเขต และการ์ดไม่ต้องขึ้น "เขต N" (จะกลายเป็นข้อมูลที่ไม่มีจริง) */
   const NOZONE=!!(window.EYEARINFO&&window.EYEARINFO.noZone);
@@ -207,12 +366,15 @@ mdSyncToggle();
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('class','thmap'); svg.setAttribute('viewBox',`0 0 ${M.width} ${M.height}`);
   svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-  const zg=document.createElementNS(NS,'g'), pg=document.createElementNS(NS,'g'),
-        dg=document.createElementNS(NS,'g'),
-        lg=document.createElementNS(NS,'g'), mkG=document.createElementNS(NS,'g');
-  mkG.setAttribute('class','mkg'); dg.setAttribute('class','dg');
-  zg.appendChild(pg); zg.appendChild(dg); zg.appendChild(lg); zg.appendChild(mkG); svg.appendChild(zg);
-  document.getElementById('maparea').appendChild(svg);
+  const zg=document.createElementNS(NS,'g'), worldG=document.createElementNS(NS,'g'), pg=document.createElementNS(NS,'g'),
+        dg=document.createElementNS(NS,'g'), lg=document.createElementNS(NS,'g'), mkG=document.createElementNS(NS,'g'),
+        wcG=document.createElementNS(NS,'g'), wcLabelG=document.createElementNS(NS,'g'), worldLabelG=document.createElementNS(NS,'g');
+  worldG.setAttribute('class','world-g'); mkG.setAttribute('class','mkg'); dg.setAttribute('class','dg');
+  wcG.setAttribute('class','wc-detail-g'); wcLabelG.setAttribute('class','wc-label-g'); worldLabelG.setAttribute('class','world-labels-g');
+  zg.appendChild(worldG); zg.appendChild(pg); zg.appendChild(dg); zg.appendChild(lg); zg.appendChild(mkG);
+  zg.appendChild(wcG); zg.appendChild(wcLabelG); zg.appendChild(worldLabelG); svg.appendChild(zg);
+  const mapArea=document.getElementById('maparea');   // ตัวรับเมาส์/นิ้ว (ไม่ใช่ svg) เพราะบนจอเล็กแผนที่วาดเลยกรอบ svg ออกไป
+  mapArea.appendChild(svg);
 
   const pathEls={};
   Object.entries(M.paths).forEach(([en,d])=>{
@@ -253,38 +415,47 @@ mdSyncToggle();
       : '');
 
   /* ---- zoom & pan ---- */
-  let scale=1,tx=0,ty=0,lastLabelScale=-1;
+  let scale=1,tx=0,ty=0,lastLabelScale=-1,MINZ=1,worldBounds=null;
+  let aim=null;                                 // จุดที่กำลังซูมเข้าหา (เคอร์เซอร์ / กลางสองนิ้ว) ส่งให้แผนที่โลกรู้ว่าจะเข้าประเทศไหน
+  const viewCbs=[];
   const MAXZ=40;                                // เพดานซูม — ต้องสูงพอให้จังหวัดเล็ก (สมุทรสงคราม/ภูเก็ต) เต็มกรอบได้
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function apply(light){
-    if(scale<1)scale=1;
-    // clamp ให้แผนที่เต็มกรอบเสมอ ไม่หลุดไปเจอพื้นหลังเทา — แพนตอนซูมเข้าได้ลื่น ไม่เด้งกลับ
-    tx=clamp(tx, M.width*(1-scale), 0);
-    ty=clamp(ty, M.height*(1-scale), 0);
+    if(scale<MINZ)scale=MINZ;
+    if(worldBounds){
+      const [wx0,wy0,wx1,wy1]=worldBounds;
+      tx=clamp(tx, M.width/2-wx1*scale, M.width/2-wx0*scale);
+      ty=clamp(ty, M.height/2-wy1*scale, M.height/2-wy0*scale);
+    } else {
+      tx=clamp(tx, M.width*(1-scale), 0);
+      ty=clamp(ty, M.height*(1-scale), 0);
+    }
     zg.setAttribute('transform',`translate(${tx} ${ty}) scale(${scale})`);
-    scaleMarkers();                       // วงหมายเลขเขตคงขนาดบนจอเสมอ ไม่พองตามซูม
-    if(light)scaleLabels(); else updateLabels(false);
+    if(scale>=0.42){ scaleMarkers(); if(light)scaleLabels(); else updateLabels(false); }
+    for(let i=0;i<viewCbs.length;i++) viewCbs[i](scale,tx,ty,!!light,aim);
   }
 
   /* ---- บินเข้ากรอบแบบมีแอนิเมชัน (ไอเดียจาก elect.in.th: transition 750ms แล้วค่อยจัดป้าย) ----
      ระหว่างบินปรับแค่ขนาดตัวอักษร ไม่คำนวณการชนกันของป้าย (getBBox 77 ครั้ง/เฟรม = หนัก)
      พอบินจบค่อยจัดป้ายเต็มรูปแบบทีเดียว */
   let flyRaf=0;
+  let fit=null,at=null;                         // fit = จุดหมายของการบินล่าสุด + ขนาดกรอบตอนนั้น · at = มุมมองตอนถึงที่ (ผู้ใช้ขยับเองเมื่อไร ค่าจะไม่ตรง)
   const easeOut=t=>1-Math.pow(1-t,3);
   function cancelFly(){ if(flyRaf){cancelAnimationFrame(flyRaf);flyRaf=0;} }
   function flyTo(ns,ntx,nty,dur){
     cancelFly();
+    const b=svg.getBoundingClientRect(); fit={s:ns,x:ntx,y:nty,w:b.width,h:b.height};
     if(dur==null)dur=750;
     // แท็บที่ถูกซ่อนอยู่ rAF จะหยุดเดิน → ถ้าเริ่มบินตอนนั้นแผนที่จะค้าง ข้ามไปผลลัพธ์สุดท้ายเลย
     // (เดิมมี reduceMotion() ร่วมเงื่อนไขด้วย — เครื่องที่ปิด "Show animations in Windows"
     //  เลยกดเลือกจังหวัดแล้วภาพ "ตัด" ไปเลย ไม่ค่อย ๆ ซูมเข้า · เอาออกให้บินเสมอ)
-    if(dur<=0||document.hidden){scale=ns;tx=ntx;ty=nty;apply();updateLabels(true);return;}
+    if(dur<=0||document.hidden){scale=ns;tx=ntx;ty=nty;apply();updateLabels(true);at=[scale,tx,ty];return;}
     const s0=scale,x0=tx,y0=ty,t0=performance.now();
     const step=now=>{
-      const u=Math.min(1,(now-t0)/dur),e=easeOut(u);
+      const u=clamp((now-t0)/dur,0,1),e=easeOut(u);   // เฟรมแรกอาจมีเวลาก่อน t0 (หน้ายุ่งอยู่) ค่าติดลบ = ซูมผิดทาง
       scale=s0+(ns-s0)*e; tx=x0+(ntx-x0)*e; ty=y0+(nty-y0)*e;
       apply(u<1);
-      if(u<1)flyRaf=requestAnimationFrame(step); else {flyRaf=0;updateLabels(true);}
+      if(u<1)flyRaf=requestAnimationFrame(step); else {flyRaf=0;updateLabels(true);at=[scale,tx,ty];}
     };
     flyRaf=requestAnimationFrame(step);
   }
@@ -310,6 +481,25 @@ mdSyncToggle();
   }
   refreshVBPP();
   addEventListener('resize',()=>{refreshVBPP();scaleMarkers();});
+  /* มือถือแนวนอน: กรอบแผนที่เปลี่ยนขนาดทั้งตอนหมุนจอ ซ่อนรายชื่อ และปิดแถบบนสุด → จัดภาพให้พอดีกรอบใหม่
+     เฉพาะตอนที่ภาพยังอยู่ตรงที่ระบบพาไป (ผู้ใช้ซูม/เลื่อนเองแล้วไม่ยุ่ง) · แผนที่ไทยทั้งประเทศ viewBox จัดให้เองอยู่แล้ว */
+  let box=null;
+  new ResizeObserver(()=>{
+    const r=svg.getBoundingClientRect(), was=box;
+    if(!r.width||!r.height)return;
+    box={land:isLand()};
+    if(!was||!(was.land||box.land))return;
+    refreshVBPP(); scaleMarkers();
+    if(!fit||!(flyRaf||at&&at[0]===scale&&at[1]===tx&&at[2]===ty))return;
+    const W=window.EWORLD, wb=W&&W.isActive()&&window.EWORLD_GEO&&window.EWORLD_GEO.bounds;
+    if(!wb){ if(curProvince)zoomToProvince(curProvince); return; }
+    const rs=b=>Math.min((b.w||b.width)/M.width,(b.h||b.height)/M.height), s0=rs(fit);
+    if((wb[2]-wb[0])*fit.s*s0<=fit.w*1.02){ W.onReset(); return; }            // เห็นทั้งโลกอยู่ → จัดทั้งโลกใหม่
+    cancelFly();                                                             // ดูประเทศ/ทวีปอยู่ → คงจุดกลางไว้ ย่อ-ขยายตามกรอบ
+    const s=fit.s*s0/rs(r)*Math.min(r.width/fit.w,r.height/fit.h);
+    tx=M.width/2-(M.width/2-fit.x)/fit.s*s; ty=M.height/2-(M.height/2-fit.y)/fit.s*s; scale=s;
+    apply(true); updateLabels(true); at=[scale,tx,ty];                       // light = world-engine ไม่นับว่าผู้ใช้เลื่อนเข้าประเทศเอง
+  }).observe(mapArea);
   function scaleLabels(){
     for(const l of labelEls){
       if(l.el.style.display==='none')continue;
@@ -334,7 +524,7 @@ mdSyncToggle();
     }
   }
   function vbPoint(cx,cy){const pt=svg.createSVGPoint();pt.x=cx;pt.y=cy;return pt.matrixTransform(svg.getScreenCTM().inverse());}
-  function zoomAt(vx,vy,f){cancelFly();const ns=clamp(scale*f,1,MAXZ),k=ns/scale;tx=vx-(vx-tx)*k;ty=vy-(vy-ty)*k;scale=ns;apply();}
+  function zoomAt(vx,vy,f){cancelFly();const ns=clamp(scale*f,MINZ,MAXZ),k=ns/scale;tx=vx-(vx-tx)*k;ty=vy-(vy-ty)*k;scale=ns;aim=[vx,vy];apply();aim=null;}
   function centerPt(){const r=svg.getBoundingClientRect();return vbPoint(r.left+r.width/2,r.top+r.height/2);}
   // ปุ่มสลับ ซ่อน/แสดง วงหมายเลขเขต (จำสถานะข้ามจังหวัด — set display ที่กลุ่ม mkG ทีเดียว)
   const mkToggleBtn=document.getElementById('mktoggle'); let markersHidden=false;
@@ -344,27 +534,27 @@ mdSyncToggle();
   document.getElementById('zin').onclick=()=>{const p=centerPt();zoomAt(p.x,p.y,1.45);};
   // ซูมออกจนสุดขณะกำลังดูจังหวัด → เด้งกลับไปหน้าเลือกจังหวัด (เหมือนเว็บอ้างอิง)
   function maybeExitProvince(){if(curProvince&&scale<=1.1){backToAll();return true;}return false;}
-  document.getElementById('zout').onclick=()=>{const p=centerPt();zoomAt(p.x,p.y,1/1.45);if(!maybeExitProvince()&&scale<=1.001){tx=0;ty=0;apply();}};
+  document.getElementById('zout').onclick=()=>{const p=centerPt();zoomAt(p.x,p.y,1/1.45);if(!maybeExitProvince()&&!worldBounds&&scale<=1.001){tx=0;ty=0;apply();}};
   // ปุ่มกลับทั้งแผนที่: ทางออกทางเดียวจบจากสภาพซูมค้าง ไม่ต้องกดย่อทีละขั้น
-  document.getElementById('zreset').onclick=()=>{if(curProvince)backToAll();else flyTo(1,0,0);};
-  svg.addEventListener('wheel',e=>{e.preventDefault();const p=vbPoint(e.clientX,e.clientY);zoomAt(p.x,p.y,e.deltaY<0?1.12:1/1.12);if(e.deltaY>0)maybeExitProvince();},{passive:false});
+  document.getElementById('zreset').onclick=()=>{if(window.EWORLD&&window.EWORLD.onReset&&window.EWORLD.onReset())return;if(curProvince)backToAll();else flyTo(1,0,0);};
+  mapArea.addEventListener('wheel',e=>{e.preventDefault();const p=vbPoint(e.clientX,e.clientY);zoomAt(p.x,p.y,e.deltaY<0?1.12:1/1.12);if(e.deltaY>0)maybeExitProvince();},{passive:false});
   const pointers=new Map(); let panState=null, pinchPrev=null, moved=false, captured=false, lastTapTime=0, pinching=false;
-  svg.addEventListener('pointerdown',e=>{
+  mapArea.addEventListener('pointerdown',e=>{
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     cancelFly();                                  // แตะ/ลากระหว่างกำลังบิน → หยุดบินทันที ให้มือคนคุมแทน
     if(pointers.size===1){panState={x:e.clientX,y:e.clientY,tx,ty,id:e.pointerId,downEl:e.target};moved=false;pinching=false;}
     else{panState=null;pinchPrev=null;}
   });
-  svg.addEventListener('pointermove',e=>{
+  mapArea.addEventListener('pointermove',e=>{
     const p=pointers.get(e.pointerId); if(!p)return; p.x=e.clientX; p.y=e.clientY;
     const r=svg.getBoundingClientRect(),rs=Math.min(r.width/M.width,r.height/M.height),sx=1/rs,sy=1/rs;
     if(pointers.size>=2){
       const a=[...pointers.values()],p1=a[0],p2=a[1];
       const dist=Math.hypot(p1.x-p2.x,p1.y-p2.y),mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
       if(pinchPrev&&pinchPrev.dist>0){
-        const f=dist/pinchPrev.dist,vb=vbPoint(mx,my),ns=clamp(scale*f,1,MAXZ),k=ns/scale;
+        const f=dist/pinchPrev.dist,vb=vbPoint(mx,my),ns=clamp(scale*f,MINZ,MAXZ),k=ns/scale;
         tx=vb.x-(vb.x-tx)*k;ty=vb.y-(vb.y-ty)*k;scale=ns;
-        tx+=(mx-pinchPrev.mx)*sx;ty+=(my-pinchPrev.my)*sy;apply();
+        tx+=(mx-pinchPrev.mx)*sx;ty+=(my-pinchPrev.my)*sy;aim=[vb.x,vb.y];apply();aim=null;
       }
       pinchPrev={dist,mx,my};moved=true;pinching=true;
     } else if(panState){
@@ -386,6 +576,7 @@ mdSyncToggle();
     else if(pointers.size===1){const id=[...pointers.keys()][0],q=pointers.get(id);panState={x:q.x,y:q.y,tx,ty,id};}
     if(tap && downEl){
       lastTapTime=Date.now();
+      if(window.EWORLD&&window.EWORLD.handleTap&&window.EWORLD.handleTap(downEl))return;
       const mk=downEl.closest&&downEl.closest('.mk'), lm=LM();
       if(mk){lm?lm.tapMarker(mk.dataset.no):flashCard(mk.dataset.no);}
       else if(downEl.classList&&downEl.classList.contains('tam')){lm?lm.tapTambon(downEl):flashCard(downEl.dataset.z);}
@@ -395,13 +586,13 @@ mdSyncToggle();
     }
     if(pointers.size===0&&pinching){pinching=false;maybeExitProvince();}
   }
-  svg.addEventListener('pointerup',endPointer); svg.addEventListener('pointercancel',endPointer);
+  mapArea.addEventListener('pointerup',endPointer); mapArea.addEventListener('pointercancel',endPointer);
 
   /* ---- tooltip ---- */
   const tip=document.getElementById('maptip');
   // จังหวัดที่ยังไม่ตั้งในปีนั้น (เช่น บึงกาฬ ก่อนปี 2554) — บอกว่าตอนนั้นเป็นส่วนหนึ่งของจังหวัดใด
   const exProv=(window.EYEARINFO&&window.EYEARINFO.exProv)||{};
-  function showTip(en,evt){const th=en2th[en],st=th?provStats[th]:null,lm=LM();
+  function showTip(en,evt){if(window.EWORLD&&window.EWORLD.isActive()){const isEn=!!(window.MDI18N&&window.MDI18N.lang==='en');tip.innerHTML=`<div class="tt-prov">${isEn?'Thailand':'ประเทศไทย'}</div><div class="tt-win"><span class="sw" style="background:#FF6A13"></span>${isEn?'28 elections · 1933–2026':'28 ครั้ง · 2476–2569'}</div><div class="tt-mix">${isEn?'Click to view country profile →':'คลิกดูข้อมูลประเทศ →'}</div>`;tip.classList.add('on');moveTip(evt);return;}const th=en2th[en],st=th?provStats[th]:null,lm=LM();
     tip.innerHTML=lm?lm.provTip(th||en):st?`<div class="tt-prov">${th}</div><div class="tt-win"><span class="sw" style="background:${fillOf(st)}"></span>${
         HEAT?`ส.ส. ${st.seats} คน`:`${shortOf(st.winner)} · ${st.seats} ${NOZONE?'คน':'เขต'}`}</div>`
         /* ปีเก่าไม่มีคะแนนรายคน จังหวัดที่ที่นั่งเท่ากันจึงบอกไว้ว่าเสมอ (สีเลือกจากพรรคที่ใหญ่กว่าทั้งประเทศ) */
@@ -417,7 +608,7 @@ mdSyncToggle();
       p.addEventListener('mousemove',moveTip);
       p.addEventListener('mouseleave',()=>tip.classList.remove('on'));
     }
-    p.addEventListener('click',()=>{if(moved||Date.now()-lastTapTime<500)return;const th=en2th[p.dataset.en],lm=LM();if(th&&(lm?lm.canSelect(th):provStats[th]))selectProvince(th);});
+    p.addEventListener('click',()=>{if(moved||Date.now()-lastTapTime<500)return;if(window.EWORLD&&window.EWORLD.isActive()){window.EWORLD.enterThailand();return;}const th=en2th[p.dataset.en],lm=LM();if(th&&(lm?lm.canSelect(th):provStats[th]))selectProvince(th);});
   });
   function highlight(th){Object.entries(pathEls).forEach(([en,p])=>{const m=th&&en2th[en]===th;p.classList.toggle('sel',!!th&&m);p.classList.toggle('dim',!!th&&!m);});}
   // กลับไปหน้าเลือกจังหวัด: บนมือถือต้องพับ bottom sheet ลงด้วย ไม่งั้นแผ่นจะค้างบานเต็มจอบังแผนที่จนแพน/ซูมไม่ได้
@@ -434,7 +625,7 @@ mdSyncToggle();
     // กรอบยังไม่มีขนาด (ยังไม่จัด layout) → ใช้ขนาด viewBox ไปก่อน ไม่งั้นหารศูนย์ได้ Infinity แล้วซูมไม่ทำงาน
     const rs=(r.width&&r.height)?(Math.min(r.width/M.width,r.height/M.height)||1):1;
     const visW=(r.width&&r.height)?r.width/rs:M.width, visH=(r.width&&r.height)?r.height/rs:M.height;
-    const FILL=isMobile()?.52:.72;
+    const FILL=isMobile()&&!isLand()?.52:.72;
     const s=clamp(FILL/Math.max(bb.width/visW,bb.height/visH),1,MAXZ);
     refreshVBPP(); fitScale=s;          // วงหมายเลขเขตต้องรู้สเกลปลายทางตั้งแต่ตอนจัดวาง (ยังบินไม่ถึง)
     flyTo(s, M.width/2-cx*s, M.height/2-cy*s);}
@@ -579,7 +770,7 @@ mdSyncToggle();
       updateLabels(true);
     });
   }
-  function flashCard(no){const card=document.querySelector('#panelScroll .ccard[data-no="'+no+'"]');if(card){card.classList.add('flash');card.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>card.classList.remove('flash'),1500);}}
+  function flashCard(no){if(isMobile())expandSheet(true);const card=document.querySelector('#panelScroll .ccard[data-no="'+no+'"]');if(card){card.classList.add('flash');card.scrollIntoView({behavior:'smooth',block:card.offsetHeight>panelScroll.clientHeight?'start':'center'});setTimeout(()=>card.classList.remove('flash'),1500);}}
   function flashMarker(no){const mk=mkG.querySelector('.mk[data-no="'+no+'"]');if(mk){mk.classList.add('flash');setTimeout(()=>mk.classList.remove('flash'),1500);}}
 
   /* ---- panel content ---- */
@@ -707,7 +898,7 @@ mdSyncToggle();
     row.onmouseenter=()=>{const p=pathEls[th2en[row.dataset.prov]];if(p&&!curProvince)p.classList.add('sel');};
     row.onmouseleave=()=>{const p=pathEls[th2en[row.dataset.prov]];if(p&&!curProvince)p.classList.remove('sel');};});}
   function selectProvince(th){curProvince=th;highlight(th);zoomToProvince(th);renderDetail(th);if(isMobile())expandSheet(true);}
-  function renderSearch(q){if(LM())return LM().renderSearch(q);
+  function renderSearch(q){if(window.EWORLD&&window.EWORLD.isActive())return window.EWORLD.renderSearch(q);if(LM())return LM().renderSearch(q);
     q=q.trim().toLowerCase();
     if(!q){curProvince?renderDetail(curProvince):renderList();return;}
     clearMarkers();
@@ -757,12 +948,12 @@ mdSyncToggle();
   const panel=document.getElementById('panel'), grabber=document.getElementById('grabber'),
         legendbar=document.getElementById('legendbar');
   const PEEK=104, FLICK=0.45;                       // FLICK = px/ms ความเร็วขั้นต่ำที่นับว่า "สะบัด"
-  function expandSheet(on){ if(isMobile()) panel.classList.toggle('expanded',on); }
+  function expandSheet(on){ if(isMobile()) panel.classList.toggle('expanded',on); if(on)landList(true); }
   function sheetMaxT(){ return Math.max(0, panel.getBoundingClientRect().height - PEEK); }
 
   let sd=null;
   function sheetDown(e){
-    if(!isMobile()) return;
+    if(!isMobile()||isLand()) return;
     sd={id:e.pointerId, src:e.currentTarget, y0:e.clientY, t0:Date.now(),
         MT:sheetMaxT(), expanded:panel.classList.contains('expanded'), captured:false};
     sd.base = sd.expanded ? 0 : sd.MT;
@@ -773,7 +964,7 @@ mdSyncToggle();
     if(!sd.captured){
       if(Math.abs(dy)<6) return;                     // ยังไม่ชัดว่าตั้งใจปัด
       // ในรายการที่กางอยู่: ปัดลงเฉพาะตอนเลื่อนสุดบนสุดเท่านั้นที่ใช้ย่อแผ่น นอกนั้นปล่อยให้เลื่อนรายการ
-      if(sd.src===panelScroll && sd.expanded && !(dy>0 && panelScroll.scrollTop<=0)){ sd=null; return; }
+      if((sd.src===panelScroll||sd.src.classList.contains('wc-scroll')) && sd.expanded && !(dy>0 && sd.src.scrollTop<=0)){ sd=null; return; }
       sd.captured=true; panel.classList.add('dragging');
       try{sd.src.setPointerCapture(sd.id)}catch(_){}
     }
@@ -790,6 +981,7 @@ mdSyncToggle();
     sd=null;
     if(!captured){ if(src===grabber) panel.classList.toggle('expanded'); return; } // แตะเบา ๆ ก็ยังสลับได้
     // ปัดออก: ลากเลย peek ลงไป หรือสะบัดลงแรงตอนอยู่ที่ peek ขณะดูจังหวัด → กลับหน้าเลือกจังหวัด
+    if(window.EWORLD&&window.EWORLD.isActive()&&(t>MT+18||(!wasExpanded&&(v>FLICK||dy>56)))){ if(window.EWORLD.onSheetSwipeOut()) return; }
     if(curProvince && (t>MT+18 || (!wasExpanded && (v>FLICK || dy>56)))){ backToAll(); return; }
     if(v<-FLICK)      panel.classList.add('expanded');             // สะบัดขึ้น → ขยาย
     else if(v>FLICK)  panel.classList.remove('expanded');          // สะบัดลง → ย่อ
@@ -806,9 +998,12 @@ mdSyncToggle();
   // ฐานจังหวัดเป็นกลาง + ซ่อนป้ายชื่อจังหวัด ก่อนวาดโมเสกตำบล (clearMarkers คืนค่าให้เองตอนออก)
   function prepDistrict(th){const en=th2en[th],pe=pathEls[en];if(pe){pe.style.fill='#e9eff3';distProv=th;}
     const lab=labelEls.find(l=>l.en===en);if(lab){lab.el.style.display='none';hiddenLabel=lab.el;}}
-  window.ELMAP={NS,svg,dg,mkG,pathEls,en2th,th2en,tip,moveTip,canHover,panelScroll,search,legendbar,
+  function bindSheet(el){if(!el)return;el.addEventListener('pointerdown',sheetDown);el.addEventListener('pointermove',sheetMove);el.addEventListener('pointerup',sheetUp);el.addEventListener('pointercancel',sheetUp);}
+  window.ELMAP={NS,svg,zg,pg,dg,lg,mkG,worldG,wcG,wcLabelG,worldLabelG,M,pathEls,en2th,th2en,tip,moveTip,canHover,panelScroll,search,legendbar,
     clearMarkers,ensureDistrict,getDist,prepDistrict,scaleMarkers,updateLabels,mkRadius:N=>mkR(N,fitScale),
-    selectProvince,backToAll,expandSheet,isMobile,initialOf,fmtN,
+    selectProvince,backToAll,expandSheet,bindSheet,isMobile,initialOf,fmtN,
+    flyTo,apply,getView:()=>({scale,tx,ty}),setMinZoom:z=>{MINZ=z;},getMinZoom:()=>MINZ,
+    setWorldClamp:b=>{worldBounds=b;apply(true);},onViewChange:fn=>{viewCbs.push(fn);},
     get curProvince(){return curProvince;}};
 
   apply();
@@ -817,6 +1012,11 @@ mdSyncToggle();
 <!-- แท็บ "ท้องถิ่น": นายก อบจ. / นายกเทศมนตรี / นายก อบต. + สภา (ข้อมูล local/<จังหวัด>.js สร้างด้วย fetch-local.js) -->
 <script src="local/index.js"></script>
 <script src="local.js"></script>
+<!-- แผนที่โลก 2 ชั้น (ทุกประเทศ + ทยอยเปิดไฟทีละประเทศ: ไทย + ญี่ปุ่น) -->
+<script src="world/registry.js"></script>
+<script src="world/regimes.js"></script>
+<script src="world/special.js"></script>
+<script src="world/world-engine.js"></script>
 <!-- ฉากเปิด: แผงพรรคอันดับ 1/2 เลื่อนเข้าซ้าย-ขวา ค้างไว้แล้วเลื่อนออกเผยแผนที่ -->
 <script src="intro-data.js"></script>
 <script src="intro-seats.js"></script>

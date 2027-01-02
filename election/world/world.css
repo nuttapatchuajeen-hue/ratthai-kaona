@@ -1,0 +1,1773 @@
+﻿/* ============================================================================
+   election/world/world.css — สไตล์แผนที่โลก 2 ชั้น + แผงข้อมูลต่างประเทศ
+   อิง Design Tokens ของ election/style.css ทั้งโหมดสว่างและโหมดมืด
+   ========================================================================== */
+
+/* ---- ชั้นแผนที่โลก (Layer 1: อยู่หลังแผนที่ไทย) ---- */
+.world-g { transition: opacity .25s ease; }
+.world-g path.wco {
+  fill: #DCE6EE;
+  stroke: rgba(15, 36, 52, .22);
+  stroke-width: .7;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  transition: fill .18s, stroke .18s, opacity .2s, filter .2s;
+}
+.world-g path.wco:hover {
+  fill: #C8D9E6;
+  stroke: rgba(15, 36, 52, .45);
+}
+html[data-theme="dark"] .world-g path.wco {
+  fill: #0B1622;
+  stroke: rgba(120, 175, 210, .18);
+}
+html[data-theme="dark"] .world-g path.wco:hover {
+  fill: #132538;
+  stroke: rgba(0, 229, 255, .38);
+}
+
+/* ประเทศที่ยังไม่เปิดไฟตอนอยู่ในโหมดดูประเทศใดประเทศหนึ่ง: จางลงเป็นบริบทภูมิศาสตร์ */
+body:not(.world-overview-mode) .world-g path.wco:not(.wc-lit) {
+  opacity: .52;
+}
+html[data-theme="dark"] body:not(.world-overview-mode) .world-g path.wco:not(.wc-lit) {
+  opacity: .62;
+}
+
+/* ประเทศที่ "เปิดไฟแล้ว" (เช่น ญี่ปุ่น) บนชั้นโลก */
+.world-g path.wco.wc-lit {
+  fill: var(--wc-accent, #E63946);
+  fill-opacity: .78;
+  stroke: #ffffff;
+  stroke-width: 1.35;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 8px rgba(230, 57, 70, .42));
+}
+.world-g path.wco.wc-lit:hover {
+  fill-opacity: .96;
+  stroke-width: 2;
+}
+html[data-theme="dark"] .world-g path.wco.wc-lit {
+  fill-opacity: .84;
+  stroke: rgba(255, 255, 255, .88);
+}
+/* ซ่อนรูปร่างโลกหยาบของประเทศที่กำลังแสดงแผนที่ละเอียดอยู่ (กันขอบซ้อน 2 ชั้น) */
+.world-g path.wco.wc-covered {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* ไฮไลต์ประเทศที่คลิกดูตำแหน่งจากรายการโลก */
+.world-g path.wco.wc-ping {
+  fill: var(--green, #0089A9);
+  fill-opacity: .32;
+  stroke: var(--green, #0089A9);
+  stroke-width: 1.8;
+}
+html[data-theme="dark"] .world-g path.wco.wc-ping {
+  fill: #00E5FF;
+  fill-opacity: .26;
+  stroke: #00E5FF;
+}
+
+/* ป้ายชื่อประเทศบนชั้นโลก (แสดงเฉพาะตอนซูมออก) */
+.world-labels-g {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+body.world-overview-mode .world-labels-g { opacity: 1; }
+.world-labels-g .wl-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  fill: rgba(15, 36, 52, .62);
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, .82);
+  stroke-linejoin: round;
+}
+html[data-theme="dark"] .world-labels-g .wl-name {
+  fill: rgba(195, 218, 234, .58);
+  stroke: rgba(3, 9, 15, .85);
+}
+.world-labels-g .wl-lit { cursor: pointer; }
+/* รับคลิกเฉพาะหน้าโลก: หน้าประเทศกับหน้าไทยแค่ซ่อนป้าย (opacity 0) ถ้ายังรับคลิกอยู่จะแย่งการแตะจังหวัดที่อยู่ใต้ป้าย */
+body.world-overview-mode .world-labels-g .wl-lit { pointer-events: auto; }
+.world-labels-g .wl-lit text {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  fill: #ffffff;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: rgba(4, 14, 24, .88);
+  stroke-linejoin: round;
+}
+.world-labels-g .wl-beacon {
+  fill: var(--wc-accent, #E63946);
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ซ่อนป้ายจังหวัดไทย/หมุดเขตไทยตอนซูมออกดูโลก หรือตอนกำลังดูประเทศอื่น */
+body.world-overview-mode .thmap .plabel,
+body.world-overview-mode .thmap .mkg,
+body.world-overview-mode .thmap .dg,
+body.world-country-mode .thmap .plabel,
+body.world-country-mode .thmap .mkg,
+body.world-country-mode .thmap .dg {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* ตอนดูแผนที่โลกหรือดูประเทศอื่น: ปิดแผนที่รายจังหวัดของไทย เหลือรูปประเทศทั้งผืนบนชั้นโลก (applyGovModeStyles ใน world-engine.js) */
+body.world-mode .thmap path.pv {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---- ชั้นรายละเอียดประเทศต่างประเทศ (Layer 2: เช่น 47 จังหวัดญี่ปุ่น) ---- */
+.wc-detail-g path.wcpv {
+  stroke: #ffffff;
+  stroke-width: .9;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  transition: fill .18s, opacity .14s;
+}
+.wc-detail-g path.wcpv:hover { opacity: .86; }
+.wc-detail-g path.wcpv.sel {
+  stroke: var(--ink);
+  stroke-width: 2.1;
+  vector-effect: non-scaling-stroke;
+}
+html[data-theme="dark"] .wc-detail-g path.wcpv {
+  stroke: rgba(255, 255, 255, .78);
+}
+html[data-theme="dark"] .wc-detail-g path.wcpv.sel {
+  stroke: #ffffff;
+  stroke-width: 2.3;
+}
+.wc-detail-g path.wcpv.dim { opacity: .26; }
+
+.wc-label-g .wclabel {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  fill: #ffffff;
+  stroke: rgba(4, 16, 26, .82);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.wc-label-g .wclabel.show { opacity: 1; }
+
+/* ---- ปุ่ม 🌍 ในแถบ .zoomctl ---- */
+.zoomctl button#zworld {
+  font-size: 1.08rem;
+  position: relative;
+}
+.zoomctl button#zworld svg {
+  width: 20px;
+  height: 20px;
+}
+.zoomctl button#zworld.on {
+  background: var(--green);
+  color: #ffffff;
+}
+html[data-theme="dark"] .zoomctl button#zworld.on {
+  background: #00E5FF;
+  color: #031018;
+}
+
+/* ---- สลับโหมด UI ใน searchcard / panel / yearbtn โดยไม่แตะ DOM ฝั่งไทย ---- */
+body.world-mode .searchcard > .brand,
+body.world-mode .searchcard > .revealbtn,
+body.world-mode .panel > .modeseg,
+body.world-mode .panel > .legendbar,
+body.world-mode .panel > .panel-scroll,
+body.world-mode .panel > .panel-foot {
+  display: none !important;
+}
+body:not(.world-mode) .wc-brand,
+body:not(.world-mode) .wc-quickbar,
+body:not(.world-mode) .wc-legend,
+body:not(.world-mode) .wc-scroll,
+body:not(.world-mode) .wc-foot {
+  display: none !important;
+}
+/* ซ่อนปุ่มปีไทย (ทั้ง ส.ส. และท้องถิ่น) เมื่ออยู่ในโหมดโลก/ต่างประเทศ */
+body.world-mode .yearbtn:not(.wc-yearbtn),
+body.world-mode .yearmenu:not(.wc-yearmenu),
+body.world-mode .yearveil:not(.wc-yearveil) {
+  display: none !important;
+}
+body:not(.world-country-mode) .wc-yearbtn,
+body:not(.world-country-mode) .wc-yearmenu,
+body:not(.world-country-mode) .wc-yearveil {
+  display: none !important;
+}
+/* ปรับความสูง panel เมื่อเข้าโหมดโลก/ต่างประเทศ (ใน searchcard มี quickbar สูงพอๆ กับ revealbtn) */
+@media (min-width: 861px) {
+  body.world-mode .panel { top: 202px; }
+}
+
+/* ---- ส่วนหัวใน searchcard ตอนอยู่ในโหมดโลก / ประเทศต่างประเทศ ---- */
+.wc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.wc-brand .wc-flag {
+  width: 36px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--line-2);
+  flex: 0 0 auto;
+  background: var(--wash);
+}
+.wc-brand .wc-globe-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--orange-soft);
+  border: 1px solid var(--orange-line);
+  color: var(--green);
+  flex: 0 0 auto;
+}
+.wc-brand .bt {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.1;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.wc-brand .bt small {
+  display: block;
+  font-family: 'Sarabun', sans-serif;
+  font-weight: 400;
+  font-size: .72rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.wc-brand .wc-pill-tag {
+  font-family: 'Kanit', sans-serif;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--orange-soft);
+  border: 1px solid var(--orange-line);
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+/* บรรทัดวันที่อยู่แถวสอง ยาวลอดใต้ป้ายทางขวาได้ → ขึ้นเต็ม ไม่ตัดด้วย …
+   เว้นมือถือแนวนอน (เงื่อนไขจอเดียวกับ LANDMQ ใน index.html) ที่นั่นซ่อนวันที่และจัดหัวเอง */
+@media not all and (min-width: 560px) and (max-width: 1000px) and (max-height: 515px) {
+  .wc-brand { display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto; gap: 0 10px;
+    font: 600 1rem/1.1 'Kanit', sans-serif; }   /* = ของ .bt · .bt ไม่มีกล่องแล้ว ความสูงบรรทัดชื่อประเทศจึงมาจากตรงนี้ */
+  .wc-brand > :first-child { grid-row: 1 / span 2; }
+  .wc-brand .bt { display: contents; overflow-wrap: break-word; }
+  .wc-brand .bt small { grid-area: 2 / 2 / auto / -1; margin-top: 3px; }
+  .wc-brand .wc-pill-tag { grid-area: 1 / 3; margin-block: -3px; line-height: 1.5;
+    white-space: normal; text-align: center; text-wrap: balance; }   /* ขึ้นสองบรรทัดเฉพาะตอนชื่อประเทศไม่มีที่พอ */
+}
+/* จอแคบมาก: วันที่ยาวเต็มการ์ดใต้ธงด้วย */
+@media (max-width: 359px) {
+  .wc-brand > :first-child { grid-row: 1; }
+  .wc-brand .bt small { grid-column-start: 1; }
+}
+
+/* แถบปุ่มสลับด่วนใต้ช่องค้นหา (กลับไทย / แผนที่โลก / ญี่ปุ่น) */
+.wc-quickbar {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+.wc-qbtn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: .8rem;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: .14s;
+  white-space: nowrap;
+}
+.wc-qbtn:hover {
+  border-color: var(--green);
+  background: var(--orange-soft);
+  color: var(--ink);
+}
+.wc-qbtn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+html[data-theme="dark"] .wc-qbtn.active {
+  background: #00E5FF;
+  border-color: #00E5FF;
+  color: #04121b;
+}
+.wc-qbtn img {
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+/* ---- เนื้อหาใน #panel (World Overview & Country Mode) ---- */
+.wc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+.wc-legend .li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .74rem;
+  color: var(--ink-2);
+}
+.wc-legend .li .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+.wc-legend .li b {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: .7rem;
+}
+.wc-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 10px 16px;
+}
+.wc-scroll::-webkit-scrollbar { width: 9px; }
+.wc-scroll::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 9px; }
+.wc-foot {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--wash);
+  font-size: .7rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.wc-foot a {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* การ์ดประเทศที่เปิดไฟแล้วในหน้า World Overview */
+.wc-lit-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  margin: 0 6px 9px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: .14s;
+  position: relative;
+  overflow: hidden;
+}
+.wc-lit-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--wc-c, var(--green));
+}
+.wc-lit-card:hover {
+  border-color: var(--green);
+  transform: translateY(-1px);
+}
+.wc-lit-flag {
+  width: 42px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--line-2);
+  flex: 0 0 auto;
+}
+.wc-lit-info { flex: 1 1 auto; min-width: 0; }
+.wc-lit-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wc-lit-name {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .96rem;
+  color: var(--ink);
+}
+.wc-lit-badge {
+  margin-left: auto;
+  font-family: 'Kanit', sans-serif;
+  font-size: .64rem;
+  font-weight: 600;
+  color: var(--green-deep);
+  background: var(--orange-soft);
+  border: 1px solid var(--orange-line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+html[data-theme="dark"] .wc-lit-badge {
+  color: #7FE8FF;
+  background: rgba(0, 229, 255, .12);
+  border-color: rgba(0, 229, 255, .32);
+}
+.wc-lit-sub {
+  font-size: .74rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* รายชื่อประเทศอื่นๆ ที่ยังไม่เปิดไฟ */
+.wc-dim-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: .12s;
+  color: var(--muted);
+  font-size: .86rem;
+}
+.wc-dim-row:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.wc-dim-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-2);
+  flex: 0 0 auto;
+}
+.wc-dim-nm {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wc-dim-nm small {
+  margin-left: 5px;
+  font-size: .72rem;
+  opacity: .72;
+}
+.wc-dim-soon {
+  font-family: 'Kanit', sans-serif;
+  font-size: .64rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px dashed var(--line-2);
+  opacity: .75;
+  flex: 0 0 auto;
+}
+
+/* ---- แถบที่นั่งระดับชาติ (National Seat Bar) ในโหมดประเทศต่างประเทศ ---- */
+.wc-natbox {
+  margin: 4px 6px 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.wc-nathd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 7px;
+}
+.wc-nathd span {
+  font-weight: 400;
+  font-size: .68rem;
+  color: var(--muted);
+}
+.wc-seatbar {
+  position: relative;
+  display: flex;
+  height: 14px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--wash);
+  margin-bottom: 9px;
+}
+.wc-seatbar .seg {
+  height: 100%;
+  transition: width .35s ease;
+}
+.wc-seatbar .maj {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--ink);
+  opacity: .8;
+  pointer-events: none;
+}
+html[data-theme="dark"] .wc-seatbar .maj { background: #ffffff; }
+.wc-natgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+}
+.wc-natitem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .73rem;
+  line-height: 1.3;
+  min-width: 0;
+}
+.wc-natitem .sw {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+.wc-natitem .nm {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;   /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ตัดด้วย … */
+  color: var(--ink-2);
+}
+.wc-natitem .val {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  color: var(--ink);
+  flex: 0 0 auto;
+}
+.wc-natitem .dl {
+  font-family: 'Kanit', sans-serif;
+  font-size: .64rem;
+  color: var(--muted);
+}
+.wc-natnote {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  font-size: .72rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* รายชื่อจังหวัดของประเทศต่างประเทศ (เช่น 47 จังหวัดญี่ปุ่น) */
+.wc-prow .pn small {
+  display: block;
+  font-size: .71rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.wc-mixpills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px 10px 10px;
+}
+.wc-mpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .72rem;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+  color: var(--ink-2);
+}
+.wc-mpill .sw { width: 8px; height: 8px; border-radius: 2px; }
+.wc-mpill b { color: var(--ink); }
+/* ที่นั่งเสมอกัน: หลายพรรคในป้ายเดียว ยาวเกินแล้วขึ้นบรรทัดใหม่ */
+.dhead .dwin.wc-tie { flex-wrap: wrap; row-gap: 2px; border-radius: 14px; }
+.wc-tiep { display: inline-flex; align-items: center; gap: 4px; }
+
+.wc-dcard .crunner {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+  font-size: .72rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wc-dcard .cstatus {
+  font-family: 'Kanit', sans-serif;
+  font-size: .64rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--orange-soft);
+  color: var(--ink-2);
+}
+.wc-dcard .cstatus.gain {
+  background: rgba(230, 57, 70, .14);
+  color: #C81E2B;
+}
+html[data-theme="dark"] .wc-dcard .cstatus.gain {
+  background: rgba(230, 57, 70, .24);
+  color: #FF8A93;
+}
+
+/* ปุ่มกาง + รายละเอียดเขต (ผู้สมัครทุกคน สถิติเขต และผลครั้งก่อน) */
+.wc-dcard { align-items: flex-start; }
+.wc-dcard .cname { overflow: visible; white-space: normal; overflow-wrap: anywhere; }   /* ชื่อยาวขึ้นบรรทัดใหม่ (style.css ตัดไว้ให้หน้าไทย) */
+.wc-dname { font-size: .78rem; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.wc-dcard .cav { margin-top: 4px; }
+.wc-dcard .cbot { flex-wrap: wrap; gap: 2px 8px; }
+.wc-dcard .cvt { white-space: nowrap; }
+body #panel .wc-dcard .cpt { white-space: normal; }   /* ชื่อพรรคยาวให้ขึ้นบรรทัดใหม่ ไม่ทะลุขอบการ์ด (index.html ห้ามขึ้นบรรทัดไว้บนมือถือ) */
+.wc-dcard .cvt { margin-left: 0; }
+.wc-dcard .wc-more { width: 100%; background: none; border: 0; min-height: 36px; cursor: pointer; }
+.wc-dcard .wc-more:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 6px; }
+@media (max-width: 860px) { .wc-dcard .wc-more { min-height: 44px; } }
+.wc-ddet { cursor: default; margin-left: -59px; }  /* 59 = วงกลม 46 + ช่องไฟ 13 ของ .ccard ให้ตารางกว้างเต็มการ์ด */
+.wc-dh {
+  font-family: 'Kanit', sans-serif;
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 8px 0 5px;
+}
+.wc-dbar { margin-bottom: 8px; }
+.wc-dbar-t { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--ink); }
+.wc-dbar-t b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.wc-dbar-s { font-size: .72rem; color: var(--muted); }
+.wc-dbar-s .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.wc-dbar-b { height: 5px; margin-top: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.wc-dbar-b i { display: block; height: 100%; border-radius: 3px; }
+.wc-dn { font-size: .72rem; color: var(--muted); line-height: 1.5; }
+.wc-ddet .cdtab { margin-bottom: 8px; }
+.wc-ddet .cdtab :is(td, th) { vertical-align: top; }
+.wc-ddet .cdtab .n { width: 1.5em; text-align: center; }
+.wc-ddet .cdtab .nm { overflow-wrap: anywhere; }
+.wc-ddet .cdtab .pt { white-space: normal; width: 60px; }  /* ชื่อพรรคเล็กที่ยาวให้ตัดบรรทัด ไม่เบียดช่องชื่อ */
+.wc-ddet .cdtab .wc-pl { white-space: nowrap; }
+.wc-ddet .cdtab small { display: block; font-size: .66rem; font-weight: 400; color: var(--muted); }
+.wc-pr {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--orange-soft);
+  font-size: .64rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.wc-dsrc { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); }
+.wc-dsrc a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Loading overlay strip inside panel */
+.wc-loading {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--muted);
+  font-family: 'Kanit', sans-serif;
+  font-size: .88rem;
+}
+
+/* มือถือ: ปรับตำแหน่งให้เข้ากับ bottom sheet เดิมของ index.html */
+@media (max-width: 860px) {
+  body.world-mode .wc-brand { margin-bottom: 8px; }
+  body.world-mode .wc-quickbar { margin-top: 7px; }
+  body.world-mode .wc-qbtn { padding: 6px 8px; font-size: .76rem; }
+}
+
+/* ซ่อนฉากเปิด/เพลงไทยเมื่ออยู่ในโหมดโลกหรือประเทศต่างประเทศ */
+body.world-mode #eintro, body.world-mode #eintrodock, body.world-mode #eintroyt { display: none !important; }
+
+/* === POLISH v2 === */
+/* ซ่อนแถบแจ้งเตือนข้อมูลไทยเมื่ออยู่ในโหมดโลกหรือประเทศต่างประเทศ */
+body.world-mode #md-data-notice { display: none !important; }
+
+/* เว้นระยะด้านบนพ้นแถบน้อมรำลึก (ถ้ามี) ในโหมดโลก/ต่างประเทศ */
+@media (min-width: 861px) {
+  body.world-mode .searchcard { top: calc(14px + var(--mourn-h, 0px)); }
+  body.world-mode .panel { top: calc(202px + var(--mourn-h, 0px)); }
+}
+
+/* แถวปุ่มใต้ช่องค้นหาฝั่งไทย: ไล่เผยผลทีละชุด + ปุ่ม 🌍 แผนที่โลก */
+.wc-th-row {
+  display: flex;
+  gap: 7px;
+  margin-top: 9px;
+}
+.wc-th-row .revealbtn {
+  flex: 1 1 auto;
+  margin-top: 0 !important;
+}
+.wc-world-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: .82rem;
+  color: var(--green-deep);
+  background: var(--orange-soft);
+  border: 1px solid var(--orange-line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: .14s;
+}
+.wc-world-pill:hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+html[data-theme="dark"] .wc-world-pill {
+  color: #7FE8FF;
+  background: rgba(0, 229, 255, .10);
+  border-color: rgba(0, 229, 255, .32);
+}
+html[data-theme="dark"] .wc-world-pill:hover {
+  background: #00E5FF;
+  border-color: #00E5FF;
+  color: #031018;
+}
+.wc-world-pill svg { width: 15px; height: 15px; flex: 0 0 auto; }
+body.world-mode .searchcard > .wc-th-row { display: none !important; }
+
+/* === BATCH 1 MULTI-COUNTRY & PRESIDENTIAL CARDS === */
+.wc-quickbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+.wc-quickbar::-webkit-scrollbar { display: none; }
+.wc-quickbar .wc-qbtn {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  font-size: .75rem;
+}
+
+/* การ์ดผลคะแนนผู้สมัคร/พรรครายรัฐ (ใช้กับ US / KR / DE / TW) */
+.wc-candcard {
+  position: relative;
+  overflow: hidden;
+  padding: 11px 13px;
+  margin: 0 6px 9px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.wc-candcard.win {
+  border-color: var(--wc-c, var(--green));
+}
+.wc-candrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wc-candrank {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--wc-c, var(--muted));
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .74rem;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.wc-candinfo { flex: 1 1 auto; min-width: 0; }
+.wc-candtop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wc-candnm {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .9rem;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;   /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ตัดด้วย … */
+}
+.wc-w { display: inline-block; max-width: 100%; }   /* คำหนึ่งในชื่อ ไม่ถูกหักกลาง เว้นแต่ยาวกว่าทั้งบรรทัด */
+.wc-candpct {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: .95rem;
+  color: var(--ink);
+  flex: 0 0 auto;
+}
+.wc-candsub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .73rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.wc-candev {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .68rem;
+  color: #ffffff;
+  background: var(--wc-c, var(--green));
+  border-radius: 999px;
+  padding: 1px 8px;
+  flex: 0 0 auto;
+}
+.wc-candbar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--wash);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.wc-candbar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--wc-c, var(--green));
+}
+.wc-statpills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 10px 10px;
+}
+
+/* ให้ประเทศที่เปิดไฟแล้วสว่างสีชัดในโหมดมืด */
+html[data-theme="dark"] .world-g path.wco.wc-lit { fill: var(--wc-accent, #E63946); fill-opacity: .74; stroke: rgba(255, 255, 255, .92); stroke-width: 1.4; }
+html[data-theme="dark"] .world-g path.wco.wc-lit:hover { fill-opacity: .95; stroke-width: 2.1; }
+
+/* === GOVERNMENT SYSTEM MODE & COUNTRY PROFILE CARDS (ASIA 49/49 + 195 UN) === */
+/* ประเทศที่มีข้อมูลระบบการปกครอง (ในโหมดเลือกตั้ง): ติดแสงอ่อนๆ ให้รู้ว่าคลิกอ่านประวัติ/ระบอบได้ */
+.world-g path.wco.wc-prof:not(.wc-lit):not(.wc-ping) {
+  fill: #C7DBE8;
+  stroke: rgba(15, 50, 75, .36);
+}
+html[data-theme="dark"] .world-g path.wco.wc-prof:not(.wc-lit):not(.wc-ping) {
+  fill: #15283C;
+  stroke: rgba(125, 200, 240, .34);
+}
+html[data-theme="dark"] .world-g path.wco.wc-prof:not(.wc-lit):hover {
+  fill: #1F3C59;
+  stroke: #7FE8FF;
+}
+/* ประเทศขนาดเล็ก (สิงคโปร์ / มัลดีฟส์ / บาห์เรน ฯลฯ) */
+.world-g path.wco.wc-micro {
+  stroke-width: 1.4;
+}
+
+/* โหมด "ระบบการปกครอง" (body.world-gov-mode): ระบายสีตามระบอบการปกครอง */
+body.world-gov-mode .thmap path.pv {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.world-gov-mode .world-g path.wco.wc-gov {
+  fill: var(--gov-c, #64748B) !important;
+  fill-opacity: .84 !important;
+  stroke: rgba(255, 255, 255, .82) !important;
+  stroke-width: 1.1 !important;
+  filter: none !important;
+}
+body.world-gov-mode .world-g path.wco.wc-gov:hover {
+  fill-opacity: 1 !important;
+  stroke-width: 2 !important;
+}
+body.world-gov-mode .world-g path.wco.wc-gov-dim {
+  fill-opacity: .16 !important;
+  opacity: .3 !important;
+}
+body.world-gov-mode .world-labels-g .wl-beacon {
+  fill: var(--gov-c, #0EA5E9);
+}
+
+/* สวิตช์สลับโหมดบนแผนที่โลก: ผลเลือกตั้ง / ระบบการปกครอง */
+.wc-viewseg {
+  display: flex;
+  gap: 4px;
+  margin: 4px 6px 8px;
+  padding: 4px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.wc-viewseg button {
+  flex: 1 1 0;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: .8rem;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: .14s;
+}
+.wc-viewseg button:hover { color: var(--ink); }
+.wc-viewseg button.on {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+html[data-theme="dark"] .wc-viewseg button.on {
+  background: #00E5FF;
+  color: #031018;
+}
+
+/* แถบกรองภูมิภาค (เอเชีย 49/49 · รายจังหวัด 10 · ทั้งโลก 195) */
+.wc-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 6px 9px;
+}
+.wc-filterbar::-webkit-scrollbar { display: none; }
+.wc-fchip {
+  flex: 0 0 auto;
+  font-family: 'Kanit', sans-serif;
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: .14s;
+}
+.wc-fchip:hover { border-color: var(--green); }
+.wc-fchip.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+html[data-theme="dark"] .wc-fchip.on {
+  background: rgba(0, 229, 255, .18);
+  border-color: #00E5FF;
+  color: #9BF0FF;
+}
+
+/* เลเจนด์ระบบการปกครองที่คลิกกรองได้ */
+.wc-legend .li.gov-f {
+  cursor: pointer;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: .14s;
+}
+.wc-legend .li.gov-f:hover { background: var(--card); border-color: var(--line-2); }
+.wc-legend .li.gov-f.on { background: var(--card); border-color: var(--green); color: var(--ink); font-weight: 600; }
+
+/* แถวประเทศในโหมดเอเชีย/ระบบการปกครอง */
+.wc-gov-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: .12s;
+}
+.wc-gov-row:hover { background: var(--orange-soft); }
+.wc-gov-row .gdot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+.wc-gov-row .gnm {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  font-size: .88rem;
+  color: var(--ink);
+}
+.wc-gov-row .gnm small {
+  display: block;
+  font-size: .7rem;
+  font-weight: 400;
+  color: var(--muted);
+  overflow-wrap: anywhere;   /* ชื่อผู้นำยาวขึ้นบรรทัดใหม่ ไม่ตัดด้วย … */
+}
+.wc-gov-row .gtag {
+  flex: 0 0 auto;
+  font-family: 'Kanit', sans-serif;
+  font-size: .64rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+}
+.wc-gov-row .gtag.map {
+  color: var(--green-deep);
+  background: var(--orange-soft);
+  border-color: var(--orange-line);
+}
+html[data-theme="dark"] .wc-gov-row .gtag.map {
+  color: #7FE8FF;
+  background: rgba(0, 229, 255, .12);
+  border-color: rgba(0, 229, 255, .34);
+}
+
+/* การ์ดข้อมูลระบบการปกครองและการเลือกตั้งของประเทศ (Profile Card) */
+.wc-profcard {
+  margin: 4px 6px 12px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.wc-profbanner {
+  padding: 10px 14px;
+  background: var(--gov-c, #0EA5E9);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wc-profhead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.wc-profhead img {
+  width: 44px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--line-2);
+  flex: 0 0 auto;
+}
+.wc-profhead .ptit {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.wc-profhead .ptit small {
+  display: block;
+  font-family: 'Sarabun', sans-serif;
+  font-size: .75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.wc-profgrid {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wc-profi {
+  font-size: .8rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.wc-profi label {
+  display: block;
+  font-family: 'Kanit', sans-serif;
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+.wc-profsum {
+  margin: 0 14px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px dashed var(--line-2);
+  font-size: .76rem;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.wc-profcta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% - 28px);
+  margin: 0 14px 14px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--green);
+  color: #ffffff;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .86rem;
+  cursor: pointer;
+  transition: .14s;
+}
+.wc-profcta:hover { filter: brightness(1.08); }
+html[data-theme="dark"] .wc-profcta { background: #00E5FF; color: #031018; }
+
+/* === PHASE 3 WORLD UPGRADES === */
+/* 1. Hemicycle Parliament SVG + Interactive Coalition Builder */
+.wc-hemi-wrap {
+  position: relative;
+  margin: 4px 0 8px;
+}
+.wc-hemi {
+  display: block;
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+  user-select: none;
+}
+.wc-hemi .wc-hdot {
+  cursor: pointer;
+  stroke: var(--card);
+  stroke-width: .7;
+  transition: opacity .16s ease, transform .16s ease;
+}
+.wc-hemi.has-coal .wc-hdot { opacity: .16; }
+.wc-hemi.has-coal .wc-hdot.on { opacity: 1; }
+.wc-hemi .wc-hnum {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 27px;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.wc-hemi .wc-hsub {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+.wc-hemi .wc-hsub.ok { fill: #059669; }
+.wc-hemi .wc-hsub.no { fill: #D97706; }
+html[data-theme="dark"] .wc-hemi .wc-hsub.ok { fill: #34D399; }
+html[data-theme="dark"] .wc-hemi .wc-hsub.no { fill: #FBBF24; }
+
+.wc-coalbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  margin: 4px 0 8px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  font-size: .74rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.wc-coalbar.on {
+  color: var(--ink);
+  border-color: var(--green);
+  background: rgba(0, 137, 169, .08);
+}
+html[data-theme="dark"] .wc-coalbar.on {
+  border-color: rgba(0, 229, 255, .45);
+  background: rgba(0, 229, 255, .10);
+}
+.wc-coalbar.pass {
+  border-color: #10B981;
+  background: rgba(16, 185, 129, .10);
+}
+.wc-coalbar .wc-coal-tx { flex: 1 1 auto; min-width: 0; }
+.wc-coalbar .wc-coal-tx b { font-family: 'Kanit', sans-serif; font-weight: 600; }
+.wc-coal-clr {
+  flex: 0 0 auto;
+  font-family: 'Kanit', sans-serif;
+  font-size: .7rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 2px 9px;
+  cursor: pointer;
+}
+.wc-coal-clr:hover { border-color: var(--orange); color: var(--orange-deep); }
+
+.wc-natitem.coal-pick {
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: background .14s, border-color .14s, opacity .14s;
+}
+.wc-natitem.coal-pick:hover { background: var(--wash); border-color: var(--line); }
+.wc-natitem.coal-on {
+  background: rgba(0, 137, 169, .11);
+  border-color: var(--green);
+}
+html[data-theme="dark"] .wc-natitem.coal-on {
+  background: rgba(0, 229, 255, .14);
+  border-color: #00E5FF;
+}
+
+/* 2. Previous-Election Flip / Swing Compare */
+.wc-natacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.wc-flipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .73rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: .14s;
+}
+.wc-flipbtn:hover { border-color: var(--orange); color: var(--orange-deep); }
+.wc-flipbtn.on {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #ffffff;
+}
+html[data-theme="dark"] .wc-flipbtn.on { color: #05111a; }
+.wc-flipnote {
+  font-size: .72rem;
+  color: var(--orange-deep);
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+}
+.wc-detail-g.wc-flip-mode path.wcpv.wc-same { opacity: .22; }
+.wc-detail-g.wc-flip-mode path.wcpv.wc-flipped {
+  stroke: #FFF7D6;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 5px rgba(255, 195, 0, .55));
+}
+.wc-flipbadge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .64rem;
+  font-weight: 500;
+  background: var(--orange-soft);
+  color: var(--orange-deep);
+  border: 1px solid var(--orange-line);
+  vertical-align: middle;
+}
+
+/* 3. Global Turnout Choropleth Mode */
+body.world-turnout-mode .thmap path.pv {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.world-turnout-mode .world-g path.wco:not(.wc-to) {
+  fill: #CBD5E1 !important;
+  fill-opacity: .38 !important;
+  stroke: rgba(15, 36, 52, .20) !important;
+  filter: none !important;
+}
+html[data-theme="dark"] body.world-turnout-mode .world-g path.wco:not(.wc-to) {
+  fill: #132232 !important;
+  fill-opacity: .55 !important;
+  stroke: rgba(120, 175, 210, .18) !important;
+}
+body.world-turnout-mode .world-labels-g .wl-sp { opacity: .22; }
+body.world-turnout-mode .world-g path.wco.wc-to {
+  fill: var(--to-c, #0284C7) !important;
+  fill-opacity: .84 !important;
+  stroke: rgba(255, 255, 255, .82) !important;
+  stroke-width: 1.05 !important;
+}
+body.world-turnout-mode .world-g path.wco.wc-to:hover {
+  fill-opacity: 1 !important;
+  stroke-width: 2 !important;
+}
+body.world-turnout-mode .world-g path.wco.wc-to-dim {
+  fill-opacity: .14 !important;
+  opacity: .32 !important;
+}
+body.world-turnout-mode .world-labels-g .wl-beacon {
+  fill: var(--to-c, #0284C7);
+}
+
+.wc-tobox {
+  margin: 0 6px 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.wc-tobox-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.wc-tobox-top h4 {
+  margin: 0;
+  font-family: 'Kanit', sans-serif;
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wc-tosort {
+  font-family: 'Kanit', sans-serif;
+  font-size: .7rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 2px 9px;
+  cursor: pointer;
+}
+.wc-tosort:hover { border-color: var(--green); color: var(--ink); }
+.wc-tokpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.wc-tokpi {
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+}
+.wc-tokpi span { display: block; font-size: .68rem; color: var(--muted); }
+.wc-tokpi b { font-family: 'Kanit', sans-serif; font-size: .92rem; font-weight: 600; color: var(--ink); }
+.wc-tokpi.th { border-color: var(--orange-line); background: var(--orange-soft); }
+.wc-tokpi.th b { color: var(--orange-deep); }
+
+.wc-torow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 4px 2px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .12s;
+}
+.wc-torow:hover { background: var(--orange-soft); }
+.wc-torow.is-th {
+  background: var(--orange-soft);
+  border: 1px solid var(--orange-line);
+}
+.wc-torank {
+  flex: 0 0 26px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .73rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+}
+.wc-toinfo { flex: 1 1 auto; min-width: 0; }
+.wc-totop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: .82rem;
+}
+.wc-tonm {
+  font-family: 'Kanit', sans-serif;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wc-tonm small { font-family: 'Sarabun', sans-serif; font-weight: 400; color: var(--muted); margin-left: 4px; font-size: .7rem; }
+.wc-toval {
+  flex: 0 0 auto;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  font-size: .82rem;
+  color: var(--ink);
+}
+.wc-tobar {
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.wc-tobar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* 3-tab viewseg compaction */
+.wc-viewseg button { font-size: .74rem; padding: 6px 5px; }
+
+.wc-pill-tag.wc-infobtn { cursor: pointer; transition: background .14s, color .14s, border-color .14s; }
+.wc-pill-tag.wc-infobtn:hover { background: var(--green); color: #ffffff; border-color: var(--green); }
+html[data-theme="dark"] .wc-pill-tag.wc-infobtn:hover { background: #00E5FF; color: #04121b; border-color: #00E5FF; }
+
+/* ---- ชั้นขอบเขตเลือกตั้งระดับเขต & หมุดหมายเลขเขตฝั่งโลก (.wc-sub-g + .wc-mkg) ---- */
+body:not(.world-country-mode) .wc-sub-g,
+body:not(.world-country-mode) .wc-mkg {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.wc-detail-g path.wcpv.wc-has-sub {
+  fill-opacity: 0 !important;
+  stroke: none !important;
+  pointer-events: none;
+}
+.wc-sub-g .wctam {
+  stroke: rgba(255, 255, 255, .72);
+  stroke-width: .9;
+  vector-effect: non-scaling-stroke;
+  fill-opacity: .84;
+  cursor: pointer;
+  transition: fill-opacity .12s, stroke .14s, stroke-width .14s;
+}
+.wc-sub-g .wctam:hover {
+  fill-opacity: 1;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+}
+.wc-sub-g .wctam.flash {
+  fill-opacity: 1;
+  stroke: var(--orange, #FF6A13);
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 6px rgba(255, 106, 19, .75));
+}
+html[data-theme="dark"] .wc-sub-g .wctam {
+  stroke: rgba(8, 18, 28, .68);
+}
+html[data-theme="dark"] .wc-sub-g .wctam:hover {
+  stroke: #ffffff;
+}
+html[data-theme="dark"] .wc-sub-g .wctam.flash {
+  stroke: #00E5FF;
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 8px rgba(0, 229, 255, .8));
+}
+.wc-mkg .mk { cursor: pointer; }
+.wc-mkg .mk circle {
+  fill: var(--c, #0089A9);
+  stroke: #ffffff;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  transition: fill .15s, stroke-width .15s;
+}
+.wc-mkg .mk text {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, .38);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  paint-order: stroke;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.wc-mkg .mk:hover circle,
+.wc-mkg .mk.flash circle {
+  fill: var(--orange, #FF6A13);
+  stroke: #ffffff;
+  stroke-width: 2.2;
+}
+html[data-theme="dark"] .wc-mkg .mk.flash circle {
+  fill: #FF6A13;
+  stroke: #00E5FF;
+  stroke-width: 2.4;
+}
+.wc-dcard { cursor: pointer; }
+.wc-dcard.flash {
+  border-color: var(--orange, #FF6A13);
+  box-shadow: 0 0 0 3px rgba(255, 106, 19, .26);
+}
+html[data-theme="dark"] .wc-dcard.flash {
+  border-color: #00E5FF;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, .25);
+}
+.wc-subbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: .68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  color: var(--orange-deep);
+  border: 1px solid var(--orange-line);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+html[data-theme="dark"] .wc-subbadge {
+  background: rgba(0, 229, 255, .12);
+  color: #00E5FF;
+  border-color: rgba(0, 229, 255, .32);
+}
+﻿
+/* ---- เส้นเวลาเลือกตั้งย้อนหลังในแผงประเทศ (.wc-tbox) + ปุ่มลัดในเมนูเลือกปี ---- */
+.wc-tbox {
+  margin: 0 6px 10px;
+  padding: 10px 12px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.wc-thd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wc-thd span {
+  font-family: 'Kanit', sans-serif;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wc-thd b {
+  font-family: 'Kanit', sans-serif;
+  font-size: .7rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.wc-tstrip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 54px;
+  padding: 4px 2px 6px;
+  border-radius: 9px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.wc-tstrip:focus-visible { border-color: var(--green); }
+.wc-tbar {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+.wc-tbar i {
+  display: block;
+  width: 100%;
+  max-width: 14px;
+  border-radius: 3px 3px 1px 1px;
+  opacity: .56;
+  transition: opacity .12s, transform .12s, box-shadow .12s;
+}
+.wc-tbar.has-map i { opacity: .82; }
+.wc-tbar em {
+  position: absolute;
+  bottom: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--orange, #FF6A13);
+}
+html[data-theme="dark"] .wc-tbar em { background: #00E5FF; }
+.wc-tbar.on i {
+  opacity: 1;
+  transform: scaleY(1.06);
+  transform-origin: bottom;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+html[data-theme="dark"] .wc-tbar.on i {
+  box-shadow: 0 0 0 1.5px #00E5FF, 0 0 8px rgba(0, 229, 255, .45);
+}
+.wc-taxis {
+  position: relative;
+  height: 15px;
+  margin: 3px 2px 6px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .66rem;
+  color: var(--muted);
+}
+.wc-taxis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.wc-taxis span.first { transform: none; left: 0 !important; }
+.wc-taxis span.last { transform: translateX(-100%); left: 100% !important; }
+.wc-tread {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+.wc-tstep {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 2px 4px;
+}
+.wc-tstep button {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: .95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.wc-tstep button:hover:not(:disabled) { background: var(--orange-soft); color: var(--orange-deep); }
+.wc-tstep button:disabled { opacity: .28; cursor: default; }
+.wc-tyr {
+  font-family: 'Kanit', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 34px;
+  text-align: center;
+}
+.wc-tinfo { flex: 1 1 auto; min-width: 0; }
+.wc-ttit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.wc-ttit .sw { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+.wc-tsub {
+  font-size: .72rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.wc-tjump {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  font-family: 'Kanit', sans-serif;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--orange-line);
+  background: var(--orange-soft);
+  color: var(--orange-deep);
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+.wc-tjump:hover { background: var(--orange, #FF6A13); color: #ffffff; }
+html[data-theme="dark"] .wc-tjump {
+  border-color: rgba(0, 229, 255, .42);
+  background: rgba(0, 229, 255, .12);
+  color: #00E5FF;
+}
+html[data-theme="dark"] .wc-tjump:hover { background: #00E5FF; color: #04121b; }
+.wc-tcur {
+  display: inline-block;
+  margin-top: 5px;
+  font-family: 'Kanit', sans-serif;
+  font-size: .68rem;
+  font-weight: 500;
+  color: var(--green);
+}
+.wc-yhist {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: 9px;
+  background: var(--wash);
+  color: var(--ink);
+  font-family: 'Kanit', sans-serif;
+  font-size: .75rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .14s, color .14s;
+}
+.wc-yhist:hover { border-color: var(--green); color: var(--green); }

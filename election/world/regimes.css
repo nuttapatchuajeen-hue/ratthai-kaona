@@ -1,0 +1,105 @@
+/* ============================================================================
+   election/world/regimes.css — สีและการ์ดของประเทศพรรคเดียว / กองทัพคุมอำนาจ (คู่กับ regimes.js)
+   โหลดหลัง world.css
+
+   สีผ่านการวัดระยะห่างกับสีระบอบอื่นอีก 7 สี ทั้งตาปกติและตาบอดสี 3 แบบ
+   ทหารใช้คนละเฉดต่อโหมด: กากีอ่อนบนพื้นมืด · เขียวขี้ม้าบนพื้นสว่าง (เฉดเดียวใช้สองพื้นไม่ได้ จะจมพื้นข้างใดข้างหนึ่ง)
+   เลข -2 -3 -4 = เฉดของชนิดเขต (รัฐ/นคร/เขตปกครองตนเอง ฯลฯ) ดูช่อง tone ใน regimes.js
+   ทหาร -4 -5 ใช้กับซูดาน: พื้นที่ฝ่ายตรงข้าม (ม่วง) และแนวรบ (ส้ม) · พื้นที่พิพาทใช้ --rg-other
+   ========================================================================== */
+:root {
+  --rg-one_party: #EF4444;
+  --rg-one_party-2: #F9A8A8;
+  --rg-one_party-3: #A31515;
+  --rg-one_party-4: #5F0F0F;
+  --rg-military: #4B5320;
+  --rg-military-2: #8A9452;
+  --rg-military-3: #23280C;
+  --rg-military-4: #8B3A8B;
+  --rg-military-5: #D98B2B;
+  --rg-military-ink: #FFFFFF;
+  --rg-other: #94A3B8;
+}
+html[data-theme="dark"] {
+  --rg-military: #DDD9A3;
+  --rg-military-2: #A8A25A;
+  --rg-military-3: #6F6A2E;
+  --rg-military-4: #9A48B2;
+  --rg-military-5: #D07A2E;
+  --rg-military-ink: #1C1F0E;
+}
+
+/* ---- แผนที่โลก: ลายทแยง = มีแผนที่รายจังหวัด แต่ไม่มีผลเลือกตั้งแบบแข่งขัน ----
+   (แดงของพรรคเดียวใกล้กับสีของญี่ปุ่นมาก ดูจากสีอย่างเดียวแยกไม่ออก) */
+.rgp-one_party { fill: var(--rg-one_party); }
+.rgp-military { fill: var(--rg-military); }
+.rgp-base { fill-opacity: .5; }
+html .world-g path.wco.wc-lit.wc-rg-one_party { fill: url(#rgp-one_party) var(--rg-one_party); filter: none; }
+html .world-g path.wco.wc-lit.wc-rg-military { fill: url(#rgp-military) var(--rg-military); filter: none; }
+html .world-g path.wco.wc-lit.wc-rg { fill-opacity: .92; }
+/* เปิดประเทศหนึ่งอยู่: ประเทศลายทแยงข้าง ๆ ถอยเป็นฉากหลัง ประเทศที่เปิดอยู่ (สีทึบ) จะได้เด่น */
+html body.world-country-mode .world-g path.wco.wc-lit.wc-rg { fill-opacity: .4; }
+
+/* หน้าเลือกตั้งไทย: ลาว/เมียนมา/เวียดนามอยู่ติดแผนที่ไทย ไม่ให้สีแย่งสายตากับสีพรรค */
+html body:not(.world-mode) .world-g path.wco.wc-lit.wc-rg {
+  fill: #C7DBE8; fill-opacity: 1; opacity: .52; stroke: rgba(15, 50, 75, .36); stroke-width: .7;
+}
+html[data-theme="dark"] body:not(.world-mode) .world-g path.wco.wc-lit.wc-rg {
+  fill: #15283C; opacity: .62; stroke: rgba(125, 200, 240, .34);
+}
+
+.wc-rgsw { background: repeating-linear-gradient(45deg, var(--rg) 0 2.5px, color-mix(in srgb, var(--rg) 45%, transparent) 2.5px 5px); }
+
+/* ---- แผนที่ในประเทศ ---- */
+body[data-regime="one_party"] .wc-yearbtn, body[data-regime="one_party"] .wc-yearmenu, body[data-regime="one_party"] .wc-yearveil,
+body[data-regime="military"] .wc-yearbtn, body[data-regime="military"] .wc-yearmenu, body[data-regime="military"] .wc-yearveil {
+  display: none !important;                       /* มีข้อมูลชุดเดียว และไม่ใช่ "ปีเลือกตั้ง" */
+}
+html[data-theme="dark"] body[data-regime="military"] .wc-detail-g path.wcpv { stroke: rgba(24, 27, 10, .8); }
+html[data-theme="dark"] body[data-regime="military"] .wc-detail-g path.wcpv.sel { stroke: #FFFFFF; }
+
+/* ---- การ์ด ---- */
+.wc-profcard[style*="--rg-military"] .wc-profbanner { color: var(--rg-military-ink); }
+.wc-rgcard {
+  margin: 4px 6px 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--rg);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+.wc-rghead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 11px 14px 0;
+  font-family: 'Kanit', sans-serif;
+}
+.wc-rghead b { display: inline-flex; align-items: center; gap: 7px; font-size: .95rem; font-weight: 600; color: var(--ink); }
+.wc-rghead .sw { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
+.wc-rghead em {
+  font-style: normal;
+  font-size: .7rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--wash);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.wc-rgcard > p { margin: 7px 14px 4px; font-size: .8rem; line-height: 1.55; color: var(--ink-2); }
+/* บรรทัดรองในการ์ดโปรไฟล์ (ค่าที่มี \n) · ค่าเดียวกับ detail/card.css ซึ่งโหลดเฉพาะประเทศที่มีการ์ดละเอียด */
+.wc-profi small { display: block; font-size: .72rem; line-height: 1.45; color: var(--muted); }
+.wc-rgseats { grid-template-columns: 1fr; }
+.wc-rgvoid {
+  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--card) 3px 5px);
+}
+.wc-rgloc { font-size: .82rem; font-weight: 400; color: var(--muted); }
+.wc-rgkind { font-size: .7rem; color: var(--ink-2); }
+.wc-rgtipnote { max-width: 260px; }
+.wc-rgsrc { margin: 12px 10px 8px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: .72rem; line-height: 1.6; color: var(--muted); }
+.wc-rgsrc p { margin: 0 0 6px; }
+.wc-rgsrc a { color: var(--green-deep); }
+html[data-theme="dark"] .wc-rgsrc a { color: #7FE8FF; }

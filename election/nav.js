@@ -35,6 +35,7 @@
   <div class="smhead">การเลือกตั้งอื่น</div>
   <a class="smlink" role="menuitem" href="sso.html"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 4.4 3 8.4 7 9.5 4-1.1 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nmtx">บอร์ดประกันสังคม<small>นายจ้าง + ผู้ประกันตน · 11 ต.ค. 2569</small></span></a>
   <a class="smlink" role="menuitem" href="bangkok.html" data-preview-img="../hub/images/showcase/bangkok.jpg" data-preview-side="left" data-preview-tag="ผู้ว่าฯ + ส.ก. 50 เขต" data-preview-accent="emerald" data-preview-title="เลือกตั้ง กทม." data-preview-sub="แผนที่ผลคะแนนรายเขต ย้อนดูได้ 17 ครั้ง ตั้งแต่ พ.ศ. 2518"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5"/><path d="M9 11h.01M15 11h.01"/></svg></span><span class="nmtx">เลือกตั้ง กทม.<small>ผู้ว่าฯ + ส.ก. · 28 มิ.ย. 2569</small></span></a>
+  <a class="smlink" role="menuitem" href="index.html?world=1"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="nmtx">แผนที่เลือกตั้งโลก<small>ครบ 195/195 ประเทศทั่วโลก + ระบบการปกครอง</small></span></a>
   <a class="smlink" role="menuitem" href="referendum.html" data-preview-img="../hub/images/showcase/referendum.jpg" data-preview-side="left" data-preview-tag="พ.ศ. 2569 · รายจังหวัด" data-preview-accent="orange" data-preview-title="ประชามติรัฐธรรมนูญ" data-preview-sub="ผลประชามติรัฐธรรมนูญแยกรายจังหวัดบนแผนที่ประเทศไทย"><span class="smico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2.5h8.5L19 7v14.5H6Z"/><path d="M14.5 2.5V7H19"/><path d="m9 14 2.2 2.2L15 12.4"/></svg></span><span class="nmtx">ประชามติรัฐธรรมนูญ<small>14 ก.พ. 2569</small></span></a>
 </div>`;
 
@@ -102,6 +103,12 @@ html[data-theme="dark"] .smlink.cur,html[data-theme="dark"] .smlink.cur:hover{ba
 .navpill .nmbtn.active[aria-expanded="true"]{background:var(--ink);color:#fff}
 .navpill .nmcaret{margin-left:-3px;opacity:.7;transition:transform .18s}
 .navpill .nmbtn[aria-expanded="true"] .nmcaret{transform:rotate(180deg)}
+/* จอไม่กว้างพอ fit() ย่อให้ทีละขั้น: 1 ปุ่มชิดขึ้น · 2 เก็บไอคอนออก · 3 เหลือแต่ไอคอน ยกเว้นหน้าที่เปิดอยู่ */
+.navpill a{transition:background-color .15s,color .15s}   /* ขนาดต้องเปลี่ยนทันที fit() ถึงวัดได้ถูก */
+.navpill[data-fit] a{padding-inline:10px;gap:6px}
+.navpill:is([data-fit="2"],[data-fit="3"]) a{font-size:.86rem}
+.navpill[data-fit="2"] a>svg:not(.nmcaret){display:none}
+.navpill[data-fit="3"] a:not(.active){font-size:0;gap:0}
 .nmpop{width:288px}
 .nmtx{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .nmtx small{font-family:'Sarabun',sans-serif;font-weight:400;font-size:.72rem;color:var(--muted);margin-top:1px}
@@ -248,6 +255,24 @@ html[data-theme="dark"] .smlink.cur,html[data-theme="dark"] .smlink.cur:hover{ba
       pop.appendChild(row);
       MDI18N.mount(row, 'append');
     }
+
+    /* จอไม่กว้างพอ → เมนูย่อเอง ไม่ให้ทับการ์ดหัวของหน้าแผนที่ (.searchcard) หรือล้นขอบซ้าย */
+    var pill = document.querySelector('.navpill');
+    function fit() {
+      var lv = 0;
+      delete pill.dataset.fit;
+      if (!pill.offsetWidth) return; // มือถือซ่อนเมนูนี้
+      var card = document.querySelector('.searchcard');
+      var min = (card ? card.getBoundingClientRect().right : 0) + 4;
+      while (lv < 3 && pill.getBoundingClientRect().left < min) pill.dataset.fit = ++lv;
+      pill.querySelectorAll('a:not(.smbtn)').forEach(function (a) { // เหลือแต่ไอคอน → ชี้แล้วต้องเห็นชื่อ
+        if (lv === 3) a.title = a.textContent.trim(); else a.removeAttribute('title');
+      });
+    }
+    window.addEventListener('resize', fit);
+    // ฟอนต์มาถึง/เปลี่ยนภาษา ทำให้เมนูกว้างขึ้น → วัดใหม่
+    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(pill);
+    fit();
   }
 
   /* แถบ ⓘ "ข้อมูล ณ …" + กล่องที่มาข้อมูล — ตัวแถบอยู่ใน ../js/data-notice.js ข้อความแยกตามหน้า
