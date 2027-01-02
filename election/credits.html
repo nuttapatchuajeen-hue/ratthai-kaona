@@ -4413,8 +4413,9 @@ mdSyncToggle();
     getJSON('../cabinet/photos/credits.json'),
     getText('logos/CREDITS.txt'),
     getJSON('photos/credits.json'),
-    getJSON('bkk-photos/credits.json')
-  ]).then(([leaders, cabinet, logosTxt, mps, bkkGov]) => {
+    getJSON('bkk-photos/credits.json'),
+    getJSON('world/leaders/credits.json')
+  ]).then(([leaders, cabinet, logosTxt, mps, bkkGov, worldLeaders]) => {
     let html = '', total = 0, verified = 0;
     let removedInTally = 0;   // รายการที่นับไว้ใน total แต่ถอดรูปออกจากเว็บไปแล้ว
 
@@ -4426,6 +4427,15 @@ mdSyncToggle();
       keys.forEach(k => { const c = leaders[k]; tally(c); rows += row('leaders/'+k, c, false); });
       html += section('หัวหน้าพรรคการเมือง',
         'ใช้ในฉากเปิดของหน้าผลเลือกตั้งรายเขต · ที่มาสืบย้อนจากชื่อไฟล์ต้นฉบับบนวิกิมีเดียคอมมอนส์ที่บันทึกไว้ตอนดาวน์โหลด',
+        rows, keys.length);
+    }
+
+    if (worldLeaders) {
+      const keys = Object.keys(worldLeaders).sort((a,b)=>(worldLeaders[a].name||'').localeCompare(worldLeaders[b].name||'','th'));
+      let rows = '';
+      keys.forEach(k => { const c = worldLeaders[k]; tally(c); rows += row('world/leaders/'+k, c, false); });
+      html += section('ผู้นำประเทศทั่วโลก (แผนที่เลือกตั้งโลก)',
+        'ใช้ในการ์ดประเทศ, หน้าวิเคราะห์เลือกตั้งโลก และการ์ดผู้ชนะ · ภาพทั้งหมดคัดกรองสัญญาอนุญาตเสรี (CC / Public Domain) จากวิกิมีเดียคอมมอนส์',
         rows, keys.length);
     }
 

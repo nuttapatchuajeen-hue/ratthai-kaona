@@ -26,7 +26,7 @@
     ]
   },
   timeline: {
-    t: 'เส้นเวลาเลือกตั้งอินเดีย 1996–2024', tEn: 'Indian General Elections, 1996–2024',
+    t: 'เส้นเวลาเลือกตั้งอินเดีย 1999–2024', tEn: 'Indian General Elections, 1999–2024',
     legend: 'ส้ม = BJP/NDA · ฟ้า = Congress (INC)/UPA',
     legendEn: 'Orange = BJP/NDA · Blue = Congress (INC)/UPA',
     items: function (h) {

@@ -34,9 +34,9 @@
       var E = h.EN;
       return [
         { kind: 'vote', year: 2004, date: E ? '20 Sep 2004' : '20 ก.ย. 2004', pct: 76.6, color: '#2563EB', title: E ? 'Susilo Bambang Yudhoyono (60.6%)' : 'ซูซีโล บัมบัง ยูโดโยโน (เลือกตรงครั้งแรก)', sub: E ? 'Democratic Party · runoff win · turnout 76.6%' : 'ชนะรอบ 2 ด้วย 60.6% · ใช้สิทธิ 76.6%' },
-        { kind: 'vote', year: 2009, date: E ? '8 Jul 2009' : '8 ก.ค. 2009', pct: 71.7, color: '#2563EB', title: E ? 'Yudhoyono re-elected (60.8%)' : 'ยูโดโยโน ชนะสมัย 2 รอบเดียว (60.8%)', sub: E ? 'Turnout 71.7%' : 'ใช้สิทธิ 71.7%' },
+        { kind: 'vote', year: 2009, date: E ? '8 Jul 2009' : '8 ก.ค. 2009', pct: 72.55, color: '#2563EB', title: E ? 'Yudhoyono re-elected (60.8%)' : 'ยูโดโยโน ชนะสมัย 2 รอบเดียว (60.8%)', sub: E ? 'Turnout 72.55%' : 'ใช้สิทธิ 72.55%' },
         { kind: 'vote', year: 2014, date: E ? '9 Jul 2014' : '9 ก.ค. 2014', pct: 69.6, color: '#EF4444', title: E ? 'Joko Widodo (53.2%)' : 'โจโก วิโดโด (โจโควี · 53.15%)', sub: E ? 'PDI-P · defeated Prabowo · turnout 69.6%' : 'PDI-P · ชนะปราโบโว · ใช้สิทธิ 69.6%' },
-        { kind: 'vote', year: 2019, date: E ? '17 Apr 2019' : '17 เม.ย. 2019', pct: 81.9, color: '#EF4444', title: E ? 'Joko Widodo re-elected (55.5%)' : 'โจโควี ชนะสมัย 2 (55.5%)', sub: E ? 'First simultaneous 5-ballot day · turnout 81.9%' : 'เริ่มเลือกตั้งบัตร 5 ใบวันเดียว · ใช้สิทธิ 81.9%' },
+        { kind: 'vote', year: 2019, date: E ? '17 Apr 2019' : '17 เม.ย. 2019', pct: 82.0, color: '#EF4444', title: E ? 'Joko Widodo re-elected (55.5%)' : 'โจโควี ชนะสมัย 2 (55.5%)', sub: E ? 'First simultaneous 5-ballot day · turnout 82.0%' : 'เริ่มเลือกตั้งบัตร 5 ใบวันเดียว · ใช้สิทธิ 82.0%' },
         { kind: 'vote', year: 2024, date: E ? '14 Feb 2024' : '14 ก.พ. 2024', pct: 81.8, color: '#38BDF8', title: E ? 'Prabowo Subianto (58.6%)' : 'ปราโบโว ซูเบียนโต ชนะขาด 58.59%', sub: E ? 'Won in 1st round with Gibran · turnout 81.8%' : 'จบในรอบเดียวคู่กีบราน · ใช้สิทธิ 81.8%', href: 'index.html?country=id&cy=2024', hrefText: E ? 'See 2024 map' : 'ดูแผนที่ปี 2024' }
       ];
     }

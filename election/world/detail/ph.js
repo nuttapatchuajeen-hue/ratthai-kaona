@@ -34,10 +34,10 @@
       var E = h.EN;
       return [
         { kind: 'vote', year: 1992, date: E ? '11 May 1992' : '11 พ.ค. 1992', pct: 75.5, color: '#2563EB', title: E ? 'Fidel V. Ramos (23.6%)' : 'ฟิเดล รามอส ชนะ 23.6%', sub: E ? '7-way race · turnout 75.5%' : 'แข่ง 7 คน · ใช้สิทธิ 75.5%' },
-        { kind: 'vote', year: 1998, date: E ? '11 May 1998' : '11 พ.ค. 1998', pct: 86.4, color: '#F59E0B', title: E ? 'Joseph Estrada (39.9%)' : 'โจเซฟ เอสตราดา ชนะ 39.9%', sub: E ? 'Turnout 86.4%' : 'ใช้สิทธิ 86.4%' },
+        { kind: 'vote', year: 1998, date: E ? '11 May 1998' : '11 พ.ค. 1998', pct: 86.5, color: '#F59E0B', title: E ? 'Joseph Estrada (39.9%)' : 'โจเซฟ เอสตราดา ชนะ 39.9%', sub: E ? 'Turnout 86.5%' : 'ใช้สิทธิ 86.5%' },
         { kind: 'vote', year: 2004, date: E ? '10 May 2004' : '10 พ.ค. 2004', pct: 76.3, color: '#2563EB', title: E ? 'Gloria Macapagal Arroyo (40.0%)' : 'กลอเรีย อาร์โรโย ชนะ 40.0%', sub: E ? 'Turnout 76.3%' : 'ใช้สิทธิ 76.3%' },
         { kind: 'vote', year: 2010, date: E ? '10 May 2010' : '10 พ.ค. 2010', pct: 74.3, color: '#EAB308', title: E ? 'Benigno Aquino III (42.1%)' : 'เบนิญโญ อากิโน ที่ 3 ชนะ 42.1%', sub: E ? 'First automated national vote · turnout 74.3%' : 'นับคะแนนอัตโนมัติครั้งแรก · ใช้สิทธิ 74.3%' },
-        { kind: 'vote', year: 2016, date: E ? '9 May 2016' : '9 พ.ค. 2016', pct: 81.9, color: '#1D4ED8', title: E ? 'Rodrigo Duterte (39.0%)' : 'โรดริโก ดูแตร์เต ชนะ 39.0%', sub: E ? 'PDP-Laban · turnout 81.9%' : 'PDP-Laban · ใช้สิทธิ 81.9%' },
+        { kind: 'vote', year: 2016, date: E ? '9 May 2016' : '9 พ.ค. 2016', pct: 80.7, color: '#1D4ED8', title: E ? 'Rodrigo Duterte (39.0%)' : 'โรดริโก ดูแตร์เต ชนะ 39.0%', sub: E ? 'PDP-Laban · turnout 80.7%' : 'PDP-Laban · ใช้สิทธิ 80.7%' },
         { kind: 'vote', year: 2022, date: E ? '9 May 2022' : '9 พ.ค. 2022', pct: 83.1, color: '#DC2626', title: E ? 'Bongbong Marcos (58.8%)' : 'บองบอง มาร์กอส ชนะขาด 58.77%', sub: E ? 'First outright majority since 1986 · turnout 83.1%' : 'ได้เกินครึ่งคนแรกตั้งแต่ปี 1986 · ใช้สิทธิ 83.1%', href: 'index.html?country=ph&cy=2022', hrefText: E ? 'See 2022 map' : 'ดูแผนที่ปี 2022' }
       ];
     }
