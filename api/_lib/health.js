@@ -15,6 +15,9 @@ const { checkStorageHealth } = require('./uploads');
 
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://ratthai-kaona.vercel.app').replace(/\/+$/, '');
 
+const DEFAULT_TIMEOUT_MS = 10000;
+// timeoutMs   = เวลารอเฉพาะตัว (tle โหลดไฟล์ 2–3 MB จาก CelesTrak ตอนเซิร์ฟเวอร์เพิ่งตื่น · sso ดึงหลายหน้า)
+// errorInBody = API นี้ตอบ 200 พร้อม { error } เมื่อต้นทางล่ม → ต้องดูเนื้อคำตอบด้วย
 const API_TARGETS = [
   { name: 'air',       label: 'คุณภาพอากาศ (PM2.5)',           path: '/api/air',                  cacheable: true,  method: 'GET' },
   { name: 'dam',       label: 'ระดับน้ำเขื่อนไทย',              path: '/api/dam',                  cacheable: true,  method: 'GET' },
@@ -25,11 +28,11 @@ const API_TARGETS = [
   { name: 'floodhub',  label: 'พยากรณ์น้ำท่วม (Flood Hub)',      path: '/api/floodhub',             cacheable: true,  method: 'GET' },
   { name: 'flights',   label: 'เรดาร์เที่ยวบิน (ADS-B)',         path: '/api/flights',              cacheable: true,  method: 'GET' },
   { name: 'ships',     label: 'ตำแหน่งเรือเดินสมุทร (AIS · ปิดต้นทางแล้ว)', path: '/api/ships', cacheable: false, method: 'GET' },
-  { name: 'tle',       label: 'วงโคจรดาวเทียม (TLE · ISS)',      path: '/api/tle?ids=25544',        cacheable: false, method: 'GET' },
+  { name: 'tle',       label: 'วงโคจรดาวเทียม (TLE · ISS)',      path: '/api/tle?ids=25544',        cacheable: false, method: 'GET', timeoutMs: 35000, errorInBody: true },
   { name: 'traffic',   label: 'สภาพจราจร กทม. (TomTom Tile)',   path: '/api/traffic?k=flow&s=relative0-dark&z=13&x=6382&y=3778', cacheable: false, method: 'GET' },
   { name: 'opendata',  label: 'ชุดข้อมูลเปิด (data.go.th · เบราว์เซอร์ดึงตรง)', path: '/api/opendata', cacheable: true, method: 'GET' },
   { name: 'slide',     label: 'ดินถล่ม / แจ้งเตือนลุ่มน้ำ',        path: '/api/slide',                cacheable: true,  method: 'GET' },
-  { name: 'sso',       label: 'ข้อมูลประกันสังคม (สปส. · บันทึกผลแล้ว)', path: '/api/sso',       cacheable: false, method: 'GET' },
+  { name: 'sso',       label: 'ข้อมูลประกันสังคม (สปส. · บันทึกผลแล้ว)', path: '/api/sso',       cacheable: false, method: 'GET', timeoutMs: 25000 },
   { name: 'yt-search', label: 'ค้นหาวิดีโอ (YouTube)',           path: '/api/yt-search?q=thai',     cacheable: false, method: 'GET' },
   { name: 'chat',      label: 'ผู้ช่วย AI (Gemini Endpoint)',     path: '/api/chat',                 cacheable: false, method: 'OPTIONS' },
 ];
@@ -39,6 +42,7 @@ const TARGET_MAP = Object.fromEntries(API_TARGETS.map((t) => [t.name, t]));
 async function probeOne(target, baseOrigin) {
   const origin = baseOrigin || SITE_ORIGIN;
   const url = origin + target.path;
+  const timeoutMs = target.timeoutMs || DEFAULT_TIMEOUT_MS;
   const t0 = Date.now();
   try {
     const r = await fetch(url, {
@@ -46,10 +50,10 @@ async function probeOne(target, baseOrigin) {
       headers: target.method === 'OPTIONS'
         ? { Origin: 'https://ratthai-kaona.vercel.app', 'Access-Control-Request-Method': 'POST' }
         : { Accept: 'application/json, image/*, */*;q=0.8', 'User-Agent': 'RatthaiKaona-HealthMonitor/1.0' },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const latency = Date.now() - t0;
-    const isOk = target.method === 'OPTIONS' ? (r.status === 204 || r.status === 200) : r.ok;
+    let isOk = target.method === 'OPTIONS' ? (r.status === 204 || r.status === 200) : r.ok;
     let payload = null;
     let errorMsg = '';
 
@@ -57,6 +61,12 @@ async function probeOne(target, baseOrigin) {
       if (!isOk) {
         const txt = await r.text();
         errorMsg = cleanStr(txt, 180) || `HTTP ${r.status}`;
+      } else if (target.errorInBody) {
+        const body = await r.json();
+        if (body && body.error) {
+          isOk = false;
+          errorMsg = cleanStr(String(body.error), 180);
+        }
       } else if (target.cacheable) {
         const txt = await r.text();
         if (txt.length > 2 && txt.length <= 800 * 1024) {
@@ -79,7 +89,7 @@ async function probeOne(target, baseOrigin) {
       ok: false,
       status_code: 0,
       latency_ms: Date.now() - t0,
-      error_msg: cleanStr(err.name === 'TimeoutError' ? 'หมดเวลาเชื่อมต่อ (>10s)' : (err.message || err.name), 180),
+      error_msg: cleanStr(err.name === 'TimeoutError' ? `หมดเวลาเชื่อมต่อ (>${timeoutMs / 1000}s)` : (err.message || err.name), 180),
       payload: null,
     };
   }
