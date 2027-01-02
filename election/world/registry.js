@@ -202,7 +202,8 @@ window.EWORLD_REGISTRY = {
       { id: '2019', label: '2019', dateTh: '21 ต.ค. 2019 · สภาสามัญชน 338 เขต', dateEn: '21 Oct 2019 · House of Commons', subTh: 'LIB 157 · CON 121 · BQ 32 · NDP 24', subEn: 'LIB 157 · CON 121 · BQ 32 · NDP 24' }
     ],
     defaultYear: '2025', geoSrc: 'world/geo/ca.js', dataSrc: y => 'world/data/ca-' + y + '.js',
-    candSrc: y => 'world/data/ca-' + y + '-cand.js'  // ผู้สมัครทุกคนรายเขต โหลดตอนกดกางการ์ดเขต
+    candSrc: y => 'world/data/ca-' + y + '-cand.js',  // ผู้สมัครทุกคนรายเขต โหลดตอนกดกางการ์ดเขต
+    namePins: true  // เลข no เป็นแค่ลำดับตัวอักษรในภาค ไม่ใช่เลขเขตจริง → บนแผนที่ใช้ชื่อเขตแทนเลข
   },
   au: {
     id: 'au', worldId: '036', iso2: 'au', asia: false, flag: '../stats/flags/au.svg',
@@ -218,7 +219,8 @@ window.EWORLD_REGISTRY = {
       { id: '2019', label: '2019', dateTh: '18 พ.ค. 2019 · สภาผู้แทนฯ 151 เขต', dateEn: '18 May 2019 · House of Reps', subTh: 'Coalition 77 · Labor 68 · Ind 3 · Greens 1', subEn: 'Coalition 77 · Labor 68 · Ind 3 · Greens 1' }
     ],
     defaultYear: '2025', geoSrc: 'world/geo/au.js', dataSrc: y => 'world/data/au-' + y + '.js',
-    candSrc: y => 'world/data/au-' + y + '-cand.js'  // ผู้สมัครทุกคนรายเขต 150 เขต โหลดตอนกดกางการ์ดเขต
+    candSrc: y => 'world/data/au-' + y + '-cand.js',  // ผู้สมัครทุกคนรายเขต 150 เขต โหลดตอนกดกางการ์ดเขต
+    namePins: true  // เลข no เป็นแค่ลำดับตัวอักษรในภาค ไม่ใช่เลขเขตจริง → บนแผนที่ใช้ชื่อเขตแทนเลข
   },
   br: {
     id: 'br', worldId: '076', iso2: 'br', asia: false, flag: '../stats/flags/br.svg',
@@ -524,7 +526,8 @@ window.EWORLD_REGISTRY = {
       { id: '2026', label: '2026', dateTh: '7 พ.ย. 2026 · สภาผู้แทนฯ MMP 130 ที่นั่ง', dateEn: '7 Nov 2026 · House of Reps', subTh: 'NAT 40 · LAB 36 · GRN 17 · ACT 13 · NZF 12 · TOP 7 · TPM 5', subEn: 'NAT 40 · LAB 36 · GRN 17 · ACT 13 · NZF 12 · TOP 7 · TPM 5' }
     ],
     defaultYear: '2026', geoSrc: 'world/geo/nz.js', dataSrc: y => 'world/data/nz-' + y + '.js',
-    candSrc: y => 'world/data/nz-' + y + '-cand.js'  // ผู้สมัครทุกคนรายเขต 71 เขต โหลดตอนกดกางการ์ดเขต
+    candSrc: y => 'world/data/nz-' + y + '-cand.js',  // ผู้สมัครทุกคนรายเขต 71 เขต โหลดตอนกดกางการ์ดเขต
+    namePins: true  // เลข no เป็นแค่ลำดับตัวอักษรในภาค ไม่ใช่เลขเขตจริง → บนแผนที่ใช้ชื่อเขตแทนเลข
   },
   pt: {
     id: 'pt', worldId: '620', iso2: 'pt', asia: false, flag: '../stats/flags/pt.svg',
