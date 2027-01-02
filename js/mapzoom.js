@@ -57,7 +57,7 @@ window.MapZoom=(function(){
       if(dur<=0||document.hidden){scale=ns;tx=ntx;ty=nty;apply();onSettle(scale);return;}
       const s0=scale,x0=tx,y0=ty,t0=performance.now();
       const step=now=>{
-        const u=Math.min(1,(now-t0)/dur), e=easeOut(u);
+        const u=clamp((now-t0)/dur,0,1), e=easeOut(u);   // เฟรมแรกอาจมีเวลาก่อน t0 (หน้ายุ่งอยู่) ค่าติดลบ = ซูมผิดทาง
         scale=s0+(ns-s0)*e; tx=x0+(ntx-x0)*e; ty=y0+(nty-y0)*e;
         apply(u<1);
         if(u<1) raf=requestAnimationFrame(step);

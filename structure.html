@@ -5788,7 +5788,7 @@ function flyTo(ox, oy, s, dur){
   }
   const x0 = offsetX, y0 = offsetY, s0 = scale, t0 = performance.now();
   const step = now => {
-    const u = Math.min(1, (now - t0) / dur), e = camEase(u);
+    const u = Math.max(0, Math.min(1, (now - t0) / dur)), e = camEase(u);   // ค่าติดลบ (เฟรมแรกมาก่อน t0) = ซูมผิดทาง
     offsetX = x0 + (ox - x0)*e;
     offsetY = y0 + (oy - y0)*e;
     scale   = s0 + (s  - s0)*e;
