@@ -167,16 +167,33 @@ gsap.registerPlugin(ScrollTrigger);
 function initHeroAnimation() {
   const words = heroSection.querySelectorAll('.hero-heading .word');
   const tagline = heroSection.querySelector('.hero-tagline');
+  const note = heroSection.querySelector('.hero-note');
   const label = heroSection.querySelector('.section-label');
   const btns = heroSection.querySelectorAll('.hero-btn-primary, .hero-btn-ghost');
+  const dockItems = heroSection.querySelectorAll('.hero-dock-item');
+  const railItems = heroSection.querySelectorAll('.hero-rail-item, .hero-rail-scroll');
+  const globeHud = heroSection.querySelector('.hero-globe-hud');
 
-  gsap.set([label, words, tagline, btns], { opacity: 0, y: 40 });
+  gsap.set([label, words, tagline, note, btns], { opacity: 0, y: 28 });
+  if (dockItems.length) gsap.set(dockItems, { opacity: 0, y: 18 });
+  if (railItems.length) gsap.set(railItems, { opacity: 0, x: 14 });
+  if (globeHud) gsap.set(globeHud, { opacity: 0, y: 10 });
 
-  const tl = gsap.timeline({ delay: 0.2 });
-  tl.to(label, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' })
-    .to(words, { opacity: 1, y: 0, stagger: 0.12, duration: 0.9, ease: 'power3.out' }, '-=0.2')
-    .to(tagline, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, '-=0.3')
-    .to(btns, { opacity: 1, y: 0, stagger: 0.1, duration: 0.6, ease: 'power2.out' }, '-=0.3');
+  const tl = gsap.timeline({ delay: 0.12 });
+  tl.to(label, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' })
+    .to(words, { opacity: 1, y: 0, stagger: 0.09, duration: 0.72, ease: 'power3.out' }, '-=0.28')
+    .to(tagline, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, '-=0.45')
+    .to(note, { opacity: 0.85, y: 0, duration: 0.45, ease: 'power2.out' }, '-=0.38')
+    .to(btns, { opacity: 1, y: 0, stagger: 0.07, duration: 0.45, ease: 'power2.out' }, '-=0.34');
+  if (dockItems.length) {
+    tl.to(dockItems, { opacity: 1, y: 0, stagger: 0.055, duration: 0.48, ease: 'power3.out' }, '-=0.38');
+  }
+  if (railItems.length) {
+    tl.to(railItems, { opacity: 1, x: 0, stagger: 0.04, duration: 0.42, ease: 'power2.out' }, '-=0.52');
+  }
+  if (globeHud) {
+    tl.to(globeHud, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, '-=0.48');
+  }
 }
 
 // ── HERO TRANSITION (circle-wipe reveal) ─────────────────
@@ -342,7 +359,7 @@ function initSections() {
     section.style.transform = 'translateY(-50%)';
 
     const children = section.querySelectorAll(
-      '.section-label, .section-heading, .section-body, .section-note, .cta-heading, .cta-sub, .cta-button, .cta-button-ghost, .stat, .dash-link'
+      '.section-label, .section-heading, .section-body, .section-note, .cta-heading, .cta-sub, .cta-button, .cta-button-ghost, .stat, .dash-link, .cascade-panel'
     );
     const tl = buildTimeline(animType, children);
 
@@ -489,6 +506,29 @@ function initNavScroll() {
     });
   }
 
+  // แถบสารบัญด้านขวาของ Hero (Chapter Index Rail) → เลื่อนไปยังกึ่งกลางของแต่ละช่วงอย่างนุ่มนวล
+  const RAIL_MIDPOINTS = {
+    home:            0,
+    infrastructure:  0.18,
+    representatives: 0.40,
+    statistics:      0.515,
+    cabinet:         0.625,
+  };
+  const railBtns = document.querySelectorAll('.hero-rail-item[data-rail-target]');
+  railBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.railTarget;
+      if (key === 'home') {
+        lenis.scrollTo(0, { duration: 1.4 });
+        return;
+      }
+      const p = RAIL_MIDPOINTS[key];
+      if (p === undefined) return;
+      const scrollable = scrollCont.offsetHeight - window.innerHeight;
+      lenis.scrollTo(scrollCont.offsetTop + p * scrollable, { duration: 1.5 });
+    });
+  });
+
   // ปิดการไฮไลต์แท็บตามการเลื่อน — ไม่ให้สี/เส้นใต้ "วิ่งตาม" scroll
 }
 
@@ -597,6 +637,51 @@ async function initNews() {
   renderNews(merged);
 }
 
+// ── STATS CASCADE ACCORDION ───────────────────────────────
+function initStatsCascade() {
+  const hub = document.getElementById('stats-cascade');
+  if (!hub) return;
+  const panels = Array.from(hub.querySelectorAll('.cascade-panel'));
+  if (!panels.length) return;
+  function activate(target) {
+    panels.forEach((p) => {
+      const active = p === target;
+      p.classList.toggle('is-active', active);
+      const trig = p.querySelector('.cascade-trigger');
+      if (trig) trig.setAttribute('aria-expanded', active ? 'true' : 'false');
+    });
+  }
+  let hoverTimer = null;
+  const desktopHover = window.matchMedia('(hover: hover) and (min-width: 960px)');
+  panels.forEach((panel) => {
+    const trig = panel.querySelector('.cascade-trigger');
+    if (trig) trig.addEventListener('click', () => activate(panel));
+    panel.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      if (!panel.classList.contains('is-active')) activate(panel);
+    });
+    panel.addEventListener('mouseenter', () => {
+      if (!desktopHover.matches || panel.classList.contains('is-active')) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => activate(panel), 110);
+    });
+    panel.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+    panel.addEventListener('focusin', () => {
+      if (!panel.classList.contains('is-active')) activate(panel);
+    });
+  });
+}
+
+// ── ORBIT FOOTER (Back to Top) ────────────────────────────
+function initOrbitFooter() {
+  document.querySelectorAll('#orbit-top-btn, #orbit-brand-top').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      lenis.scrollTo(0, { duration: 1.6 });
+    });
+  });
+}
+
 // ── BOOT ──────────────────────────────────────────────────
 function init() {
   initHeroAnimation();
@@ -609,6 +694,8 @@ function init() {
   initInfiniteSlider();
   initStructureButton();
   initNavScroll();
+  initStatsCascade();
+  initOrbitFooter();
   initNews();
 }
 
